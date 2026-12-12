@@ -18,6 +18,8 @@ on:
       - 'crates/glassloom/Cargo.toml'
       - 'scripts/check-registry'
       - 'scripts/registry_linux.py'
+      - 'scripts/prepare-linux'
+      - 'patches/zed-linux*.patch'
       - 'scripts/renderer-patches.py'
 
 permissions:
