@@ -1,5 +1,7 @@
 # Navigating a three-level glass menu
 
+This archive predates keyboard previews. The [follow-up comparison](previews/README.md) covers the current 22-step Linux replay, revised Windows highlights and paired SwiftUI recordings.
+
 The [Linux replay](../../../../ports/linux/menu_tree.py) drove Layers → Style → Weight in eight independent GPUI windows. Each passed 20 checkpoints. The highlighted rows matched the accessibility tree, and each window built one ordinary glass pipeline. The [example](../../../../crates/glassloom/examples/menu.rs) uses the public menu builder and the same glass lens at every level.
 
 | Input | Observed behavior |

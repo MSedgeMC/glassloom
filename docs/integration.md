@@ -42,6 +42,8 @@ Use `glassloom::gpui` for the window, entities and elements passed to Glassloom.
 
 The 0.1.x series preserves the public Rust calls in the [external consumer test](../crates/glassloom/tests/api_0_1.rs), the GPUI re-export and the material stops at 0, 0.5 and 1. Breaking changes to these calls require a new minor version and a migration guide. Pixel calibration, motion timing and the measured support of each backend can evolve. Use `cargo update -p glassloom` to take available updates within your app’s version requirement. The [release verification](../release/0.1.0/verification.md) records platform coverage.
 
+New APIs under development have their own [consumer test](../crates/glassloom/tests/api_dev.rs). The standalone installer runs both suites. The published package runs the original 0.1.0 suite. To rehearse packaging after a dependency change, run `python3 scripts/check-registry prepare-dev target/development` with a new output directory. Cargo resolves changes in a temporary workspace before the locked packaging and publish dry run. The [release workflow](../.github/workflows/release-candidate.yml) separately rebuilds the tagged sources and checks the reviewed archive hashes.
+
 ## Prepare the macOS Metal preview
 
 Install Xcode and a stable Rust toolchain. The macOS preview was built with Rust 1.100.1 and Xcode 27.2. In the [first app](#start-a-standalone-app), `glassloom::gpui::Application::new()` selects the Metal renderer. The separate [native SwiftUI comparisons](#compare-a-change-against-swiftui) require macOS 26 or newer and its SDK.
@@ -1343,11 +1345,15 @@ GlassMenu::new("layers", "Layers")
     .strength(0.35)
 ```
 
-Each panel inherits the same glass strength, window calibration, accent and opaque fallback. Hover over a parent row or press Right or Return to open it. Left and Escape return one level. Selecting a command closes every panel before the action runs. You can hold the trigger, move through the open panels and release over a command. When moving diagonally toward an open panel, you can cross adjacent rows without closing the panel. Pause over another row to select it.
+Each panel inherits the same glass strength, window calibration, accent and opaque fallback. The active row uses the accent. Ancestor rows turn gray so you can follow the path back.
+
+Pause on a submenu with the arrow keys or type its prefix to preview the child. The default delay is 200 ms. Use `.submenu_delay(Some(std::time::Duration::from_millis(150)))` to change it, or `.submenu_delay(None)` to require explicit keyboard entry. While previewing, Down moves to the next available sibling. Right or Return enters the child immediately and selects the first available command. Left and Escape return one level without previewing the same branch again. Selecting a command closes every panel before the action runs.
+
+Hover opens a branch immediately. You can hold the trigger, move through the open panels and release over a command. When moving diagonally toward an open panel, you can cross adjacent rows without closing the panel. Pause over another row to select it.
 
 Type a prefix in the active panel to highlight a command. Repeating the initial cycles through matches. A pause longer than 750 ms starts a new prefix. Home and End select the first and last available commands. Try the [three-level example](research.md#nested-menu-commands) by appending `-- --submenus` to a command below.
 
-Pass a stable `.track_focus(&handle)` to focus the trigger from your view. The popup stays inside the GPUI window and can scroll when space is limited. Use `.strength(fraction)` on the panel for Clear (0), Regular (0.5, the default) or Frosted (1), including intermediate values. Set `.opaque(true)` for a solid fallback, `.accent(color)` for the highlight or `.disabled(true)` to disable the trigger.
+Pass a stable `.track_focus(&handle)` to focus the trigger from your view. With macOS Keyboard Navigation off, opening the menu by mouse gives the popup temporary keyboard focus and leaves the trigger ring hidden. Closing it restores the previous focus when that control is still present. The popup stays inside the GPUI window and can scroll when space is limited. Use `.strength(fraction)` on the panel for Clear (0), Regular (0.5, the default) or Frosted (1), including intermediate values. Set `.opaque(true)` for a solid fallback, `.accent(color)` for the highlight or `.disabled(true)` to disable the trigger.
 
 ```sh
 # macOS
@@ -1360,7 +1366,7 @@ cargo run --locked --manifest-path ports/linux/Cargo.toml --example menu
 
 For a [native comparison](research.md#desktop-glass-menu), use a 2× Mac with Keyboard Navigation on, blue accent and standard contrast, motion and transparency. Run `./scripts/compare-menu` with the button replay’s recording permissions. Keep the test windows in front. The optional `--keyboard-navigation` flag uses Accessibility permission to enable the desktop preference temporarily and restore it after the SwiftUI captures. The default leaves system settings alone.
 
-For the three-level variant, run `./scripts/compare-menu --tree` under the same conditions. The replay opens Style and Weight, returns to the parent, reopens Weight, skips Medium and chooses Heavy. It reopens Layers, types “so” and presses Escape. The [grader](../scripts/verify-menu-native-tree.py) saves each application's action counts, visible focus ring, highlight bounds and image differences in `results.json` before reporting any mismatches. This comparison is ready for a native recording.
+For the three-level variant, run `./scripts/compare-menu --tree` under the same conditions. The replay opens Style and Weight, returns to the parent, reopens Weight, skips Medium and chooses Heavy. It reopens Layers, types “so” and presses Escape. The [grader](../scripts/verify-menu-native-tree.py) saves each application's action counts, visible focus ring, highlight bounds and image differences in `results.json` before reporting any mismatches. For the separate [1× opaque comparison](../evidence/interaction/menu/tree/previews/README.md), enable Reduce Motion and Reduce Transparency, leave Increase Contrast and Keyboard Navigation off and run `./scripts/compare-menu --tree --reduced`. Both keyboard comparisons use the US layout. The scripts check the recorded settings. The reduced run leaves desktop preferences untouched.
 
 Windows UI Automation clients can invoke the menu button, focus an enabled command to highlight it, then press Return or invoke it directly. Escape closes the menu and returns focus to the trigger. [Windows comparison](research.md#windows-menu-activation)
 
