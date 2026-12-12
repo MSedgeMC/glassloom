@@ -1364,6 +1364,22 @@ cargo run --locked -p glassloom --features windows-glass --example menu
 cargo run --locked --manifest-path ports/linux/Cargo.toml --example menu
 ```
 
+When the menu opens over a uniform color, pass that same opaque sRGB value to `.opaque_backdrop()`. The root and all its submenus use the hint when Reduce Transparency is on or you choose `.opaque(true)`. The hint leaves live glass enabled under normal settings. Omit it over photos and gradients. Missing, translucent or invalid hints give a neutral panel. The solid path never samples pixels behind the window.
+
+```rust
+use glassloom::{GlassMenu, gpui::{div, prelude::*, rgb}};
+
+let background = rgb(0x388fa3);
+div().size_full().bg(background).child(
+    GlassMenu::new("layers", "Layers")
+        .opaque_backdrop(background)
+        .item("Depth contours", |_, _| println!("Toggle contours"))
+        .item("Soundings", |_, _| println!("Toggle soundings"))
+)
+```
+
+Try the [solid menu study](research.md#opaque-menu-colors) by appending `-- --submenus --opaque` to the example command. To repeat the background sweep on a 1× Mac with Reduce Motion and Reduce Transparency on, Increase Contrast and Keyboard Navigation off, run `./scripts/compare-menu --tones`. The command leaves desktop settings untouched. For Linux, use `./scripts/compare-linux --menu --tree --opaque` in each appearance.
+
 For a [native comparison](research.md#desktop-glass-menu), use a 2× Mac with Keyboard Navigation on, blue accent and standard contrast, motion and transparency. Run `./scripts/compare-menu` with the button replay’s recording permissions. Keep the test windows in front. The optional `--keyboard-navigation` flag uses Accessibility permission to enable the desktop preference temporarily and restore it after the SwiftUI captures. The default leaves system settings alone.
 
 For the three-level variant, run `./scripts/compare-menu --tree` under the same conditions. The replay opens Style and Weight, returns to the parent, reopens Weight, skips Medium and chooses Heavy. It reopens Layers, types “so” and presses Escape. The [grader](../scripts/verify-menu-native-tree.py) saves each application's action counts, visible focus ring, highlight bounds and image differences in `results.json` before reporting any mismatches. For the separate [1× opaque comparison](../evidence/interaction/menu/tree/previews/README.md), enable Reduce Motion and Reduce Transparency, leave Increase Contrast and Keyboard Navigation off and run `./scripts/compare-menu --tree --reduced`. Both keyboard comparisons use the US layout. The scripts check the recorded settings. The reduced run leaves desktop preferences untouched.
@@ -2092,6 +2108,15 @@ Start on a contour background. Set the halo to zero to isolate the highlight, th
 [Build the calibration workbench for your desktop](https://github.com/cloakyard/glassloom/blob/dev/docs/research.md#build-the-calibration-workbench) from a development checkout. It reads the original macOS captures from the repository.
 
 Compare the recorded SwiftUI capsule above the live Glassloom surface. Select a material, then press **T** to switch between contours and tonal steps. Drag a parameter or use its arrow keys for finer adjustments. Hold the sample button, open the menu and drag the slider and switch to check the control responses. Move focus to another window to see inactive frost. The recorded reference is an active 2× window. For visual checks use the same appearance at 2× with standard contrast and transparency.
+
+Select **Menus** or press **U** to [compare solid panels](../evidence/interaction/menu/tones/README.md). Choose one of six backgrounds or press **T** to cycle. The left image is the SwiftUI window at 1×. Open **Layers** on the right to inspect a real menu. Its face and rim swatches update as you edit. Press Escape before using workbench shortcuts. Material and variation selectors for the other studies are in the inspector.
+
+| Parameter | Profile key | Effect from 0 to 1 |
+| --- | --- | --- |
+| `MenuOpaqueTint` | `menu.opaque.tint` | Increase the background color contribution from neutral to the measured response. |
+| `MenuOpaqueRim` | `menu.opaque.rim` | Move the edge from the face color to the measured highlight. |
+
+Both default to 1, including when loading an older profile. Use `GlassProfiles::current(cx).opaque_menu_colors(window.appearance(), Some(background))` to resolve the same `[face, rim]` pair for custom accessories. Live menus keep their separate brightness settings.
 
 Under **Apply edits to**, select **Both** to change a parameter in both appearances, or **Light** or **Dark** to edit just the current appearance. The latter follows the window. A suffix on a parameter marks a value that differs across appearances. **R** resets all parameters in the selected scope.
 

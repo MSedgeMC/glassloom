@@ -22,7 +22,11 @@ for (const engine of [chromium, webkit, firefox]) {
     assert.equal(new URL(page.url()).pathname, "/docs/add-a-checkbox/");
     await page.getByRole("heading", { name: "Add a checkbox", exact: true }).waitFor();
     await page.getByRole("button", { name: "Search", exact: true }).click();
-    await search.getByRole("textbox").fill("unlikelyglassloomxyz");
+    await search.getByRole("textbox").fill("opaque_backdrop");
+    await search.getByRole("link", { name: /Add a glass menu/i }).first().waitFor();
+    // Pagefind can match a long string containing the project name.
+    // Keep the empty-state query free of words in the guide.
+    await search.getByRole("textbox").fill("zzzzqhzzzgqxxxyz");
     await search.getByText(/no results/i).waitFor();
     await page.keyboard.press("Escape");
     assert.equal(await search.isVisible(), false);

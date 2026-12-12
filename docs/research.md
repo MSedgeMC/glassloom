@@ -2413,6 +2413,14 @@ The [keyboard preview study](../evidence/interaction/menu/tree/previews/README.m
 
 The [first paired test after those changes](../evidence/interaction/menu/tree/previews/macos/after/results.json) matched 13 of 14 checkpoints in each appearance. When typing “so”, the native menu highlighted Reset view. In an isolated comparison, Quartz-backed events highlighted Soundings. Using those events in both applications matched all [28 focus, action and geometry checks](../evidence/interaction/menu/tree/previews/macos/quartz/results.json). The desktop example also passed 176 checks on Linux and 14 on Windows. Repeat on a 2× Mac with transparency and Keyboard Navigation on. Repeated letters, unmatched prefixes, opening motion, spoken feedback and physical diagonal movement remain open.
 
+#### Opaque menu colors
+
+On macOS 26.7.3 with Reduce Transparency, six backgrounds from black through white gave the same SwiftUI menu face in each appearance. Red, green and blue changed the face and edge independently. The [solid panel study](../evidence/interaction/menu/tones/README.md) uses those nine colors to set a neutral tone and a response to chroma. A host with a known uniform color supplies it to `GlassMenu::opaque_backdrop`. The shared renderer uses the current window profile for every panel without reading the backdrop.
+
+On six additional colors, mean absolute error over the full rounded panel fell from 12.266 to 5.496 in light mode and from 33.529 to 5.301 in dark mode, in 8-bit RGB values. The flat face came within one level per channel. Both runs matched the 28 keyboard and focus stops. Text, the inner edge and corner coverage still differ. The grade excludes the trigger and desktop shadow.
+
+The [workbench](integration.md#try-the-calibration-workbench) places a live nested menu beside the SwiftUI reference. A Linux replay changed the profile to a neutral face with no rim, then restored defaults with the edited profile still loaded. All eight solid menu windows passed 22 interaction and AT-SPI checkpoints each with no recorded glass worker or pipeline activity. This measures software Vulkan on X11 and Wayland. The Mac color study covers 1× with reduced transparency. Live refraction, 2× menus and hardware performance need separate measurements.
+
 #### First menu opening on Windows
 
 The [Windows build patch](../patches/gpui-0.2.2-windows-glass-bytecode.patch) compiles the vertex and pixel shader with the [same D3DCompile helper](../ports/windows/renderer/glass_shader.rs) used by the WARP tests. The opt-in renderer embeds the resulting DXBC in the application. Changing a window’s size still creates a new backdrop texture and device resources. The shader bytes survive resize. Builds targeting Windows from a different host cache the runtime compiler’s output in the process. The choice of compilation path leaves the shared glass calibration and 112-byte parameter buffer unchanged.
