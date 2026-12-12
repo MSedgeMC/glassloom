@@ -25,6 +25,7 @@ fn nested_menu_commands() {
     element(
         GlassMenu::new("layers", "Layers")
             .submenu("Style", |m| m.submenu("Weight", weight))
+            .submenu_delay(Some(std::time::Duration::from_millis(170)))
             .strength(0.35)
             .opaque(false),
     );

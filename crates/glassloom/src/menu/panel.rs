@@ -28,17 +28,20 @@ fn child_position(
     viewport: Pixels,
     prefer_left: bool,
 ) -> (Point<Pixels>, bool) {
-    let right = viewport - parent.right() - px(4.);
-    let left = parent.left() - px(4.);
+    // The child overlaps only the 5 pt outer padding, keeping both
+    // selection rectangles visible as the pointer crosses the seam.
+    let overlap = px(5.);
+    let right = viewport - parent.right() - px(4.) + overlap;
+    let left = parent.left() - px(4.) + overlap;
     let use_left = if left >= width && right >= width {
         prefer_left
     } else {
         right < width && left > right
     };
     let x = if use_left {
-        parent.left() - width
+        parent.left() - width + overlap
     } else {
-        parent.right()
+        parent.right() - overlap
     };
     (point(x, top - px(5.)), use_left)
 }
@@ -59,19 +62,19 @@ impl Panels {
         let viewport = window.viewport_size();
         let mut left = false;
         #[cfg(any(target_os = "windows", target_os = "macos", gpui_accesskit))]
-        let focus = state.read(cx).focus.clone();
+        let focus = state.read(cx).input().clone();
         for depth in 0..=tracking.path.len() {
             let scroll = state.read(cx).scrolls[depth].clone();
+            // AppKit reserves one arrow column for the entire panel,
+            // even when its widest title belongs to a leaf.
+            let padding = if items.iter().any(|item| item.children().is_some()) {
+                px(63.)
+            } else {
+                px(32.)
+            };
             let panel_width = items
                 .iter()
-                .map(|i| {
-                    measure(window, &i.label)
-                        + if i.children().is_some() {
-                            px(48.)
-                        } else {
-                            px(32.)
-                        }
-                })
+                .map(|item| measure(window, &item.label) + padding)
                 .max()
                 .unwrap_or_default()
                 .max(if depth == 0 { self.width } else { px(0.) })
@@ -211,8 +214,9 @@ impl Panels {
                 } else {
                     Some(state.read(cx).menu_ids[depth - 1].rows[tracking.path[depth - 1]])
                 };
-                let menu_focus = (depth == tracking.path.len() && tracking.active.is_none())
-                    .then(|| focus.clone());
+                let menu_focus = (depth == tracking.focus_depth()
+                    && tracking.selected(depth).is_none())
+                .then(|| focus.clone());
                 panel.child(control(
                     Some(menu_id),
                     parent,
@@ -226,9 +230,9 @@ impl Panels {
                 .role(gpui::Role::Menu)
                 .aria_label(label.clone())
                 // A deferred panel is a sibling in the accessibility tree.
-                // Associate our one focus handle with the deepest panel so its
+                // Associate our one focus handle with the keyboard panel so its
                 // highlighted command can report active descendant focus.
-                .when(depth == tracking.path.len(), |el| {
+                .when(depth == tracking.focus_depth(), |el| {
                     el.track_focus(&focus).tab_stop(false)
                 });
             let mut list = div()
@@ -242,6 +246,7 @@ impl Panels {
             let path: Rc<[usize]> = Rc::from(&tracking.path[..depth]);
             for (i, item) in items.iter().enumerate() {
                 let selected = tracking.selected(depth) == Some(i);
+                let active = selected && depth == tracking.focus_depth();
                 let enabled = item.enabled();
                 let branch = item.children().is_some();
                 let expanded = tracking.path.get(depth) == Some(&i);
@@ -268,6 +273,7 @@ impl Panels {
                             state.update(cx, |s, cx| {
                                 if s.tracking.open && s.tracking.path.starts_with(&path) {
                                     let mut next = s.tracking.clone();
+                                    next.preview = false;
                                     next.path.truncate(depth);
                                     next.path.push(i);
                                     next.active = first;
@@ -279,7 +285,7 @@ impl Panels {
                     Command::Disabled => None,
                 };
                 let choose = if branch { None } else { action.clone() };
-                let color = if selected {
+                let color = if active {
                     rgba(0xffffffff)
                 } else if enabled {
                     foreground
@@ -299,7 +305,14 @@ impl Panels {
                     .line_height(px(24.))
                     .text_color(color)
                     .when(selected, |el| {
-                        el.bg(accent).when(!expanded, |el| {
+                        // Only the keyboard owner gets the accent. Keep the
+                        // path legible without implying several focused rows.
+                        let background = if active {
+                            accent
+                        } else {
+                            rgba(if dark { 0x4b4b4bff } else { 0xd7d7d7ff }).into()
+                        };
+                        el.bg(background).when(!expanded, |el| {
                             el.child(
                                 canvas(
                                     |_, _, _| (),
@@ -408,7 +421,7 @@ impl Panels {
                         Some(state.read(cx).menu_ids[depth].rows[i]),
                         Some(menu_id),
                         node,
-                        (selected && !expanded).then(|| focus.clone()),
+                        active.then(|| focus.clone()),
                         move |request, w, cx| match request.action {
                             Action::Focus if enabled && menu.read(cx).tracking.open => {
                                 crate::focus::focus(&menu.read(cx).focus.clone(), w, cx);
@@ -435,7 +448,7 @@ impl Panels {
                         action,
                         true,
                         expanded,
-                        selected && !expanded,
+                        active,
                     ));
                 }
                 #[cfg(gpui_accesskit)]
@@ -445,7 +458,7 @@ impl Panels {
                         .aria_label(item.label.clone())
                         .aria_disabled(!enabled)
                         .aria_selected(selected)
-                        .when(selected && !expanded, |el| el.aria_active_descendant())
+                        .when(active, |el| el.aria_active_descendant())
                         .when(branch, |el| {
                             // The pinned AT-SPI adapter omits AccessKit's expanded bit.
                             el.aria_expanded(expanded)
@@ -509,9 +522,9 @@ mod tests {
     fn panels_flip_at_a_window_edge_and_keep_the_open_direction() {
         let p = |x| Bounds::new(point(px(x), px(78.)), size(px(90.), px(140.)));
         let origin = |x, left| child_position(p(x), px(123.), px(95.), px(640.), left);
-        assert_eq!(origin(120., false), (point(px(210.), px(118.)), false));
-        assert_eq!(origin(540., false), (point(px(445.), px(118.)), true));
-        assert_eq!(origin(350., true), (point(px(255.), px(118.)), true));
-        assert_eq!(origin(4., true), (point(px(94.), px(118.)), false));
+        assert_eq!(origin(120., false), (point(px(205.), px(118.)), false));
+        assert_eq!(origin(540., false), (point(px(450.), px(118.)), true));
+        assert_eq!(origin(350., true), (point(px(260.), px(118.)), true));
+        assert_eq!(origin(4., true), (point(px(89.), px(118.)), false));
     }
 }

@@ -7,8 +7,9 @@ typealias MenuCommand = @MainActor (Int32) -> Int32
 private func recordMenu(windowID: Int, scale: CGFloat, directory: URL, command: @escaping MenuCommand) async throws {
     let recording = try await ControlRecording(windowID: windowID, scale: scale)
     var events = [[String: Any]]()
+    let tree = ProcessInfo.processInfo.environment["GLASS_MENU_SUBMENUS"] == "1"
     func snap(_ name: String) async throws {
-        try await Task.sleep(for: .milliseconds(340))
+        try await Task.sleep(for: .milliseconds(tree ? 600 : 340))
         try await recording.capture(to: directory.appendingPathComponent(name+".png"))
         let value = await command(0), actions = await command(5), focused = await command(6)
         events.append(["name": name, "selection": value, "actions": actions, "focused": focused == 1])
@@ -37,7 +38,7 @@ private func recordMenu(windowID: Int, scale: CGFloat, directory: URL, command: 
     }
     _ = await command(1)
     try await snap("rest")
-    if ProcessInfo.processInfo.environment["GLASS_MENU_SUBMENUS"] == "1" {
+    if tree {
         // The trigger is centered at x=142 in the wider window. Use keyboard
         // input after each opening so menu widths can differ.
         try await click(142, 90)
@@ -60,7 +61,7 @@ private func recordMenu(windowID: Int, scale: CGFloat, directory: URL, command: 
         try await snap("skip")
         key("\r", 36)
         // AppKit dispatches the command after the closing animation. The
-        // normal 340 ms sample can still see a fading menu on a hosted Mac.
+        // original 340 ms sample can still see a fading menu on a hosted Mac.
         try await Task.sleep(for: .milliseconds(650))
         try await snap("chosen")
         try await click(142, 90)
@@ -141,7 +142,8 @@ private func recordMenu(windowID: Int, scale: CGFloat, directory: URL, command: 
         try await snap("finish")
     }
     let ws = NSWorkspace.shared
-    let receipt: [String: Any] = ["events": events, "scale": scale, "os": ProcessInfo.processInfo.operatingSystemVersionString,
+    let navigation = await MainActor.run { NSApp.isFullKeyboardAccessEnabled }
+    let receipt: [String: Any] = ["events": events, "keyboardNavigation": navigation, "scale": scale, "os": ProcessInfo.processInfo.operatingSystemVersionString,
         "key": await MainActor.run { NSApp.keyWindow?.windowNumber == windowID },
         "dark": await MainActor.run { NSApp.keyWindow?.effectiveAppearance.bestMatch(from: [.darkAqua,.aqua]) == .darkAqua },
         "reduceMotion": ws.accessibilityDisplayShouldReduceMotion, "increaseContrast": ws.accessibilityDisplayShouldIncreaseContrast,

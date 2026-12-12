@@ -12,7 +12,7 @@ use std::rc::Rc;
 
 pub(crate) type PressAction = Rc<dyn Fn(&mut Window, &mut App)>;
 
-fn keyboard_navigation(_cx: &App) -> bool {
+pub(crate) fn keyboard_navigation(_cx: &App) -> bool {
     // Read AppKit on the UI thread at the time of the request. Explicit
     // accessibility focus and modal focus restoration use their own paths.
     #[cfg(all(target_os = "macos", not(gpui_accesskit)))]

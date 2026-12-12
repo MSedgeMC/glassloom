@@ -89,6 +89,8 @@ pub(super) struct Tracking {
     pub path: Vec<usize>,
     pub active: Option<usize>,
     pub pressed: bool,
+    // The last panel may be visible before the keyboard has entered it.
+    pub preview: bool,
 }
 
 impl Tracking {
@@ -114,6 +116,27 @@ impl Tracking {
         })
     }
 
+    pub fn focus_depth(&self) -> usize {
+        self.path.len() - usize::from(self.preview)
+    }
+
+    pub fn preview_branch(&mut self) {
+        if let Some(index) = self.active.take() {
+            self.path.push(index);
+            self.preview = true;
+        }
+    }
+
+    // A preview does not own arrow keys, typing or activation. Collapse
+    // just the logical copy so Right can still enter the visible child.
+    pub fn keyboard(&self) -> Self {
+        let mut next = self.clone();
+        if next.preview {
+            next.back();
+        }
+        next
+    }
+
     pub fn selected(&self, depth: usize) -> Option<usize> {
         if depth == self.path.len() {
             self.active
@@ -126,6 +149,7 @@ impl Tracking {
         if depth > self.path.len() || !self.open {
             return;
         }
+        self.preview = false;
         if branch && self.path.get(depth).copied() == index {
             return;
         }
@@ -138,6 +162,7 @@ impl Tracking {
 
     pub fn back(&mut self) -> bool {
         if let Some(i) = self.path.pop() {
+            self.preview = false;
             self.active = Some(i);
             true
         } else {
@@ -298,6 +323,45 @@ mod tests {
         assert_eq!(t.active, None);
         assert!(t.back());
         assert_eq!(t.active, Some(0));
+    }
+
+    #[test]
+    fn preview_keeps_navigation_and_activation_in_the_parent() {
+        let root = layers();
+        let mut t = Tracking::opened(false);
+        t.step(&root.items, true);
+        t.preview_branch();
+        assert!(t.valid(&root.items));
+        assert_eq!(
+            (t.focus_depth(), t.selected(0), t.selected(1)),
+            (0, Some(1), None)
+        );
+        let mut down = t.keyboard();
+        down.step(&root.items, true);
+        assert_eq!((down.path, down.active), (vec![], Some(2)));
+        let mut right = t.keyboard();
+        assert!(right.enter(&root.items));
+        assert_eq!((right.focus_depth(), right.active), (1, Some(1)));
+        right.step(right.current(&root.items).unwrap(), true);
+        right.preview_branch();
+        assert_eq!(right.focus_depth(), 1);
+        assert_eq!(right.path, [1, 2]);
+        let mut left = right.keyboard();
+        assert!(left.back());
+        assert!(!left.preview && left.path.is_empty());
+        assert_eq!(left.active, Some(1));
+    }
+
+    #[test]
+    fn pointer_can_enter_or_replace_a_keyboard_preview() {
+        let mut t = Tracking::opened(false);
+        t.active = Some(1);
+        t.preview_branch();
+        let mut other = t.clone();
+        t.point(1, Some(1), false);
+        assert!(!t.preview && t.focus_depth() == 1 && t.active == Some(1));
+        other.point(0, Some(2), false);
+        assert!(!other.preview && other.path.is_empty() && other.active == Some(2));
     }
 
     #[test]

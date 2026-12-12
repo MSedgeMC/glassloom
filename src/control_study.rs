@@ -672,7 +672,11 @@ extern "C" fn command(context: *mut c_void, op: i32) -> i32 {
             }
             match op {
                 10..=13 if v.control == Control::Checkbox => v.selection = (op - 10) as usize,
-                1 if matches!(v.control, Control::Button | Control::Checkbox) => {
+                1 if matches!(
+                    v.control,
+                    Control::Button | Control::Checkbox | Control::Menu
+                ) =>
+                {
                     GlassButton::focus_for_navigation(&v.focus, w, cx)
                 }
                 1 => w.focus(&v.focus),

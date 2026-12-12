@@ -14,7 +14,7 @@ use gpui::{
 };
 pub use model::GlassMenuItems;
 use model::{Command, Tracking};
-use std::rc::Rc;
+use std::{rc::Rc, time::Duration};
 
 #[cfg(target_os = "windows")]
 struct MenuIds {
@@ -34,9 +34,13 @@ impl MenuIds {
 
 struct State {
     focus: FocusHandle,
+    // A mouse-opened menu still accepts keys when macOS Keyboard Navigation
+    // is off. Give the popup temporary focus without focusing its trigger.
+    capture: Option<(FocusHandle, gpui::Subscription)>,
     tracking: Tracking,
     typeahead: model::Typeahead,
     aim: Option<aim::Aim>,
+    pending: Option<gpui::Task<()>>,
     scrolls: Vec<ScrollHandle>,
     #[cfg(target_os = "windows")]
     menu_ids: Vec<MenuIds>,
@@ -64,14 +68,22 @@ impl State {
         Self {
             focus,
             return_focus,
+            capture: None,
             tracking: Tracking::default(),
             typeahead: Default::default(),
             aim: None,
+            pending: None,
             scrolls: vec![ScrollHandle::new()],
             #[cfg(target_os = "windows")]
             menu_ids: vec![MenuIds::new()],
             trigger_y: px(0.),
         }
+    }
+
+    fn input(&self) -> &FocusHandle {
+        self.capture
+            .as_ref()
+            .map_or(&self.focus, |(handle, _)| handle)
     }
 
     fn inside(&self, position: &gpui::Point<gpui::Pixels>) -> bool {
@@ -87,7 +99,43 @@ impl State {
         }
     }
 
+    fn highlight(
+        &mut self,
+        next: Tracking,
+        items: &[model::Item],
+        delay: Option<Duration>,
+        w: &Window,
+        cx: &mut Context<Self>,
+    ) {
+        self.navigate(next, cx);
+        let Some(delay) = delay else { return };
+        if self
+            .tracking
+            .active
+            .and_then(|i| items.get(i))
+            .and_then(model::Item::children)
+            .is_none()
+        {
+            return;
+        }
+        let timer = cx.background_executor().timer(delay);
+        self.pending = Some(cx.spawn_in(w, async move |state, cx| {
+            timer.await;
+            let _ = state.update(cx, |s, cx| {
+                let mut next = s.tracking.clone();
+                next.preview_branch();
+                let prefix = std::mem::take(&mut s.typeahead);
+                s.set(next, cx);
+                s.typeahead = prefix;
+            });
+        }));
+    }
+
     fn set(&mut self, tracking: Tracking, cx: &mut Context<Self>) {
+        if !tracking.open && self.capture.take().is_some() {
+            self.return_focus = None;
+        }
+        self.pending = None;
         self.aim = None;
         self.typeahead = Default::default();
         if tracking != self.tracking {
@@ -122,13 +170,20 @@ fn dismiss(state: &Entity<State>, cx: &mut App) {
 
 fn close(state: &Entity<State>, w: &mut Window, cx: &mut App) {
     let s = state.read(cx);
+    let owns_focus = s.input().is_focused(w);
+    let release = owns_focus && s.capture.is_some();
     let restore = s
         .return_focus
         .clone()
-        .filter(|target| s.focus.is_focused(w) && target.is_rendered(w));
+        .filter(|target| owns_focus && target.is_rendered(w));
     dismiss(state, cx);
     if let Some(handle) = restore {
         crate::focus::focus(&handle, w, cx);
+    } else if release {
+        #[cfg(gpui_accesskit)]
+        w.blur(cx);
+        #[cfg(not(gpui_accesskit))]
+        w.blur();
     }
 }
 
@@ -140,12 +195,15 @@ fn activate(state: &Entity<State>, action: &PressAction, w: &mut Window, cx: &mu
 }
 
 fn open(state: &Entity<State>, pressed: bool, w: &mut Window, cx: &mut App) {
-    let focus = state.read(cx).focus.clone();
-    #[cfg(gpui_accesskit)]
-    w.focus(&focus, cx);
-    #[cfg(not(gpui_accesskit))]
-    w.focus(&focus);
     state.update(cx, |s, cx| {
+        if !crate::button::keyboard_navigation(cx) && !s.focus.is_focused(w) && s.capture.is_none()
+        {
+            let handle = cx.focus_handle();
+            let blur = cx.on_blur(&handle, w, |s, _, cx| s.set(Tracking::default(), cx));
+            s.capture = Some((handle, blur));
+            s.return_focus = w.focused(cx);
+        }
+        crate::focus::focus(s.input(), w, cx);
         s.scrolls[0].scroll_to_item(0);
         s.set(Tracking::opened(pressed), cx)
     });
@@ -163,6 +221,7 @@ pub struct GlassMenu {
     opaque: bool,
     strength: f32,
     accent: Option<Hsla>,
+    preview_delay: Option<Duration>,
     popup: Option<(Entity<State>, gpui::Point<gpui::Pixels>)>,
 }
 
@@ -177,6 +236,7 @@ impl GlassMenu {
             opaque: false,
             strength: 0.5,
             accent: None,
+            preview_delay: Some(Duration::from_millis(200)),
             popup: None,
         }
     }
@@ -220,6 +280,14 @@ impl GlassMenu {
         build: impl FnOnce(GlassMenuItems) -> GlassMenuItems,
     ) -> Self {
         self.commands = self.commands.submenu(label, build);
+        self
+    }
+
+    /// Show the child after pausing on a branch with arrows or typeahead.
+    /// Defaults to 200 ms. Pass `None` to require explicit entry. Right,
+    /// Return, pointer and assistive activation never wait for the timer.
+    pub fn submenu_delay(mut self, delay: Option<Duration>) -> Self {
+        self.preview_delay = delay;
         self
     }
 
@@ -321,6 +389,7 @@ impl RenderOnce for GlassMenu {
             dismiss(&state, cx);
         }
         let focus = state.read(cx).focus.clone();
+        let input = state.read(cx).input().clone();
         let tracking = state.read(cx).tracking.clone();
         if position.is_some() && !tracking.open {
             return div().id(self.id).absolute().size_0();
@@ -409,7 +478,7 @@ impl RenderOnce for GlassMenu {
         let opener = state.clone();
         let toggle: PressAction = Rc::new(move |w, cx| {
             if opener.read(cx).tracking.open {
-                dismiss(&opener, cx)
+                close(&opener, w, cx)
             } else {
                 open(&opener, false, w, cx)
             }
@@ -490,9 +559,9 @@ impl RenderOnce for GlassMenu {
         let up = state.clone();
         trigger
             .when(!cfg!(gpui_accesskit) || !tracking.open, |el| {
-                el.track_focus(&focus)
+                el.track_focus(&input)
             })
-            .tab_stop(position.is_none())
+            .tab_stop(position.is_none() && crate::button::keyboard_navigation(cx))
             .when(position.is_none(), |el| {
                 el.on_mouse_down(MouseButton::Left, move |_, w, cx| {
                     open(&down, true, w, cx);
@@ -511,7 +580,7 @@ impl RenderOnce for GlassMenu {
                 if modifiers != Default::default() {
                     return;
                 }
-                let mut next = state.read(cx).tracking.clone();
+                let mut next = state.read(cx).tracking.keyboard();
                 let Some(current) = next.current(&items) else {
                     return;
                 };
@@ -526,9 +595,10 @@ impl RenderOnce for GlassMenu {
                             s.typeahead
                                 .find(current, next.active, typed, std::time::Instant::now())
                         {
-                            s.tracking.active = Some(i);
-                            s.scrolls[next.path.len()].scroll_to_item(i);
-                            cx.notify();
+                            next.active = Some(i);
+                            let prefix = std::mem::take(&mut s.typeahead);
+                            s.highlight(next, current, self.preview_delay, w, cx);
+                            s.typeahead = prefix;
                         }
                     });
                     cx.stop_propagation();
@@ -570,12 +640,16 @@ impl RenderOnce for GlassMenu {
                     "home" | "end" if next.open => {
                         next.active = None;
                         next.step(current, key == "home");
-                        state.update(cx, |s, cx| s.navigate(next, cx));
+                        state.update(cx, |s, cx| {
+                            s.highlight(next, current, self.preview_delay, w, cx)
+                        });
                     }
                     "up" | "down" => {
                         next.open = true;
                         next.step(current, key == "down");
-                        state.update(cx, |s, cx| s.navigate(next, cx));
+                        state.update(cx, |s, cx| {
+                            s.highlight(next, current, self.preview_delay, w, cx)
+                        });
                     }
                     _ => return,
                 }

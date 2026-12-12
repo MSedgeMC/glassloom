@@ -96,7 +96,7 @@ class NativeMenuTests(unittest.TestCase):
 
     def test_driver_and_grader_have_the_same_steps(self):
         source = (ROOT/"reference/interaction/MenuReplay.swift").read_text()
-        before, tree = source.split('if ProcessInfo.processInfo.environment["GLASS_MENU_SUBMENUS"]')
+        before, tree = source.split("if tree {")
         steps = re.findall(r'try await snap\("([^"]+)"\)', before+tree.split("} else {")[0])
         self.assertEqual(steps, NATIVE["STOPS"])
 
