@@ -83,11 +83,18 @@ for receipt in unrestricted/light unrestricted/dark one-cpu/light one-cpu-repeat
 done
 "$python" scripts/verify-library.py --check-recorded
 "$python" -m unittest discover -s scripts -p test_library_speech.py
+tones=evidence/interaction/menu/tones
+"$python" scripts/verify-menu-tones.py "$tones/macos/before/tones" --baseline --check-recorded
+"$python" scripts/verify-menu-tones.py "$tones/macos/after/tones" --check-recorded
+for run in before after; do
+    "$python" scripts/verify-menu-native-tree.py "$tones/macos/$run" --reduced --check-recorded
+done
 menus=evidence/interaction/menu/tree/previews
 "$python" scripts/verify-menu-native-tree.py "$menus/macos/before" --reduced --baseline --check-recorded
 "$python" scripts/verify-menu-native-tree.py "$menus/macos/after" --reduced --check-recorded
 "$python" scripts/verify-menu-native-tree.py "$menus/macos/quartz" --reduced --check-recorded
 for theme in light dark; do
+    "$python" scripts/verify-menu-tree.py "$tones/linux/$theme" "$theme" --opaque --check-recorded
     "$python" scripts/verify-menu-tree.py "evidence/interaction/menu/tree/$theme" "$theme" --check-recorded
     "$python" scripts/verify-menu-tree.py "$menus/linux/$theme" "$theme" --previews --check-recorded
     "$python" scripts/verify-menu-tree.py "$menus/windows/$theme" "$theme" --windows --previews --check-recorded

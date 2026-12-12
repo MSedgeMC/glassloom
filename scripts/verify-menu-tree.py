@@ -43,12 +43,17 @@ def read(path):
         return np.asarray(im.convert("RGB"))
 
 
-def collect(source, output, desktop, images):
+def collect(source, output, desktop, images, opaque=False):
     folder = source/desktop
     assert "llvmpipe" in (folder/"vulkan.txt").read_text()
     frames = [read(folder/f"{name}.png") for name in images]
     Image.fromarray(np.vstack(frames)).save(output/f"{desktop}.png")
-    trace = [line for line in (folder/"window.log").read_text().splitlines() if line.startswith("glass-")]
+    log = (folder/"window.log").read_text().splitlines()
+    trace = [line for line in log if line.startswith("glass-")]
+    if opaque:
+        # An empty log cannot prove the renderer skipped glass work.
+        trace = [line for line in log if line.startswith(("glass-", "menu state "))]
+        trace = [line for i, line in enumerate(trace) if i == 0 or trace[i-1] != line]
     return dict(steps=json.loads((folder/"tree.json").read_text()), trace=trace,
                 hashes=[sha256(a.tobytes()).hexdigest() for a in frames])
 
@@ -99,11 +104,18 @@ def check_geometry(items, count, name, opens_left, previews=False):
         assert abs(y-b) <= 1 and abs(gap - (5 if previews else 10)) <= 1, ("branch placement", name, gap, y-b)
 
 
-def check_paint(frame, items, selected, name, scale, theme=None, focus=None):
+def check_paint(frame, items, selected, name, scale, theme=None, focus=None, opaque=False):
+    blue = (0, 122, 255)
+    if opaque:
+        blue = (0, 100, 225) if theme == "light" else (0, 82, 210)
+        face = (230, 245, 248) if theme == "light" else (1, 25, 30)
     for label, item in items.items():
         x, y, w, h = [round(v*scale) for v in item["rect"]]
         crop = frame[y:y+h, x:x+w]
-        highlight = np.all(crop == (0, 122, 255), axis=2)
+        highlight = np.all(crop == blue, axis=2)
+        if opaque and label not in selected:
+            # Use the whole row because a child can cast a shadow on its parent.
+            assert np.all(crop == face, axis=2).mean() > .35, ("opaque face", name, label)
         accent = label in selected if theme is None else label == focus
         assert (highlight.mean() > .35) == accent, ("paint", name, label)
         if theme is not None and label in selected and not accent:
@@ -113,13 +125,17 @@ def check_paint(frame, items, selected, name, scale, theme=None, focus=None):
             assert neutral.mean() > .35, ("ancestor paint", name, label)
 
 
-def grade(folder, desktop, theme, row, previews=False):
+def grade(folder, desktop, theme, row, previews=False, opaque=False):
     images = PREVIEW_IMAGES if previews else IMAGES
     scale = int(desktop[-1])
     trace = row["trace"]
-    assert sum(line.startswith("glass-worker ") for line in trace) == 1
-    pipelines = [line for line in trace if line.startswith("glass-pipeline ")]
-    assert len(pipelines) == 1 and pipelines[0].startswith("glass-pipeline ordinary=true "), pipelines
+    if opaque:
+        assert trace == ["menu state " + status for status in ("None / 0", "Heavy / 1", "Fine / 2", "Heavy / 3")], (
+            "incomplete command log or unexpected glass work", trace)
+    else:
+        assert sum(line.startswith("glass-worker ") for line in trace) == 1
+        pipelines = [line for line in trace if line.startswith("glass-pipeline ")]
+        assert len(pipelines) == 1 and pipelines[0].startswith("glass-pipeline ordinary=true "), pipelines
     steps = row["steps"]
     assert list(steps) == list(PREVIEWS if previews else STEPS)
     status = "None / 0"
@@ -136,7 +152,7 @@ def grade(folder, desktop, theme, row, previews=False):
     for name, frame in frames.items():
         items = steps[name]["items"]
         check_paint(frame, items, {label for label, item in items.items() if item["selected"]},
-                    name, scale, theme if previews else None, PREVIEWS[name][1])
+                    name, scale, theme if previews else None, PREVIEWS[name][1], opaque)
         if not steps[name]["menus"]:
             changed = np.any(frame != frames["rest"], axis=2)
             if name == "drag" and desktop.startswith("wayland"):
@@ -239,11 +255,14 @@ if __name__ == "__main__":
     parser.add_argument("--windows", action="store_true", help="read a menu-tree-THEME UI Automation capture")
     parser.add_argument("--before-windows", type=Path, help="check against the closed first-frame regression")
     parser.add_argument("--previews", action="store_true", help="regrade the keyboard preview study")
+    parser.add_argument("--opaque", action="store_true", help="Linux solid menu panels on teal")
     group = parser.add_mutually_exclusive_group()
     group.add_argument("--check-recorded", action="store_true")
     group.add_argument("--output", type=Path)
     args = parser.parse_args()
-    previews = args.previews or not (args.check_recorded or args.before_windows)
+    if args.opaque and (args.windows or args.before_windows):
+        parser.error("--opaque requires a Linux capture")
+    previews = args.previews or args.opaque or not (args.check_recorded or args.before_windows)
     if args.before_windows and previews:
         parser.error("--before-windows compares the original startup study")
     if args.before_windows and not args.windows:
@@ -262,8 +281,8 @@ if __name__ == "__main__":
     root.mkdir(exist_ok=True, parents=True)
     for desktop in DESKTOPS:
         path = root/f"{desktop}.json"
-        row = json.loads(path.read_text()) if args.check_recorded else collect(args.folder, root, desktop, PREVIEW_IMAGES)
-        early = grade(root, desktop, args.theme, row, previews)
+        row = json.loads(path.read_text()) if args.check_recorded else collect(args.folder, root, desktop, PREVIEW_IMAGES, args.opaque)
+        early = grade(root, desktop, args.theme, row, previews, args.opaque)
         if not args.check_recorded:
             path.write_text(json.dumps(row, ensure_ascii=False)+"\n")
         print(args.theme, desktop, len(row["steps"]), "menu states passed, earlier tree samples", early)

@@ -125,6 +125,18 @@ impl GlassProfiles {
         }
     }
 
+    /// Resolve the `[face, rim]` sRGB pair for a solid menu. Pass the same
+    /// uniform backdrop as [GlassMenu::opaque_backdrop](crate::GlassMenu::opaque_backdrop)
+    /// or `None` for a neutral panel. Useful for inspectors and custom accessories.
+    pub fn opaque_menu_colors(
+        &self,
+        appearance: WindowAppearance,
+        backdrop: Option<gpui::Rgba>,
+    ) -> [gpui::Rgba; 2] {
+        self.for_appearance(appearance)
+            .opaque_menu(Self::dark(appearance), backdrop)
+    }
+
     /// Edit only the matching profile. Apply the pair after editing.
     pub fn for_appearance_mut(&mut self, appearance: WindowAppearance) -> &mut GlassCalibration {
         if Self::dark(appearance) {

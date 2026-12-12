@@ -161,6 +161,7 @@ else
     set_appearance light
 fi
 options=()
+if [[ ${GLASS_MENU_OPAQUE:-0} == 1 ]]; then options+=(--opaque); fi
 if [[ ${GLASS_LIBRARY_SETTINGS:-0} == orca ]]; then
     python3 /study/ports/linux/library_speech.py "$backend" "$out" "$binary"
     exit

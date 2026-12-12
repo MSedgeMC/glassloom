@@ -6,6 +6,8 @@ mod atlas;
 mod layer_pair;
 #[path = "calibration/layers.rs"]
 mod layers;
+#[path = "calibration/menus.rs"]
+mod menus;
 #[path = "calibration/motion.rs"]
 mod motion;
 #[path = "toolbar/pair.rs"]
@@ -89,6 +91,7 @@ enum Study {
     Playback(Track),
     Sweep,
     Layers,
+    Menus,
 }
 
 impl Study {
@@ -99,6 +102,7 @@ impl Study {
             Self::Playback(Track::Switch | Track::ReducedSwitch) => 2,
             Self::Playback(Track::Stripes) | Self::Sweep => 3,
             Self::Layers => 4,
+            Self::Menus => 5,
         }
     }
 }
@@ -117,6 +121,7 @@ struct Workbench {
     amount: f64,
     study: Study,
     layers: layers::Layers,
+    menus: menus::Menus,
     motion: Motion,
 }
 
@@ -268,18 +273,7 @@ impl Workbench {
             ))
     }
 
-    fn surface(
-        &mut self,
-        column: Div,
-        header: Div,
-        dark: bool,
-        w: &Window,
-        cx: &mut Context<Self>,
-    ) -> Div {
-        // Decode each set only when first selected. The clones share GPU images.
-        let samples = self.samples[dark as usize][self.steps as usize]
-            .get_or_insert_with(|| Samples::load(dark, self.steps, cx))
-            .clone();
+    fn material_menu(&self, cx: &Context<Self>) -> GlassMenu {
         let labels = ["Clear", "Regular", "Frosted"];
         let mut presets = GlassMenu::new("material", labels[self.material]);
         for (index, name) in labels.into_iter().enumerate() {
@@ -291,6 +285,14 @@ impl Workbench {
                 });
             });
         }
+        presets
+    }
+
+    fn surface(&mut self, column: Div, dark: bool, w: &Window, cx: &mut Context<Self>) -> Div {
+        // Decode each set only when first selected. The clones share GPU images.
+        let samples = self.samples[dark as usize][self.steps as usize]
+            .get_or_insert_with(|| Samples::load(dark, self.steps, cx))
+            .clone();
         let label = |title: &'static str| {
             div()
                 .text_size(px(13.))
@@ -326,7 +328,6 @@ impl Workbench {
                     ),
             );
         column
-            .child(header.child(presets))
             .child(label(if self.material == 2 {
                 "SwiftUI  /  Thick material over Regular  ·  2×"
             } else {
@@ -350,11 +351,23 @@ impl Workbench {
 
     fn inspector(&self, dark: bool, cx: &Context<Self>) -> impl IntoElement {
         let mut list = div()
-            .id("parameters")
+            .id(if self.study == Study::Menus {
+                "menu-parameters"
+            } else {
+                "parameters"
+            })
             .flex_1()
             .min_h_0()
             .overflow_y_scroll();
-        for &key in GlassParameter::ALL {
+        let parameters = if self.study == Study::Menus {
+            &[
+                GlassParameter::MenuOpaqueTint,
+                GlassParameter::MenuOpaqueRim,
+            ][..]
+        } else {
+            GlassParameter::ALL
+        };
+        for &key in parameters {
             let (min, max) = key.range().into_inner();
             let light = self.profiles.light.value(key);
             let night = self.profiles.dark.value(key);
@@ -454,7 +467,7 @@ impl Render for Workbench {
         let mode = GlassSegmentedPicker::new(
             "mode",
             "Calibration study",
-            ["Surface", "Slider", "Switch", "Stripes", "Layers"],
+            ["Surface", "Slider", "Switch", "Stripes", "Layers", "Menus"],
             self.study.segment(),
             move |index, window, cx| {
                 let study = match index {
@@ -462,6 +475,7 @@ impl Render for Workbench {
                     2 => Study::Playback(Track::Switch),
                     3 => Study::Playback(Track::Stripes),
                     4 => Study::Layers,
+                    5 => Study::Menus,
                     _ => Study::Surface,
                 };
                 let _ = view.update(cx, |this, cx| this.select_study(study, window, cx));
@@ -475,8 +489,8 @@ impl Render for Workbench {
             .p(px(24.))
             .flex()
             .flex_col()
-            .justify_between();
-        let mut header = div().flex().items_center().justify_between().child(mode);
+            .justify_between()
+            .child(mode);
         let variants = match self.study {
             Study::Playback(Track::Switch | Track::ReducedSwitch) => Some([
                 ("Standard", Study::Playback(Track::Switch)),
@@ -488,7 +502,7 @@ impl Render for Workbench {
             ]),
             _ => None,
         };
-        if let Some(options) = variants {
+        let option = if let Some(options) = variants {
             let selected = usize::from(options[1].1 == self.study);
             let mut menu = GlassMenu::new("variation", options[selected].0).opaque(true);
             for (name, study) in options {
@@ -497,18 +511,20 @@ impl Render for Workbench {
                     let _ = view.update(cx, |this, cx| this.select_study(study, window, cx));
                 });
             }
-            header = header.child(menu);
-        }
+            Some(("Variation", menu))
+        } else if self.study == Study::Surface {
+            Some(("Material", self.material_menu(cx)))
+        } else {
+            None
+        };
         let study = match self.study {
-            Study::Layers => self
-                .layers
-                .render(column.child(header), dark, self.baseline, w, cx),
-            Study::Surface => self.surface(column, header, dark, w, cx),
-            Study::Sweep => stripes::sweep(column.child(header), self.baseline, w.scale_factor()),
-            Study::Playback(track) => {
-                self.motion
-                    .render(column.child(header), dark, track, self.baseline, w, cx)
-            }
+            Study::Menus => self.menus.render(column, dark, self.baseline, w, cx),
+            Study::Layers => self.layers.render(column, dark, self.baseline, w, cx),
+            Study::Surface => self.surface(column, dark, w, cx),
+            Study::Sweep => stripes::sweep(column, self.baseline, w.scale_factor()),
+            Study::Playback(track) => self
+                .motion
+                .render(column, dark, track, self.baseline, w, cx),
         };
         let command = |id: &'static str, title: &'static str, action| {
             let view = cx.weak_entity();
@@ -572,6 +588,16 @@ impl Render for Workbench {
                     .child("Apply edits to")
                     .child(scope),
             )
+            .when_some(option, |editor, (label, menu)| {
+                editor.child(
+                    div()
+                        .flex()
+                        .items_center()
+                        .justify_between()
+                        .child(label)
+                        .child(menu),
+                )
+            })
             .child(self.inspector(dark, cx))
             .child(
                 div()
@@ -583,7 +609,11 @@ impl Render for Workbench {
                     .child(command("reset", "Reset", Action::Reset(w.appearance()))),
             )
             .child(div().text_size(px(12.)).child(if self.status.is_empty() {
-                "Scroll for more  ·  Arrow keys for fine steps".to_string()
+                if self.study == Study::Menus {
+                    "Drag to tune  ·  Arrow keys for fine steps".to_string()
+                } else {
+                    "Scroll for more  ·  Arrow keys for fine steps".to_string()
+                }
             } else {
                 self.status.clone()
             }));
@@ -599,13 +629,14 @@ impl Render for Workbench {
                 if event.is_held || event.keystroke.modifiers != Default::default() {
                     return;
                 }
-                use Study::{Layers, Playback, Surface, Sweep};
+                use Study::{Layers, Menus, Playback, Surface, Sweep};
                 let key = event.keystroke.key.as_str();
                 let next = match key {
                     "g" => Some(Playback(Track::Stripes)),
                     "m" => Some(Playback(Track::Slider)),
                     "w" => Some(Playback(Track::Switch)),
                     "a" => Some(Layers),
+                    "u" => Some(Menus),
                     _ => None,
                 };
                 if let Some(next) = next {
@@ -623,6 +654,11 @@ impl Render for Workbench {
                             Layers => {
                                 return this
                                     .perform(Action::Layers(layers::Command::ToggleGap), cx);
+                            }
+                            Menus => {
+                                this.menus.next();
+                                cx.notify();
+                                return;
                             }
                             Surface => return this.perform(Action::Backdrop, cx),
                             Playback(Track::Slider) => return,
@@ -694,6 +730,7 @@ fn main() {
                     amount: 0.55,
                     study: Study::Surface,
                     layers: Default::default(),
+                    menus: Default::default(),
                     motion: Motion::default(),
                 })
             },

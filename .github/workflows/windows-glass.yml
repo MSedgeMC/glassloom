@@ -21,6 +21,7 @@ on:
       - 'reference/groups/page-light.png'
       - 'reference/groups/page-dark.png'
       - 'evidence/interaction/refraction/scroll-repeat/**'
+      - 'evidence/interaction/menu/tones/macos/after/tones/*/swiftui/**'
       - 'evidence/interaction/slider/motion/light/**'
       - 'evidence/interaction/slider/motion/dark/**'
       - 'evidence/interaction/switch/interruptions/standard/**'
@@ -171,6 +172,7 @@ jobs:
             /reference/groups/page-light.png
             /reference/groups/page-dark.png
             /evidence/interaction/refraction/scroll-repeat/
+            /evidence/interaction/menu/tones/macos/after/tones/*/swiftui/
             /evidence/interaction/slider/motion/light/
             /evidence/interaction/slider/motion/dark/
             /evidence/interaction/switch/interruptions/standard/

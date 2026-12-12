@@ -1,0 +1,206 @@
+//! Compare a real, interactive menu against macOS 26 at 1×.
+use super::*;
+use glassloom::gpui::Rgba;
+
+const SAMPLES: [(&str, u32, usize); 6] = [
+    ("Teal", 0x388fa3, 14),
+    ("Slate", 0x252830, 9),
+    ("Ivory", 0xeee7d6, 10),
+    ("Plum", 0xa3617a, 11),
+    ("Gold", 0xd59f36, 12),
+    ("Blue", 0x4261c7, 13),
+];
+
+struct Reference {
+    image: GlassImage,
+    colors: [Rgba; 2],
+}
+
+#[derive(Default)]
+pub(super) struct Menus {
+    sample: usize,
+    last: Option<&'static str>,
+    // Decode only the chosen frame. Changing the profile never changes the reference.
+    loaded: Option<(bool, usize, Result<Reference, String>)>,
+}
+
+fn frame(dark: bool, sample: usize) -> Result<image::RgbaImage, String> {
+    let theme = if dark { "dark" } else { "light" };
+    let (_, color, index) = SAMPLES[sample];
+    let path = Path::new(ROOT)
+        .join("evidence/interaction/menu/tones/macos/after/tones")
+        .join(theme)
+        .join(format!("swiftui/open-{index:02}-{color:06x}.png"));
+    let image = image::open(path).map_err(|_| "SwiftUI capture unavailable")?;
+    if (image.width(), image.height()) != (640, 340) {
+        return Err("Expected a 1× menu capture".into());
+    }
+    Ok(image.crop_imm(52, 38, 240, 240).into_rgba8())
+}
+
+fn load(dark: bool, sample: usize, cx: &mut App) -> Result<Reference, String> {
+    let crop = frame(dark, sample)?;
+    let colors = [139, 67].map(|y| {
+        let [r, g, b, _] = crop.get_pixel(122, y).0;
+        rgb(u32::from_be_bytes([0, r, g, b]))
+    });
+    let image =
+        GlassImage::from_rgba8(240, 240, 1., crop.into_raw(), cx).ok_or("Invalid menu capture")?;
+    Ok(Reference { image, colors })
+}
+
+fn reading(title: &'static str, colors: [Rgba; 2]) -> Div {
+    div()
+        .w(px(240.))
+        .flex()
+        .flex_col()
+        .gap(px(8.))
+        .child(title)
+        .children(
+            ["Face", "Rim"]
+                .into_iter()
+                .zip(colors)
+                .map(|(name, color)| {
+                    div()
+                        .flex()
+                        .items_center()
+                        .gap(px(10.))
+                        .child(
+                            div()
+                                .w(px(52.))
+                                .h(px(22.))
+                                .rounded(px(5.))
+                                .bg(color)
+                                .border_1()
+                                .border_color(glassloom::gpui::rgba(0x88888866)),
+                        )
+                        .child(format!("{name}   #{:06X}", u32::from(color) >> 8))
+                }),
+        )
+}
+
+impl Menus {
+    pub(super) fn next(&mut self) {
+        self.sample = (self.sample + 1) % SAMPLES.len();
+    }
+
+    pub(super) fn render(
+        &mut self,
+        column: Div,
+        dark: bool,
+        baseline: bool,
+        window: &Window,
+        cx: &mut Context<Workbench>,
+    ) -> Div {
+        let choose = |name| {
+            let view = cx.weak_entity();
+            move |_: &mut Window, cx: &mut App| {
+                let _ = view.update(cx, |this, cx| {
+                    this.menus.last = Some(name);
+                    cx.notify();
+                });
+            }
+        };
+        let backdrop = rgb(SAMPLES[self.sample].1);
+        let live = GlassMenu::new("layers", "Layers")
+            .opaque(true)
+            .opaque_backdrop(backdrop)
+            .item("Depth contours", choose("Depth contours"))
+            .disabled_item("Currents")
+            .submenu("Style", |m| {
+                m.disabled_item("No fill")
+                    .item("Ink", choose("Ink"))
+                    .separator()
+                    .submenu("Weight", |m| {
+                        m.item("Fine", choose("Fine"))
+                            .disabled_item("Medium")
+                            .item("Heavy", choose("Heavy"))
+                    })
+            })
+            .submenu("Unavailable", |m| m)
+            .item("Soundings", choose("Soundings"))
+            .separator()
+            .item("Reset view", choose("Reset view"));
+        let view = cx.weak_entity();
+        let palette = GlassSegmentedPicker::new(
+            "menu-host",
+            "Menu background",
+            SAMPLES.map(|(name, _, _)| name),
+            self.sample,
+            move |i, _, cx| {
+                let _ = view.update(cx, |this, cx| {
+                    this.menus.sample = i;
+                    cx.notify();
+                });
+            },
+        );
+        if !matches!(self.loaded, Some((night, i, _)) if night == dark && i == self.sample) {
+            self.loaded = Some((dark, self.sample, load(dark, self.sample, cx)));
+        }
+        let reference = match &self.loaded.as_ref().unwrap().2 {
+            Ok(capture) => capture,
+            Err(reason) => return column.child(reason.clone()),
+        };
+        let colors =
+            GlassProfiles::current(cx).opaque_menu_colors(window.appearance(), Some(backdrop));
+        let row = || div().flex().justify_between().items_center().flex_none();
+        column
+            .child("Opaque menus   /   Reduce Transparency")
+            .child(palette)
+            .child(
+                row()
+                    .child(reading("SwiftUI   ·   1×", reference.colors))
+                    .child(reading(
+                        if baseline {
+                            "Glassloom   ·   Defaults"
+                        } else {
+                            "Glassloom   ·   Live profile"
+                        },
+                        colors,
+                    )),
+            )
+            .child(
+                row().child(reference.image.clone()).child(
+                    div()
+                        .w(px(240.))
+                        .h(px(240.))
+                        .pt(px(40.))
+                        .pl(px(46.))
+                        .bg(backdrop)
+                        .child(live),
+                ),
+            )
+            .child(self.last.map_or_else(
+                || "Open Layers to compare the live panel.".to_owned(),
+                |item| format!("Last command   ·   {item}"),
+            ))
+            .child("T  Next background     B  Compare defaults     U  Return to Surface")
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn reference_frames_match_the_selected_backdrops_and_menu_profile() {
+        for (index, (_, host, _)) in SAMPLES.iter().enumerate() {
+            for (dark, appearance) in [
+                (false, WindowAppearance::Light),
+                (true, WindowAppearance::Dark),
+            ] {
+                let image = frame(dark, index).unwrap();
+                let [_, r, g, b] = host.to_be_bytes();
+                assert_eq!(image.get_pixel(5, 5).0, [r, g, b, 255]);
+                let [face, rim] =
+                    GlassProfiles::default().opaque_menu_colors(appearance, Some(rgb(*host)));
+                for (y, expected, tolerance) in [(139, face, 2), (67, rim, 4)] {
+                    let actual = image.get_pixel(122, y).0;
+                    for (a, b) in actual.into_iter().zip(u32::from(expected).to_be_bytes()) {
+                        assert!(a.abs_diff(b) <= tolerance, "{host:06x} {dark} {y} {a} {b}");
+                    }
+                }
+            }
+        }
+    }
+}
