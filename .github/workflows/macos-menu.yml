@@ -9,6 +9,7 @@ on:
       - 'reference/interaction/MenuReference.swift'
       - 'reference/interaction/MenuReplay.swift'
       - 'scripts/compare-menu'
+      - 'scripts/verify-menu-native-tree.py'
       - 'crates/glassloom/src/menu.rs'
       - 'crates/glassloom/src/menu/**'
 
@@ -95,6 +96,12 @@ jobs:
             mkdir -p "$directory"
             target/debug/glassloom-probe --capture-menu "$directory" "$theme"
           done
+      - name: Compare keyboard input, focus and panel geometry
+        if: steps.host.outputs.metal == 'true'
+        run: |
+          python3 -m venv "$RUNNER_TEMP/grade"
+          "$RUNNER_TEMP/grade/bin/python" -m pip install Pillow numpy
+          "$RUNNER_TEMP/grade/bin/python" scripts/verify-menu-native-tree.py target/menu-study --reduced
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
         if: always() && steps.host.outputs.metal == 'true'
         with:

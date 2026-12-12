@@ -140,19 +140,7 @@ private func recordMenu(windowID: Int, scale: CGFloat, directory: URL, command: 
         try await snap("outside-open")
         try await click(40, 200)
         try await snap("outside")
-        // Preserve the Quartz event backing for multi-character search. A
-    // standalone NSEvent.keyEvent can make AppKit restart the prefix on
-    // each letter. Delivery is still local, like the navigation keys.
-    func typeKey(_ code: UInt16) throws {
-        for down in [true, false] {
-            guard let cg = CGEvent(keyboardEventSource: nil, virtualKey: code, keyDown: down),
-                  let event = NSEvent(cgEvent: cg) else {
-                throw ReplayError(message: "Cannot construct local keyboard event")
-            }
-            recording.post(event)
-        }
-    }
-    _ = await command(1)
+        _ = await command(1)
         try await snap("focus")
         key(" ", 49)
         try await snap("space")

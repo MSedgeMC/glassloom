@@ -83,6 +83,9 @@ for receipt in unrestricted/light unrestricted/dark one-cpu/light one-cpu-repeat
 done
 "$python" scripts/verify-library.py --check-recorded
 "$python" -m unittest discover -s scripts -p test_library_speech.py
+menus=evidence/interaction/menu/tree/previews
+"$python" scripts/verify-menu-native-tree.py "$menus/macos/before" --reduced --baseline --check-recorded
+"$python" scripts/verify-menu-native-tree.py "$menus/macos/after" --reduced --check-recorded
 for theme in light dark; do
     "$python" scripts/verify-menu-tree.py "evidence/interaction/menu/tree/$theme" "$theme" --check-recorded
     "$python" scripts/verify-menu-tree.py "evidence/interaction/menu/tree/previews/linux/$theme" "$theme" --previews --check-recorded

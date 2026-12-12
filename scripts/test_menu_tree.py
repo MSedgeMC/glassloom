@@ -66,6 +66,41 @@ class TreeTests(unittest.TestCase):
             TREE["check_step"](self.rows["keyboard"], "keyboard", False, "Heavy / 1")
 
 
+class PreviewTests(unittest.TestCase):
+    def setUp(self):
+        self.folder = MENU/"tree/previews/linux/light"
+        self.rows = json.loads((self.folder/"x11-1.json").read_text())["steps"]
+
+    def test_child_can_be_visible_while_the_parent_owns_the_keys(self):
+        row = self.rows["preview"]
+        TREE["check_step"](row, "preview", False, "None / 0", previews=True)
+        row["items"]["Fine"]["focused"] = True
+        with self.assertRaisesRegex(AssertionError, "command focus"):
+            TREE["check_step"](row, "preview", False, "None / 0", previews=True)
+
+    def test_moving_past_a_preview_does_not_leave_a_child_panel(self):
+        with self.assertRaisesRegex(AssertionError, "panels"):
+            TREE["check_step"](self.rows["parent"], "past", False, "None / 0", previews=True)
+
+    def test_neutral_path_cannot_take_the_active_accent(self):
+        row = self.rows["grandchild"]
+        items = row["items"]
+        frame = TREE["read"](self.folder/"x11-1.png")
+        start = 340 * TREE["PREVIEW_IMAGES"].index("grandchild")
+        crop = frame[start:start+340].copy()
+        selected = {"Style", "Weight", "Fine"}
+        def grade():
+            TREE["check_paint"](crop, items, selected, "grandchild", 1, "light", "Fine")
+        grade()
+        x, y, width, height = map(int, items["Style"]["rect"])
+        crop[y:y+height, x:x+width] = (0, 122, 255)
+        with self.assertRaisesRegex(AssertionError, "paint"):
+            grade()
+        crop[y:y+height, x:x+width] = (255, 255, 255)
+        with self.assertRaisesRegex(AssertionError, "ancestor paint"):
+            grade()
+
+
 class WindowsTreeTests(unittest.TestCase):
     def setUp(self):
         self.folder = MENU/"tree/windows/light"

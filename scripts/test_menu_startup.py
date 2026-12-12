@@ -94,9 +94,40 @@ class NativeMenuTests(unittest.TestCase):
                 rows = NATIVE["highlights"](frame, 1)
                 self.assertEqual([y+h/2 for _, y, _, h in rows], [170, 229, center])
 
+    def test_preview_is_not_an_entered_child(self):
+        folder = MENU/"tree/previews/macos/after"
+        for theme in ("light", "dark"):
+            report = NATIVE["compare"](folder, theme, reduced=True)["stages"]
+            for name, panels, depth in (("style", 2, 0), ("child", 2, 1), ("weight", 3, 1),
+                                        ("grandchild", 3, 2), ("back", 2, 1)):
+                self.assertEqual(report[name]["panels"], [panels, panels])
+                self.assertEqual(len(report[name]["gpui_parents_pt"]), depth)
+                self.assertEqual(report[name]["differences"], [])
+            self.assertIn("highlight geometry", report["prefix"]["differences"])
+
+    def test_divider_cannot_extend_a_neutral_ancestor_row(self):
+        frame = image(MENU/"tree/previews/macos/after/light/gpui/skip.png")
+        self.assertEqual(NATIVE["highlights"](frame, 1, 215),
+                         [[98, 158, 147, 24], [250, 217, 96, 24]])
+
+    def test_reduced_archive_cannot_be_used_for_standard_glass(self):
+        with self.assertRaises(AssertionError):
+            NATIVE["compare"](MENU/"tree/previews/macos/after", "dark")
+
+    def test_recorded_appkit_and_quartz_prefixes_are_distinct(self):
+        folder = MENU/"tree/previews/macos/typing/swiftui"
+        events = json.loads((folder/"events.json").read_text())["events"]
+        self.assertTrue(all(event["actions"] == event["selection"] == 0 for event in events))
+        self.assertEqual(len(events), 14)
+        for source in ("appkit", "quartz"):
+            for query, top in {"s": 158, "o": 241, "d": 110, "r": 241, "ss": 158,
+                               "so": 206 if source == "quartz" else 241}.items():
+                frame = image(folder/f"{source}-{query}.png")
+                self.assertEqual(NATIVE["highlights"](frame, 1), [[98, top, 147, 24]])
+
     def test_driver_and_grader_have_the_same_steps(self):
         source = (ROOT/"reference/interaction/MenuReplay.swift").read_text()
-        before, tree = source.split("if tree {")
+        before, tree = source.split("} else if tree {", 1)
         steps = re.findall(r'try await snap\("([^"]+)"\)', before.split("if tree &&")[0]+tree.split("} else {")[0])
         self.assertEqual(steps, NATIVE["STOPS"])
 
