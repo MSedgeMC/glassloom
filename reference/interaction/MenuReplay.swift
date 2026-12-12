@@ -36,6 +36,18 @@ private func recordMenu(windowID: Int, scale: CGFloat, directory: URL, command: 
         recording.key(true, string, code, modifiers: flags)
         recording.key(false, string, code, modifiers: flags)
     }
+    // Preserve the Quartz event backing for multi-character search. A
+    // standalone NSEvent.keyEvent can make AppKit restart the prefix on
+    // each letter. Delivery is still local, like the navigation keys.
+    func typeKey(_ code: UInt16) throws {
+        for down in [true, false] {
+            guard let cg = CGEvent(keyboardEventSource: nil, virtualKey: code, keyDown: down),
+                  let event = NSEvent(cgEvent: cg) else {
+                throw ReplayError(message: "Cannot construct local keyboard event")
+            }
+            recording.post(event)
+        }
+    }
     _ = await command(1)
     try await snap("rest")
     if tree && ProcessInfo.processInfo.environment["GLASS_MENU_TYPING"] == "1" {
@@ -51,13 +63,7 @@ private func recordMenu(windowID: Int, scale: CGFloat, directory: URL, command: 
                     if source == "appkit" {
                         key(String(letter), code)
                     } else {
-                        for down in [true, false] {
-                            guard let cg = CGEvent(keyboardEventSource: nil, virtualKey: code, keyDown: down),
-                                  let event = NSEvent(cgEvent: cg) else {
-                                throw ReplayError(message: "Cannot construct local keyboard event")
-                            }
-                            recording.post(event)
-                        }
+                        try typeKey(code)
                     }
                     try await Task.sleep(for: .milliseconds(70))
                 }
@@ -95,9 +101,9 @@ private func recordMenu(windowID: Int, scale: CGFloat, directory: URL, command: 
         try await snap("chosen")
         try await click(142, 90)
         try await snap("reopen")
-        key("s", 1)
+        try typeKey(1)  // S on the US keyboard layout
         try await Task.sleep(for: .milliseconds(70))
-        key("o", 31)
+        try typeKey(31) // O
         try await snap("prefix")
         key("\u{1b}", 53)
         try await snap("cancel")
@@ -134,7 +140,19 @@ private func recordMenu(windowID: Int, scale: CGFloat, directory: URL, command: 
         try await snap("outside-open")
         try await click(40, 200)
         try await snap("outside")
-        _ = await command(1)
+        // Preserve the Quartz event backing for multi-character search. A
+    // standalone NSEvent.keyEvent can make AppKit restart the prefix on
+    // each letter. Delivery is still local, like the navigation keys.
+    func typeKey(_ code: UInt16) throws {
+        for down in [true, false] {
+            guard let cg = CGEvent(keyboardEventSource: nil, virtualKey: code, keyDown: down),
+                  let event = NSEvent(cgEvent: cg) else {
+                throw ReplayError(message: "Cannot construct local keyboard event")
+            }
+            recording.post(event)
+        }
+    }
+    _ = await command(1)
         try await snap("focus")
         key(" ", 49)
         try await snap("space")
@@ -172,11 +190,14 @@ private func recordMenu(windowID: Int, scale: CGFloat, directory: URL, command: 
     }
     let ws = NSWorkspace.shared
     let navigation = await MainActor.run { NSApp.isFullKeyboardAccessEnabled }
-    let receipt: [String: Any] = ["events": events, "keyboardNavigation": navigation, "scale": scale, "os": ProcessInfo.processInfo.operatingSystemVersionString,
+    var receipt: [String: Any] = ["events": events, "keyboardNavigation": navigation, "scale": scale, "os": ProcessInfo.processInfo.operatingSystemVersionString,
         "key": await MainActor.run { NSApp.keyWindow?.windowNumber == windowID },
         "dark": await MainActor.run { NSApp.keyWindow?.effectiveAppearance.bestMatch(from: [.darkAqua,.aqua]) == .darkAqua },
         "reduceMotion": ws.accessibilityDisplayShouldReduceMotion, "increaseContrast": ws.accessibilityDisplayShouldIncreaseContrast,
         "reduceTransparency": ws.accessibilityDisplayShouldReduceTransparency]
+    if tree {
+        receipt["typing"] = ProcessInfo.processInfo.environment["GLASS_MENU_TYPING"] == "1" ? "diagnostic" : "quartz"
+    }
     try JSONSerialization.data(withJSONObject: receipt, options: [.prettyPrinted, .sortedKeys])
         .write(to: directory.appendingPathComponent("events.json"))
 }
