@@ -2,6 +2,7 @@ import AppKit
 import SwiftUI
 
 private final class Model: ObservableObject {
+    @Published var backdrop = Color(red: 0.22, green: 0.56, blue: 0.64)
     @Published var requestFocus = false
     var focused = false
     var selection = 0
@@ -20,7 +21,7 @@ private struct MenuSpecimen: View {
 
     var body: some View {
         ZStack {
-            Color(red: 0.22, green: 0.56, blue: 0.64)
+            model.backdrop
             Menu("Layers") {
                 Button("Depth contours") { model.select(1) }
                 Button("Currents") { model.select(2) }.disabled(true)
@@ -72,6 +73,9 @@ private final class FixtureWindow: NSWindow {
         app.activate(ignoringOtherApps: true)
         startMenuReplay(window: window, directory: URL(fileURLWithPath: CommandLine.arguments[1])) { op in
             switch op {
+            case 0x01000000...0x01ffffff:
+                let channel = { (shift: Int) in Double((op >> shift) & 255) / 255 }
+                model.backdrop = Color(.sRGB, red: channel(16), green: channel(8), blue: channel(0))
             case 1: model.requestFocus = true
             case 5: return Int32(model.actions)
             case 6: return model.focused ? 1 : 0

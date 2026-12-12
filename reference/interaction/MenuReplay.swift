@@ -50,7 +50,27 @@ private func recordMenu(windowID: Int, scale: CGFloat, directory: URL, command: 
     }
     _ = await command(1)
     try await snap("rest")
-    if tree && ProcessInfo.processInfo.environment["GLASS_MENU_TYPING"] == "1" {
+    let tones = tree && ProcessInfo.processInfo.environment["GLASS_MENU_TONES"] == "1"
+    if tones {
+        // Use one window for the sweep, changing the background while the
+        // menu is closed. Repeat the first swatch to catch stale updates.
+        let palette: [Int32] = [
+            0x000000, 0x202020, 0x606060, 0xa0a0a0, 0xe0e0e0, 0xffffff,
+            0xff0000, 0x00ff00, 0x0000ff,
+            0x252830, 0xeee7d6, 0xa3617a, 0xd59f36, 0x4261c7, 0x388fa3,
+            0x000000
+        ]
+        for (index, rgb) in palette.enumerated() {
+            let id = String(format: "%02d-%06x", index, rgb)
+            _ = await command(0x01000000 | rgb)
+            try await snap("closed-" + id)
+            try await click(142, 90)
+            try await snap("open-" + id)
+            key("\u{1b}", 53)
+            try await Task.sleep(for: .milliseconds(600))
+        }
+        try await snap("finish")
+    } else if tree && ProcessInfo.processInfo.environment["GLASS_MENU_TYPING"] == "1" {
         // Use a fresh menu for each string. Both constructors deliver events
         // solely to this NSApplication through the fixture's local queue.
         let codes: [Character: UInt16] = ["s": 1, "o": 31, "d": 2, "r": 15]
@@ -183,7 +203,9 @@ private func recordMenu(windowID: Int, scale: CGFloat, directory: URL, command: 
         "dark": await MainActor.run { NSApp.keyWindow?.effectiveAppearance.bestMatch(from: [.darkAqua,.aqua]) == .darkAqua },
         "reduceMotion": ws.accessibilityDisplayShouldReduceMotion, "increaseContrast": ws.accessibilityDisplayShouldIncreaseContrast,
         "reduceTransparency": ws.accessibilityDisplayShouldReduceTransparency]
-    if tree {
+    if tones {
+        receipt["sweep"] = "menu-tones"
+    } else if tree {
         receipt["typing"] = ProcessInfo.processInfo.environment["GLASS_MENU_TYPING"] == "1" ? "diagnostic" : "quartz"
     }
     try JSONSerialization.data(withJSONObject: receipt, options: [.prettyPrinted, .sortedKeys])

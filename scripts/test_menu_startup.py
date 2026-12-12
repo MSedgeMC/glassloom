@@ -153,7 +153,7 @@ class NativeMenuTests(unittest.TestCase):
     def test_driver_and_grader_have_the_same_steps(self):
         source = (ROOT/"reference/interaction/MenuReplay.swift").read_text()
         before, tree = source.split("} else if tree {", 1)
-        steps = re.findall(r'try await snap\("([^"]+)"\)', before.split("if tree &&")[0]+tree.split("} else {")[0])
+        steps = re.findall(r'try await snap\("([^"]+)"\)', before.split("if tones {")[0]+tree.split("} else {")[0])
         self.assertEqual(steps, NATIVE["STOPS"])
 
     def test_escape_preserves_the_single_selected_command(self):

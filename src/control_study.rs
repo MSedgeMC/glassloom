@@ -42,7 +42,7 @@ struct Specimen {
     nested: Option<gpui::Entity<nested::NestedSheet>>,
     grid: Option<gpui::Entity<grid::ButtonGrid>>,
     opaque_percent: Option<u8>,
-    button_tone: Option<u32>,
+    control_tone: Option<u32>,
     fallback: FocusHandle,
     fallback_actions: i32,
     cancelled: i32,
@@ -238,16 +238,20 @@ impl Render for Specimen {
                 .item("Soundings", select(3))
                 .separator()
                 .item("Reset view", select(4));
-            return div().size_full().relative().bg(rgb(0x388fa3)).child(
-                div()
-                    .absolute()
-                    .top(px(78.))
-                    .w_full()
-                    .when(self.menu_tree, |el| el.w(px(284.)))
-                    .flex()
-                    .justify_center()
-                    .child(menu),
-            );
+            return div()
+                .size_full()
+                .relative()
+                .bg(rgb(self.control_tone.unwrap_or(0x388fa3)))
+                .child(
+                    div()
+                        .absolute()
+                        .top(px(78.))
+                        .w_full()
+                        .when(self.menu_tree, |el| el.w(px(284.)))
+                        .flex()
+                        .justify_center()
+                        .child(menu),
+                );
         }
         if self.control == Control::Indicators {
             return indicators::scene(self.selection, self.alternate, self.progress);
@@ -404,7 +408,7 @@ impl Render for Specimen {
         div()
             .size_full()
             .relative()
-            .bg(rgb(self.button_tone.unwrap_or(if self.alternate {
+            .bg(rgb(self.control_tone.unwrap_or(if self.alternate {
                 0xa3617a
             } else {
                 0x388fa3
@@ -696,11 +700,14 @@ extern "C" fn command(context: *mut c_void, op: i32) -> i32 {
                     v.actions += i32::from(v.selection != 0);
                     v.selection = 0;
                 }
+                0x01000000..=0x01ffffff if v.control == Control::Menu => {
+                    v.control_tone = Some(op as u32 & 0xffffff);
+                }
                 80..=86 if v.control == Control::Button => {
                     let tones = [
                         0x388fa3, 0x252830, 0xeee7d6, 0xa3617a, 0x858585, 0xd59f36, 0x4261c7,
                     ];
-                    v.button_tone = Some(tones[(op - 80) as usize]);
+                    v.control_tone = Some(tones[(op - 80) as usize]);
                 }
                 5 if v.control == Control::Button => {
                     v.disabled = false;
@@ -778,7 +785,7 @@ pub fn run(directory: PathBuf, dark: bool, flag: &str) {
                         actions: 0,
                         switch_renders: 0,
                         sheet: None,
-                        button_tone: None,
+                        control_tone: None,
                         opaque_percent: std::env::var("GLASS_BUTTON_OPAQUE_PERCENT")
                             .ok()
                             .map(|v| v.parse().expect("button strength in percent")),

@@ -53,6 +53,16 @@ jobs:
             "$RUNNER_TEMP/native" "$directory" "$theme"
             cat "$directory/events.json"
           done
+      - name: Sample SwiftUI panels over independent backgrounds
+        timeout-minutes: 3
+        env:
+          GLASS_MENU_TONES: '1'
+        run: |
+          for theme in light dark; do
+            directory="$PWD/target/menu-study/tones/$theme/swiftui"
+            mkdir -p "$directory"
+            "$RUNNER_TEMP/native" "$directory" "$theme"
+          done
       - name: Isolate menu typeahead input in SwiftUI
         timeout-minutes: 2
         env:
@@ -93,6 +103,17 @@ jobs:
         run: |
           for theme in light dark; do
             directory="$PWD/target/menu-study/$theme/gpui"
+            mkdir -p "$directory"
+            target/debug/glassloom-probe --capture-menu "$directory" "$theme"
+          done
+      - name: Sample GlassMenu over the same backgrounds
+        if: steps.host.outputs.metal == 'true'
+        timeout-minutes: 3
+        env:
+          GLASS_MENU_TONES: '1'
+        run: |
+          for theme in light dark; do
+            directory="$PWD/target/menu-study/tones/$theme/gpui"
             mkdir -p "$directory"
             target/debug/glassloom-probe --capture-menu "$directory" "$theme"
           done
