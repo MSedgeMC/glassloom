@@ -237,13 +237,24 @@ def consumer(work, index, version, names, linux):
     print(f"Verified the {'Linux' if linux else 'macOS'} app and 0.1 API from {index}.")
 
 
-def package(inputs, archives, candidate=None):
+def prepare_lock(work, lock, development):
+    if not lock.exists():
+        run(work, "cargo", "generate-lockfile")
+        return
+    shutil.copy(lock, work / "Cargo.lock")
+    if development:
+        # Keep the reviewed pins wherever the development manifests allow.
+        # Only the disposable workspace may resolve changed dependencies.
+        run(work, "cargo", "update", "--workspace")
+
+
+def package(inputs, archives, candidate=None, development=False):
     with tempfile.TemporaryDirectory(prefix="glassloom-packages-") as folder:
         work = Path(folder).resolve()
         version, names = stage(work, inputs)
         lock = ROOT / "release" / version / "Cargo.lock"
-        if candidate and lock.exists():
-            shutil.copy(lock, work / "Cargo.lock")
+        if candidate:
+            prepare_lock(work, lock, development)
         else:
             run(work, "cargo", "generate-lockfile")
         run(work, "cargo", "package", "--registry", "crates-io", "--locked", "--workspace", "--no-verify")
@@ -268,7 +279,7 @@ def package(inputs, archives, candidate=None):
             shutil.copytree(work, candidate / "workspace")
 
 
-def prepare_candidate(destination):
+def prepare_candidate(destination, development=False):
     destination = destination.resolve()
     if destination.exists():
         raise SystemExit(f"Choose a new candidate directory: {destination}")
@@ -280,7 +291,7 @@ def prepare_candidate(destination):
         inputs = staging / "inputs"
         for target in ("macos", "linux"):
             run(ROOT, ROOT / "scripts/install", "--platform", target, "--library-only", inputs / target)
-        package(inputs, result / "archives", candidate=result)
+        package(inputs, result / "archives", candidate=result, development=development)
         result.rename(destination)
     print(f"Prepared release workspace and checksummed archives in {destination}", flush=True)
 
@@ -367,10 +378,10 @@ if __name__ == "__main__":
         install(Path("/archives"), True)
     elif sys.argv[1:] == ["public"]:
         public_install()
-    elif sys.argv[1:2] == ["prepare"] and len(sys.argv) == 3:
-        prepare_candidate(Path(sys.argv[2]))
+    elif len(sys.argv) == 3 and sys.argv[1] in ("prepare", "prepare-dev"):
+        prepare_candidate(Path(sys.argv[2]), development=sys.argv[1] == "prepare-dev")
     else:
-        parser = argparse.ArgumentParser(description=__doc__, epilog="Use check-registry prepare NEW_DIRECTORY to keep a release candidate, or check-registry public for a clean crates.io install on this host.")
+        parser = argparse.ArgumentParser(description=__doc__, epilog="Use check-registry prepare NEW_DIRECTORY to keep a release candidate, prepare-dev NEW_DIRECTORY for changed dependencies, or check-registry public for a clean crates.io install on this host.")
         parser.add_argument("mode", nargs="?", default="macos", choices=("macos", "linux", "both", "windows"))
         parser.add_argument("--archives", type=Path, help="install the .crate files from an existing candidate")
         args = parser.parse_args()

@@ -52,7 +52,7 @@ jobs:
       - name: Rehearse packaging the development checkout
         if: ${{ !inputs.public_install }}
         run: |
-          python3 scripts/check-registry prepare target/development
+          python3 scripts/check-registry prepare-dev target/development
           cd target/development/archives
           sha256sum --check SHA256SUMS
       # Reproduce the published bytes independently of edits on dev. Keep the

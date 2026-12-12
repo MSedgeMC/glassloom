@@ -33,6 +33,22 @@ class RegistryTests(unittest.TestCase):
         self.assertEqual(tomllib.loads(check["package_manifest"](source)), expected)
         self.assertEqual(check["package_manifest"]("[package]\n[dev-dependencies]\n"), "[package]\n")
 
+    def test_only_development_can_update_the_copied_release_lock(self):
+        with tempfile.TemporaryDirectory() as temp:
+            root = Path(temp)
+            lock = root / "original.lock"
+            lock.write_text("reviewed")
+            for development in (False, True):
+                with patch("subprocess.run") as run:
+                    check["prepare_lock"](root, lock, development)
+                    if development:
+                        run.assert_called_once_with(("cargo", "update", "--workspace"), cwd=root, check=True)
+                    else:
+                        run.assert_not_called()
+                self.assertEqual((root / "Cargo.lock").read_text(), "reviewed")
+                (root / "Cargo.lock").write_text("development")
+                self.assertEqual(lock.read_text(), "reviewed")
+
     def test_each_target_gets_one_gpui_revision(self):
         self.assertEqual(self.graph(package(desktop)), 2)
         self.assertEqual(self.graph(package(core), package(linux), on_linux=True), 3)
