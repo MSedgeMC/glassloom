@@ -58,11 +58,25 @@ jobs:
           name: native-menus
           path: target/menu-study/
           if-no-files-found: error
+      - uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        id: cargo-cache
+        with:
+          path: |
+            ~/.cargo/registry
+            target/debug
+          key: macos-26-menu-v1-${{ hashFiles('Cargo.lock', 'patches/*.patch', 'patches/glass.rs') }}
       - name: Build the macOS probe and its Swift bridge
         if: "!cancelled()"
         run: |
           ./scripts/prepare
           cargo build --locked -p glassloom-probe
+      - uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9
+        if: steps.cargo-cache.outputs.cache-hit != 'true'
+        with:
+          path: |
+            ~/.cargo/registry
+            target/debug
+          key: ${{ steps.cargo-cache.outputs.cache-primary-key }}
       - name: Replay nested menus in GPUI
         if: steps.host.outputs.metal == 'true'
         timeout-minutes: 3

@@ -59,6 +59,9 @@ private func recordMenu(windowID: Int, scale: CGFloat, directory: URL, command: 
         key("\u{f701}", 125)
         try await snap("skip")
         key("\r", 36)
+        // AppKit dispatches the command after the closing animation. The
+        // normal 340 ms sample can still see a fading menu on a hosted Mac.
+        try await Task.sleep(for: .milliseconds(650))
         try await snap("chosen")
         try await click(142, 90)
         try await snap("reopen")
