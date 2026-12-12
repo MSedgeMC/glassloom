@@ -1,0 +1,79 @@
+name: macOS menu comparison
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [dev]
+    paths:
+      - '.github/workflows/macos-menu.yml'
+      - 'reference/interaction/MenuReference.swift'
+      - 'reference/interaction/MenuReplay.swift'
+      - 'scripts/compare-menu'
+      - 'crates/glassloom/src/menu.rs'
+      - 'crates/glassloom/src/menu/**'
+
+permissions:
+  contents: read
+
+jobs:
+  menu:
+    runs-on: macos-26
+    timeout-minutes: 25
+    env:
+      GLASS_MENU_SUBMENUS: '1'
+      CARGO_INCREMENTAL: '0'
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          sparse-checkout: |
+            crates/glassloom
+            src
+            patches
+            ports/windows/renderer
+            reference
+            scripts
+            shaders
+      - name: Record display host and Metal availability
+        id: host
+        run: |
+          mkdir -p target/menu-study
+          metal=$(xcrun swift -e 'import Metal; print(MTLCreateSystemDefaultDevice() != nil)')
+          echo "metal=$metal" >> "$GITHUB_OUTPUT"
+          { sw_vers; xcodebuild -version; uname -m; echo "Metal=$metal"; git rev-parse HEAD; } | tee target/menu-study/host.txt
+      - name: Replay nested menus in SwiftUI
+        timeout-minutes: 4
+        run: |
+          xcrun swiftc reference/interaction/{ControlRecording,MenuReplay,MenuReference}.swift \
+            -target "$(uname -m)-apple-macos26.0" -o "$RUNNER_TEMP/native"
+          for theme in light dark; do
+            directory="$PWD/target/menu-study/$theme/swiftui"
+            mkdir -p "$directory"
+            "$RUNNER_TEMP/native" "$directory" "$theme"
+            cat "$directory/events.json"
+          done
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: always()
+        with:
+          name: native-menus
+          path: target/menu-study/
+          if-no-files-found: error
+      - name: Build the macOS probe and its Swift bridge
+        if: "!cancelled()"
+        run: |
+          ./scripts/prepare
+          cargo build --locked -p glassloom-probe
+      - name: Replay nested menus in GPUI
+        if: steps.host.outputs.metal == 'true'
+        timeout-minutes: 3
+        run: |
+          for theme in light dark; do
+            directory="$PWD/target/menu-study/$theme/gpui"
+            mkdir -p "$directory"
+            target/debug/glassloom-probe --capture-menu "$directory" "$theme"
+          done
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        if: always() && steps.host.outputs.metal == 'true'
+        with:
+          name: paired-menus
+          path: target/menu-study/
