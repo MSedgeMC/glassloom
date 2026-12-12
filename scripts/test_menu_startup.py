@@ -105,6 +105,31 @@ class NativeMenuTests(unittest.TestCase):
                 self.assertEqual(report[name]["differences"], [])
             self.assertIn("highlight geometry", report["prefix"]["differences"])
 
+    def test_quartz_replay_completes_both_keyboard_paths(self):
+        for theme in ("light", "dark"):
+            run = NATIVE["compare"](MENU/"tree/previews/macos/quartz", theme, reduced=True)
+            self.assertEqual(run["typing"], "quartz")
+            self.assertEqual(run["matching_stops"], 14)
+            self.assertEqual(run["stages"]["prefix"]["gpui_boxes_pt"], [[98, 206, 147, 24]])
+
+    def test_layout_error_against_the_same_native_panel_pixels(self):
+        root = MENU/"tree/previews/macos"
+        for theme, expected in (("light", [45.74, 14.66]), ("dark", [54.45, 34.53])):
+            _, native = NATIVE["load"](root/"after"/theme/"swiftui", theme, reduced=True)
+            errors = []
+            for phase in ("before", "after"):
+                _, frames = NATIVE["load"](root/phase/theme/"gpui", theme, True, phase == "before")
+                stops = []
+                for name in NATIVE["STOPS"]:
+                    if name in NATIVE["CLOSED"]:
+                        continue
+                    # Keep the same SwiftUI mask even when GPUI misses a panel.
+                    target = native[name][107:]
+                    changed = np.abs(target-native["rest"][107:]).max(axis=2) > 45
+                    stops.append(np.abs(target-frames[name][107:])[changed].mean())
+                errors.append(round(float(np.mean(stops)), 2))
+            self.assertEqual(errors, expected)
+
     def test_divider_cannot_extend_a_neutral_ancestor_row(self):
         frame = image(MENU/"tree/previews/macos/after/light/gpui/skip.png")
         self.assertEqual(NATIVE["highlights"](frame, 1, 215),

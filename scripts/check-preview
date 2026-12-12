@@ -86,9 +86,11 @@ done
 menus=evidence/interaction/menu/tree/previews
 "$python" scripts/verify-menu-native-tree.py "$menus/macos/before" --reduced --baseline --check-recorded
 "$python" scripts/verify-menu-native-tree.py "$menus/macos/after" --reduced --check-recorded
+"$python" scripts/verify-menu-native-tree.py "$menus/macos/quartz" --reduced --check-recorded
 for theme in light dark; do
     "$python" scripts/verify-menu-tree.py "evidence/interaction/menu/tree/$theme" "$theme" --check-recorded
-    "$python" scripts/verify-menu-tree.py "evidence/interaction/menu/tree/previews/linux/$theme" "$theme" --previews --check-recorded
+    "$python" scripts/verify-menu-tree.py "$menus/linux/$theme" "$theme" --previews --check-recorded
+    "$python" scripts/verify-menu-tree.py "$menus/windows/$theme" "$theme" --windows --previews --check-recorded
     "$python" scripts/verify-menu-tree.py "evidence/interaction/menu/windows-startup/ui-automation/$theme" "$theme" \
         --windows --before-windows "evidence/interaction/menu/tree/windows/$theme" --check-recorded
     "$python" scripts/verify-menu-open.py evidence/interaction/menu/first-open "$theme" --check-recorded
