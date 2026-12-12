@@ -76,7 +76,7 @@ def record(stage, last, result, image=False):
         return dict(items=items, menus=menus, status=status, trigger_focused=trigger)
 
     focus = {"parent": "Style", "child": "Ink", "grandchild": "Fine", "back": "Weight",
-             "root": "Style", "prefix": "Soundings", "first": "Depth contours", "last": "Reset view",
+             "past": "Soundings", "preview": "Weight", "root": "Style", "prefix": "Soundings", "first": "Depth contours", "last": "Reset view",
              "cycle": "Soundings", "held": "Fine", "accessible": "Fine", "sibling": "Soundings", "dwell": "Soundings"}.get(stage)
     for attempt in range(18):
         data = observed()
@@ -124,10 +124,14 @@ with fixture_pointer(backend, scale, geometry) as pointer:
     control("Style")
     key("Down")
     key("Down")
-    record("parent", "Style", "None / 0", True)
+    record("parent", "Ink", "None / 0", True)
+    key("Down")
+    record("past", "Soundings", "None / 0", True)
+    key("Up")
     key("Right")
     record("child", "Ink", "None / 0", True)
     key("Down")
+    record("preview", "Fine", "None / 0", True)
     key("Right")
     record("grandchild", "Fine", "None / 0", True)
     key("Escape")

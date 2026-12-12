@@ -29,23 +29,32 @@ IMAGES = ("rest", "parent", "child", "grandchild", "back", "root", "keyboard",
           "held", "drag", "sibling", "dwell", "outside")
 
 
+# Keep the original pre-preview recordings reproducible.
+PREVIEWS = {
+    "rest": (0, None), "parent": (2, "Style"), "past": (1, "Soundings"),
+    "child": (2, "Ink"), "preview": (3, "Weight"),
+    **dict(list(STEPS.items())[3:]),
+}
+PREVIEW_IMAGES = ("rest", "parent", "past", "child", "preview", *IMAGES[3:])
+
+
 def read(path):
     with Image.open(path) as im:
         return np.asarray(im.convert("RGB"))
 
 
-def collect(source, output, desktop):
+def collect(source, output, desktop, images):
     folder = source/desktop
     assert "llvmpipe" in (folder/"vulkan.txt").read_text()
-    frames = [read(folder/f"{name}.png") for name in IMAGES]
+    frames = [read(folder/f"{name}.png") for name in images]
     Image.fromarray(np.vstack(frames)).save(output/f"{desktop}.png")
     trace = [line for line in (folder/"window.log").read_text().splitlines() if line.startswith("glass-")]
     return dict(steps=json.loads((folder/"tree.json").read_text()), trace=trace,
                 hashes=[sha256(a.tobytes()).hexdigest() for a in frames])
 
 
-def check_step(data, name, opens_left, result):
-    count, focus = STEPS[name]
+def check_step(data, name, opens_left, result, previews=False):
+    count, focus = (PREVIEWS if previews else STEPS)[name]
     assert data["status"] == result, ("command count", name, data["status"])
     assert data["menus"] == list(PANELS[:count]), ("panels", name, data["menus"])
     assert data["trigger_focused"] == (count == 0 and name != "rest"), ("trigger focus", name)
@@ -70,10 +79,10 @@ def check_step(data, name, opens_left, result):
         if label in PANELS[1:]:
             expanded = label in PANELS[1:count]
             assert item["description"] == ("Submenu, expanded" if expanded else "Submenu, collapsed")
-    check_geometry(items, count, name, opens_left)
+    check_geometry(items, count, name, opens_left, previews)
 
 
-def check_geometry(items, count, name, opens_left):
+def check_geometry(items, count, name, opens_left, previews=False):
     for label, item in items.items():
         x, y, w, h = item["rect"]
         assert x >= 4 and y >= 4 and x+w <= 636 and y+h <= 336 and h == 24 and w > 50, (name, label)
@@ -87,38 +96,47 @@ def check_geometry(items, count, name, opens_left):
         x, y, w, _ = items[PANELS[i]]["rect"]
         a, b, width, _ = items[ROWS[i][0]]["rect"]
         gap = x-a-width if opens_left else a-x-w
-        assert abs(y-b) <= 1 and abs(gap-10) <= 1, ("branch placement", name, gap, y-b)
+        assert abs(y-b) <= 1 and abs(gap - (5 if previews else 10)) <= 1, ("branch placement", name, gap, y-b)
 
 
-def check_paint(frame, items, selected, name, scale):
+def check_paint(frame, items, selected, name, scale, theme=None, focus=None):
     for label, item in items.items():
         x, y, w, h = [round(v*scale) for v in item["rect"]]
-        highlight = np.all(frame[y:y+h, x:x+w] == (0, 122, 255), axis=2)
-        assert (highlight.mean() > .35) == (label in selected), ("paint", name, label)
+        crop = frame[y:y+h, x:x+w]
+        highlight = np.all(crop == (0, 122, 255), axis=2)
+        accent = label in selected if theme is None else label == focus
+        assert (highlight.mean() > .35) == accent, ("paint", name, label)
+        if theme is not None and label in selected and not accent:
+            # The edge shadow of a left-opening child can dim its parent.
+            tone = 215 if theme == "light" else 75
+            neutral = np.abs(crop.astype(np.int16)-tone).max(axis=2) <= 8
+            assert neutral.mean() > .35, ("ancestor paint", name, label)
 
 
-def grade(folder, desktop, theme, row):
+def grade(folder, desktop, theme, row, previews=False):
+    images = PREVIEW_IMAGES if previews else IMAGES
     scale = int(desktop[-1])
     trace = row["trace"]
     assert sum(line.startswith("glass-worker ") for line in trace) == 1
     pipelines = [line for line in trace if line.startswith("glass-pipeline ")]
     assert len(pipelines) == 1 and pipelines[0].startswith("glass-pipeline ordinary=true "), pipelines
     steps = row["steps"]
-    assert list(steps) == list(STEPS)
+    assert list(steps) == list(PREVIEWS if previews else STEPS)
     status = "None / 0"
     for name, data in steps.items():
         status = {"keyboard": "Heavy / 1", "drag": "Fine / 2", "invoked": "Heavy / 3"}.get(name, status)
-        check_step(data, name, scale == 2, status)
+        check_step(data, name, scale == 2, status, previews)
     atlas = read(folder/f"{desktop}.png")
-    assert atlas.shape == (len(IMAGES)*340*scale, 640*scale, 3)
-    frames = dict(zip(IMAGES, np.vsplit(atlas, len(IMAGES)), strict=True))
+    assert atlas.shape == (len(images)*340*scale, 640*scale, 3)
+    frames = dict(zip(images, np.vsplit(atlas, len(images)), strict=True))
     assert [sha256(a.tobytes()).hexdigest() for a in frames.values()] == row["hashes"]
     x = 526 if scale == 2 else 96
     label = frames["rest"][78*scale:102*scale, x*scale:(x+91)*scale]
     assert (label.max() > 230) == (theme == "dark"), "trigger appearance"
     for name, frame in frames.items():
         items = steps[name]["items"]
-        check_paint(frame, items, {label for label, item in items.items() if item["selected"]}, name, scale)
+        check_paint(frame, items, {label for label, item in items.items() if item["selected"]},
+                    name, scale, theme if previews else None, PREVIEWS[name][1])
         if not steps[name]["menus"]:
             changed = np.any(frame != frames["rest"], axis=2)
             if name == "drag" and desktop.startswith("wayland"):
@@ -141,7 +159,7 @@ WINDOWS = {
 }
 
 
-def check_automation(tree, name):
+def check_automation(tree, name, previews=False):
     count, role, focus = WINDOWS[name]
     target = tree["focused"]
     assert (target["role"], target["name"]) == (role, focus), ("focus", name, target)
@@ -157,7 +175,7 @@ def check_automation(tree, name):
         assert node["enabled"] == (label not in DISABLED), ("enabled", name, label)
         if node["role"] != "Menu":
             assert node["invoke"] == node["enabled"], ("invoke", name, label)
-    check_geometry(items, count, name, False)
+    check_geometry(items, count, name, False, previews)
     selected = set(PANELS[1:count])
     if role == "MenuItem":
         selected.add(focus)
@@ -176,7 +194,7 @@ def panel_visible(frame, initial, tree, name):
     return bool(visible)
 
 
-def grade_windows(folder, theme):
+def grade_windows(folder, theme, previews=False):
     rows = json.loads((folder/"observations.json").read_text())["states"]
     states = json.loads((folder/"states.json").read_text())
     assert list(states) == list(WINDOWS)
@@ -191,10 +209,10 @@ def grade_windows(folder, theme):
     for r in rows[1:]:
         name = r["state"]
         assert states[name] == ("Heavy / 1" if name == "return" else "None / 0"), ("action", name)
-        items, selected = check_automation(r["automation"], name)
+        items, selected = check_automation(r["automation"], name, previews)
         frame = read(folder/f"{name}.png")
         assert frame.shape == initial.shape
-        check_paint(frame, items, selected, name, 1)
+        check_paint(frame, items, selected, name, 1, theme if previews else None, WINDOWS[name][2])
         if name == "return":
             assert np.array_equal(frame[111:294], initial[111:294]), "panel remained after Return"
         else:
@@ -220,16 +238,20 @@ if __name__ == "__main__":
     parser.add_argument("theme", choices=("light", "dark"))
     parser.add_argument("--windows", action="store_true", help="read a menu-tree-THEME UI Automation capture")
     parser.add_argument("--before-windows", type=Path, help="check against the closed first-frame regression")
+    parser.add_argument("--previews", action="store_true", help="regrade the keyboard preview study")
     group = parser.add_mutually_exclusive_group()
     group.add_argument("--check-recorded", action="store_true")
     group.add_argument("--output", type=Path)
     args = parser.parse_args()
+    previews = args.previews or not (args.check_recorded or args.before_windows)
+    if args.before_windows and previews:
+        parser.error("--before-windows compares the original startup study")
     if args.before_windows and not args.windows:
         parser.error("--before-windows needs --windows")
     if args.windows:
         if args.output:
             parser.error("Windows captures are checked in place")
-        first_visible = grade_windows(args.folder, args.theme)
+        first_visible = grade_windows(args.folder, args.theme, previews)
         if args.before_windows:
             assert not grade_windows(args.before_windows, args.theme), "expected the original closed first frame"
             assert first_visible, "first root still closed"
@@ -240,8 +262,8 @@ if __name__ == "__main__":
     root.mkdir(exist_ok=True, parents=True)
     for desktop in DESKTOPS:
         path = root/f"{desktop}.json"
-        row = json.loads(path.read_text()) if args.check_recorded else collect(args.folder, root, desktop)
-        early = grade(root, desktop, args.theme, row)
+        row = json.loads(path.read_text()) if args.check_recorded else collect(args.folder, root, desktop, PREVIEW_IMAGES)
+        early = grade(root, desktop, args.theme, row, previews)
         if not args.check_recorded:
             path.write_text(json.dumps(row, ensure_ascii=False)+"\n")
-        print(args.theme, desktop, len(STEPS), "menu states passed, earlier tree samples", early)
+        print(args.theme, desktop, len(row["steps"]), "menu states passed, earlier tree samples", early)
