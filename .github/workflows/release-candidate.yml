@@ -15,6 +15,7 @@ on:
       - 'release/0.1.0/SHA256SUMS'
       - 'release/0.1.0/slider.rs'
       - 'crates/glassloom/README.md'
+      - 'crates/glassloom/tests/api_0_1.rs'
       - 'crates/glassloom/Cargo.toml'
       - 'scripts/check-registry'
       - 'scripts/registry_linux.py'
@@ -73,6 +74,9 @@ jobs:
             release/0.1.0
             scripts
             shaders
+      - name: Check the published API consumer against the release tag
+        if: ${{ !inputs.public_install }}
+        run: cmp crates/glassloom/tests/api_0_1.rs target/release-source/crates/glassloom/tests/api_0_1.rs
       - name: Reproduce the reviewed 0.1.0 archives
         if: ${{ !inputs.public_install }}
         run: python3 target/release-source/scripts/check-registry prepare target/candidate

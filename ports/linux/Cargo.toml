@@ -92,6 +92,10 @@ name = "calibration"
 path = "../../crates/glassloom/tests/calibration.rs"
 
 [[test]]
+name = "api_dev"
+path = "../../crates/glassloom/tests/api_dev.rs"
+
+[[test]]
 name = "api_0_1"
 path = "../../crates/glassloom/tests/api_0_1.rs"
 
