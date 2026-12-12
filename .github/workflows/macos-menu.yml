@@ -10,6 +10,9 @@ on:
       - 'reference/interaction/MenuReplay.swift'
       - 'scripts/compare-menu'
       - 'scripts/verify-menu-native-tree.py'
+      - 'scripts/verify-menu-tones.py'
+      - 'crates/glassloom/src/calibration.rs'
+      - 'crates/glassloom/src/lib.rs'
       - 'crates/glassloom/src/menu.rs'
       - 'crates/glassloom/src/menu/**'
 
@@ -123,6 +126,7 @@ jobs:
           python3 -m venv "$RUNNER_TEMP/grade"
           "$RUNNER_TEMP/grade/bin/python" -m pip install Pillow numpy
           "$RUNNER_TEMP/grade/bin/python" scripts/verify-menu-native-tree.py target/menu-study --reduced
+          "$RUNNER_TEMP/grade/bin/python" scripts/verify-menu-tones.py target/menu-study/tones
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
         if: always() && steps.host.outputs.metal == 'true'
         with:

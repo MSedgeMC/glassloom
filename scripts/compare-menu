@@ -4,10 +4,11 @@ set -eu
 cd "$(dirname "$0")/.."
 toggle=no
 profile=
-export GLASS_MENU_SUBMENUS=0
+export GLASS_MENU_SUBMENUS=0 GLASS_MENU_TONES=0
 while [ "$#" -gt 0 ]; do
     case "$1" in
         --keyboard-navigation) toggle=yes ;;
+        --tones) GLASS_MENU_TONES=1; GLASS_MENU_SUBMENUS=1; profile=--reduced ;;
         --tree) GLASS_MENU_SUBMENUS=1 ;;
         --reduced) profile=--reduced ;;
         --*) echo "Unknown menu option $1" >&2; exit 2 ;;
@@ -16,10 +17,10 @@ while [ "$#" -gt 0 ]; do
     shift
 done
 if [[ -n "$profile" && ("$toggle" == yes || "$GLASS_MENU_SUBMENUS" == 0) ]]; then
-    echo "--reduced requires --tree and Keyboard Navigation off" >&2
+    echo "Use --tones or --tree --reduced with Keyboard Navigation off" >&2
     exit 2
 fi
-if [ "$#" -gt 1 ]; then echo "Usage: scripts/compare-menu [--tree] [--reduced | --keyboard-navigation] [built-probe]" >&2; exit 2; fi
+if [ "$#" -gt 1 ]; then echo "Usage: scripts/compare-menu [--tones | --tree [--reduced | --keyboard-navigation]] [built-probe]" >&2; exit 2; fi
 if [ "$#" -eq 1 ]; then probe=$1; else
     ./scripts/prepare
     cargo build --locked -p glassloom-probe
@@ -39,7 +40,9 @@ xcrun swiftc reference/interaction/{ControlRecording,MenuReplay,MenuReference}.s
 for theme in light dark; do
     "$probe" --capture-menu "$run/$theme/gpui" "$theme"
 done
-if [ "$GLASS_MENU_SUBMENUS" = 1 ]; then
+if [ "$GLASS_MENU_TONES" = 1 ]; then
+    "${PYTHON:-python3}" scripts/verify-menu-tones.py "$run"
+elif [ "$GLASS_MENU_SUBMENUS" = 1 ]; then
     "${PYTHON:-python3}" scripts/verify-menu-native-tree.py "$run" ${profile:+"$profile"}
 else
     "${PYTHON:-python3}" scripts/verify-menu.py "$run"

@@ -8,9 +8,36 @@ private func recordMenu(windowID: Int, scale: CGFloat, directory: URL, command: 
     let recording = try await ControlRecording(windowID: windowID, scale: scale)
     var events = [[String: Any]]()
     let tree = ProcessInfo.processInfo.environment["GLASS_MENU_SUBMENUS"] == "1"
-    func snap(_ name: String) async throws {
+    var backdropRetries = [String: Int]()
+    func snap(_ name: String, backdrop: Int32? = nil) async throws {
         try await Task.sleep(for: .milliseconds(tree ? 600 : 340))
-        try await recording.capture(to: directory.appendingPathComponent(name+".png"))
+        let destination = directory.appendingPathComponent(name+".png")
+        try await recording.capture(to: destination)
+        if let backdrop {
+            // A closed-window capture can still show the previous background
+            // after the state update. Only inspect the bare host, never the
+            // menu under test. Record retries and fail on persistent lag.
+            func ready() throws -> Bool {
+                let data = try Data(contentsOf: destination)
+                guard let bitmap = NSBitmapImageRep(data: data),
+                      let color = bitmap.colorAt(x: bitmap.pixelsWide * 3 / 4, y: bitmap.pixelsHigh / 2),
+                      color.colorSpace.colorSpaceModel == .rgb else {
+                    throw ReplayError(message: "Cannot read menu backdrop")
+                }
+                let channels = [color.redComponent, color.greenComponent, color.blueComponent]
+                return zip(channels, [16, 8, 0]).allSatisfy { value, shift in
+                    abs(Int((value * 255).rounded()) - Int((backdrop >> shift) & 255)) <= 1
+                }
+            }
+            for attempt in 1...3 {
+                if try ready() { break }
+                backdropRetries[name] = attempt
+                _ = await command(0x01000000 | backdrop)
+                try await Task.sleep(for: .milliseconds(350))
+                try await recording.capture(to: destination)
+            }
+            guard try ready() else { throw ReplayError(message: "Stale backdrop for \(name)") }
+        }
         let value = await command(0), actions = await command(5), focused = await command(6)
         events.append(["name": name, "selection": value, "actions": actions, "focused": focused == 1])
     }
@@ -63,7 +90,7 @@ private func recordMenu(windowID: Int, scale: CGFloat, directory: URL, command: 
         for (index, rgb) in palette.enumerated() {
             let id = String(format: "%02d-%06x", index, rgb)
             _ = await command(0x01000000 | rgb)
-            try await snap("closed-" + id)
+            try await snap("closed-" + id, backdrop: rgb)
             try await click(142, 90)
             try await snap("open-" + id)
             key("\u{1b}", 53)
@@ -205,6 +232,7 @@ private func recordMenu(windowID: Int, scale: CGFloat, directory: URL, command: 
         "reduceTransparency": ws.accessibilityDisplayShouldReduceTransparency]
     if tones {
         receipt["sweep"] = "menu-tones"
+        receipt["backdropRetries"] = backdropRetries
     } else if tree {
         receipt["typing"] = ProcessInfo.processInfo.environment["GLASS_MENU_TYPING"] == "1" ? "diagnostic" : "quartz"
     }
