@@ -421,6 +421,18 @@ impl GlassSurface {
             gpui::WindowAppearance::Dark | gpui::WindowAppearance::VibrantDark
         );
         let reduced = reduced_transparency(window);
+        if (self.opaque || reduced)
+            && let Lens::Menu { backdrop } = lens
+        {
+            let [face, rim] = calibration.opaque_menu(dark, backdrop);
+            window.paint_quad(
+                fill(bounds, face)
+                    .corner_radii(geometry.radius)
+                    .border_widths(px(1.))
+                    .border_color(rim),
+            );
+            return false;
+        }
         let env = Environment {
             active: window.is_window_active(),
             dark,

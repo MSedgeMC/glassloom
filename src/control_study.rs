@@ -213,7 +213,9 @@ impl Render for Specimen {
                     });
                 }
             };
+            let backdrop = rgb(self.control_tone.unwrap_or(0x388fa3));
             let menu = GlassMenu::new("layers", "Layers")
+                .opaque_backdrop(backdrop)
                 .track_focus(&self.focus)
                 .item("Depth contours", select(1))
                 .disabled_item("Currents");
@@ -238,20 +240,16 @@ impl Render for Specimen {
                 .item("Soundings", select(3))
                 .separator()
                 .item("Reset view", select(4));
-            return div()
-                .size_full()
-                .relative()
-                .bg(rgb(self.control_tone.unwrap_or(0x388fa3)))
-                .child(
-                    div()
-                        .absolute()
-                        .top(px(78.))
-                        .w_full()
-                        .when(self.menu_tree, |el| el.w(px(284.)))
-                        .flex()
-                        .justify_center()
-                        .child(menu),
-                );
+            return div().size_full().relative().bg(backdrop).child(
+                div()
+                    .absolute()
+                    .top(px(78.))
+                    .w_full()
+                    .when(self.menu_tree, |el| el.w(px(284.)))
+                    .flex()
+                    .justify_center()
+                    .child(menu),
+            );
         }
         if self.control == Control::Indicators {
             return indicators::scene(self.selection, self.alternate, self.progress);

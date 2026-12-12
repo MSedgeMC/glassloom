@@ -8,6 +8,7 @@ pub(super) struct Panels {
     pub position: Option<Point<Pixels>>,
     pub dark: bool,
     pub opaque: bool,
+    pub backdrop: Option<gpui::Rgba>,
     pub strength: f32,
     pub accent: Hsla,
 }
@@ -58,7 +59,15 @@ impl Panels {
         let mut panels = Vec::with_capacity(tracking.path.len() + 1);
         let state = &self.state;
         let (dark, opaque, strength, accent) = (self.dark, self.opaque, self.strength, self.accent);
-        let foreground = rgba(if dark { 0xffffffff } else { 0x000000ff });
+        let backdrop = self.backdrop;
+        // Enabled text, disabled text and separators over the panel face.
+        let [foreground, disabled, divider] = match (opaque, dark) {
+            (true, true) => [216, 63, 36],
+            (true, false) => [216, 66, 27],
+            (false, true) => [255, 102, 40],
+            (false, false) => [255, 77, 35],
+        }
+        .map(|alpha| rgba(if dark { 0xffffff00 | alpha } else { alpha }));
         let viewport = window.viewport_size();
         let mut left = false;
         #[cfg(any(target_os = "windows", target_os = "macos", gpui_accesskit))]
@@ -159,7 +168,7 @@ impl Panels {
                                 .opaque(opaque)
                                 .paint_lens(
                                     bounds,
-                                    crate::Lens::Menu,
+                                    crate::Lens::Menu { backdrop },
                                     w,
                                     crate::GlassCalibration::for_window(w, cx),
                                 );
@@ -290,7 +299,7 @@ impl Panels {
                 } else if enabled {
                     foreground
                 } else {
-                    rgba(if dark { 0xffffff66 } else { 0x0000004d })
+                    disabled
                 };
                 let mut row = div()
                     .id(("command", i))
@@ -475,11 +484,7 @@ impl Panels {
                         .w_full()
                         .flex_none()
                         .when(item.divider, |el| {
-                            el.child(div().mx(px(11.)).my(px(5.)).h(px(1.)).bg(rgba(if dark {
-                                0xffffff28
-                            } else {
-                                0x00000023
-                            })))
+                            el.child(div().mx(px(11.)).my(px(5.)).h(px(1.)).bg(divider))
                         })
                         .child(row),
                 );

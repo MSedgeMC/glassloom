@@ -66,6 +66,8 @@ parameters! {
     ThumbStretch: "thumb.stretch", 1., 0., 2.;
     SliderGrowth: "slider.growth", 1., 0., 2.;
     SwitchGrowth: "switch.growth", 1., 0., 2.;
+    MenuOpaqueTint: "menu.opaque.tint", 1., 0., 1.;
+    MenuOpaqueRim: "menu.opaque.rim", 1., 0., 1.;
 }
 
 use GlassParameter::*;
@@ -287,7 +289,9 @@ pub(crate) enum Lens {
         pressed: bool,
         adjust_inactive: bool,
     },
-    Menu,
+    Menu {
+        backdrop: Option<gpui::Rgba>,
+    },
     Slider {
         lift: f32,
     },
@@ -336,6 +340,37 @@ impl GlassCalibration {
             32. + 20. * growth + 1.3 * stretch,
             20. + 12. * growth - 0.75 * stretch,
         )
+    }
+
+    /// SwiftUI on macOS 26 with Reduce Transparency. All six neutral fields
+    /// gave identical panels. The primaries constrain the chroma response
+    /// separately for the face and rim. Work in encoded sRGB, without any
+    /// readback, so a solid host can supply its color even on opaque backends.
+    pub(crate) fn opaque_menu(&self, dark: bool, backdrop: Option<gpui::Rgba>) -> [gpui::Rgba; 2] {
+        let host = backdrop
+            .filter(|c| c.a == 1. && [c.r, c.g, c.b].into_iter().all(|v| (0. ..=1.).contains(&v)))
+            .unwrap_or_else(|| gpui::rgb(0));
+        let luma = 0.2126 * host.r + 0.7152 * host.g + 0.0722 * host.b;
+        let tint = self.value(MenuOpaqueTint);
+        let rim = self.value(MenuOpaqueRim);
+        let (base, gain, edge, edge_gain) = if dark {
+            (20., 69., 41., 136.)
+        } else {
+            (242., 44., 252., 52.)
+        };
+        let channel = |value: f32, is_rim: bool| {
+            let chroma = (value - luma) * tint;
+            let face = (base + gain * chroma).clamp(0., 255.);
+            let target = (edge + edge_gain * chroma).clamp(face, 255.);
+            let mix = if is_rim { rim } else { 0. };
+            (face + (target - face) * mix).round() / 255.
+        };
+        [false, true].map(|is_rim| gpui::Rgba {
+            r: channel(host.r, is_rim),
+            g: channel(host.g, is_rim),
+            b: channel(host.b, is_rim),
+            a: 1.,
+        })
     }
 
     // All roles share the same material curve, then apply measured deviations.
@@ -413,7 +448,7 @@ impl GlassCalibration {
                 }
             }
             // The popup shadow has already darkened the sampled backdrop.
-            Lens::Menu => {
+            Lens::Menu { .. } => {
                 brightness += self.value(if env.dark {
                     MenuDarkBrightness
                 } else {
@@ -448,6 +483,84 @@ mod tests {
         dark: true,
         ..ACTIVE
     };
+    #[test]
+    fn opaque_panels_are_neutral_without_a_valid_solid_color() {
+        let profile = GlassCalibration::default();
+        let red = gpui::rgb(0xff0000);
+        for (dark, face, edge) in [(false, 0xf2f2f2, 0xfcfcfc), (true, 0x141414, 0x292929)] {
+            let neutral = [gpui::rgb(face), gpui::rgb(edge)];
+            assert_eq!(profile.opaque_menu(dark, None), neutral);
+            for c in [
+                gpui::rgb(0),
+                gpui::rgb(0xffffff),
+                gpui::rgb(0x606060),
+                gpui::Rgba { a: 0.8, ..red },
+                gpui::Rgba { r: f32::NAN, ..red },
+                gpui::Rgba {
+                    g: f32::INFINITY,
+                    ..red
+                },
+                gpui::Rgba { b: -0.01, ..red },
+            ] {
+                assert_eq!(profile.opaque_menu(dark, Some(c)), neutral);
+            }
+        }
+    }
+
+    #[test]
+    fn opaque_controls_are_independent_and_leave_live_glass_unchanged() {
+        let old: GlassCalibration = format!("{HEADER}\nmenu.light.brightness=10")
+            .parse()
+            .unwrap();
+        assert_eq!(old.value(MenuOpaqueTint), 1.);
+        assert_eq!(old.value(MenuOpaqueRim), 1.);
+        let profiles: GlassProfiles =
+            format!("{PAIRED_HEADER}\nlight.menu.opaque.tint=0\ndark.menu.opaque.rim=0")
+                .parse()
+                .unwrap();
+        let color = Some(gpui::rgb(0xff0000));
+        assert_eq!(
+            profiles.light.opaque_menu(false, color),
+            old.opaque_menu(false, None)
+        );
+        let [face, rim] = profiles.dark.opaque_menu(true, color);
+        assert_eq!(face, gpui::rgb(0x4a0505));
+        assert_eq!(face, rim);
+        assert_ne!(old.opaque_menu(true, color)[1], rim);
+        let hinted = Lens::Menu { backdrop: color };
+        for env in [ACTIVE, DARK] {
+            for profile in [&profiles.dark, &profiles.light] {
+                assert_eq!(
+                    profile.resolve(0.5, hinted, env).brightness,
+                    old.resolve(0.5, MENU, env).brightness
+                );
+            }
+        }
+    }
+
+    #[test]
+    fn opaque_menu_faces_preserve_text_contrast_at_color_extremes() {
+        let mut profile = GlassCalibration::default();
+        for step in 0..=10 {
+            profile.set(MenuOpaqueTint, step as f32 / 10.).unwrap();
+            for color in 0..8 {
+                let host = gpui::rgb(
+                    (color & 1) * 255 + (color >> 1 & 1) * 0xff00 + (color >> 2) * 0xff0000,
+                );
+                for dark in [false, true] {
+                    let [face, edge] = profile.opaque_menu(dark, Some(host));
+                    assert_eq!((face.a, edge.a), (1., 1.));
+                    for (bg, rim) in [(face.r, edge.r), (face.g, edge.g), (face.b, edge.b)] {
+                        assert!((0. ..=1.).contains(&bg) && (bg..=1.).contains(&rim));
+                        // Bound every channel, including clipped saturated colors.
+                        assert!(if dark { bg <= 0.34 } else { bg >= 0.78 });
+                    }
+                }
+            }
+        }
+    }
+
+    const MENU: Lens = Lens::Menu { backdrop: None };
     const BUTTON: Lens = Lens::Button {
         pressed: true,
         adjust_inactive: true,
@@ -471,7 +584,7 @@ mod tests {
             for lens in [
                 Lens::Group,
                 Lens::Surface,
-                Lens::Menu,
+                MENU,
                 BUTTON,
                 Lens::Slider { lift: 1. },
                 Lens::Switch { lift: 1. },
@@ -526,7 +639,7 @@ mod tests {
                 Lens::Group,
                 Lens::Surface,
                 BUTTON,
-                Lens::Menu,
+                MENU,
                 Lens::Slider { lift: 1. },
                 Lens::Switch { lift: 1. },
             ] {
@@ -559,7 +672,7 @@ mod tests {
             profile.set(GroupRefractionScale, factor).unwrap();
             for lens in [
                 Lens::Surface,
-                Lens::Menu,
+                MENU,
                 BUTTON,
                 Lens::Slider { lift: 1. },
                 Lens::Switch { lift: 1. },
@@ -607,7 +720,7 @@ mod tests {
                     Lens::Surface,
                     Lens::Group,
                     BUTTON,
-                    Lens::Menu,
+                    MENU,
                     Lens::Slider { lift: 1. },
                     Lens::Switch { lift: 1. },
                 ] {
@@ -638,7 +751,7 @@ mod tests {
         for (lens, bend) in [
             (Lens::Surface, 22.5),
             (BUTTON, 22.5),
-            (Lens::Menu, 22.5),
+            (MENU, 22.5),
             (slider, -0.75),
             (switch, -1.3125),
         ] {
@@ -687,8 +800,8 @@ mod tests {
             profile.brightness(0., BUTTON, INACTIVE),
             -20. / 255. + 4. / 255.
         );
-        assert_eq!(profile.brightness(0., Lens::Menu, ACTIVE), 10. / 255.);
-        assert_eq!(profile.brightness(0., Lens::Menu, DARK), 2. / 255.);
+        assert_eq!(profile.brightness(0., MENU, ACTIVE), 10. / 255.);
+        assert_eq!(profile.brightness(0., MENU, DARK), 2. / 255.);
         assert_eq!(profile.brightness(0., slider, ACTIVE), 16. / 255.);
         assert_eq!(profile.brightness(0.25, slider, ACTIVE), 8. / 255.);
         assert_eq!(profile.brightness(0.5, slider, ACTIVE), 0.);

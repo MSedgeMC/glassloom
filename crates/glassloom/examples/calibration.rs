@@ -382,7 +382,9 @@ impl Workbench {
                 GroupEdgeFalloff | GroupEdgeFilter | GroupShadow => {
                     format!("{:.0} / 255", value * 255.)
                 }
-                ButtonLightStrength | ButtonDarkStrength => format!("{value:.3}"),
+                ButtonLightStrength | ButtonDarkStrength | MenuOpaqueTint | MenuOpaqueRim => {
+                    format!("{value:.3}")
+                }
                 Brightness
                 | ButtonLightPress
                 | ButtonDarkPress

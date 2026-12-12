@@ -11,6 +11,7 @@ struct Example {
     selection: &'static str,
     actions: u32,
     tree: Option<String>,
+    opaque: bool,
 }
 
 impl Render for Example {
@@ -34,7 +35,10 @@ impl Render for Example {
         #[cfg(gpui_accesskit)]
         let status = status.role(glassloom::gpui::Role::Label).aria_value(text);
         let tree = self.tree.as_deref();
+        let backdrop = rgb(0x388fa3);
         let menu = GlassMenu::new("layers", "Layers")
+            .opaque(self.opaque)
+            .opaque_backdrop(backdrop)
             .item("Depth contours", choose("Depth contours"))
             .disabled_item("Currents");
         let menu = if tree.is_some() {
@@ -65,7 +69,7 @@ impl Render for Example {
             .items_center()
             .pt(px(78.))
             .gap(px(if tree.is_some() { 196. } else { 150. }))
-            .bg(rgb(0x388fa3))
+            .bg(backdrop)
             .when(tree.is_some(), |el| {
                 el.items_start()
                     .pl(px(if tree == Some("left") { 526. } else { 96. }))
@@ -99,6 +103,7 @@ fn main() {
                     selection: "None",
                     actions: 0,
                     tree,
+                    opaque: std::env::args().any(|arg| arg == "--opaque"),
                 })
             },
         );

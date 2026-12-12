@@ -219,6 +219,7 @@ pub struct GlassMenu {
     focus: Option<FocusHandle>,
     disabled: bool,
     opaque: bool,
+    backdrop: Option<gpui::Rgba>,
     strength: f32,
     accent: Option<Hsla>,
     preview_delay: Option<Duration>,
@@ -234,6 +235,7 @@ impl GlassMenu {
             focus: None,
             disabled: false,
             opaque: false,
+            backdrop: None,
             strength: 0.5,
             accent: None,
             preview_delay: Some(Duration::from_millis(200)),
@@ -308,6 +310,15 @@ impl GlassMenu {
         self.opaque = value;
         self
     }
+    /// Supply the uniform sRGB background behind all panels. Only consulted
+    /// with Reduce Transparency or [opaque(true)](Self::opaque). Omitting the
+    /// hint, passing a translucent color or an invalid channel gives neutral
+    /// panels. This never enables sampling or forces opacity.
+    pub fn opaque_backdrop(mut self, color: gpui::Rgba) -> Self {
+        self.backdrop = Some(color);
+        self
+    }
+
     pub fn strength(mut self, value: f32) -> Self {
         self.strength = value;
         self
@@ -551,7 +562,15 @@ impl RenderOnce for GlassMenu {
                 dark,
                 strength: self.strength,
                 opaque: self.opaque,
-                accent: self.accent.unwrap_or_else(|| rgba(0x007affff).into()),
+                backdrop: self.backdrop,
+                accent: self.accent.unwrap_or_else(|| {
+                    rgba(match (self.opaque, dark) {
+                        (true, false) => 0x0064e1ff,
+                        (true, true) => 0x0052d2ff,
+                        (false, _) => 0x007affff,
+                    })
+                    .into()
+                }),
             };
             trigger = trigger.children(panels.render(self.label, &items, &tracking, window, cx));
         }
