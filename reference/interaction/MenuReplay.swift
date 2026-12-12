@@ -38,7 +38,36 @@ private func recordMenu(windowID: Int, scale: CGFloat, directory: URL, command: 
     }
     _ = await command(1)
     try await snap("rest")
-    if tree {
+    if tree && ProcessInfo.processInfo.environment["GLASS_MENU_TYPING"] == "1" {
+        // Use a fresh menu for each string. Both constructors deliver events
+        // solely to this NSApplication through the fixture's local queue.
+        let codes: [Character: UInt16] = ["s": 1, "o": 31, "d": 2, "r": 15]
+        for source in ["appkit", "quartz"] {
+            for query in ["s", "o", "d", "r", "ss", "so"] {
+                try await click(142, 90)
+                try await Task.sleep(for: .milliseconds(600))
+                for letter in query {
+                    let code = codes[letter]!
+                    if source == "appkit" {
+                        key(String(letter), code)
+                    } else {
+                        for down in [true, false] {
+                            guard let cg = CGEvent(keyboardEventSource: nil, virtualKey: code, keyDown: down),
+                                  let event = NSEvent(cgEvent: cg) else {
+                                throw ReplayError(message: "Cannot construct local keyboard event")
+                            }
+                            recording.post(event)
+                        }
+                    }
+                    try await Task.sleep(for: .milliseconds(70))
+                }
+                try await snap("\(source)-\(query)")
+                key("\u{1b}", 53)
+                try await Task.sleep(for: .milliseconds(650))
+            }
+        }
+        try await snap("closed")
+    } else if tree {
         // The trigger is centered at x=142 in the wider window. Use keyboard
         // input after each opening so menu widths can differ.
         try await click(142, 90)

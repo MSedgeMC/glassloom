@@ -52,6 +52,14 @@ jobs:
             "$RUNNER_TEMP/native" "$directory" "$theme"
             cat "$directory/events.json"
           done
+      - name: Isolate menu typeahead input in SwiftUI
+        timeout-minutes: 2
+        env:
+          GLASS_MENU_TYPING: '1'
+        run: |
+          directory="$PWD/target/menu-study/typing/swiftui"
+          mkdir -p "$directory"
+          "$RUNNER_TEMP/native" "$directory" light
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: always()
         with:
@@ -64,6 +72,7 @@ jobs:
           path: |
             ~/.cargo/registry
             target/debug
+          restore-keys: macos-26-menu-v1-
           key: macos-26-menu-v1-${{ hashFiles('Cargo.lock', 'patches/*.patch', 'patches/glass.rs') }}
       - name: Build the macOS probe and its Swift bridge
         if: "!cancelled()"
