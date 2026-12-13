@@ -10,7 +10,7 @@
 [6 of 30 release checks remain open](#release-milestones). These checks cover different amounts of work and overlap with component testing.
 <!-- progress:end -->
 
-Applications can use the experimental surface on macOS Metal and on the separately pinned Linux wgpu port. The opt-in Windows D3D11 pass has run on Windows Server 2022 and passed six software-rendered comparisons with SwiftUI. It supports an adjustable Clear–Regular–Frosted scale and an explicit opaque treatment. The target is consistent optics, interaction and accessibility on macOS, Linux and Windows. Native SwiftUI on a recorded macOS build is the comparison for each milestone.
+Applications can use the experimental surface on macOS Metal and on the separately pinned Linux wgpu port. The opt-in Windows D3D11 pass has run on Windows Server 2022 and passed 18 software-rendered comparisons with SwiftUI. It supports an adjustable Clear–Regular–Frosted scale and an explicit opaque treatment. The target is consistent optics, interaction and accessibility on macOS, Linux and Windows. Native SwiftUI on a recorded macOS build is the comparison for each milestone.
 
 | Phase | Work | Evidence required to advance |
 | --- | --- | --- |
@@ -96,7 +96,7 @@ Each item counts once. Partial work stays pending until the stated check passes.
 - **Done** Run Wayland and X11 window comparisons on software Vulkan at 1× and 2×.
 - **Pending** Verify hardware Vulkan, including fractional scaling on a supported desktop.
 - **Done** Exercise window resize, [surface loss and recovery](research.md#drawing-surface-recovery) on Metal and Linux wgpu. All 60 controlled replacements matched their pre-loss controls.
-- **Done** Implement the [ordered D3D11 glass pass](research.md#windows-d3d11) in GPUI. Both the default and opt-in paths pass a Windows Rust cross-check.
+- **Done** Implement the [ordered D3D11 glass pass](research.md#windows-d3d11) in GPUI. The [Windows backdrop comparison](research.md#windows-backdrop-copies) matched Metal’s copy counts and areas in nine layouts. At 4K, 24 controls needed eight copies and 99.6% fewer source pixels than full-window rendering.
 - **Pending** Verify live Windows output, clip order and scaling on hardware.
 
 ### 3 · Controls and system behavior

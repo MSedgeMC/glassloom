@@ -146,17 +146,21 @@ cargo run --locked -p glassloom --features windows-glass --example surface
 
 In the development checkout, native Windows builds with `windows-glass` compile the shared glass HLSL during the build. Cargo picks up changes to both the generated shader and the compiler helper. Cross-compiling for Windows from another OS keeps a runtime compiler and reuses the first shader pair across windows and resizes. The published 0.1.0 archive predates this change. [First menu measurements](research.md#first-menu-opening-on-windows)
 
-Check that all three D3D11 tests ran. The bytecode test checks the two shader stages and repeated lookups. The readback tests exercise Direct3D WARP at feature level 10.1. One checks clipping, half opacity, overlapping lenses and three target allocations. The other renders all three presets in light and dark over the standard and high-contrast tonal steps, then over a color chart with high contrast and inactive windows. Both fail on shader errors even if an app could fall back to solid paint. A non-Windows host skips the suite.
+On Windows the suite runs four shared planning tests and five D3D11 tests. The native tests check shader reuse, clipping, opacity, overlapping paint, light and dark color charts, moving button reflections and [backdrop sharing](research.md#windows-backdrop-copies). The readbacks use Direct3D WARP at feature level 10.1. Any shader failure fails the test even if the app could recover with a solid fill. Other hosts skip the suite.
 
 In the example, look for the orange stripe bending through the capsule behind “Soundings”. Resize the window and move it between displays. Run again without `--features windows-glass` for the opaque control. Record the adapter, display scale and any shader errors with the captures. The hosted Windows workflow also compares the two live builds across resize and replays 13 Settings states against SwiftUI. It uses the Microsoft Basic Render Driver at 100% display scaling. [Windows workflow](https://github.com/cloakyard/glassloom/blob/dev/.github/workflows/windows-glass.yml)
 
-To save and grade all 18 crops locally, run these commands in Git Bash. Pillow and NumPy are the only Python dependencies for the optical grader.
+To save and grade all 18 crops, moving button strips and backdrop comparisons, run these commands in Git Bash. Pillow and NumPy are the only Python dependencies for the optical grader.
 
 ```sh
 export GLASSLOOM_WARP_OUTPUT="$PWD/target/windows-study/warp"
 cargo test --locked -p glassloom --features windows-glass --test d3d11
 python scripts/verify-windows.py target/windows-study/warp --warp --contrast
+python scripts/button_optics.py target/windows-study/warp/motion
+python scripts/verify-windows-snapshots.py target/windows-study/warp/snapshots.json
 ```
+
+The last command compares nine layouts with the saved Metal copy counts and areas, then checks overlapping controls in both paint orders. Its timings include upload and readback on the software renderer. Windows hardware latency still needs a separate presentation measurement.
 
 ### Compare drawing on Windows
 
