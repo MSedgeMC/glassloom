@@ -557,6 +557,20 @@ override ordinary_surface: bool = false;
             let isolated = uniform_hue * (1.0 - neutral) * smoothstep(0.007, 0.055, dot(delta_chroma, delta_chroma));
             let polarity = 0.54 * smoothstep(0.08, 0.32, d - w) - 0.27 * smoothstep(0.08, 0.32, w - d);
             regular = saturate(regular + select(1.0, -1.0, material.dark > 0.5) * isolated * polarity * (contrast - 0.68 * (d - w)));
+            // Reflect the surrounding field into the first point of the rim.
+            // Subtract the inward sample so a uniform backdrop stays unchanged.
+            if group_weight > 0.0 && rim.inset < 1.1 && material.bend > 0.0 && rim.highlight > 0.0 {
+                let outward = min(material.bend, 0.70 * radius);
+                let broad = log2(max(1.0, 8.0 * material.scale));
+                let reflected = textureSampleLevel(backdrop, filtering, (position.xy + normal * outward) / uv_scale, broad).rgb;
+                let delta = reflected - detail;
+                let level = dot(delta, luma);
+                let gain = select(0.16 - 0.09 * neutral, 0.21, material.dark > 0.5);
+                let response = gain * level + 0.34 * (delta - level);
+                let amount = saturate(material.bend / max(radius, material.scale));
+                let weight = (1.0 - smoothstep(0.2, 1.1, rim.inset)) * rim.highlight * amount;
+                regular = saturate(regular + weight * response);
+            }
         }
         // @end-general
         color = mix(mix(clear, regular, regular_mix), frosted, frosted_mix);

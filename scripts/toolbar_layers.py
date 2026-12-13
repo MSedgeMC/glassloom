@@ -51,7 +51,40 @@ def archive(path, paper, outputs):
     return restored
 
 
+def check_reflection(render):
+    # Separate a stripe *outside* the last member from the refracted face.
+    # Move the stripe between renders. Compare only the lens, never the stripe.
+    for scale in (1., 1.5, 2.):
+        n = int(192*scale)
+        base = Image.new("RGBA", (n, n), (104, 114, 124, 255))
+        accent = base.copy()
+        accent.paste((244, 114, 42, 255), (int(148*scale), 0, n, n))
+        for vertical in (False, True):
+            def response(gain=1., bend=1.):
+                def draw(image):
+                    if vertical:
+                        image = image.transpose(Image.Transpose.TRANSPOSE)
+                    pixels = render(image, n/2, .5, scale=scale, group=(2, 8, 32), vertical=vertical,
+                                    finish=(1., gain, 1., 1.), group_refraction_scale=bend)
+                    return pixels.swapaxes(0, 1) if vertical else pixels
+                return draw(accent).astype(np.int16) - draw(base)
+            i, j = n//2, int(144*scale)
+            band = np.s_[i-2:i+2, j-1]
+            reflected = response()
+            muted = response(0.)
+            half = response(.5)
+            # The inward blur alone barely reaches the stripe. The new
+            # reflection should carry its hue only along the nearby rim.
+            assert np.abs(muted[band]).max() <= 3, (scale, vertical)
+            assert reflected[band][:, 0].min() > 12 and reflected[band][:, 2].max() < -8
+            assert np.all((muted[band][:, 0] < half[band][:, 0]) & (half[band][:, 0] < reflected[band][:, 0]))
+            assert not reflected[:, :i].any()
+            np.testing.assert_allclose(response(bend=1e-6)[band], response(bend=0.)[band], atol=1)
+
+
 def replay_layers(theme, render=None, folder=None):
+    if render:
+        check_reflection(render)
     reference = field_frames(theme, "swiftui")
     report = {}
     for scene in ("coffee", "chelsea", "rocket"):
