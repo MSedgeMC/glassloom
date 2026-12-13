@@ -27,6 +27,7 @@ on:
       - 'scripts/verify-sidebar.py'
       - 'scripts/verify-outlines.py'
       - 'scripts/verify-outline-navigation.py'
+      - 'scripts/verify-outline-client.py'
       - 'ports/windows/table.py'
       - 'ports/windows/desktop.py'
       - 'crates/glassloom/src/collection.rs'
@@ -155,6 +156,9 @@ jobs:
           "$RUNNER_TEMP/verify/bin/python" scripts/verify-table.py --mac target/table
           "$RUNNER_TEMP/verify/bin/python" scripts/verify-outlines.py target/outlines --reference target/table
           "$RUNNER_TEMP/verify/bin/python" scripts/verify-outline-navigation.py target/outlines/navigation
+          if grep -q 'externalAX true' target/outline-client/access.txt; then
+            python3 scripts/verify-outline-client.py target/outline-client
+          fi
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
         if: always()
         with:
