@@ -305,6 +305,8 @@ The [Windows Server 2022 run](https://github.com/cloakyard/glassloom/actions/run
 | 3840 × 2160 | 8 | 8 | 66,355,200 | 294,912 | 98.93 ms | 17.67 ms |
 | 3840 × 2160 | 24 | 8 | 199,065,600 | 811,008 | 278.81 ms | 28.02 ms |
 
+A [second Windows run](https://github.com/cloakyard/glassloom/actions/runs/49088817304) after extracting the [shared sampling rules](../patches/glass_sampling.rs) reproduced every copy count, pixel area and error, and all 24 optical images. The [repeat](../evidence/windows/warp/regions/repeat/snapshots.json) took 113.36 → 44.09 ms with 24 controls at 1080p and 389.12 → 54.93 ms at 4K. Host load varies between runs, so only compare the two paths within a run.
+
 The [measurements](../evidence/windows/warp/regions/snapshots.json) include upload, mip generation, drawing and CPU readback. They exclude planning and presentation. After warming both paths, the test alternated which ran first in six pairs. Each repeat reproduced its own pixels exactly. These are software rendering times on a [hosted runner](../evidence/windows/warp/regions/environment.json). Hardware frame latency remains open.
 
 The largest RGB change from the full-window reference was 1/255. Mean absolute error per channel, normalized by the number of changed pixels in the reference, stayed below 0.00056/255. Alpha matched exactly. At 1.5× a separate stack included a clipped half-opacity circle, group shadow, reflective button and minifying switch thumb. Both paint orders required four copies. The 960 × 720 target used 299,008 of 2,764,800 source pixels. At 959 × 719 neither dimension permits cropping while keeping mip samples aligned. Both full-window comparisons matched exactly.

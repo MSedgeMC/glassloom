@@ -743,7 +743,7 @@ async function checkMetalSnapshots(page) {
   for (const [method, source] of [["plan", "metal-batches"], ["warp", "windows-snapshots"], ["crop", "metal-snapshots"]]) {
     const rows = method === "crop" ? crops : await measurements(source);
     const windows = method === "warp";
-    const repeat = windows ? null : await measurements(source + "-repeat");
+    const repeat = await measurements(source + "-repeat");
     await study.locator(`[name=snapshot-path][value="${method}"]`).check();
     assert.equal(await study.locator("#metal-window").isVisible(), !windows);
     assert.equal(await study.locator('p[data-snapshot-path="warp"]').isVisible(), windows);
@@ -775,9 +775,10 @@ async function checkMetalSnapshots(page) {
         const before = method === "plan" ? crops[size + "-" + count].copied_pixels : sample.full_pixels;
         assert(caption.includes(((1 - sample.copied_pixels / before) * 100).toFixed(1) + "% fewer"));
         assert(caption.includes(windows ? "elapsed time" : "GPU time"));
-        if (!repeat) continue;
-        for (const values of Object.values(repeat[size + "-" + count].gpu_ms)) {
-          assert(caption.includes(median(values).toFixed(2) + " ms"));
+        const second = repeat[size + "-" + count];
+        const samples = windows ? [second.full_us, second.planned_us] : Object.values(second.gpu_ms);
+        for (const values of samples) {
+          assert(caption.includes((median(values) / (windows ? 1000 : 1)).toFixed(2) + " ms"));
         }
       }
     }

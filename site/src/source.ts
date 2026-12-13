@@ -385,6 +385,7 @@ export const sources = [
   { path: "evidence/interaction/button/scroll/validation/linux/dark/results.json", file: "button-validation-dark", label: "Continuous scrolling on X11 and Wayland in dark mode" },
   { path: "evidence/interaction/button/scroll/settle/results.json", file: "button-settle", label: "Button frames at rest and after a redraw request" },
   { path: "evidence/interaction/button/scroll/settle/repeat/results.json", file: "button-settle-repeat", label: "Button capture comparison with a filtered display" },
+  { path: "evidence/windows/warp/regions/repeat/snapshots.json", file: "windows-snapshots-repeat", label: "Windows WARP backdrop comparison after sharing the optical bounds with Linux" },
   { path: "evidence/windows/warp/regions/snapshots.json", file: "windows-snapshots", label: "Windows WARP backdrop copies, pixel differences and elapsed times" },
   { path: "evidence/macos/metal-motion/regions.json", file: "metal-snapshots", label: "Metal backdrop copy sizes and GPU timings" },
   { path: "evidence/macos/metal-motion/repeat-regions.json", file: "metal-snapshots-repeat", label: "Second run of Metal backdrop timings" },
