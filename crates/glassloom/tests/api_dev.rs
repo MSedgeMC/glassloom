@@ -134,7 +134,13 @@ fn table_edits_share_cells_and_keep_moves_scoped_to_their_original_siblings() {
         parent: Some(1),
         before: None,
     };
+    use glassloom::GlassTableMoveDirection::{Down, Up};
+    assert_eq!(original.adjacent_move(&state, 2, Down), Some(request));
+    assert!(original.adjacent_move(&state, 2, Up).is_none());
+    assert!(original.adjacent_move(&state, 3, Down).is_none());
+    assert!(original.adjacent_move(&state, 999, Up).is_none());
     assert!(edited.move_row(request));
+    assert_eq!(edited.adjacent_move(&state, 2, Up).unwrap().before, Some(3));
     assert!(
         !edited.move_row(request),
         "a replayed append must be a no-op"
@@ -157,6 +163,7 @@ fn table_edits_share_cells_and_keep_moves_scoped_to_their_original_siblings() {
     ));
     state.sort_by("title", true);
     assert_eq!(*edited.visible_rows(&state), [4, 1, 2, 3]);
+    assert!(edited.adjacent_move(&state, 2, Up).is_none());
     state.clear_sort();
     assert_eq!(*edited.visible_rows(&state), [4, 1, 3, 2]);
     assert_eq!(state.current(), Some(2));

@@ -52,3 +52,32 @@ class TableReplayTests(unittest.TestCase):
             log.write("move 14 Some(1) Some(2)\n")
         with self.assertRaisesRegex(AssertionError, "move callbacks"):
             self.verify()
+
+    def test_hold_cannot_commit_before_the_mouse_button_is_released(self):
+        path = self.folder / "edits.json"
+        data = json.loads(path.read_text())
+        next(row for row in data if row["state"] == "edge-bottom")["moves"] += 1
+        path.write_text(json.dumps(data))
+        with self.assertRaisesRegex(AssertionError, "move dispatch"):
+            self.verify()
+
+    def test_move_past_the_last_sibling_is_unavailable_to_assistive_technology(self):
+        path = self.folder / "edits.json"
+        data = json.loads(path.read_text())
+        next(row for row in data if row["state"] == "command-bottom")["enabled"][-1] = True
+        path.write_text(json.dumps(data))
+        with self.assertRaisesRegex(AssertionError, "available commands"):
+            self.verify()
+
+    def test_a_broken_insertion_line_cannot_pass_with_correct_row_positions(self):
+        from unittest.mock import patch
+
+        def broken(folder, name):
+            image = table["read_rgb"](folder, name)
+            if name == "edge-pending":
+                image[:, 250:260] = 255
+            return image
+
+        with patch.dict(table["pixels"].__globals__, read_rgb=broken):
+            with self.assertRaisesRegex(AssertionError, "insertion line"):
+                self.verify()

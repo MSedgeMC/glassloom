@@ -310,3 +310,96 @@ impl View {
         .size_full()
     }
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use std::time::Duration;
+
+    fn table() -> Bounds<Pixels> {
+        Bounds::new(point(px(20.), px(64.)), size(px(560.), px(264.)))
+    }
+
+    #[test]
+    fn a_stationary_drag_advances_with_time_and_stops_outside_the_edge_or_at_a_limit() {
+        let data = GlassTableData::new(
+            [GlassTableColumn::new("t", "Title", px(200.))],
+            (1..=13).map(GlassTableRow::new),
+        );
+        let ids = data.visible_rows(&GlassTableState::default());
+        let mut grab = RowDrag::new(data, ids, 0, px(109.), px(0.));
+        let reader = GlassScrollReader::new();
+        let body = px(231.);
+        let start = Instant::now();
+        let at = |ms| start + Duration::from_millis(ms);
+        let bottom = point(px(120.), px(325.));
+        grab.track(bottom, table(), start);
+        // A stream of input at the same position must not reset the clock.
+        grab.track(bottom, table(), at(20));
+        assert!(grab.advance(&reader, body, at(30)));
+        let offset = reader.vertical_offset();
+        assert!(offset > px(9.) && offset < px(11.));
+        // A slow frame cannot jump the whole viewport.
+        assert!(grab.advance(&reader, body, at(1030)));
+        assert!(reader.vertical_offset() - offset < px(ROW));
+        let paused = reader.vertical_offset();
+        for pos in [
+            point(px(120.), px(190.)),
+            point(px(120.), px(85.)),
+            point(px(574.), px(325.)),
+        ] {
+            grab.track(pos, table(), at(1040));
+            assert!(!grab.advance(&reader, body, at(1050)));
+            assert_eq!(reader.vertical_offset(), paused);
+        }
+        grab.track(bottom, table(), at(1100));
+        for ms in (1150..=1600).step_by(50) {
+            grab.advance(&reader, body, at(ms));
+        }
+        assert_eq!(reader.vertical_offset(), px(91.));
+        assert!(!grab.advance(&reader, body, at(1700)));
+        let (request, marker) = grab
+            .destination(bottom, table(), reader.vertical_offset())
+            .unwrap();
+        assert_eq!((request.before, marker), (None, px(254.)));
+        let top = point(px(120.), px(94.));
+        grab.track(top, table(), at(1800));
+        for ms in (1850..=2300).step_by(50) {
+            grab.advance(&reader, body, at(ms));
+        }
+        assert_eq!(reader.vertical_offset(), px(0.));
+        assert!(!grab.advance(&reader, body, at(2400)));
+        assert!(grab.destination(top, table(), px(0.)).is_none());
+    }
+
+    #[test]
+    fn gaps_skip_open_subtrees_and_never_cross_a_parent_boundary() {
+        let row = GlassTableRow::new;
+        let folder = GlassDisclosureTableRow::new(row(1), [row(2), row(3)]);
+        let data = GlassTableData::new(
+            [GlassTableColumn::new("t", "Title", px(200.))],
+            [folder.into(), row(4), row(5)],
+        );
+        let mut state = GlassTableState::default();
+        state.set_expanded(1, true);
+        let ids = data.visible_rows(&state);
+        let grab = |index| {
+            RowDrag::new(
+                data.clone(),
+                ids.clone(),
+                index,
+                px(109. + ROW * index as f32),
+                px(0.),
+            )
+        };
+        let drop_at = |index, y| grab(index).destination(point(px(120.), px(y)), table(), px(0.));
+        let (op, line) = drop_at(4, 115.).unwrap();
+        assert_eq!((op.before, op.parent, line), (Some(4), None, px(105.)));
+        let (op, _) = drop_at(1, 160.).unwrap();
+        assert_eq!((op.before, op.parent), (None, Some(1)));
+        assert!(drop_at(1, 181.).is_none());
+        assert!(drop_at(0, 174.).is_none());
+        assert!(drop_at(3, 115.).is_none());
+        assert!(drop_at(4, 207.).is_none());
+    }
+}

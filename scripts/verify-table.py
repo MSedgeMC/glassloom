@@ -47,7 +47,7 @@ def order(name):
     return [1, 14, 15, *range(2, 14)] if name in OPEN | REVEALED else list(range(1, 14))
 
 
-def pixels(folder, name, ref, scale, dark, selected):
+def pixels(folder, name, ref, scale, dark, selected, *, wayland=False):
     image = read_rgb(folder, name)
     # The GPUI Mac window includes a title bar. All probes use content coordinates.
     height, width = round(328 * scale), round(560 * scale)
@@ -106,10 +106,20 @@ def pixels(folder, name, ref, scale, dark, selected):
         y = HOLD[name]
         a, b = round((y-1)*scale), round((y+1)*scale)
         expected_blue[a:b] = True
-        for x in (12, 270, 530):
-            ink = np.flatnonzero(accent(image[round(92*scale):, round(x*scale)])) + round(92*scale)
-            assert len(ink) and abs(len(ink)-(b-a)) <= 1 and max(abs(ink[0]-a), abs(ink[-1]+1-b)) <= 1, (
-                folder, name, "insertion line", x, ink)
+        # Subpixel type can have blue fringes at fractional scale. Measure
+        # the actual insertion color across the entire row, including both ends.
+        stripe = image[a-1:b+1]
+        ink = np.abs(stripe - [0, 122, 255]).max(axis=2) <= 12
+        left, right = round(10*scale), round(533*scale)
+        span = np.arange(width)
+        inside = (span > left) & (span < right-1)
+        if wayland and name == "edge-top":
+            # Sway composites the pointer tip at (100, 94) over this line.
+            inside &= (span < 98*scale) | (span >= 109*scale)
+        lines = np.flatnonzero(ink[:, inside].all(axis=1))
+        assert len(lines) and abs(len(lines)-(b-a)) <= 1 and lines[0] <= 2 and lines[-1] >= b-a-1, (
+            folder, name, "insertion line", lines)
+        assert not ink[lines, :left-1].any() and not ink[lines, right+1:].any(), (folder, name, "insets")
     assert (blue[round(92*scale):] != expected_blue[round(92*scale):]).sum() <= 4, (folder, name, "highlight")
     knob = image[:, round(551 * scale), 0]
     thumb = np.flatnonzero((knob > 80) & (knob < 180) & (np.arange(height) >= 92*scale))
@@ -190,7 +200,8 @@ def verify_edits(folder, reference, backend, scale, dark):
         assert row["selection"] == selection and row["ids"] == order(name), (folder, name, "identity")
         assert row["column"] == sort and not row["descending"], (name, "sort")
         assert np.allclose(row["widths"], widths, atol=.01, rtol=0), (name, row["widths"])
-        shown, thumb = pixels(folder, name, layout, scale, dark, [] if name in POPUP else [selection])
+        shown, thumb = pixels(folder, name, layout, scale, dark, [] if name in POPUP else [selection],
+                              wayland=backend == "wayland")
         if name in native:
             reference_rows, reference_thumb = pixels(reference, name, layout, 1, dark, [selection])
             assert reference_rows == shown and np.max(np.abs(np.subtract(thumb, reference_thumb))) <= 2, name
