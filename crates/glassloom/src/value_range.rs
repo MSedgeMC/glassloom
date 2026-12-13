@@ -72,6 +72,19 @@ impl GlassValueRange {
         }
     }
 
+    // Use the declared endpoints even when a computed multiple falls one
+    // representable value short. This keeps the last arrow press, drag and
+    // accessibility write on exactly the same stop.
+    fn stop(self, index: f64, step: f64, intervals: f64) -> f64 {
+        if index <= 0. {
+            self.min
+        } else if index >= intervals {
+            self.max
+        } else {
+            (self.min + index * step).clamp(self.min, self.max)
+        }
+    }
+
     /// Clamp to the interval and snap to the closest stop. Ties go up.
     /// NaN maps to the lower endpoint.
     pub fn snap(self, value: f64) -> f64 {
@@ -83,24 +96,20 @@ impl GlassValueRange {
         }
         let Some(step) = self.step else { return value };
         let index = ((value - self.min) / step).floor();
-        let low = self.min + index * step;
-        let high = if index + 1. >= self.intervals(step) {
-            self.max
-        } else {
-            self.min + (index + 1.) * step
-        };
+        let intervals = self.intervals(step);
+        let low = self.stop(index, step, intervals);
+        let high = self.stop(index + 1., step, intervals);
         // Adjacent decimal stops can put a mathematical midpoint one ulp
         // below half. Bound the tolerance by the actual interval, including
         // a short last step. Construct both stops from their index to keep
         // a snapped value bit-identical across controls and repeated redraws.
         let magnitude = self.min.abs().max(low.abs()).max(high.abs());
         let tolerance = (4. * f64::EPSILON * magnitude).min((high - low) * 1e-9);
-        let snapped = if value - low + tolerance >= high - value {
+        if value - low + tolerance >= high - value {
             high
         } else {
             low
-        };
-        snapped.clamp(self.min, self.max)
+        }
     }
 
     /// Normalize the snapped value to 0 through 1, e.g. for a surface strength.
@@ -123,12 +132,13 @@ impl GlassValueRange {
             _ => return None,
         };
         if let Some(step) = self.step {
+            let intervals = self.intervals(step);
             let index = if value >= self.max {
-                self.intervals(step)
+                intervals
             } else {
                 ((value - self.min) / step).round()
             };
-            Some(self.snap(self.min + (index + by) * step))
+            Some(self.stop(index + by, step, intervals))
         } else {
             Some(self.snap(value + by * self.increment()))
         }

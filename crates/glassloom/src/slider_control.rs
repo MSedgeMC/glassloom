@@ -580,6 +580,12 @@ mod tests {
         assert_eq!(scale.snap(95.), 100.);
         assert_eq!(scale.key(100., "left"), Some(90.));
         assert_eq!(scale.key(90., "right"), Some(100.));
+        // The computed final stop can be just below the declared bound.
+        // Getting to the maximum must never need an extra key or repeat.
+        let tenths = discrete(0., 0.9, 0.3);
+        assert_eq!(tenths.key(0.6, "right"), Some(0.9));
+        assert_eq!(tenths.snap(3. * 0.3), 0.9);
+        assert_eq!(tenths.key(0.9, "left"), Some(0.6));
         let decimal = discrete(0.1, 0.4, 0.1);
         assert!((decimal.key(0.4, "left").unwrap() - 0.3).abs() < 1e-12);
     }
