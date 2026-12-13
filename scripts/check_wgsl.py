@@ -12,7 +12,7 @@ from PIL import Image, ImageCms, ImageDraw
 import wgpu
 from glass_replay import button_scene, button_tile, lens_parameters, toolbar_tiles
 from ordered_scene import check_ordered_scene
-from scroll_metrics import Recording, COMMANDS, registration
+import toolbar_motion
 from toolbar_metrics import recorded_frames, LAYOUTS, face_mask, lane, layer_masks, line_mask, rim_samples, specimen
 from fixture import STRENGTHS, capsule_masks, center_y, strength_crop, tile_position
 
@@ -129,31 +129,21 @@ def render(source, cy, strength, *, stripe_mips=False, **material):
 
 
 def content_scores(**profile):
-    # ScreenCaptureKit delivered display-space RGB. The layer still carries the same profile.
+    # Retain the original five checkpoints for the paired calibration sweep.
     theme = "dark" if dark else "light"
     results = {}
-    base = root/"evidence/interaction/content"
-    with Image.open(base/"layers"/(theme+".png")) as still:
-        display = ImageCms.ImageCmsProfile(BytesIO(still.info["icc_profile"]))
-    y, x = np.ogrid[:128, :320]
-    r = np.hypot(abs(x+.5-160)-52, y+.5-64)
-    face = (r < 40) & (r > 12)
-    rim = (r >= 40) & (r < 46) & (abs(x+.5-160) > 52)
     for scene in ("photo", "text"):
-        register = registration(scene, theme)
-        record = Recording(base/scene/theme/"swiftui", theme, register)
-        positions = np.r_[0, COMMANDS[record.steps-1]]
+        steps, native = toolbar_motion.reference(scene, theme)
+        positions = toolbar_motion.TRAVEL[steps]
         errors = []
         offsets = (0, 16, 32, 48, 64)
         for offset, actual in zip(offsets, toolbar_tiles(render, scene, theme, offsets, **profile), strict=True):
             frame = np.flatnonzero(positions == offset)[0]
-            rgb = Image.fromarray(record.images[np.r_[0, record.presented][frame]])
-            native = np.asarray(ImageCms.profileToProfile(rgb, display, ImageCms.createProfile("sRGB")), dtype=float)
-            errors.append(actual-native)
+            errors.append(actual.astype(float) - native[frame])
         diff = np.asarray(errors)
         assert abs(diff[:, :, :32]).mean() < 2
         results[scene] = {}
-        for name, mask in (("face", face), ("rim", rim)):
+        for name, mask in (("face", toolbar_motion.FACE), ("rim", toolbar_motion.RIM)):
             values = diff[:, mask]
             results[scene][name] = dict(rgb_mae=float(abs(values).mean()),
                                         change_mae=float(abs(np.diff(values, axis=0)).mean()))
@@ -161,10 +151,10 @@ def content_scores(**profile):
 
 
 def check_content():
-    for scene, scores in content_scores().items():
-        interior, edge = scores["face"]["rgb_mae"], scores["rim"]["rgb_mae"]
-        print(f"{language} vs SwiftUI ({scene}, sRGB): face {interior:.3f}, rim {edge:.3f} / 255")
-        assert interior < (12 if scene == "photo" else 6) and edge < 14, (interior, edge)
+    theme = "dark" if dark else "light"
+    for scene in ("photo", "text"):
+        frames = toolbar_motion.replay(render, scene, theme)
+        toolbar_motion.measure(frames, scene, theme)
 
 
 if args.group_refraction_scale is not None:
