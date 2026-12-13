@@ -1,5 +1,6 @@
 """Send window-relative logical pointer positions to isolated X11 and Sway fixtures."""
 import json
+import os
 import subprocess
 import time
 from contextlib import contextmanager
@@ -9,7 +10,8 @@ from pathlib import Path
 @contextmanager
 def fixture_pointer(backend, scale, geometry):
     if backend == "wayland":
-        device = subprocess.Popen(["/build/debug/examples/fixture_pointer"], stdin=subprocess.PIPE,
+        executable = os.environ.get("GLASS_FIXTURE_POINTER", "/build/debug/examples/fixture_pointer")
+        device = subprocess.Popen([executable], stdin=subprocess.PIPE,
                                   stdout=subprocess.PIPE, text=True)
 
     def pointer(action, x=0, y=0, *, delay=.05):
@@ -22,7 +24,7 @@ def fixture_pointer(backend, scale, geometry):
             assert x in ("h", "v") and y in (-1, 1)
         if backend == "x11":
             if action == "move":
-                args = ["mousemove", "--window", target, str(x*scale), str(y*scale)]
+                args = ["mousemove", "--window", target, str(round(x*scale)), str(round(y*scale))]
             elif action == "wheel":
                 button = (6 if y < 0 else 7) if x == "h" else (4 if y < 0 else 5)
                 args = ["click", str(button)]

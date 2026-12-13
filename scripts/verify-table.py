@@ -103,7 +103,7 @@ def accessibility(row, shown, selected, widths, scale, windows):
 def verify(folder, reference, backend, dark=False, scale=1):
     native = read(reference, STEPS)
     assert [s["selection"] for s in native] == SELECTIONS, reference
-    steps = STEPS + EXTRA if backend == "x11" else STEPS
+    steps = STEPS + EXTRA if backend in ("x11", "wayland") else STEPS
     actual = read(folder, steps)
     if backend == "mac":
         conditions = json.loads((folder / "conditions.json").read_text())
@@ -147,26 +147,27 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     source = parser.add_mutually_exclusive_group(required=True)
     source.add_argument("--check-recorded", action="store_true")
-    for platform in ("mac", "windows", "x11"):
+    for platform in ("mac", "windows", "x11", "wayland"):
         source.add_argument("--" + platform, type=Path)
     parser.add_argument("--reference", type=Path, help="Override the SwiftUI capture root")
     args = parser.parse_args()
     reference = args.reference or args.mac or ROOT / "mac"
-    for platform in ("mac", "windows", "x11"):
+    for platform in ("mac", "windows", "x11", "wayland"):
         path = getattr(args, platform)
         if not path and not args.check_recorded:
             continue
         path = path or ROOT / platform
-        for label in (("1", "1.25", "1.5", "2") if platform == "x11" else ("light", "dark")):
-            theme = "dark" if label == "dark" else "light"
-            folder = path / label
-            if platform == "mac":
-                folder /= "gpui"
-            result = verify(folder, reference / theme / "swiftui", platform, theme == "dark",
-                            float(label) if platform == "x11" else 1)
-            file = folder / "results.json"
-            if args.check_recorded:
-                assert json.loads(file.read_text()) == result, file
-            else:
-                file.write_text(json.dumps(result, indent=2) + "\n")
-            print(platform, label, result["observations"], "table states compared")
+        for theme in ("light",) if platform == "x11" else ("light", "dark"):
+            theme_dir = path if platform == "x11" else path / theme
+            scales = {"x11": [1, 1.25, 1.5, 2], "wayland": [1, 2]}.get(platform, [1])
+            for scale in scales:
+                folder = theme_dir / str(scale) if len(scales) > 1 else theme_dir
+                if platform == "mac":
+                    folder /= "gpui"
+                result = verify(folder, reference / theme / "swiftui", platform, theme == "dark", scale)
+                file = folder / "results.json"
+                if args.check_recorded:
+                    assert json.loads(file.read_text()) == result, file
+                else:
+                    file.write_text(json.dumps(result, indent=2) + "\n")
+                print(platform, theme, scale, result["observations"], "table states compared")

@@ -5,26 +5,39 @@ import sys
 import time
 
 from atspi_fixture import Atspi, descendants, eventually, example_application
-from pointer_fixture import snapshot
+from pointer_fixture import fixture_pointer, snapshot
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from table_replay import record, steps
 
 
-def replay(pid, scale, window, out):
+def replay(pid, scale, window, out, backend, pointer):
     app = example_application(pid)
     table = eventually(lambda: next((n for n in descendants(app) if n.get_name() == "Releases"), None),
                        "Missing table")
 
     def background():
+        if backend == "wayland":
+            return any(line.startswith("table ") for line in (out / "app.log").read_text().splitlines())
         pixel = subprocess.check_output(["import", "-window", window, "-crop", "1x1+8+8",
                                          "-depth", "8", "rgb:-"])
         return len(pixel) == 3 and max(abs(a-b) for a,b in zip(pixel, (56, 143, 163))) <= 2
 
     eventually(background, "Missing painted table")
 
-    def send(*args):
-        subprocess.run(["xdotool", *args], check=True)
+    def key(chord):
+        keys = chord.split("+")
+        keys[-1] = keys[-1].capitalize()
+        if backend == "wayland":
+            args = ["wtype", "-s", "100"]
+            for modifier in keys[:-1]:
+                args.extend(["-M", modifier])
+            args.extend(["-k", keys[-1]])
+            for modifier in reversed(keys[:-1]):
+                args.extend(["-m", modifier])
+            subprocess.run([*args, "-s", "100"], check=True)
+        else:
+            subprocess.run(["xdotool", "key", "+".join(keys)], check=True)
         time.sleep(.08)
 
     history = []
@@ -34,18 +47,18 @@ def replay(pid, scale, window, out):
              ("range", ["shift+Up"]), ("unextend", ["shift+Down"])]
     for name, args in [*steps(), *extra]:
         if len(args) == 1:
-            send("key", args[0] if "+" in args[0] else args[0].capitalize())
+            key(args[0])
         elif args:
-            x, y, *end = [round(int(n) * scale) for n in args]
-            send("mousemove", "--window", window, str(x), str(y))
-            send("mousedown", "1")
+            x, y, *end = map(int, args)
+            pointer("move", x, y)
+            pointer("press")
             try:
                 if end:
-                    send("mousemove", "--window", window, str(end[0]), str(end[1]))
+                    pointer("move", *end)
             finally:
-                send("mouseup", "1")
+                pointer("release")
         time.sleep(.22)
-        snapshot("x11", window, str(out / (name + ".png")))
+        snapshot(backend, window, str(out / (name + ".png")))
         views = list(descendants(table))
         nodes = [dict(role=n.get_role_name(), label=n.get_name(),
                       selected=n.get_state_set().contains(Atspi.StateType.SELECTED))
@@ -63,5 +76,7 @@ def replay(pid, scale, window, out):
 
 
 if __name__ == "__main__":
-    pid, scale, window, out = sys.argv[1:]
-    replay(int(pid), float(scale), window, Path(out))
+    pid, scale, window, out, *display = sys.argv[1:]
+    backend = display[0] if display else "x11"
+    with fixture_pointer(backend, float(scale), window) as pointer:
+        replay(int(pid), float(scale), window, Path(out), backend, pointer)
