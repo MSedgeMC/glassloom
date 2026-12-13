@@ -8,6 +8,11 @@ on:
       - '.github/workflows/windows-glass.yml'
       - 'ports/windows/**'
       - 'shaders/glass.wgsl'
+      - 'reference/groups/stripes.png'
+      - 'reference/groups/brick.png'
+      - 'reference/groups/camera.png'
+      - 'scripts/button_optics.py'
+      - 'scripts/button_scroll_metrics.py'
       - 'scripts/windows-shader.py'
       - 'scripts/prepare'
       - 'scripts/renderer-patches.py'
@@ -187,6 +192,13 @@ jobs:
             /reference/interaction/sidebar*.steps
             /reference/groups/field-*-srgb.webp
             /reference/groups/layer-sweep.csv
+            /reference/groups/stripes.png
+            /reference/groups/brick.png
+            /reference/groups/camera.png
+            /evidence/interaction/button/scroll/paired/stripes/*/swiftui/
+            /evidence/interaction/button/scroll/paired/stripes/*/gpui/*.crop.png
+            /evidence/interaction/button/scroll/exposure/photos/*/swiftui/
+            /evidence/interaction/button/scroll/exposure/photos/*/gpui/*.crop.png
             /reference/groups/coffee.png
             /reference/groups/chelsea.png
             /reference/groups/rocket.png
@@ -259,7 +271,9 @@ jobs:
           cargo test --locked -p glassloom --features windows-glass --test d3d11 -- --nocapture | tee target/windows-study/warp.txt
           grep -Fx 'test warp_reads_prior_paints_and_respects_clip_and_opacity ... ok' target/windows-study/warp.txt
           grep -Fx 'test warp_renders_swiftui_contrast_and_focus_fixtures ... ok' target/windows-study/warp.txt
+          grep -Fx 'test warp_tracks_moving_button_backdrops ... ok' target/windows-study/warp.txt
           python scripts/verify-windows.py target/windows-study/warp --warp --contrast
+          python scripts/button_optics.py target/windows-study/warp/motion
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: always()
         with:

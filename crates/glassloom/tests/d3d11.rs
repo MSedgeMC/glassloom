@@ -395,3 +395,85 @@ fn warp_renders_swiftui_contrast_and_focus_fixtures() -> Result<()> {
     }
     Ok(())
 }
+
+/// Move a neutral field by one point per draw under the same 92 × 28 pt
+/// button as the SwiftUI display recording. Reuse the pass across offsets
+/// so a stale mip chain or snapshot is visible on the next readback.
+#[test]
+fn warp_tracks_moving_button_backdrops() -> Result<()> {
+    use image::imageops::{FilterType, crop_imm, replace, resize};
+    use std::path::Path;
+
+    let (device, context) = warp()?;
+    let canvas = Canvas::new(&device, &context, 320, 160)?;
+    let clip = D3D11_VIEWPORT {
+        TopLeftX: 62.,
+        TopLeftY: 50.,
+        Width: 188.,
+        Height: 60.,
+        ..canvas.viewport[0]
+    };
+    let art = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../reference/groups");
+    let output = std::env::var_os("GLASSLOOM_WARP_OUTPUT");
+    for (name, last) in [("stripes", 384), ("camera", 48), ("brick", 48)] {
+        let src = image::open(art.join(format!("{name}.png")))?.into_luma8();
+        let scene = resize(
+            &src,
+            2 * src.width(),
+            2 * src.height(),
+            FilterType::Triangle,
+        );
+        for (theme, strength) in [("light", 0.35), ("dark", 0.5)] {
+            let mut params = [0.; 28];
+            // Start at (384, 384) in the full image to preserve all four mip origins.
+            let frost = 0.45 + (8. - 0.45) * (2. * strength);
+            params[..10].copy_from_slice(&[
+                156.,
+                80.,
+                92.,
+                28.,
+                28.,
+                2.,
+                90.,
+                2. * frost,
+                strength,
+                if theme == "dark" { 1. } else { 0. },
+            ]);
+            params[15] = 1.; // one member
+            params[20] = 1.; // standalone button
+            params[21..25].fill(1.);
+            let mut sheet = image::RgbImage::new(224 * 10, 80 * (last / 10 + 1));
+            for offset in 0..=last {
+                let region = crop_imm(&scene, 384 + offset * 2, 384, 320, 160).to_image();
+                let bgra = image::DynamicImage::ImageLuma8(region).into_rgba8();
+                canvas.reset(bgra.as_raw());
+                canvas.draw(clip, &params, 1.);
+                let mut rendered = canvas.read()?;
+                assert!(
+                    rendered.as_slice() != bgra.as_raw().as_slice(),
+                    "{name} {offset}"
+                );
+                for pixel in rendered.chunks_exact_mut(4) {
+                    pixel.swap(0, 2);
+                }
+                let rgba = image::RgbaImage::from_raw(320, 160, rendered)
+                    .context("Invalid button readback")?;
+                let tile =
+                    image::DynamicImage::ImageRgba8(crop_imm(&rgba, 44, 40, 224, 80).to_image())
+                        .into_rgb8();
+                replace(
+                    &mut sheet,
+                    &tile,
+                    i64::from(offset % 10 * 224),
+                    i64::from(offset / 10 * 80),
+                );
+            }
+            if let Some(out) = &output {
+                let dir = Path::new(out).join("motion").join(theme);
+                std::fs::create_dir_all(&dir)?;
+                sheet.save(dir.join(format!("{name}.png")))?;
+            }
+        }
+    }
+    Ok(())
+}
