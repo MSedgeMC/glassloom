@@ -32,10 +32,16 @@ bool probe_outline_action(void *view, uint8_t action, const char *name) {
                        action == 4 ? children(host, NSAccessibilityMenuItemRole) : tree.accessibilityRows;
     for (NSView *node in targets) {
         if (![label(node) isEqual:[NSString stringWithUTF8String:name]]) continue;
-        if (!node.isAccessibilityEnabled) return false;
+        if (!node.isAccessibilityEnabled) {
+            NSLog(@"Disabled AppKit target %s (%@)", name, node.accessibilityRole);
+            return false;
+        }
         SEL selector = action == 1 || action == 2 ? @selector(setAccessibilityDisclosed:) :
                        action == 5 ? @selector(accessibilityPerformShowMenu) : @selector(accessibilityPerformPress);
-        if (![node isAccessibilitySelectorAllowed:selector]) return false;
+        if (![node isAccessibilitySelectorAllowed:selector]) {
+            NSLog(@"Unavailable AppKit action %@ on %s", NSStringFromSelector(selector), name);
+            return false;
+        }
         dispatch_async(dispatch_get_main_queue(), ^{
             if (action == 1 || action == 2) {
                 [node setAccessibilityDisclosed:action == 1];
@@ -72,7 +78,7 @@ bool probe_outline_record(void *view, const char *file, const char *step, const 
             if (![cell.accessibilityRole isEqual:NSAccessibilityCellRole]) return false;
             [cells addObject:label(cell)];
         }
-        if (![row.accessibilityRole isEqual:NSAccessibilityRowRole]) return false;
+        if (![row.accessibilityRole isEqual:NSAccessibilityRowRole] || !row.isAccessibilityEnabled) return false;
         [rows addObject:@{@"name":label(row), @"token":identity(row), @"index":@(row.accessibilityIndex),
             @"level":@(row.accessibilityDisclosureLevel), @"selected":@(row.isAccessibilitySelected),
             @"focused":@(row.isAccessibilityFocused), @"cells":cells,

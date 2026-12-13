@@ -34,6 +34,7 @@ typedef void (*OutlineAction)(void *, uint8_t, NSUInteger, double, double);
 - (BOOL)isFlipped { return YES; }
 - (NSView *)hitTest:(NSPoint)p { return nil; }
 - (BOOL)isAccessibilityElement { return self.outline && !self.outline.hidden && self.superview; }
+- (BOOL)isAccessibilityEnabled { return self.isAccessibilityElement && self.outline.action != NULL; }
 - (NSString *)accessibilityRole {
     switch (_record.kind) {
         case Column: return NSAccessibilityColumnRole;
@@ -88,6 +89,7 @@ typedef void (*OutlineAction)(void *, uint8_t, NSUInteger, double, double);
 - (BOOL)isFlipped { return YES; }
 - (NSView *)hitTest:(NSPoint)p { return nil; }
 - (BOOL)isAccessibilityElement { return !self.hidden; }
+- (BOOL)isAccessibilityEnabled { return self.isAccessibilityElement && self.action != NULL; }
 - (NSString *)accessibilityRole { return NSAccessibilityOutlineRole; }
 - (NSArray *)accessibilityRows { return self.rows; }
 - (NSArray *)accessibilityVisibleRows { return self.rows; }
@@ -144,13 +146,14 @@ void glass_outline_update(void *ptr, const uint8_t *name, NSUInteger length, NSR
     if (![tree.accessibilityLabel isEqual:label]) tree.accessibilityLabel = label;
 
     NSArray *selection = tree.accessibilitySelectedRows;
-    id oldFocus = tree.active ? (id)(tree.cursor ?: (id)tree) : nil;
+    id oldFocus = tree.active ? ((id)tree.cursor ?: tree) : nil;
     NSMutableDictionary *old[5] = {nil, [NSMutableDictionary new], nil,
                                     [NSMutableDictionary new], [NSMutableDictionary new]};
     for (GlassOutlineNode *node in tree.subviews) old[node.record.kind][key(node.record)] = node;
     NSMutableArray *children = [NSMutableArray array], *rows = [NSMutableArray array], *columns = [NSMutableArray array];
     NSMutableDictionary<NSNumber *, GlassOutlineNode *> *parents = [NSMutableDictionary dictionary];
     NSMutableDictionary *cells = [NSMutableDictionary dictionary];
+    NSMutableDictionary *oldCells = [NSMutableDictionary dictionary];
     tree.cursor = nil;
     tree.active = focused && !tree.hidden;
     // Cell canvases can paint before their row canvas. Attach in two passes.
@@ -164,8 +167,7 @@ void glass_outline_update(void *ptr, const uint8_t *name, NSUInteger length, NSR
                 GlassOutlineNode *parent = parents[@(item.row)];
                 if (!parent) continue;
                 parentBounds = parent.record.bounds;
-                for (GlassOutlineNode *cell in parent.subviews)
-                    if (cell.record.source == item.source) { node = cell; break; }
+                node = oldCells[@(item.row)][@(item.source)];
             } else {
                 node = old[item.kind][key(item)];
                 [old[item.kind] removeObjectForKey:key(item)];
@@ -187,6 +189,11 @@ void glass_outline_update(void *ptr, const uint8_t *name, NSUInteger length, NSR
                     [rows addObject:node];
                     parents[@(item.row)] = node;
                     cells[@(item.row)] = [NSMutableArray array];
+                    if (node.subviews.count) {
+                        NSMutableDictionary *byColumn = [NSMutableDictionary dictionary];
+                        for (GlassOutlineNode *cell in node.subviews) byColumn[@(cell.record.source)] = cell;
+                        oldCells[@(item.row)] = byColumn;
+                    }
                     if (item.focused) tree.cursor = node;
                 }
             }
@@ -207,7 +214,7 @@ void glass_outline_update(void *ptr, const uint8_t *name, NSUInteger length, NSR
     if (changed) NSAccessibilityPostNotification(tree, NSAccessibilityLayoutChangedNotification);
     if (![selection isEqualToArray:tree.accessibilitySelectedRows])
         NSAccessibilityPostNotification(tree, NSAccessibilitySelectedRowsChangedNotification);
-    id nextFocus = tree.active ? (id)(tree.cursor ?: (id)tree) : nil;
+    id nextFocus = tree.active ? ((id)tree.cursor ?: tree) : nil;
     if (nextFocus && nextFocus != oldFocus)
         NSAccessibilityPostNotification(nextFocus, NSAccessibilityFocusedUIElementChangedNotification);
 }
