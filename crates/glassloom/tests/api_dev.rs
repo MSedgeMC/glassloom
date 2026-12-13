@@ -20,3 +20,34 @@ fn nested_menu_commands() {
             .opaque(false),
     );
 }
+
+#[test]
+fn menu_accessories_follow_the_same_saved_appearance_profile() {
+    use glassloom::{
+        GlassParameter::MenuPanelRadius,
+        GlassProfiles,
+        gpui::{WindowAppearance::*, rgb},
+    };
+    let profile: GlassProfiles = "glassloom-calibration-v2\nmenu.panel.radius=7\n\
+        light.menu.opaque.closed=0\ndark.menu.opaque.open=1\n"
+        .parse()
+        .unwrap();
+    let saved: GlassProfiles = profile.to_string().parse().unwrap();
+    let host = rgb(0x388fa3);
+    let defaults = GlassProfiles::default();
+    for theme in [Light, VibrantLight, Dark, VibrantDark] {
+        assert_eq!(saved.for_appearance(theme).value(MenuPanelRadius), 7.);
+        assert_eq!(
+            saved.opaque_menu_colors(theme, Some(host)),
+            defaults.opaque_menu_colors(theme, Some(host))
+        );
+        let dark = matches!(theme, Dark | VibrantDark);
+        let [fill, foreground] = saved.opaque_menu_trigger_colors(theme, Some(host), dark);
+        assert_eq!(fill, if dark { rgb(0xffffff) } else { host });
+        assert_eq!(foreground.r, 0.);
+        assert_eq!(
+            saved.opaque_menu_trigger_colors(theme, Some(host), !dark),
+            defaults.opaque_menu_trigger_colors(theme, Some(host), !dark)
+        );
+    }
+}
