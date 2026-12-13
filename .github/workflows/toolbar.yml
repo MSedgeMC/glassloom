@@ -5,7 +5,8 @@ on:
     branches: [dev]
     paths:
       - '.github/workflows/toolbar.yml'
-      - 'reference/interaction/AdaptiveToolbar.swift'
+      - 'reference/interaction/AdaptiveToolbar*.swift'
+      - 'scripts/verify-toolbar-focus.py'
       - 'reference/interaction/ControlRecording.swift'
       - 'crates/glassloom/src/toolbar*.rs'
       - 'crates/glassloom/src/toolbar/**'
@@ -38,8 +39,9 @@ jobs:
           root="$PWD/target/toolbar"
           mkdir -p "$root"
           { sw_vers; xcodebuild -version; uname -m; git rev-parse HEAD; } | tee "$root/host.txt"
-          xcrun clang -fobjc-arc -c reference/ToolbarProbe.m -o "$RUNNER_TEMP/toolbar.o"
-          xcrun swiftc -import-objc-header reference/ToolbarProbe.h "$RUNNER_TEMP/toolbar.o" \
+          export TOOLBAR_AX_CLIENT="$RUNNER_TEMP/toolbar-ax"
+          xcrun swiftc reference/interaction/AdaptiveToolbarAX.swift -o "$TOOLBAR_AX_CLIENT"
+          xcrun swiftc \
             reference/interaction/{ControlRecording,AdaptiveToolbar}.swift \
             -target "$(uname -m)-apple-macos26.0" -o "$RUNNER_TEMP/native"
           for theme in light dark; do
@@ -174,3 +176,5 @@ jobs:
           "$RUNNER_TEMP/verify/bin/python" -m pip install Pillow numpy
           "$RUNNER_TEMP/verify/bin/python" scripts/verify-adaptive-toolbar.py \
             --native target/swiftui-toolbar --mac target/mac-toolbar --windows target/windows-toolbar
+          "$RUNNER_TEMP/verify/bin/python" scripts/verify-toolbar-focus.py \
+            --mac target/mac-toolbar --windows target/windows-toolbar

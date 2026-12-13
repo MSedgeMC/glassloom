@@ -81,6 +81,17 @@ pub fn run(dir: PathBuf, dark: bool, focus: bool) {
                     .timer(Duration::from_millis(300))
                     .await;
                 let name = parts[0];
+                if name == "cancel" {
+                    // Keep the first presentation as well as the settled
+                    // frame. Do not repeat the key or force a redraw.
+                    let early = handle
+                        .update(cx, |_, w, _| crate::mac::capture(w, &dir.join("cancel-early.png")))
+                        .unwrap();
+                    assert!(early.await.unwrap());
+                    cx.background_executor()
+                        .timer(Duration::from_millis(800))
+                        .await;
+                }
                 let capture = handle
                     .update(cx, |_, w, _| {
                         if focus {

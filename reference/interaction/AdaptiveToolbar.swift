@@ -21,7 +21,7 @@ struct AdaptiveToolbar: App {
     @State private var running = false
 
     init() {
-        alarm(35)
+        alarm(55)
         NSLog("Starting SwiftUI toolbar")
         NSApplication.shared.setActivationPolicy(.regular)
         NSApp.appearance = NSAppearance(named: ProcessInfo.processInfo.environment["STUDY_THEME"] == "dark" ? .darkAqua : .aqua)
@@ -93,6 +93,7 @@ struct AdaptiveToolbar: App {
             let capture = try await ControlRecording(windowID: window.windowNumber, scale: window.backingScaleFactor)
             try await capture.capture(to: folder.appendingPathComponent("frame-\(step).png"))
             if [520, 360].contains(width) {
+                let previousCount = actions.count
                 let down = ("\u{f701}", 125)
                 let sequence = width == 520 ? [down, down] : [down, ("\u{f703}", 124), down]
                 // Keep sending events while AppKit is in menu tracking mode.
@@ -105,7 +106,15 @@ struct AdaptiveToolbar: App {
                 }
                 capture.mouse(.leftMouseDown, CGFloat(width - 26), 26)
                 capture.mouse(.leftMouseUp, CGFloat(width - 26), 26)
+                // Let the trailing Escape arrive even when the action is fast.
+                // A menu's callback may run later than the key delivery.
                 try await Task.sleep(for: .milliseconds(1400))
+                for _ in 0..<30 where actions.count == previousCount {
+                    try await Task.sleep(for: .milliseconds(80))
+                }
+                guard actions.count == previousCount + 1 else {
+                    throw ReplayError(message: "Expected one menu action at \(width) pt")
+                }
             } else if width == 640 && step > 0 {
                 for x: CGFloat in [376, 421, 473, 518, 562, 614] {
                     capture.mouse(.leftMouseDown, x, 26)
@@ -153,13 +162,18 @@ struct AdaptiveToolbar: App {
             rect.size.width = CGFloat(width)
             window.setFrame(rect, display: true)
             try await Task.sleep(for: .milliseconds(280))
-            if !request.isEmpty {
-                probe_native_focus(window, request)
-                try await Task.sleep(for: .milliseconds(220))
-            }
-            guard probe_toolbar_record(Unmanaged.passUnretained(window).toOpaque(), focus.path, name) else {
-                throw ReplayError(message: "Cannot write toolbar accessibility tree")
-            }
+            let executable = ProcessInfo.processInfo.environment["TOOLBAR_AX_CLIENT"]!
+            let arguments = [String(getpid()), file.path, name, request, NSApp.isFullKeyboardAccessEnabled ? "1" : "0"]
+            // Keep the main actor responsive to the external AX client.
+            let status = try await Task.detached {
+                let client = Process()
+                client.executableURL = URL(fileURLWithPath: executable)
+                client.arguments = arguments
+                try client.run()
+                client.waitUntilExit()
+                return client.terminationStatus
+            }.value
+            guard status == 0 else { throw ReplayError(message: "Toolbar AX client failed") }
             let capture = try await ControlRecording(windowID: window.windowNumber, scale: window.backingScaleFactor)
             try await capture.capture(to: focus.appendingPathComponent(name + ".png"))
         }

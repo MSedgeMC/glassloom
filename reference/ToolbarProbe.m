@@ -1,8 +1,7 @@
-#import "ToolbarProbe.h"
+#import <AppKit/AppKit.h>
 
 // Inspect concrete accessibility elements, without consulting renderer IDs,
-// dispatch paths or application model state. AppKit can use segmented groups
-// in place of the individual buttons that SwiftUI declares.
+// dispatch paths or application model state.
 static void collect(id node, NSMutableArray *controls, NSUInteger depth) {
     if (!node || depth > 12 || ![node respondsToSelector:@selector(accessibilityRole)]) return;
     NSString *role = [node accessibilityRole];
@@ -20,20 +19,9 @@ static NSString *label(id node) {
     return name ?: @"";
 }
 
-void probe_native_focus(NSWindow *window, NSString *name) {
-    NSMutableArray *controls = [NSMutableArray array];
-    collect(window, controls, 0);
-    for (id node in controls) {
-        if ([label(node) isEqual:name] && [node respondsToSelector:@selector(setAccessibilityFocused:)]) {
-            [node setAccessibilityFocused:YES];
-            return;
-        }
-    }
-}
-
 bool probe_toolbar_record(void *view, const char *directory, const char *step) {
     id host = (__bridge id)view;
-    NSWindow *window = [host isKindOfClass:NSWindow.class] ? host : [host window];
+    NSWindow *window = [host window];
     NSMutableArray *controls = [NSMutableArray array], *rows = [NSMutableArray array];
     collect(host, controls, 0);
     for (id node in controls) {
