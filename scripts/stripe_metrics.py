@@ -110,7 +110,7 @@ def check_phase(reference):
             assert np.array_equal(reference[i, 324, :, 0] > 150, orange), case
 
 
-def compare_scale(render, theme, factor, edge=None):
+def compare_scale(render, theme, factor=None, edge=None):
     """Offscreen, at fixed coordinates. Keep the three held-out patterns separate."""
     results = {}
     for mode in ("texture", "texture-vertical"):
@@ -124,7 +124,10 @@ def compare_scale(render, theme, factor, edge=None):
         check_phase(native)
         target = displacement(native)
         results[mode] = {}
-        for name, scale in (("default", 1.), ("edited", factor)):
+        profiles = {"default": 1.}
+        if factor is not None:
+            profiles["edited"] = factor
+        for name, scale in profiles.items():
             blends = edge if name == "edited" and edge is not None else (0., 0.)
             actual = np.empty_like(native)
             for i, case in enumerate(CASES):
@@ -145,7 +148,7 @@ def compare_scale(render, theme, factor, edge=None):
             bend = abs(displacement(actual) - target)
             report = dict(bend_mae_pt=round(float(bend.mean()), 3), bend_max_pt=round(float(bend.max()), 3),
                           layout_mae_pt=bend.reshape(len(LAYOUTS), -1).mean(axis=1).round(3).tolist())
-            if edge is not None:
+            if edge is not None or factor is None:
                 outer = bend[:, :4]
                 report["outer_2pt"] = dict(mae_pt=round(float(outer.mean()), 3),
                                           max_pt=round(float(outer.max()), 3),
@@ -161,3 +164,16 @@ def compare_scale(render, theme, factor, edge=None):
                 report[pattern] = scores
             results[mode][name] = report
     return results
+
+
+def check_displacement(render, theme):
+    """The reflection should not shift the apparent stripe on the outer rim."""
+    rows = compare_scale(render, theme)
+    reports = {mode: values["default"] for mode, values in rows.items()}
+    for mode, row in reports.items():
+        edge = row["outer_2pt"]
+        print(f'{theme} {mode} displacement: mean {row["bend_mae_pt"]}, outer {edge["mae_pt"]}, peak {edge["max_pt"]} pt')
+        # The earlier shader measured at most 0.294 pt overall and 2.375
+        # at the peak. A second unfiltered color edge pushed peaks past 3.7.
+        assert row["bend_mae_pt"] < .31 and edge["mae_pt"] < .8 and row["bend_max_pt"] < 3, row
+    return reports

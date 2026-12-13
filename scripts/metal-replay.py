@@ -13,6 +13,7 @@ from PIL import Image
 
 from button_optics import LAST, verify
 from glass_replay import button_scene, button_tile, lens_parameters
+from stripe_metrics import check_displacement
 from toolbar_layers import replay_layers
 from toolbar_motion import replay, shadow_delta, verify_toolbar
 
@@ -158,9 +159,13 @@ def main():
         args.output.mkdir(parents=True, exist_ok=True)
         (args.output / "environment.json").write_text(json.dumps(host, indent=2) + "\n")
         capture(metal, args.output)
-        layers = {theme: replay_layers(theme, partial(metal.render, dark=theme=="dark"), args.output / theme)
-                  for theme in ("light", "dark")}
-        (args.output / "layers.json").write_text(json.dumps(layers, indent=2) + "\n")
+        layers, stripes = {}, {}
+        for theme in ("light", "dark"):
+            render = partial(metal.render, dark=theme == "dark")
+            layers[theme] = replay_layers(theme, render, args.output/theme)
+            stripes[theme] = check_displacement(render, theme)
+        for name, scores in (("layers", layers), ("stripes", stripes)):
+            (args.output/(name+".json")).write_text(json.dumps(scores, indent=2) + "\n")
         verify_toolbar(args.output, check_recorded=False, with_shadow=True)
         verify(args.output, check_recorded=False)
         compare_regions(metal, args.output)

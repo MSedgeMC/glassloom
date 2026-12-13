@@ -34,6 +34,7 @@ apply_patches() {
         "$PWD/patches/gpui-0.2.2-glass-button-reflection.patch" \
         "$PWD/patches/gpui-0.2.2-glass-metal-region.patch" \
         "$PWD/patches/gpui-0.2.2-glass-group-reflection.patch" \
+        "$PWD/patches/gpui-0.2.2-glass-group-phase.patch" \
         "$PWD/patches/gpui-0.2.2-windows-glass-bytecode.patch"
     cmp -s patches/glass.rs "$tree/src/glass.rs" || cp patches/glass.rs "$tree/src/glass.rs"
     target="$tree/src/platform/mac/glass_region.rs"

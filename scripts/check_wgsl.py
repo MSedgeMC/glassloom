@@ -13,6 +13,7 @@ import wgpu
 from glass_replay import button_scene, button_tile, lens_parameters, toolbar_tiles
 from ordered_scene import check_ordered_scene
 import toolbar_motion
+from stripe_metrics import check_displacement, compare_scale
 from toolbar_layers import paint_pair, replay_layers
 from toolbar_metrics import recorded_frames, LAYOUTS, face_mask, lane, line_mask, rim_samples, specimen
 from fixture import STRENGTHS, capsule_masks, center_y, strength_crop, tile_position
@@ -163,7 +164,6 @@ def check_content():
 if args.group_refraction_scale is not None:
     if increased_contrast:
         parser.error("Use standard contrast for the group recordings")
-    from stripe_metrics import compare_scale
     theme = "dark" if dark else "light"
     scores = compare_scale(render, theme, args.group_refraction_scale, args.group_edge)
     extra = {}
@@ -767,6 +767,7 @@ if not increased_contrast:
     check_contours(uneven=True)
     check_rims()
     check_stripes()
+    check_displacement(render, "dark" if dark else "light")
     check_content()
     check_layers()
 

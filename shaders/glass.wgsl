@@ -566,7 +566,11 @@ override ordinary_surface: bool = false;
                 let delta = reflected - detail;
                 let level = dot(delta, luma);
                 let gain = select(0.16 - 0.09 * neutral, 0.21, material.dark > 0.5);
-                let response = gain * level + 0.34 * (delta - level);
+                // Where opposing hues meet, soften the refracted color instead
+                // of moving a second colored edge across the original stripe.
+                let agreement = 1.0 - smoothstep(0.003, 0.012, variance);
+                let diffuse = -0.10 * (regular - dot(regular, luma));
+                let response = mix(diffuse, gain * level + 0.34 * (delta - level), agreement);
                 let amount = saturate(material.bend / max(radius, material.scale));
                 let weight = (1.0 - smoothstep(0.2, 1.1, rim.inset)) * rim.highlight * amount;
                 regular = saturate(regular + weight * response);
