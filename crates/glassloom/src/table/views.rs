@@ -296,25 +296,12 @@ impl View {
         let open = state.is_expanded(id);
         let branch = item.branch;
         let active = selected && self.active;
-        let bg = match (selected, active, self.dark) {
-            (_, true, true) => 0x0059d1,
-            (_, true, false) => 0x0064e1,
-            (true, _, true) => 0x464646,
-            (true, _, false) => 0xdcdcdc,
-            _ if index % 2 == 0 => {
-                if self.dark {
-                    0x1e1e1e
-                } else {
-                    0xffffff
-                }
-            }
-            _ => {
-                if self.dark {
-                    0x292929
-                } else {
-                    0xf5f5f5
-                }
-            }
+        let bg = match (selected, self.dark, index % 2) {
+            (true, _, _) => crate::collection::opaque_selection(self.dark, active),
+            (_, true, 0) => 0x1e1e1e,
+            (_, false, 0) => 0xffffff,
+            (_, true, _) => 0x292929,
+            (_, false, _) => 0xf5f5f5,
         };
         let title = self
             .slots

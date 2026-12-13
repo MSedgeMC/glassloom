@@ -23,6 +23,8 @@ on:
       - 'crates/glassloom/examples/table/**'
       - 'src/table_study.rs'
       - 'scripts/verify-table.py'
+      - 'scripts/verify-sidebar.py'
+      - 'scripts/verify-outlines.py'
       - 'ports/windows/table.py'
       - 'ports/windows/desktop.py'
       - 'crates/glassloom/src/collection.rs'
@@ -116,7 +118,7 @@ jobs:
           python3 -m venv "$RUNNER_TEMP/verify"
           "$RUNNER_TEMP/verify/bin/python" -m pip install Pillow numpy
           "$RUNNER_TEMP/verify/bin/python" scripts/verify-table.py --mac target/table
-          "$RUNNER_TEMP/verify/bin/python" scripts/verify-table.py --mac target/outlines/table --reference target/table
+          "$RUNNER_TEMP/verify/bin/python" scripts/verify-outlines.py target/outlines --reference target/table
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
         if: always()
         with:

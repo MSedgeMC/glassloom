@@ -285,11 +285,26 @@ impl RenderOnce for GlassList {
             w.appearance(),
             WindowAppearance::Dark | WindowAppearance::VibrantDark
         );
-        let accent = if dark { 0x007aff } else { 0x0070f5 };
+        let (background, selection) = if crate::reduced_transparency(w) {
+            (
+                if dark { 0x383838 } else { 0xf6f6f6 },
+                crate::collection::opaque_selection(dark, active),
+            )
+        } else if dark {
+            (0x454546, if active { 0x007aff } else { 0x5f5f60 })
+        } else {
+            (0xdfdfe0, if active { 0x0070f5 } else { 0xcacacb })
+        };
         #[cfg(all(target_os = "macos", not(gpui_accesskit)))]
-        let accent = {
+        let selection = if active {
             let system = crate::picker_access::system_color(dark, false) >> 8;
-            if system == 0x007aff { accent } else { system }
+            if system == 0x007aff {
+                selection
+            } else {
+                system
+            }
+        } else {
+            selection
         };
         #[cfg(target_os = "windows")]
         let tree_id = crate::windows_access::node_id(self.id.clone(), w, cx);
@@ -395,13 +410,7 @@ impl RenderOnce for GlassList {
                     .text_size(px(13.))
                     .line_height(px(16.))
                     .text_color(rgb(ink))
-                    .when(selected, |el| {
-                        el.bg(rgb(match (active, dark) {
-                            (true, _) => accent,
-                            (false, true) => 0x5f5f60,
-                            (false, false) => 0xcacacb,
-                        }))
-                    })
+                    .when(selected, |el| el.bg(rgb(selection)))
                     .when_some(row.marker, |el, color| {
                         el.child(div().flex_none().size(px(12.)).rounded(px(3.)).bg(color))
                     })
@@ -542,7 +551,7 @@ impl RenderOnce for GlassList {
             .w(self.width)
             .h(height)
             .flex_none()
-            .bg(rgb(if dark { 0x454546 } else { 0xdfdfe0 }))
+            .bg(rgb(background))
             .track_focus(&focus)
             .tab_stop(true)
             .child(items);

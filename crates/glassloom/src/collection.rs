@@ -14,6 +14,16 @@ use std::{
     rc::Rc,
 };
 
+// The opaque sidebar and the table share SwiftUI's solid selection fills.
+pub(crate) fn opaque_selection(dark: bool, focused: bool) -> u32 {
+    match (dark, focused) {
+        (true, true) => 0x0059d1,
+        (false, true) => 0x0064e1,
+        (true, false) => 0x464646,
+        (false, false) => 0xdcdcdc,
+    }
+}
+
 /// Align an item within the scrolling axis, clamped at the two content edges.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum GlassScrollAnchor {
