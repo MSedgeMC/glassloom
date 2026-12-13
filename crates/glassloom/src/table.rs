@@ -1,5 +1,7 @@
 //! A virtualized desktop table with a fixed header and hierarchical rows.
+mod gesture;
 mod model;
+use gesture::{Drag, Resize, RowDrag, ThumbDrag};
 #[cfg(test)]
 mod tests;
 mod views;
@@ -11,7 +13,8 @@ use gpui::{
 };
 use model::Slot;
 pub use model::{
-    GlassDisclosureTableRow, GlassTableColumn, GlassTableData, GlassTableRow, GlassTableState,
+    GlassDisclosureTableRow, GlassTableColumn, GlassTableData, GlassTableMove, GlassTableRow,
+    GlassTableState,
 };
 use std::rc::Rc;
 
@@ -23,6 +26,7 @@ const RIGHT: f32 = 27.;
 const END: f32 = 10.;
 
 type Change = Rc<dyn Fn(GlassTableState, &mut Window, &mut App)>;
+type MoveRow = Rc<dyn Fn(GlassTableMove, &mut Window, &mut App)>;
 type RowMenu = Rc<dyn Fn(usize, Point<Pixels>, &mut Window, &mut App)>;
 
 /// Render a table backed by a persistent data snapshot and a host-owned state.
@@ -39,6 +43,7 @@ pub struct GlassTable {
     focus: Option<FocusHandle>,
     multiple: bool,
     menu: Option<RowMenu>,
+    on_move: Option<MoveRow>,
     change: Change,
 }
 
@@ -60,6 +65,7 @@ impl GlassTable {
             focus: None,
             multiple: false,
             menu: None,
+            on_move: None,
             change: Rc::new(change),
         }
     }
@@ -77,6 +83,15 @@ impl GlassTable {
         self
     }
 
+    /// Current widths of visible columns in display order, after fitting to this table.
+    pub fn column_widths(&self) -> Vec<Pixels> {
+        self.data
+            .fit(&self.state, self.width - px(LEFT + RIGHT))
+            .iter()
+            .map(|s| s.width)
+            .collect()
+    }
+
     pub fn track_focus(mut self, focus: &FocusHandle) -> Self {
         self.focus = Some(focus.clone());
         self
@@ -85,6 +100,17 @@ impl GlassTable {
     /// Enable Shift ranges and Command (Control on Linux and Windows) toggles.
     pub fn multiple_selection(mut self, enabled: bool) -> Self {
         self.multiple = enabled;
+        self
+    }
+
+    /// Enable single-row reordering within one sibling group. Drag a row
+    /// or use Alt-Up/Down with one selected row. Reordering is suspended
+    /// while sorted. Apply the request to the host data and notify the view.
+    pub fn on_move(
+        mut self,
+        handler: impl Fn(GlassTableMove, &mut Window, &mut App) + 'static,
+    ) -> Self {
+        self.on_move = Some(Rc::new(handler));
         self
     }
 
@@ -98,32 +124,10 @@ impl GlassTable {
     }
 }
 
-struct Resize {
-    original: std::collections::BTreeMap<SharedString, Pixels>,
-    x: Pixels,
-    index: usize,
-    slots: Rc<Vec<Slot>>,
-}
-
-struct ThumbDrag {
-    y: Pixels,
-    offset: Pixels,
-    travel: Pixels,
-    limit: Pixels,
-}
-
-impl ThumbDrag {
-    fn offset_at(&self, y: Pixels) -> Pixels {
-        let delta = f32::from(y - self.y) / f32::from(self.travel);
-        (self.offset + self.limit * delta).clamp(px(0.), self.limit)
-    }
-}
-
 struct Interaction {
-    thumb: Option<ThumbDrag>,
     focus: FocusHandle,
     reader: GlassScrollReader,
-    drag: Option<Resize>,
+    drag: Option<Drag>,
     active_at: Option<(usize, Point<Pixels>)>,
     state: GlassTableState,
 }
@@ -134,6 +138,7 @@ struct View {
     change: Change,
     multiple: bool,
     menu: Option<RowMenu>,
+    on_move: Option<MoveRow>,
     body: Pixels,
     slots: Rc<Vec<Slot>>,
     dark: bool,
@@ -194,38 +199,6 @@ impl View {
         });
     }
 
-    fn drag(&self, pos: Point<Pixels>, end: bool, w: &mut Window, cx: &mut App) {
-        if self.live.read(cx).thumb.is_some() {
-            self.live.update(cx, |live, _| {
-                if let Some(grab) = &live.thumb {
-                    live.reader.set_vertical_offset(grab.offset_at(pos.y));
-                }
-                if end {
-                    live.thumb = None;
-                }
-            });
-            w.refresh();
-            return;
-        }
-        let x = pos.x;
-        if self.live.read(cx).drag.is_none() {
-            return;
-        }
-        self.edit(w, cx, |live| {
-            if let Some(grab) = &live.drag {
-                if x == grab.x {
-                    live.state.widths.clone_from(&grab.original);
-                } else {
-                    live.state
-                        .resize(&self.data, &grab.slots, grab.index, x - grab.x);
-                }
-            }
-            if end {
-                live.drag = None;
-            }
-        });
-    }
-
     fn key(&self, e: &KeyDownEvent, w: &mut Window, cx: &mut App) {
         let key = e.keystroke.key.as_str();
         let mods = e.keystroke.modifiers;
@@ -238,10 +211,23 @@ impl View {
                 open(id, at, w, cx);
             }
         } else if key == "escape" && self.live.read(cx).drag.is_some() {
-            self.edit(w, cx, |live| {
-                let grab = live.drag.take().unwrap();
-                live.state.widths = grab.original;
-            });
+            self.cancel_drag(w, cx);
+        } else if matches!(key, "up" | "down") && mods == Modifiers::alt() {
+            let Some(change) = &self.on_move else { return };
+            let live = self.live.read(cx);
+            let Some(id) = live.state.current() else {
+                return;
+            };
+            if live.state.selection().len() != 1
+                || !live.state.selection().contains(&id)
+                || live.active_at.is_none()
+                || live.drag.is_some()
+            {
+                return;
+            }
+            if let Some(request) = self.data.adjacent_move(id, key == "down") {
+                change(request, w, cx);
+            }
         } else {
             let extend = self.multiple && mods == Modifiers::shift();
             if !extend && mods != Modifiers::default() {
@@ -287,28 +273,25 @@ impl RenderOnce for GlassTable {
                 .tab_stop(true);
             cx.on_blur(&focus, w, |live: &mut Interaction, _, _| {
                 live.drag = None;
-                live.thumb = None;
             })
             .detach();
             Interaction {
                 reader: GlassScrollReader::new(),
                 drag: None,
-                thumb: None,
                 focus,
                 active_at: None,
                 state: GlassTableState::default(),
             }
         });
+        let on_move = self.on_move.filter(|_| self.state.sort().is_none());
         let (focus, reader) = live.update(cx, |live, _| {
             live.state = self.state;
             live.active_at = None;
-            if live.drag.as_ref().is_some_and(|g| {
-                g.slots.len() != slots.len()
-                    || g.slots
-                        .iter()
-                        .zip(slots.iter())
-                        .any(|(a, b)| a.index != b.index)
-            }) {
+            if live
+                .drag
+                .as_ref()
+                .is_some_and(|drag| !drag.valid(&self.data, &ids, &slots, on_move.is_some()))
+            {
                 live.drag = None;
             }
             (live.focus.clone(), live.reader.clone())
@@ -323,6 +306,7 @@ impl RenderOnce for GlassTable {
             change: self.change,
             multiple: self.multiple,
             menu: self.menu,
+            on_move,
             body,
             slots,
             dark,
@@ -339,35 +323,7 @@ impl RenderOnce for GlassTable {
             move |i| keys[i],
             move |i, w, cx| rows.row(ids[i], i, w, cx),
         );
-        let tracking = view.clone();
-        let input = canvas(
-            |_, _, _| (),
-            move |_, _, w, _| {
-                let moving = tracking.clone();
-                w.on_mouse_event(move |e: &MouseMoveEvent, phase, w, cx| {
-                    if phase.capture()
-                        && (moving.live.read(cx).drag.is_some()
-                            || moving.live.read(cx).thumb.is_some())
-                    {
-                        if e.pressed_button == Some(MouseButton::Left) {
-                            moving.drag(e.position, false, w, cx);
-                        } else {
-                            moving.live.update(cx, |s, _| {
-                                s.drag = None;
-                                s.thumb = None;
-                            });
-                        }
-                    }
-                });
-                w.on_mouse_event(move |e: &MouseUpEvent, phase, w, cx| {
-                    if phase.capture() && e.button == MouseButton::Left {
-                        tracking.drag(e.position, true, w, cx);
-                    }
-                });
-            },
-        )
-        .absolute()
-        .size_full();
+        let input = view.tracking();
         let table = div()
             .id(self.id)
             .relative()

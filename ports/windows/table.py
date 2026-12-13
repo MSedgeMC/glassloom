@@ -9,7 +9,7 @@ from appearance import dark_apps
 from desktop import desktop
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
-from table_replay import record, steps
+from table_replay import EDITS, record, steps
 
 
 def replay(exe, out):
@@ -18,17 +18,28 @@ def replay(exe, out):
     with desktop(exe, out, arguments=["--study"]) as (capture, key, click, pointer, _):
         hwnd = None
         history = []
-        for name, args in steps():
+        edits = []
+        actions = dict(steps(EDITS))
+        for name, args in [*steps(), *actions.items()]:
             if len(args) == 1:
-                key(hwnd, {"left": 0x25, "right": 0x27, "up": 0x26, "down": 0x28}[args[0]])
+                *mods, press = args[0].split("-")
+                code = {"left": 0x25, "right": 0x27, "up": 0x26, "down": 0x28, "f10": 0x79,
+                        "escape": 0x1B, "enter": 0x0D, "home": 0x24}[press]
+                key(hwnd, code, shift="shift" in mods, alt="alt" in mods)
             elif len(args) == 2:
                 click(hwnd, *map(int, args))
-            elif len(args) == 4:
-                x, y, u, v = map(int, args)
+            elif args and args[0] == "right-click":
+                x, y = map(int, args[1:])
+                pointer(hwnd, x, y, 8)
+                pointer(hwnd, x, y, 16)
+            elif len(args) in (4, 5):
+                x, y, u, v = map(int, args[-4:])
                 pointer(hwnd, x, y, 2)
                 try:
                     pointer(hwnd, (x + u) // 2, (y + v) // 2, 0)
                     pointer(hwnd, u, v, 0)
+                    if args[0] == "cancel-drag":
+                        key(hwnd, 0x1B)
                 finally:
                     pointer(hwnd, u, v, 4)
             current = capture(name, "Glass table", 1, witness_pixels=[((8, 8), (56, 143, 163))])
@@ -50,7 +61,12 @@ def replay(exe, out):
             if name in ("next", "numeric", "reverse", "restored"):
                 details["retained"] = [selected.CurrentName,
                                        selected.CurrentBoundingRectangle.top - table.CurrentBoundingRectangle.top]
-            record(out, history, name, nodes=labels, role=table.CurrentControlType,
+            if name in actions:
+                condition = client.CreatePropertyCondition(ui.UIA_ControlTypePropertyId, 50011)
+                items = root.FindAll(ui.TreeScope_Descendants, condition)
+                details["menu"] = [items.GetElement(i).CurrentName for i in range(items.Length)]
+            record(out, edits if name in actions else history, name, edit=name in actions,
+                   nodes=labels, role=table.CurrentControlType,
                    focused=bool(table.CurrentHasKeyboardFocus), **details)
 
 

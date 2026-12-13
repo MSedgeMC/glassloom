@@ -140,12 +140,12 @@ impl View {
                         cx.stop_propagation();
                         view.focus(w, cx);
                         view.live.update(cx, |live, _| {
-                            live.drag = Some(Resize {
+                            live.drag = Some(Drag::Column(Resize {
                                 original: live.state.widths.clone(),
                                 index,
                                 x: event.position.x,
                                 slots: view.slots.clone(),
-                            })
+                            }))
                         });
                     }),
             );
@@ -196,12 +196,12 @@ impl View {
                     cx.stop_propagation();
                     view.focus(w, cx);
                     view.live.update(cx, |live, _| {
-                        live.thumb = Some(ThumbDrag {
+                        live.drag = Some(Drag::Scroll(ThumbDrag {
                             y: e.position.y,
                             offset,
                             limit,
                             travel,
-                        });
+                        }));
                     });
                 }),
         )
@@ -286,7 +286,7 @@ impl View {
         let selected = state.selection().contains(&id);
         let cursor = state.current() == Some(id);
         let open = state.is_expanded(id);
-        let branch = !item.children.is_empty();
+        let branch = item.branch;
         let active = selected && self.active;
         let bg = match (selected, active, self.dark) {
             (_, true, true) => 0x0059d1,
@@ -395,19 +395,19 @@ impl View {
                 view.focus(w, cx);
                 open_menu(id, e.position, w, cx);
             });
-            if cursor {
-                let live = self.live.clone();
-                row = row.child(
-                    canvas(
-                        |_, _, _| (),
-                        move |bounds, _, _, cx| {
-                            live.update(cx, |s, _| s.active_at = Some((id, bounds.center())));
-                        },
-                    )
-                    .absolute()
-                    .size_full(),
-                );
-            }
+        }
+        if cursor && (self.menu.is_some() || self.on_move.is_some()) {
+            let live = self.live.clone();
+            row = row.child(
+                canvas(
+                    |_, _, _| (),
+                    move |bounds, _, _, cx| {
+                        live.update(cx, |s, _| s.active_at = Some((id, bounds.center())));
+                    },
+                )
+                .absolute()
+                .size_full(),
+            );
         }
         #[cfg(gpui_accesskit)]
         let row = {
@@ -453,6 +453,17 @@ impl View {
             w.prevent_default();
             cx.stop_propagation();
             view.select(id, e.modifiers, w, cx);
+            if view.on_move.is_some() && e.modifiers == Modifiers::default() {
+                view.live.update(cx, |live, _| {
+                    live.drag = Some(Drag::Row(RowDrag {
+                        row: id,
+                        start: e.position.y,
+                        marker: None,
+                        data: view.data.clone(),
+                        ids: view.data.visible_rows(&live.state),
+                    }));
+                });
+            }
         })
     }
 }

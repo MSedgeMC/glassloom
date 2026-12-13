@@ -158,12 +158,13 @@ void probe_native_glass(void *view, int kind, uint8_t strength, double x, double
 void probe_strength_pointer(void *view, uint8_t phase, double x, double y, uint8_t clicks) {
     NSView *host = (__bridge NSView *)view;
     NSWindow *window = host.window;
-    NSEventType types[] = {NSEventTypeLeftMouseDown, NSEventTypeLeftMouseDragged, NSEventTypeLeftMouseUp};
-    if (phase >= 3) return;
+    NSEventType types[] = {NSEventTypeLeftMouseDown, NSEventTypeLeftMouseDragged, NSEventTypeLeftMouseUp,
+                           NSEventTypeRightMouseDown, NSEventTypeRightMouseUp};
+    if (phase >= 5) return;
     NSPoint point = NSMakePoint(x, NSHeight(window.contentView.bounds) - y);
     NSEvent *event = [NSEvent mouseEventWithType:types[phase] location:point modifierFlags:0
         timestamp:NSProcessInfo.processInfo.systemUptime windowNumber:window.windowNumber
-        context:nil eventNumber:0 clickCount:clicks pressure:phase == 2 ? 0 : 1];
+        context:nil eventNumber:0 clickCount:clicks pressure:(phase == 2 || phase == 4) ? 0 : 1];
     [NSApp postEvent:event atStart:NO];
 }
 

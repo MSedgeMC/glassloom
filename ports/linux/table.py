@@ -8,7 +8,7 @@ from atspi_fixture import Atspi, descendants, eventually, example_application
 from pointer_fixture import fixture_pointer, snapshot
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
-from table_replay import record, steps
+from table_replay import EDITS, record, steps
 
 
 def replay(pid, scale, window, out, backend, pointer):
@@ -26,8 +26,8 @@ def replay(pid, scale, window, out, backend, pointer):
     eventually(background, "Missing painted table")
 
     def key(chord):
-        keys = chord.split("+")
-        keys[-1] = keys[-1].capitalize()
+        keys = chord.replace("+", "-").split("-")
+        keys[-1] = "Return" if keys[-1] == "enter" else keys[-1].capitalize()
         if backend == "wayland":
             args = ["wtype", "-s", "100"]
             for modifier in keys[:-1]:
@@ -45,18 +45,24 @@ def replay(pid, scale, window, out, backend, pointer):
     # from the cross-platform reference sequence.
     extra = [("thumb-top", [551, 240, 551, 75]), ("thumb-bottom", [551, 150, 551, 320]),
              ("range", ["shift+Up"]), ("unextend", ["shift+Down"])]
-    for name, args in [*steps(), *extra]:
+    edits = []
+    actions = dict(steps(EDITS))
+    for name, args in [*steps(), *extra, *actions.items()]:
         if len(args) == 1:
             key(args[0])
         elif args:
-            x, y, *end = map(int, args)
+            right = args[0] == "right-click"
+            cancel = args[0] == "cancel-drag"
+            x, y, *end = map(int, args[1:] if right or cancel else args)
             pointer("move", x, y)
-            pointer("press")
+            pointer("right-press" if right else "press")
             try:
                 if end:
                     pointer("move", *end)
+                    if cancel:
+                        key("escape")
             finally:
-                pointer("release")
+                pointer("right-release" if right else "release")
         time.sleep(.22)
         snapshot(backend, window, str(out / (name + ".png")))
         views = list(descendants(table))
@@ -72,7 +78,11 @@ def replay(pid, scale, window, out, backend, pointer):
                 return node.get_component_iface().get_extents(Atspi.CoordType.WINDOW).y
 
             details["retained"] = [selected.get_name(), top(selected) - top(table)]
-        record(out, history, name, nodes=nodes, focus=focus, **details)
+        if name in actions:
+            menu = [n.get_name() for n in descendants(app) if n.get_role_name() == "menu item"]
+            record(out, edits, name, edit=True, nodes=nodes, focus=focus, menu=menu)
+        else:
+            record(out, history, name, nodes=nodes, focus=focus, **details)
 
 
 if __name__ == "__main__":

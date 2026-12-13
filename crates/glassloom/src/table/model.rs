@@ -225,9 +225,10 @@ pub(super) struct Item {
     pub row: GlassTableRow,
     pub depth: usize,
     pub parent: Option<usize>,
-    pub children: Vec<usize>,
+    pub branch: bool,
 }
 
+#[derive(Clone)]
 struct Projection {
     order: Order,
     ids: Rc<Vec<usize>>,
@@ -238,10 +239,23 @@ struct Projection {
 #[derive(Clone)]
 pub struct GlassTableData(Rc<Source>);
 
+/// Insert one row (including its subtree) before a sibling. A missing
+/// `before` appends to the group, and a missing `parent` means the root.
+/// The request contains stable IDs, never viewport indices.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct GlassTableMove {
+    pub row: usize,
+    pub parent: Option<usize>,
+    pub before: Option<usize>,
+}
+
+type Groups = BTreeMap<Option<usize>, Rc<Vec<usize>>>;
+
+#[derive(Clone)]
 struct Source {
-    columns: Vec<GlassTableColumn>,
-    items: HashMap<usize, Item>,
-    roots: Vec<usize>,
+    columns: Rc<Vec<GlassTableColumn>>,
+    items: Rc<HashMap<usize, Item>>,
+    groups: Groups,
     projection: RefCell<Option<Projection>>,
 }
 
@@ -262,19 +276,25 @@ impl GlassTableData {
         }
         fn collect(
             items: &mut HashMap<usize, Item>,
+            groups: &mut Groups,
             rows: impl IntoIterator<Item = GlassTableRow>,
             parent: Option<usize>,
             depth: usize,
-        ) -> Vec<usize> {
-            rows.into_iter()
+        ) {
+            let ids = rows
+                .into_iter()
                 .map(|mut row| {
                     let id = row.id;
-                    let children = collect(
-                        items,
-                        std::mem::take(&mut row.children),
-                        Some(id),
-                        depth + 1,
-                    );
+                    let branch = !row.children.is_empty();
+                    if branch {
+                        collect(
+                            items,
+                            groups,
+                            std::mem::take(&mut row.children),
+                            Some(id),
+                            depth + 1,
+                        );
+                    }
                     assert!(
                         items
                             .insert(
@@ -283,7 +303,7 @@ impl GlassTableData {
                                     row,
                                     depth,
                                     parent,
-                                    children
+                                    branch
                                 }
                             )
                             .is_none(),
@@ -291,16 +311,95 @@ impl GlassTableData {
                     );
                     id
                 })
-                .collect()
+                .collect();
+            groups.insert(parent, Rc::new(ids));
         }
         let mut items = HashMap::new();
-        let roots = collect(&mut items, rows, None, 0);
+        let mut groups = Groups::new();
+        collect(&mut items, &mut groups, rows, None, 0);
         Self(Rc::new(Source {
-            columns,
-            items,
-            roots,
+            columns: Rc::new(columns),
+            items: Rc::new(items),
+            groups,
             projection: RefCell::new(None),
         }))
+    }
+
+    /// Move this row and its descendants to the beginning of its sibling group.
+    /// Clear the active sort on the host to display the manual order.
+    pub fn move_to_start(&mut self, row: usize) -> bool {
+        let Some(item) = self.0.items.get(&row) else {
+            return false;
+        };
+        let parent = item.parent;
+        self.move_row(GlassTableMove {
+            row,
+            parent,
+            before: self.0.groups[&parent].first().copied(),
+        })
+    }
+
+    /// Apply a request from `GlassTable::on_move` to this snapshot. Returns
+    /// false for a stale ID, a different parent or a move with no effect.
+    /// Other snapshots retain their original order and share all cell builders.
+    pub fn move_row(&mut self, request: GlassTableMove) -> bool {
+        let Some((from, to)) = self.indices(request) else {
+            return false;
+        };
+        let source = Rc::make_mut(&mut self.0);
+        let siblings = Rc::make_mut(source.groups.get_mut(&request.parent).unwrap());
+        siblings.remove(from);
+        siblings.insert(to, request.row);
+        source.projection.get_mut().take();
+        true
+    }
+
+    fn indices(&self, request: GlassTableMove) -> Option<(usize, usize)> {
+        let siblings = self.0.groups.get(&request.parent)?;
+        let from = siblings.iter().position(|&id| id == request.row)?;
+        let boundary = match request.before {
+            Some(target) => siblings.iter().position(|&id| id == target)?,
+            None => siblings.len(),
+        };
+        let to = boundary - usize::from(from < boundary);
+        (from != to).then_some((from, to))
+    }
+
+    pub(super) fn adjacent_move(&self, row: usize, down: bool) -> Option<GlassTableMove> {
+        let parent = self.0.items.get(&row)?.parent;
+        let group = &self.0.groups[&parent];
+        let index = group.iter().position(|&id| id == row)?;
+        let target = if down {
+            index + 1
+        } else {
+            index.checked_sub(1)?
+        };
+        self.drop_at(row, *group.get(target)?, down)
+    }
+
+    pub(super) fn drop_at(&self, row: usize, target: usize, after: bool) -> Option<GlassTableMove> {
+        let parent = self.0.items.get(&row)?.parent;
+        if self.0.items.get(&target)?.parent != parent {
+            return None;
+        }
+        let group = &self.0.groups[&parent];
+        let before = if after {
+            let index = group.iter().position(|&id| id == target)?;
+            group.get(index + 1).copied()
+        } else {
+            Some(target)
+        };
+        let request = GlassTableMove {
+            row,
+            parent,
+            before,
+        };
+        self.indices(request)?;
+        Some(request)
+    }
+
+    pub(super) fn same_snapshot(&self, other: &Self) -> bool {
+        Rc::ptr_eq(&self.0, &other.0)
     }
 
     pub(super) fn item(&self, id: usize) -> &Item {
@@ -348,13 +447,16 @@ impl GlassTableData {
             };
             for &id in order {
                 ids.push(id);
-                if state.is_expanded(id) {
-                    visit(data, state, sort, &data.item(id).children, ids);
+                if state.is_expanded(id)
+                    && let Some(children) = data.0.groups.get(&Some(id))
+                {
+                    visit(data, state, sort, children, ids);
                 }
             }
         }
-        let mut ids = Vec::with_capacity(self.0.roots.len());
-        visit(self, state, sort, &self.0.roots, &mut ids);
+        let roots = &self.0.groups[&None];
+        let mut ids = Vec::with_capacity(roots.len());
+        visit(self, state, sort, roots, &mut ids);
         let ids = Rc::new(ids);
         *cache = Some(Projection {
             order: state.order.clone(),
@@ -370,7 +472,7 @@ impl GlassTableData {
         state
             .order
             .expanded
-            .retain(|id| self.0.items.get(id).is_some_and(|i| !i.children.is_empty()));
+            .retain(|id| self.0.items.get(id).is_some_and(|i| i.branch));
         if state
             .cursor
             .is_some_and(|id| !self.0.items.contains_key(&id))
@@ -513,7 +615,7 @@ impl GlassTableState {
                 let item = data.item(id);
                 if self.cursor != Some(id) {
                     i
-                } else if !item.children.is_empty() && self.is_expanded(id) != (key == "right") {
+                } else if item.branch && self.is_expanded(id) != (key == "right") {
                     self.set_expanded(id, key == "right");
                     return Some(i);
                 } else if key == "left" {

@@ -26,7 +26,10 @@ pub fn run(dir: PathBuf, dark: bool) {
             cx.background_executor()
                 .timer(Duration::from_millis(500))
                 .await;
-            for line in include_str!("../reference/interaction/table.steps").lines() {
+            for line in include_str!("../reference/interaction/table.steps")
+                .lines()
+                .chain(include_str!("../ports/table_edits.steps").lines())
+            {
                 let parts: Vec<_> = line.split(':').collect();
                 let name = parts[0];
                 match &parts[..] {
@@ -38,9 +41,9 @@ pub fn run(dir: PathBuf, dark: bool) {
                             })
                             .unwrap();
                     }
-                    [_, x, y] => {
+                    [_, x, y] | [_, "right-click", x, y] => {
                         let pos = gpui::point(px(x.parse().unwrap()), px(y.parse().unwrap()));
-                        for phase in [0, 2] {
+                        for phase in if parts.len() == 4 { [3, 4] } else { [0, 2] } {
                             handle
                                 .update(cx, |_, w, _| crate::mac::strength_pointer(w, phase, pos))
                                 .unwrap();
@@ -49,7 +52,7 @@ pub fn run(dir: PathBuf, dark: bool) {
                                 .await;
                         }
                     }
-                    [_, x, y, u, v] => {
+                    [_, x, y, u, v] | [_, "cancel-drag", x, y, u, v] => {
                         let [x, y, u, v] = [x, y, u, v].map(|s| s.parse::<f32>().unwrap());
                         for (phase, a, b) in [
                             (0, x, y),
@@ -57,6 +60,19 @@ pub fn run(dir: PathBuf, dark: bool) {
                             (1, u, v),
                             (2, u, v),
                         ] {
+                            if phase == 2 && parts.len() == 6 {
+                                gpui::AnyWindowHandle::from(handle)
+                                    .update(cx, |_, w, app| {
+                                        w.dispatch_keystroke(
+                                            Keystroke::parse("escape").unwrap(),
+                                            app,
+                                        );
+                                    })
+                                    .unwrap();
+                                cx.background_executor()
+                                    .timer(Duration::from_millis(80))
+                                    .await;
+                            }
                             handle
                                 .update(cx, |_, w, _| {
                                     crate::mac::strength_pointer(

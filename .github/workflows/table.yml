@@ -20,6 +20,8 @@ on:
       - 'crates/glassloom/src/collection.rs'
       - 'evidence/interaction/table/mac/*/swiftui/**'
       - 'ports/table_replay.py'
+      - 'ports/table_edits.steps'
+      - 'reference/appkit.m'
 
 permissions:
   contents: read
@@ -109,6 +111,7 @@ jobs:
             /patches/
             /ports/windows/
             /ports/table_replay.py
+            /ports/table_edits.steps
             /scripts/
             /src/
             /reference/interaction/table.steps

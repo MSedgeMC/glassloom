@@ -1,7 +1,7 @@
 use glassloom::{
-    GlassDisclosureTableRow, GlassSurface, GlassTable, GlassTableColumn, GlassTableData,
+    GlassDisclosureTableRow, GlassMenu, GlassSurface, GlassTable, GlassTableColumn, GlassTableData,
     GlassTableRow, GlassTableState,
-    gpui::{Context, FontWeight, Render, Window, div, prelude::*, px, rgb},
+    gpui::{Context, FontWeight, Pixels, Point, Render, Window, div, prelude::*, px, rgb},
 };
 
 fn album(id: usize, title: &'static str, genre: &'static str, tracks: i64) -> GlassTableRow {
@@ -28,6 +28,7 @@ pub struct Library {
     data: GlassTableData,
     state: GlassTableState,
     study: bool,
+    menu: Option<GlassMenu>,
 }
 
 impl Library {
@@ -63,22 +64,47 @@ impl Library {
                 album(13, "Wind", "Jazz", 5),
             ],
         );
-        Self { data, state, study }
+        Self {
+            data,
+            state,
+            study,
+            menu: None,
+        }
+    }
+
+    fn actions(&mut self, row: usize, at: Point<Pixels>, w: &mut Window, cx: &mut Context<Self>) {
+        let visible = self.state.column_visible("genre");
+        let toggle = cx.weak_entity();
+        let move_to_top = cx.weak_entity();
+        let menu = GlassMenu::new("release-menu", "Release actions")
+            .item(
+                if visible { "Hide Genre" } else { "Show Genre" },
+                move |_, cx| {
+                    let _ = toggle.update(cx, |view, cx| {
+                        view.menu = None;
+                        view.state.set_column_visible("genre", !visible);
+                        cx.notify();
+                    });
+                },
+            )
+            .item("Move to top", move |_, cx| {
+                let _ = move_to_top.update(cx, |view, cx| {
+                    view.menu = None;
+                    view.data.move_to_start(row);
+                    view.state.clear_sort();
+                    view.state.select(Some(row));
+                    cx.notify();
+                });
+            });
+        self.menu = Some(menu.open_at(at, w, cx));
+        cx.notify();
     }
 }
 
 impl Render for Library {
     fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
-        if self.study {
-            let (key, desc) = self.state.sort().unwrap();
-            let ids = self.data.visible_rows(&self.state);
-            let widths = [("title", 242.), ("genre", 172.), ("tracks", 109.)]
-                .map(|(key, initial)| f32::from(self.state.width(key).unwrap_or(px(initial))));
-            println!(
-                "table {} {key} {desc} {widths:?} {ids:?}",
-                self.state.current().unwrap_or(0)
-            );
-        }
+        let menu = cx.weak_entity();
+        let reorder = cx.weak_entity();
         let view = cx.weak_entity();
         let table = GlassTable::new(
             "music",
@@ -92,7 +118,29 @@ impl Render for Library {
                 });
             },
         )
-        .multiple_selection(true);
+        .multiple_selection(true)
+        .on_context_menu(move |row, at, w, cx| {
+            let _ = menu.update(cx, |view, cx| view.actions(row, at, w, cx));
+        })
+        .on_move(move |request, _, cx| {
+            let _ = reorder.update(cx, |view, cx| {
+                if view.data.move_row(request) {
+                    if view.study {
+                        println!("moved {}", request.row);
+                    }
+                    cx.notify();
+                }
+            });
+        });
+        if self.study {
+            let (key, desc) = self.state.sort().unwrap_or(("manual", false));
+            let ids = self.data.visible_rows(&self.state);
+            let widths: Vec<_> = table.column_widths().into_iter().map(f32::from).collect();
+            println!(
+                "table {} {key} {desc} {widths:?} {ids:?}",
+                self.state.current().unwrap_or(0)
+            );
+        }
         let (glass, foreground) =
             GlassSurface::at_strength(0.5, px(20.)).with_adaptive_foreground(window);
         let bar = div()
@@ -127,6 +175,13 @@ impl Render for Library {
                     .child(div().font_weight(FontWeight::SEMIBOLD).child("Library"))
                     .child("13 releases"),
             );
-        div().flex().flex_col().size_full().child(bar).child(table)
+        div()
+            .relative()
+            .flex()
+            .flex_col()
+            .size_full()
+            .child(bar)
+            .child(table)
+            .children(self.menu.clone())
     }
 }

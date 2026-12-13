@@ -48,8 +48,8 @@ mod list;
 mod table;
 pub use list::{GlassList, GlassListRow, GlassListSection, GlassListState};
 pub use table::{
-    GlassDisclosureTableRow, GlassTable, GlassTableColumn, GlassTableData, GlassTableRow,
-    GlassTableState,
+    GlassDisclosureTableRow, GlassTable, GlassTableColumn, GlassTableData, GlassTableMove,
+    GlassTableRow, GlassTableState,
 };
 mod menu;
 mod navigation;

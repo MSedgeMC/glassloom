@@ -6,8 +6,11 @@ import re
 STEPS = Path(__file__).resolve().parents[1] / "reference/interaction/table.steps"
 
 
-def steps():
-    for line in STEPS.read_text().splitlines():
+EDITS = Path(__file__).with_name("table_edits.steps")
+
+
+def steps(source=STEPS):
+    for line in source.read_text().splitlines():
         name, *args = line.split(":")
         yield name, args
 
@@ -21,10 +24,10 @@ def read_state(line):
                 widths=json.loads(widths), ids=json.loads(ids))
 
 
-def record(out, history, name, **details):
+def record(out, history, name, *, edit=False, **details):
     line = next(line for line in reversed((out / "app.log").read_text().splitlines()) if line.startswith("table "))
     history.append(dict(state=name, **read_state(line), **details))
-    (out / "states.json").write_text(json.dumps(history, indent=2) + "\n")
+    (out / ("edits.json" if edit else "states.json")).write_text(json.dumps(history, indent=2) + "\n")
 
 
 if __name__ == "__main__":
@@ -38,5 +41,9 @@ if __name__ == "__main__":
             current = read_state(line)
         elif line.startswith("frame "):
             frames.append(dict(state=line.split()[1], **current))
-    assert [r["state"] for r in frames] == [name for name, _ in steps()]
+    sequence = [name for name, _ in steps()]
+    assert [r["state"] for r in frames] == sequence + [name for name, _ in steps(EDITS)]
+    edits = frames[len(sequence):]
+    frames = frames[:len(sequence)]
+    (folder / "edits.json").write_text(json.dumps(edits, indent=2) + "\n")
     (folder / "states.json").write_text(json.dumps(frames, indent=2) + "\n")
