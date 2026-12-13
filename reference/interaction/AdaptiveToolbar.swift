@@ -61,6 +61,15 @@ struct AdaptiveToolbar: App {
             throw ReplayError(message: "Missing SwiftUI toolbar")
         }
         let folder = URL(fileURLWithPath: ProcessInfo.processInfo.environment["STUDY_DIR"]!)
+        let token = NotificationCenter.default.addObserver(forName: NSMenu.willSendActionNotification,
+            object: nil, queue: .main) { notification in
+            guard let menu = notification.object as? NSMenu else { return }
+            MainActor.assumeIsolated {
+                NSLog("Overflow menu %@, parent %@, rows %@", menu.title, menu.supermenu?.title ?? "-",
+                      menu.items.map { "\($0.title) enabled=\($0.isEnabled) branch=\($0.hasSubmenu)" }.joined(separator: ", "))
+            }
+        }
+        defer { NotificationCenter.default.removeObserver(token) }
         var result = [[String: Any]]()
         for (step, width) in [640, 560, 540, 520, 440, 400, 360, 320, 280, 240, 200, 640].enumerated() {
             NSLog("Toolbar window at %d", width)
@@ -70,10 +79,14 @@ struct AdaptiveToolbar: App {
             try await Task.sleep(for: .milliseconds(420))
             let capture = try await ControlRecording(windowID: window.windowNumber, scale: window.backingScaleFactor)
             try await capture.capture(to: folder.appendingPathComponent("frame-\(step).png"))
-            if [520, 440, 360].contains(width) {
-                let sequence = width == 520
-                    ? [("\u{f701}", 125), ("\u{f701}", 125)]
-                    : [("\u{f701}", 125), ("\u{f703}", 124), ("\u{f701}", 125)]
+            if [520, 440, 400, 360, 320, 280].contains(width) {
+                let down = ("\u{f701}", 125)
+                let sequence: [(String, Int)]
+                switch width {
+                case 520, 360: sequence = [down, down]
+                case 440, 320: sequence = [down]
+                default: sequence = []
+                }
                 // Keep sending events while AppKit is in menu tracking mode.
                 DispatchQueue.global().asyncAfter(deadline: .now() + 0.35) {
                     for (character, code) in sequence + [("\r", 36), ("\u{1b}", 53)] {
