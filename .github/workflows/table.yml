@@ -18,7 +18,7 @@ on:
       - 'reference/interaction/sidebar.steps'
       - 'reference/OutlineProbe.m'
       - 'reference/interaction/OutlineAX.swift'
-      - 'reference/interaction/OutlineActions.m'
+      - 'reference/interaction/OutlineRanges.m'
       - 'src/outline_study.rs'
       - 'src/sidebar_study.rs'
       - 'crates/glassloom/examples/table*'
@@ -57,21 +57,26 @@ jobs:
             reference
             scripts
             shaders
-      - name: Compare AppKit accessibility action dispatch without GPUI
+      - name: Query the final three rows of a 100,000-row outline
         run: |
           set -eo pipefail
           root="$RUNNER_TEMP/actions"
           mkdir -p "$root"
-          xcrun clang -fobjc-arc -framework AppKit -framework ApplicationServices reference/interaction/OutlineActions.m -o "$root/rows"
+          xcrun clang -fobjc-arc -framework AppKit -framework ApplicationServices reference/interaction/OutlineRanges.m -o "$root/rows"
           "$root/rows" > "$root/host.log" 2>&1 &
           pid=$!
           trap 'kill "$pid" 2>/dev/null || true' EXIT
-          sleep 2
           "$root/rows" "$pid" 2>&1 | tee "$root/replies.log"
           cat "$root/host.log"
+          if ! grep -q 'External AX unavailable' "$root/replies.log"; then
+            test "$(grep -c 'fetch ' "$root/host.log")" = 3
+            grep 'action 6 key 100000 index 99999 reads 3' "$root/host.log"
+            grep 'action 1 key 100000 index 99999 reads 3' "$root/host.log"
+          fi
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        if: always()
         with:
-          name: appkit-dispatch
+          name: outline-ranges
           path: ${{ runner.temp }}/actions/*.log
       - name: Record SwiftUI table input and column geometry
         run: |

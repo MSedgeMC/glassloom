@@ -38,7 +38,7 @@ typedef bool (*OutlineFetch)(void *, void *, NSUInteger, NSUInteger, bool);
 
 // A row's identity must not depend on joining or leaving the window's
 // subview list. AppKit also returns an AX error for a legacy scroll action
-// on an NSView even after calling its handler (see OutlineActions.m).
+// on an NSView even after calling its handler (see the AppKit navigation study).
 @interface GlassOutlineNode : NSAccessibilityElement
 @property(nonatomic, weak) GlassOutlineNode *parentRow;
 @property(nonatomic, copy) NSArray<GlassOutlineNode *> *cells;
