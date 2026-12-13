@@ -2370,6 +2370,18 @@ The check compares the Mac material and refraction captures with SwiftUI, reads 
 
 For a fresh comparison, use the [SwiftUI setup](#compare-a-change-against-swiftui) and run `./scripts/compare-native`, `./scripts/compare-pointer` and `./scripts/check-slider-access` on a Mac with the necessary capture and accessibility access. For Linux, run `./scripts/compare-linux` and `./scripts/compare-linux --slider` in Docker, then repeat each with `GLASS_APPEARANCE=dark`. See [the Linux setup](#use-the-linux-wgpu-port) for the separate dependency and platform requirements.
 
+### Replay the Metal shader
+
+The development renderer copies the area each lens can sample. The [Metal backdrop study](research.md#metal-backdrop-copies) compares this path with full-window copies. To repeat it in a development checkout, use a Mac with Metal, Xcode and Rust, plus a Python environment with NumPy and Pillow. No display recording permission is needed.
+
+```sh
+./scripts/replay-metal target/metal-motion
+```
+
+The command builds the GPUI probe, checks the generated bindings and renders [moving button and toolbar backdrops](research.md#replaying-the-metal-shader-on-moving-backdrops) at 2×. Inspect `results.json` for button scores, `toolbar.json` for the face, rim, reflection and shadow, and `regions.json` for paired GPU timings and copy sizes. These GPU samples exclude presentation. Keep using the frame study below for latency and dropped updates.
+
+On any supported host, run `python3 scripts/verify-button-reflection.py` to regrade the archived Metal and Windows captures against SwiftUI and verify the Linux motion recordings.
+
 ## Measure frame times
 
 Use a 2× Mac with a 120 Hz capable display, Xcode and a graphical session. Leave the test windows active and uncovered. The release probe opens 32 windows in sequence. Give each run a new output directory.

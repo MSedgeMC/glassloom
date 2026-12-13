@@ -623,20 +623,46 @@ function sourceCrops(images, selector) {
   }), selector);
 }
 
+async function checkMetalSnapshots(page) {
+  const study = page.locator("#metal-snapshots");
+  const links = await study.locator("a").evaluateAll(items => items.map(a => a.href));
+  const rows = await (await page.request.get(links[0])).json();
+  const guide = new URL(links[1]);
+  assert((await (await page.request.get(guide.href)).text()).includes('id="' + guide.hash.slice(1) + '"'));
+  for (const size of ["1920x1080", "3840x2160"]) {
+    await study.locator('[name=snapshot-size][value="' + size + '"]').check();
+    for (const count of [1, 8, 24]) {
+      await study.locator('[name=snapshot-count][value="' + count + '"]').check();
+      const sample = rows[size + "-" + count];
+      const panel = study.locator("figure:visible");
+      const times = Object.values(sample.gpu_ms).map(values => {
+        values.sort((a, b) => a-b);
+        return (values[2] + values[3])/2;
+      });
+      assert.deepEqual(await panel.locator(".sample strong").allTextContents(),
+        times.map(t => t.toFixed(2) + " ms"));
+      const bars = await panel.locator(".track span").evaluateAll(spans =>
+        spans.map(s => s.getBoundingClientRect().width / s.parentElement.getBoundingClientRect().width));
+      for (const [i, bar] of bars.entries()) assert(Math.abs(bar - times[i]/Math.max(...times)) < .01);
+      assert((await panel.locator("figcaption").innerText()).includes(sample.copied_pixels.toLocaleString("en-US")));
+    }
+  }
+}
+
 async function checkButtonReflection(page) {
   const section = page.locator("#button-reflection");
   const track = section.locator("#rim-offset");
   const toggle = section.locator("button");
-  const href = await section.locator("figure:visible a").first().getAttribute("href");
-  const measurements = await (await page.request.get(new URL(href, origin).href)).json();
+  const links = await section.locator("figure:visible a").evaluateAll(items => items.slice(0, 2).map(a => a.href));
+  const measurements = await Promise.all(links.map(async href => (await page.request.get(href)).json()));
   for (const theme of ["dark", "light"]) {
     await page.locator("input[name=appearance][value=" + theme + "]").check();
     for (const [scene, run] of [["stripes", "60"], ["camera", "wheel"], ["brick", "brick"]]) {
       await section.locator("[name=rim-scene][value=" + scene + "]").check();
       const view = section.locator("[data-rim-scene]:visible");
-      const scores = measurements[theme][scene][run];
+      const scores = measurements.map(data => data[theme][scene][run]);
       assert.deepEqual(await view.locator(".values strong").allTextContents(),
-        [scores.side.toFixed(2), scores.side_change.toFixed(2)]);
+        scores.flatMap(s => [s.side.toFixed(2), s.side_change.toFixed(2)]));
       const images = view.locator("img");
       // Scroll the visible viewport, since the entire 32-frame strip never fits.
       for (const img of await images.all()) await decodeCapture(img, img.locator(".."));
@@ -650,7 +676,7 @@ async function checkButtonReflection(page) {
         await section.locator("[name=rim-zoom]").setChecked(zoom === 4);
         assert.equal(await section.locator("output").innerText(), (row + 1) + " pt");
         assert.deepEqual(await sourceCrops(images, ".view"),
-          [0, 1, 2].map(i => [i * 224, row * 80 + (zoom === 4 ? 30 : 0), 224 / zoom]));
+          [0, 1, 2, 3].map(i => [i * 224, row * 80 + (zoom === 4 ? 30 : 0), 224 / zoom]));
       }
     }
   }
@@ -809,6 +835,7 @@ async function checkCaptures(page) {
   }
   await checkWindowsContrast(page);
   await checkButtonReflection(page);
+  await checkMetalSnapshots(page);
   const regions = page.locator("#linux-regions");
   const [raw, repeat] = await Promise.all(["direct-samples", "direct-repeat"].map(async file =>
     (await page.request.get(new URL(`/source/${file}.txt`, origin).href)).json()));

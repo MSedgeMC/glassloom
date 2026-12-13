@@ -26,6 +26,7 @@ import clearScores from "../../../../evidence/macos/clear-rim/results.json";
 import WindowsShader from "../../components/WindowsShader.astro";
 import BackdropRegions from "../../components/BackdropRegions.astro";
 import BufferingStudy from "../../components/BufferingStudy.astro";
+import MetalSnapshots from "../../components/MetalSnapshots.astro";
 import FrameStudy from "../../components/FrameStudy.astro";
 import DisplayStep from "../../components/DisplayStep.astro";
 import InputPairs from "../../components/InputPairs.astro";
@@ -312,6 +313,7 @@ const measurements = [{
             <a href="#button-scroll">Scrolling</a>
             <a href="#scroll-restart">Scrolling after idle</a>
             <a href="#wheel-pulses">Single wheel events</a>
+            <a href="#metal-snapshots">Metal backdrop copies</a>
             <a href="#frame-times">Frame times</a>
             <a href="#metal-buffering">Metal buffering</a>
             <a href="#windows-shader">Windows shader</a>
@@ -593,6 +595,7 @@ const measurements = [{
         <ButtonPacing />
         <ScrollRestart />
         <WheelPulses />
+        <MetalSnapshots />
         <FrameStudy />
         <WindowsShader />
         <BackdropRegions />

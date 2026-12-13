@@ -1,0 +1,64 @@
+---
+import report from "../../../evidence/macos/metal-motion/regions.json";
+const sizes = [["1920x1080", "1080p"], ["3840x2160", "4K"]] as const;
+const counts = [1, 8, 24] as const;
+const median = (values: number[]) => {
+  const sorted = [...values].sort((a,b) => a-b);
+  return (sorted[2] + sorted[3]) / 2;
+};
+---
+<section id="metal-snapshots" class="measurement-study" tabindex="-1">
+  <h2>How much of the window does a lens need?</h2>
+  <p>Each glass surface samples a photograph behind it. The renderer now copies only the area that can influence the lens, including the blur and reflection beyond its edge.</p>
+  <div class="pacing-controls">
+    <fieldset class="picker">
+      <legend>Render size</legend>
+      <div class="air-segments">{sizes.map(([size, name]) =>
+        <label class="air-segment"><input type="radio" name="snapshot-size" value={size} checked={size === "3840x2160"} /><span>{name}</span></label>)}</div>
+    </fieldset>
+    <fieldset class="picker">
+      <legend>Individual controls</legend>
+      <div class="air-segments">{counts.map(n =>
+        <label class="air-segment"><input type="radio" name="snapshot-count" value={n} checked={n === 24} /><span>{n}</span></label>)}</div>
+    </fieldset>
+  </div>
+  {sizes.map(([size]) => counts.map(n => {
+    const row = report[`${size}-${n}` as const];
+    const times = [median(row.gpu_ms.full), median(row.gpu_ms.cropped)];
+    const pixels = [row.full_pixels, row.copied_pixels];
+    const share = (1 - pixels[1]/pixels[0]) * 100;
+    return <figure data-snapshot-size={size} data-snapshot-count={n}>
+      {["Full window", "Lens area"].map((label,i) => <div class="sample">
+        <span>{label}</span>
+        <span class="track" aria-hidden="true"><span style={`width:${100*times[i]/Math.max(...times)}%`}></span></span>
+        <strong>{times[i].toFixed(2)} ms</strong>
+      </div>)}
+      <figcaption>Median GPU time over six draws per method. The smaller copy reads <strong>{share.toFixed(1)}% fewer pixels</strong>, down from {pixels[0].toLocaleString("en-US")} to {pixels[1].toLocaleString("en-US")}. The largest channel difference was {row.max_error} out of 255.</figcaption>
+    </figure>;
+  }))}
+  <p>Apple Paravirtual device on macOS 26.7.3. These offscreen times exclude presentation and CPU readback. The frame study measures the full trip to the screen on a physical Mac.</p>
+  <p class="study-links"><a href="/source/metal-snapshots.txt">GPU samples and pixel differences</a><a href="/guide/#replay-the-metal-shader">Replay on a Mac</a></p>
+</section>
+<style>
+  #metal-snapshots:has([name=snapshot-size][value="1920x1080"]:checked) [data-snapshot-size="3840x2160"],
+  #metal-snapshots:has([name=snapshot-size][value="3840x2160"]:checked) [data-snapshot-size="1920x1080"],
+  #metal-snapshots:has([name=snapshot-count][value="1"]:checked) figure:not([data-snapshot-count="1"]),
+  #metal-snapshots:has([name=snapshot-count][value="8"]:checked) figure:not([data-snapshot-count="8"]),
+  #metal-snapshots:has([name=snapshot-count][value="24"]:checked) figure:not([data-snapshot-count="24"]) { display: none; }
+  .sample {
+    display: grid;
+    grid-template-columns: 11ch 1fr 9ch;
+    align-items: center;
+    gap: var(--air-space-12);
+    font-variant-numeric: tabular-nums;
+    margin-block-end: var(--air-space-12);
+  }
+  .sample strong { text-align: end; }
+  .track { height: .75em; background: color-mix(in srgb, currentColor 8%, transparent); border-radius: 1em; }
+  .track span { display: block; height: 100%; border-radius: inherit; background: var(--air-accent, currentColor); }
+  .sample:first-child .track span { background: currentColor; opacity: .5; }
+  @media (max-width: 30rem) {
+    .sample { grid-template-columns: 1fr auto; }
+    .track { grid-row: 2; grid-column: 1 / -1; }
+  }
+</style>

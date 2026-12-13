@@ -117,7 +117,7 @@ Each item counts once. Partial work stays pending until the stated check passes.
 
 - **Done** Stabilize the [0.1 Rust API](integration.md#api-compatibility) and install GPUI from clean macOS and Linux consumer projects.
 - **Done** Measure [end-to-end frame times](research.md#metal-frame-times) for 1, 8 and 24 controls at 1080p and 4K on Metal.
-- **Pending** Meet the Metal end-to-end p95 budgets of 16.7 ms at 60 Hz and 8.3 ms at 120 Hz while keeping idle submissions at zero. The [32 recorded runs](research.md#metal-frame-times) passed the idle check and missed both latency budgets.
+- **Pending** Meet the Metal end-to-end p95 budgets of 16.7 ms at 60 Hz and 8.3 ms at 120 Hz while keeping idle submissions at zero. The [32 recorded runs](research.md#metal-frame-times) passed the idle check and missed both latency budgets. [Smaller Metal backdrop copies](research.md#metal-backdrop-copies) reduced GPU time on the virtual Mac. Retest end-to-end latency on a physical display.
 - **Done** Publish a [support matrix](integration.md#platform-support) with reproducible visual, accessibility and performance checks.
 - **Done** Publish Glassloom to crates.io and verify [`cargo add glassloom`](integration.md#install-from-cratesio) in a clean app on each supported platform.
 
@@ -255,7 +255,7 @@ The [split view study](research.md#resizable-split-views) covers both axes, off-
 
 ### Button optics
 
-The [revised button reflection](research.md#reflection-at-the-button-edge) passed the 1.50 stripe motion limit in all four comparisons with SwiftUI, covering 1,360 adjacent pairs per renderer. Worst run averages were 1.335 for WGSL and 1.332 for Windows D3D11 WARP. A fresh Metal replay with text and presentation timing remains open.
+The [revised button reflection](research.md#reflection-at-the-button-edge) passed the 1.50 stripe motion limit in all four comparisons with SwiftUI, covering 1,360 adjacent pairs per renderer. Worst run averages were 1.335 for WGSL, 1.332 for Windows D3D11 WARP and 1.338 for [native offscreen Metal](research.md#replaying-the-metal-shader-on-moving-backdrops). The moving toolbar also passed face and rim limits for text and photos. A fresh live Metal run with the button label and presentation timing remains open.
 
 The earlier [paired window and display recordings](research.md#button-rim-motion-on-the-display) matched at the sides across 1,037 shared transitions. The two pixels just inside the rim contribute the largest error against SwiftUI. Side motion measured 1.578–1.969 against the 1.50 limit.
 

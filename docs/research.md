@@ -103,6 +103,25 @@ The [32 traces and report](../evidence/performance/metal/results.json) came from
 
 At 4K and a requested 120 Hz the shared rows used 64% less GPU time at p95. Both versions delivered 120 distinct updates per second. Each took about 40 ms from update to presentation at p95. The opaque control also took 37.41 ms. This separates throughput from latency. The next experiment should isolate queueing and presentation before changing the optical model. Each configuration ran once, so small differences need repeat trials.
 
+### Metal backdrop copies
+
+GPUI used to copy the entire drawable and generate four smaller texture levels before each glass draw. The [region calculation](../patches/metal_region.rs) now starts with the full lens bounds, including any part clipped from the final draw. It adds space for refraction in either direction, filtering, shadow and the outer bilinear samples. It aligns the origin to 16 pixels to preserve all four mip levels. If a drawable dimension is not divisible by 16 the renderer keeps that whole axis. For example, a 1080p window keeps all 1,080 rows. A 4K window can trim both axes. The renderer keeps at most four reusable textures with a combined base area no larger than the drawable. It takes a fresh copy at each paint boundary so later lenses still see earlier draws.
+
+The [offscreen comparison](https://github.com/cloakyard/glassloom/actions/runs/49076098544) ran on an Apple Paravirtual device with macOS 26.7.3. The probe drew independent 48 pt controls over a photograph using the same GPUI shader and quad layout in both passes. It changed only the snapshot area and texture origin. The table gives the median GPU command buffer time for six samples per method, alternating order after a warm-up pair. [Raw samples and pixel comparisons](../evidence/macos/metal-motion/regions.json)
+
+| Drawable | Lenses | Full copy | Cropped copy | Fewer source pixels |
+| --- | ---: | ---: | ---: | ---: |
+| 1920 × 1080 | 1 | 3.00 ms | 1.74 ms | 80.0% |
+| 1920 × 1080 | 8 | 7.11 ms | 6.12 ms | 80.0% |
+| 1920 × 1080 | 24 | 13.26 ms | 9.86 ms | 80.0% |
+| 3840 × 2160 | 1 | 8.19 ms | 2.43 ms | 98.2% |
+| 3840 × 2160 | 8 | 16.63 ms | 4.49 ms | 98.2% |
+| 3840 × 2160 | 24 | 30.49 ms | 10.53 ms | 98.2% |
+
+With 24 controls at 4K, the base copies fell from 199,065,600 to 3,538,944 pixels per command buffer. The largest channel difference was 1/255 across the six grids and four additional scenes with overlapping groups, shadows, fractional centers, clipped edges, a minifying switch lens and inactive glass. The 959 × 719 fallback kept both axes and matched exactly.
+
+These short virtual GPU measurements exclude CPU readback, window scheduling and presentation. The end-to-end p95 targets still require another [physical display run](integration.md#measure-frame-times).
+
 ### Timing and missed intervals
 
 The probe requested updates on GPUI display callbacks at 60 and 120 Hz, reversing the material order for the second rate. It discarded 24 warm-up updates and measured 120 per window. A monotonic timestamp immediately before view invalidation starts the sample. The [Metal observer](../reference/FrameTrace.m) matches the actual encoded photograph offset to its update and records the drawable’s first positive presentation timestamp. This includes layout, encoding, GPU execution and presentation delay. It excludes physical input and pixel response. GPU samples use command buffer start and end times, including repeat submissions. The [grader](../scripts/frame_study.py) uses nearest-rank p95.
@@ -1472,6 +1491,25 @@ We compared [earlier WGSL](https://github.com/cloakyard/glassloom/commit/b3ac18c
 Across the 1,360 pairs, worst side motion fell 30% and all four runs passed the 1.50 limit. The WGSL face and face motion scores stayed the same to three decimals. These scores exclude label strokes using enabled and disabled captures of both apps. The light interior still needs an independent reference. The earlier live comparison above had fewer pairs because it required both apps to show the same step.
 
 On Camera wheel and drag and Brick wheel recordings, the worst side motion was 0.889 in WGSL and 0.802 in WARP. All ten comparisons passed the four material limits in each renderer. The [archive](../evidence/interaction/button/scroll/reflection/) includes the [WARP scores](../evidence/interaction/button/scroll/reflection/warp/results.json) and Linux desktop replays. X11 and Wayland on software Vulkan produced identical 96 pt button crops at all 383 shared steps out of 384. The 2× light Wayland stream missed step 15 on the outward trip. Both backends returned to their starting pixels. We still need a fresh Metal recording with the label, moving text and physical GPU timings.
+
+### Replaying the Metal shader on moving backdrops
+
+The [Metal replay](../scripts/replay-metal) uses the build's generated GPUI quad layout, vertex and fragment functions, BGRA8 blending and GPU-generated mipmaps. A macOS 26.7.3 runner with an Apple Paravirtual device drew the 2× inputs without displaying a window. The reference is the earlier SwiftUI recording on macOS 27.2.1. Both use the same backdrop positions. Host-drawn labels and symbols are excluded from the material scores.
+
+In the [first run](https://github.com/cloakyard/glassloom/actions/runs/49075852370), all 966 button samples registered to the expected offsets. The worst average side motion error was **1.338** for the stripes and **0.886** for the photographs. Both are below 1.50. The light-mode interior comparison remains provisional because the independent still and recorded window disagree on the face.
+
+We also moved a page of rasterized text and a photograph under a toolbar of two 44 pt circles. Both appearances use the same 8 pt gap and 32 pt joining distance. Each pass renders 129 positions including the starting image. Each of the 64 returning crops must equal the corresponding outgoing crop. Two uncovered strips identify the source position independently. The reference records 506 of 512 requested steps and provides 500 adjacent pairs including the initial transitions. Scores use sRGB mean absolute channel error out of 255.
+
+| Backdrop | Adjacent pairs | Face | Previous frame face | Rim | Upper reflection | Lower shadow |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| Light text | 126 | 2.856 | 6.228 | 8.401 | 4.797 | 1.191 |
+| Dark text | 122 | 4.036 | 8.580 | 8.515 | 11.981 | 0.535 |
+| Light photo | 124 | 5.782 | 8.594 | 10.153 | 13.192 | 0.543 |
+| Dark photo | 128 | 7.555 | 9.470 | 9.254 | 13.234 | 0.542 |
+
+The previous frame column compares each SwiftUI position with the preceding Metal position for adjacent pairs only. All four face errors improved when the positions matched. The face limits are 6 for text and 12 for photos. The rim limit is 14. The reflection and shadow columns isolate the outer arcs above and below the circles so the rest of the image cannot hide changes there. They are diagnostic measurements. These offscreen runs cannot establish presentation timing, text rendering or performance on a physical Mac.
+
+The [cropped run](https://github.com/cloakyard/glassloom/actions/runs/49076098544) repeated the [button](../evidence/macos/metal-motion/results.json) and [toolbar](../evidence/macos/metal-motion/toolbar.json) comparisons. Every button pixel matched the full-copy build. The maximum toolbar difference was 2/255 over text and 1/255 over the photograph. Of the rounded scores, only light text rim motion changed, from 3.094 to 3.093.
 
 ### Brick redraw order on the display
 
