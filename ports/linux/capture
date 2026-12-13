@@ -593,7 +593,7 @@ PYTHON
         python3 /study/ports/linux/opaque-button.py "$app_pid" "$backend" "$scale" "$geometry" "$out" >"$out/input.json"
     elif [[ ${GLASS_BUTTON_SCROLL:-0} == 1 ]]; then
         key s
-        sleep .6
+        if [[ ${GLASS_BUTTON_PATTERN:-astronaut} != stripes ]]; then sleep .6; fi
         python3 /study/ports/linux/scroll.py "$app_pid" "$backend" "$scale" "$geometry" "$out" "$appearance"
     elif [[ ${GLASS_BUTTON_FOCUS:-0} == 1 ]]; then
         python3 /study/ports/linux/button-input.py "$app_pid" "$backend" "$scale" "$geometry" "$out" >"$out/focus.json"
