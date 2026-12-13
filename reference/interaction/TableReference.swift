@@ -11,7 +11,7 @@ private struct Entry: Identifiable {
 private final class Catalog: ObservableObject {
     @Published var selection: Int?
     @Published var order = [KeyPathComparator(\Entry.title)]
-    let albums = [
+    @Published var albums = [
         Entry(id: 1, title: "Albums", genre: "Folder", tracks: 18),
         Entry(id: 2, title: "Cascade", genre: "Ambient", tracks: 12),
         Entry(id: 3, title: "Dawn", genre: "Jazz", tracks: 8),
@@ -26,7 +26,7 @@ private final class Catalog: ObservableObject {
         Entry(id: 12, title: "Surf", genre: "Electronic", tracks: 6),
         Entry(id: 13, title: "Wind", genre: "Jazz", tracks: 5),
     ]
-    let children = [
+    @Published var children = [
         Entry(id: 14, title: "Blue Hour", genre: "Jazz", tracks: 11),
         Entry(id: 15, title: "Echo", genre: "Ambient", tracks: 7),
     ]
@@ -148,6 +148,58 @@ private func table(in view: NSView) -> NSTableView? {
                     try JSONSerialization.data(withJSONObject: states, options: [.prettyPrinted, .sortedKeys])
                         .write(to: out.appendingPathComponent("states.json"))
                 }
+                // Compare the resulting layouts independently of the host's
+                // custom menu and drag recognizer. These are data mutations,
+                // not simulated native drag or context-menu events.
+                var edits = [[String: Any]]()
+                @MainActor func snapshot(_ name: String) async throws {
+                    try await Task.sleep(for: .milliseconds(460))
+                    guard app.isActive && window.isKeyWindow else {
+                        throw ReplayError(message: "Inactive table after edit")
+                    }
+                    try await recorder.capture(to: out.appendingPathComponent(name + ".png"))
+                    let row = grid.convert(grid.rect(ofRow: 0), to: nil)
+                    let columns = grid.tableColumns.indices.compactMap { index -> CGFloat? in
+                        if grid.tableColumns[index].isHidden { return nil }
+                        return grid.convert(grid.rect(ofColumn: index), to: nil).maxX
+                    }
+                    let state: [String: Any] = ["state": name, "selection": model.selection ?? 0,
+                        "rows": grid.numberOfRows, "columns": columns, "firstCenter": 328 - row.midY,
+                        "pitch": row.height, "active": window.isKeyWindow,
+                        "scale": window.backingScaleFactor, "appearance": window.effectiveAppearance.name.rawValue]
+                    print(state)
+                    edits.append(state)
+                    try JSONSerialization.data(withJSONObject: edits, options: [.prettyPrinted, .sortedKeys])
+                        .write(to: out.appendingPathComponent("edits.json"))
+                }
+                grid.scrollRowToVisible(0)
+                model.selection = 2
+                try await snapshot("selected")
+                let genre = grid.tableColumns[1]
+                genre.isHidden = true
+                try await snapshot("hidden")
+                genre.isHidden = false
+                try await snapshot("shown")
+                model.order = []
+                model.albums.move(fromOffsets: IndexSet(integer: 1), toOffset: 0)
+                try await snapshot("manual")
+                model.albums.move(fromOffsets: IndexSet(integer: 0), toOffset: 3)
+                try await snapshot("drag")
+                model.albums.move(fromOffsets: IndexSet(integer: 2), toOffset: 1)
+                try await snapshot("key-up")
+                model.albums.move(fromOffsets: IndexSet(integer: 1), toOffset: 3)
+                try await snapshot("key-down")
+                guard let outline = grid as? NSOutlineView else { throw ReplayError(message: "Missing outline") }
+                outline.expandItem(outline.item(atRow: 0))
+                try await snapshot("open")
+                model.selection = 14
+                model.children.swapAt(0, 1)
+                try await snapshot("nested")
+                model.selection = 1
+                model.albums.move(fromOffsets: IndexSet(integer: 0), toOffset: 3)
+                try await snapshot("branch")
+                model.order = [KeyPathComparator(\Entry.title)]
+                try await snapshot("sorted")
                 exit(0)
             } catch { print(error); exit(1) }
         }
