@@ -512,37 +512,22 @@ impl RenderOnce for GlassSlider {
             .child(face);
         #[cfg(target_os = "windows")]
         let control = {
-            use crate::windows_access::{self, Action, ActionData, Node, Role};
-            let mut node = Node::new(Role::Slider);
-            node.set_label(self.label.to_string());
-            node.set_orientation(gpui::windows_accesskit::Orientation::Horizontal);
-            node.set_min_numeric_value(scale.min);
-            node.set_max_numeric_value(scale.max);
-            node.set_numeric_value(value);
-            node.set_numeric_value_step(scale.increment());
-            node.set_numeric_value_jump((10. * scale.increment()).min(scale.span()));
-            if disabled {
-                node.set_disabled();
-                node.set_read_only();
-            } else {
-                node.add_action(Action::Focus);
-                node.add_action(Action::SetValue);
-            }
-            let handle = focus.clone();
+            use crate::windows_access::{NumericRange, Role};
+            let range = NumericRange {
+                role: Role::Slider,
+                orientation: gpui::windows_accesskit::Orientation::Horizontal,
+                min: scale.min,
+                max: scale.max,
+                value,
+                step: scale.increment(),
+                disabled,
+            };
             let set = adjust.clone();
-            control.relative().child(windows_access::control(
-                None,
-                None,
-                node,
-                Some(handle.clone()),
-                move |request, w, cx| match (request.action, request.data) {
-                    (Action::Focus, _) => focus::focus(&handle, w, cx),
-                    (Action::SetValue, Some(ActionData::NumericValue(n))) if n.is_finite() => {
-                        set(Input::Set(n), w, cx)
-                    }
-                    _ => {}
-                },
-            ))
+            control
+                .relative()
+                .child(range.element(&self.label, &focus, move |n, w, cx| {
+                    set(Input::Set(n), w, cx)
+                }))
         };
         #[cfg(gpui_accesskit)]
         let control = control

@@ -51,7 +51,7 @@ enum Change {
     Step(f32),
     Start,
     End,
-    #[cfg(gpui_accesskit)]
+    #[cfg(any(gpui_accesskit, target_os = "windows"))]
     Set(Pixels),
 }
 
@@ -197,7 +197,7 @@ impl RenderOnce for GlassSplitView {
                     Change::Step(delta) => old + px(delta),
                     Change::Start => px(0.),
                     Change::End => s.span,
-                    #[cfg(gpui_accesskit)]
+                    #[cfg(any(gpui_accesskit, target_os = "windows"))]
                     Change::Set(value) => value,
                 };
                 let next = limits.constrain(requested, s.span);
@@ -276,6 +276,31 @@ impl RenderOnce for GlassSplitView {
                 },
             )
             .when(focused, |el| el.bg(rgba(0x007aff66)));
+        #[cfg(target_os = "windows")]
+        let handle = {
+            use crate::windows_access::{NumericRange, Role};
+            use gpui::windows_accesskit::Orientation;
+            let s = state.read(cx);
+            let range = NumericRange {
+                role: Role::Splitter,
+                orientation: if horizontal {
+                    Orientation::Vertical
+                } else {
+                    Orientation::Horizontal
+                },
+                min: f64::from(f32::from(limits.first)),
+                max: f64::from(f32::from(limits.constrain(s.span, s.span))),
+                value: f64::from(f32::from(s.position(limits))),
+                step: 8.,
+                disabled: false,
+            };
+            let set = change.clone();
+            handle.child(range.element(&_label, &focus, move |n, w, cx| {
+                if (n as f32).is_finite() {
+                    set(Change::Set(px(n as f32)), w, cx);
+                }
+            }))
+        };
         #[cfg(gpui_accesskit)]
         let handle = {
             let inc = change.clone();

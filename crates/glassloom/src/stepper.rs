@@ -195,7 +195,7 @@ impl RenderOnce for GlassStepper {
         let paint_state = state.clone();
         #[cfg(all(target_os = "macos", not(gpui_accesskit)))]
         let peer_spec = (self.label, focus.clone(), adjust.clone());
-        #[cfg(all(not(target_os = "macos"), not(gpui_accesskit)))]
+        #[cfg(not(any(target_os = "macos", target_os = "windows", gpui_accesskit)))]
         let _ = self.label;
         let face = canvas(
             |_, _, _| (),
@@ -302,6 +302,25 @@ impl RenderOnce for GlassStepper {
             .w(px(20.))
             .h(px(24.))
             .child(face);
+        #[cfg(target_os = "windows")]
+        let control = {
+            use crate::windows_access::{NumericRange, Role};
+            let range = NumericRange {
+                role: Role::SpinButton,
+                orientation: gpui::windows_accesskit::Orientation::Vertical,
+                min: scale.min,
+                max: scale.max,
+                value,
+                step: scale.increment(),
+                disabled,
+            };
+            let set = adjust.clone();
+            control
+                .relative()
+                .child(range.element(&self.label, &focus, move |n, w, cx| {
+                    set(Input::Set(n), w, cx)
+                }))
+        };
         #[cfg(gpui_accesskit)]
         let control = control
             .role(gpui::Role::SpinButton)

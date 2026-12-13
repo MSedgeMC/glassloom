@@ -55,3 +55,59 @@ pub(crate) fn control(
     .inset_0()
     .size_full()
 }
+
+/// Expose a single adjustable value. The owning control keeps its own
+/// snapping, clamping, edit callbacks and paint state.
+pub(crate) struct NumericRange {
+    pub role: Role,
+    pub orientation: gpui::windows_accesskit::Orientation,
+    pub min: f64,
+    pub max: f64,
+    pub value: f64,
+    pub step: f64,
+    pub disabled: bool,
+}
+
+impl NumericRange {
+    pub fn element<F: Fn(f64, &mut Window, &mut App) + 'static>(
+        self,
+        label: &str,
+        focus: &FocusHandle,
+        set: F,
+    ) -> impl IntoElement + use<F> {
+        let mut node = Node::new(self.role);
+        node.set_label(label.to_string());
+        node.set_orientation(self.orientation);
+        node.set_min_numeric_value(self.min);
+        node.set_max_numeric_value(self.max);
+        node.set_numeric_value(self.value);
+        node.set_numeric_value_step(self.step);
+        node.set_numeric_value_jump((10. * self.step).min(self.max - self.min));
+        if self.disabled {
+            node.set_disabled();
+            node.set_read_only();
+        } else {
+            node.add_action(Action::Focus);
+            node.add_action(Action::SetValue);
+        }
+        let handle = focus.clone();
+        control(
+            None,
+            None,
+            node,
+            Some(handle.clone()),
+            move |request, w, cx| {
+                if self.disabled {
+                    return;
+                }
+                match (request.action, request.data) {
+                    (Action::Focus, _) => crate::focus::focus(&handle, w, cx),
+                    (Action::SetValue, Some(ActionData::NumericValue(n))) if n.is_finite() => {
+                        set(n, w, cx)
+                    }
+                    _ => {}
+                }
+            },
+        )
+    }
+}
