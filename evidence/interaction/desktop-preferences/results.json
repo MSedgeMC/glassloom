@@ -1,6 +1,28 @@
 {
   "light/x11-1/material": {
-    "rgb": "c83d10483385305e16afaa6fd9a3c9fcbcaa773cdbea3860742c30b4ba23c860",
+    "rgb": "6c557e1dc5273ebaa668ae5436046da74b058207e3910b32031a6d31a4ae7e6d",
+    "focus": [
+      "inactive-clear fixture strength=0 active=false scale=1 bare=false dark=false",
+      "standard-clear fixture strength=0 active=false scale=1 bare=false dark=false",
+      "repeated-clear fixture strength=0 active=false scale=1 bare=false dark=false",
+      "returned-clear fixture strength=0 active=true scale=1 bare=false dark=false",
+      "inactive-frosted fixture strength=100 active=false scale=1 bare=false dark=false",
+      "standard-frosted fixture strength=100 active=false scale=1 bare=false dark=false",
+      "repeated-frosted fixture strength=100 active=false scale=1 bare=false dark=false",
+      "returned-frosted fixture strength=100 active=true scale=1 bare=false dark=false",
+      "inactive-regular fixture strength=50 active=false scale=1 bare=false dark=false",
+      "standard-regular fixture strength=50 active=false scale=1 bare=false dark=false",
+      "repeated-regular fixture strength=50 active=false scale=1 bare=false dark=false",
+      "returned-regular fixture strength=50 active=true scale=1 bare=false dark=false",
+      "bare fixture strength=50 active=true scale=1 bare=true dark=false",
+      "group fixture strength=50 active=true scale=1 bare=false dark=false",
+      "group-edited fixture strength=50 active=true scale=1 bare=false dark=false",
+      "group-inactive fixture strength=50 active=false scale=1 bare=false dark=false",
+      "group-inactive-standard fixture strength=50 active=false scale=1 bare=false dark=false",
+      "group-standard-edited fixture strength=50 active=true scale=1 bare=false dark=false",
+      "group-standard fixture strength=50 active=true scale=1 bare=false dark=false",
+      "group-restored fixture strength=50 active=true scale=1 bare=false dark=false"
+    ],
     "renders": [
       [
         "true",
@@ -53,24 +75,142 @@
       [
         "true",
         "false"
+      ],
+      [
+        "true",
+        "false"
+      ],
+      [
+        "true",
+        "false"
+      ],
+      [
+        "true",
+        "false"
+      ],
+      [
+        "true",
+        "false"
+      ],
+      [
+        "false",
+        "false"
+      ],
+      [
+        "true",
+        "false"
+      ],
+      [
+        "true",
+        "false"
+      ],
+      [
+        "true",
+        "false"
+      ],
+      [
+        "true",
+        "false"
+      ],
+      [
+        "false",
+        "false"
+      ],
+      [
+        "true",
+        "false"
+      ],
+      [
+        "true",
+        "false"
+      ],
+      [
+        "true",
+        "false"
+      ],
+      [
+        "true",
+        "false"
+      ],
+      [
+        "false",
+        "false"
+      ],
+      [
+        "true",
+        "false"
+      ],
+      [
+        "true",
+        "false"
+      ],
+      [
+        "true",
+        "false"
+      ],
+      [
+        "true",
+        "false"
+      ],
+      [
+        "true",
+        "false"
+      ],
+      [
+        "true",
+        "false"
+      ],
+      [
+        "true",
+        "false"
+      ],
+      [
+        "false",
+        "false"
+      ],
+      [
+        "false",
+        "false"
+      ],
+      [
+        "false",
+        "false"
+      ],
+      [
+        "true",
+        "false"
       ]
     ],
     "errors": {
-      "metal": {
+      "inactive": {
         "clear": {
-          "interior": 0.572,
-          "rim": 2.334
+          "interior": 5.319,
+          "rim": 12.559
         },
         "regular": {
-          "interior": 0.533,
-          "rim": 1.118
+          "interior": 4.192,
+          "rim": 8.646
         },
         "frosted": {
-          "interior": 0.258,
-          "rim": 0.545
+          "interior": 2.639,
+          "rim": 6.979
         }
       },
-      "swiftui": {
+      "active": {
+        "clear": {
+          "interior": 3.367,
+          "rim": 7.947
+        },
+        "regular": {
+          "interior": 3.044,
+          "rim": 10.992
+        },
+        "frosted": {
+          "interior": 2.676,
+          "rim": 7.891
+        }
+      },
+      "before": {
         "clear": {
           "interior": 3.367,
           "rim": 15.875
@@ -225,7 +365,29 @@
     ]
   },
   "light/x11-2/material": {
-    "rgb": "cd9d51e9cc7f7db70e0587bc646d2440d786b10e4130c1ffe78510e2f102cb88",
+    "rgb": "550ae7a67e2d4acd0fdaf4521ee414d6a4c002c548ae9649505bac9ab0084723",
+    "focus": [
+      "inactive-clear fixture strength=0 active=false scale=2 bare=false dark=false",
+      "standard-clear fixture strength=0 active=false scale=2 bare=false dark=false",
+      "repeated-clear fixture strength=0 active=false scale=2 bare=false dark=false",
+      "returned-clear fixture strength=0 active=true scale=2 bare=false dark=false",
+      "inactive-frosted fixture strength=100 active=false scale=2 bare=false dark=false",
+      "standard-frosted fixture strength=100 active=false scale=2 bare=false dark=false",
+      "repeated-frosted fixture strength=100 active=false scale=2 bare=false dark=false",
+      "returned-frosted fixture strength=100 active=true scale=2 bare=false dark=false",
+      "inactive-regular fixture strength=50 active=false scale=2 bare=false dark=false",
+      "standard-regular fixture strength=50 active=false scale=2 bare=false dark=false",
+      "repeated-regular fixture strength=50 active=false scale=2 bare=false dark=false",
+      "returned-regular fixture strength=50 active=true scale=2 bare=false dark=false",
+      "bare fixture strength=50 active=true scale=2 bare=true dark=false",
+      "group fixture strength=50 active=true scale=2 bare=false dark=false",
+      "group-edited fixture strength=50 active=true scale=2 bare=false dark=false",
+      "group-inactive fixture strength=50 active=false scale=2 bare=false dark=false",
+      "group-inactive-standard fixture strength=50 active=false scale=2 bare=false dark=false",
+      "group-standard-edited fixture strength=50 active=true scale=2 bare=false dark=false",
+      "group-standard fixture strength=50 active=true scale=2 bare=false dark=false",
+      "group-restored fixture strength=50 active=true scale=2 bare=false dark=false"
+    ],
     "renders": [
       [
         "true",
@@ -278,24 +440,142 @@
       [
         "true",
         "false"
+      ],
+      [
+        "true",
+        "false"
+      ],
+      [
+        "true",
+        "false"
+      ],
+      [
+        "true",
+        "false"
+      ],
+      [
+        "true",
+        "false"
+      ],
+      [
+        "false",
+        "false"
+      ],
+      [
+        "true",
+        "false"
+      ],
+      [
+        "true",
+        "false"
+      ],
+      [
+        "true",
+        "false"
+      ],
+      [
+        "true",
+        "false"
+      ],
+      [
+        "false",
+        "false"
+      ],
+      [
+        "true",
+        "false"
+      ],
+      [
+        "true",
+        "false"
+      ],
+      [
+        "true",
+        "false"
+      ],
+      [
+        "true",
+        "false"
+      ],
+      [
+        "false",
+        "false"
+      ],
+      [
+        "true",
+        "false"
+      ],
+      [
+        "true",
+        "false"
+      ],
+      [
+        "true",
+        "false"
+      ],
+      [
+        "true",
+        "false"
+      ],
+      [
+        "true",
+        "false"
+      ],
+      [
+        "true",
+        "false"
+      ],
+      [
+        "true",
+        "false"
+      ],
+      [
+        "false",
+        "false"
+      ],
+      [
+        "false",
+        "false"
+      ],
+      [
+        "false",
+        "false"
+      ],
+      [
+        "true",
+        "false"
       ]
     ],
     "errors": {
-      "metal": {
+      "inactive": {
         "clear": {
-          "interior": 0.526,
-          "rim": 0.407
+          "interior": 4.363,
+          "rim": 11.364
         },
         "regular": {
-          "interior": 0.463,
-          "rim": 0.35
+          "interior": 4.035,
+          "rim": 7.935
         },
         "frosted": {
-          "interior": 0.082,
-          "rim": 0.094
+          "interior": 2.582,
+          "rim": 5.989
         }
       },
-      "swiftui": {
+      "active": {
+        "clear": {
+          "interior": 3.386,
+          "rim": 8.089
+        },
+        "regular": {
+          "interior": 3.068,
+          "rim": 11.94
+        },
+        "frosted": {
+          "interior": 2.594,
+          "rim": 8.569
+        }
+      },
+      "before": {
         "clear": {
           "interior": 3.386,
           "rim": 15.984
@@ -450,7 +730,29 @@
     ]
   },
   "light/wayland-1/material": {
-    "rgb": "c83d10483385305e16afaa6fd9a3c9fcbcaa773cdbea3860742c30b4ba23c860",
+    "rgb": "6c557e1dc5273ebaa668ae5436046da74b058207e3910b32031a6d31a4ae7e6d",
+    "focus": [
+      "inactive-clear fixture strength=0 active=false scale=1 bare=false dark=false",
+      "standard-clear fixture strength=0 active=false scale=1 bare=false dark=false",
+      "repeated-clear fixture strength=0 active=false scale=1 bare=false dark=false",
+      "returned-clear fixture strength=0 active=true scale=1 bare=false dark=false",
+      "inactive-frosted fixture strength=100 active=false scale=1 bare=false dark=false",
+      "standard-frosted fixture strength=100 active=false scale=1 bare=false dark=false",
+      "repeated-frosted fixture strength=100 active=false scale=1 bare=false dark=false",
+      "returned-frosted fixture strength=100 active=true scale=1 bare=false dark=false",
+      "inactive-regular fixture strength=50 active=false scale=1 bare=false dark=false",
+      "standard-regular fixture strength=50 active=false scale=1 bare=false dark=false",
+      "repeated-regular fixture strength=50 active=false scale=1 bare=false dark=false",
+      "returned-regular fixture strength=50 active=true scale=1 bare=false dark=false",
+      "bare fixture strength=50 active=true scale=1 bare=true dark=false",
+      "group fixture strength=50 active=true scale=1 bare=false dark=false",
+      "group-edited fixture strength=50 active=true scale=1 bare=false dark=false",
+      "group-inactive fixture strength=50 active=false scale=1 bare=false dark=false",
+      "group-inactive-standard fixture strength=50 active=false scale=1 bare=false dark=false",
+      "group-standard-edited fixture strength=50 active=true scale=1 bare=false dark=false",
+      "group-standard fixture strength=50 active=true scale=1 bare=false dark=false",
+      "group-restored fixture strength=50 active=true scale=1 bare=false dark=false"
+    ],
     "renders": [
       [
         "true",
@@ -515,24 +817,162 @@
       [
         "true",
         "false"
+      ],
+      [
+        "true",
+        "false"
+      ],
+      [
+        "true",
+        "false"
+      ],
+      [
+        "true",
+        "false"
+      ],
+      [
+        "true",
+        "false"
+      ],
+      [
+        "true",
+        "false"
+      ],
+      [
+        "false",
+        "false"
+      ],
+      [
+        "true",
+        "false"
+      ],
+      [
+        "true",
+        "false"
+      ],
+      [
+        "true",
+        "false"
+      ],
+      [
+        "true",
+        "false"
+      ],
+      [
+        "true",
+        "false"
+      ],
+      [
+        "false",
+        "false"
+      ],
+      [
+        "true",
+        "false"
+      ],
+      [
+        "true",
+        "false"
+      ],
+      [
+        "true",
+        "false"
+      ],
+      [
+        "true",
+        "false"
+      ],
+      [
+        "true",
+        "false"
+      ],
+      [
+        "false",
+        "false"
+      ],
+      [
+        "true",
+        "false"
+      ],
+      [
+        "true",
+        "false"
+      ],
+      [
+        "true",
+        "false"
+      ],
+      [
+        "true",
+        "false"
+      ],
+      [
+        "true",
+        "false"
+      ],
+      [
+        "true",
+        "false"
+      ],
+      [
+        "true",
+        "false"
+      ],
+      [
+        "true",
+        "false"
+      ],
+      [
+        "false",
+        "false"
+      ],
+      [
+        "false",
+        "false"
+      ],
+      [
+        "false",
+        "false"
+      ],
+      [
+        "false",
+        "false"
+      ],
+      [
+        "true",
+        "false"
       ]
     ],
     "errors": {
-      "metal": {
+      "inactive": {
         "clear": {
-          "interior": 0.572,
-          "rim": 2.334
+          "interior": 5.319,
+          "rim": 12.559
         },
         "regular": {
-          "interior": 0.533,
-          "rim": 1.118
+          "interior": 4.192,
+          "rim": 8.646
         },
         "frosted": {
-          "interior": 0.258,
-          "rim": 0.545
+          "interior": 2.639,
+          "rim": 6.979
         }
       },
-      "swiftui": {
+      "active": {
+        "clear": {
+          "interior": 3.367,
+          "rim": 7.947
+        },
+        "regular": {
+          "interior": 3.044,
+          "rim": 10.992
+        },
+        "frosted": {
+          "interior": 2.676,
+          "rim": 7.891
+        }
+      },
+      "before": {
         "clear": {
           "interior": 3.367,
           "rim": 15.875
@@ -687,7 +1127,29 @@
     ]
   },
   "light/wayland-2/material": {
-    "rgb": "cd9d51e9cc7f7db70e0587bc646d2440d786b10e4130c1ffe78510e2f102cb88",
+    "rgb": "550ae7a67e2d4acd0fdaf4521ee414d6a4c002c548ae9649505bac9ab0084723",
+    "focus": [
+      "inactive-clear fixture strength=0 active=false scale=2 bare=false dark=false",
+      "standard-clear fixture strength=0 active=false scale=2 bare=false dark=false",
+      "repeated-clear fixture strength=0 active=false scale=2 bare=false dark=false",
+      "returned-clear fixture strength=0 active=true scale=2 bare=false dark=false",
+      "inactive-frosted fixture strength=100 active=false scale=2 bare=false dark=false",
+      "standard-frosted fixture strength=100 active=false scale=2 bare=false dark=false",
+      "repeated-frosted fixture strength=100 active=false scale=2 bare=false dark=false",
+      "returned-frosted fixture strength=100 active=true scale=2 bare=false dark=false",
+      "inactive-regular fixture strength=50 active=false scale=2 bare=false dark=false",
+      "standard-regular fixture strength=50 active=false scale=2 bare=false dark=false",
+      "repeated-regular fixture strength=50 active=false scale=2 bare=false dark=false",
+      "returned-regular fixture strength=50 active=true scale=2 bare=false dark=false",
+      "bare fixture strength=50 active=true scale=2 bare=true dark=false",
+      "group fixture strength=50 active=true scale=2 bare=false dark=false",
+      "group-edited fixture strength=50 active=true scale=2 bare=false dark=false",
+      "group-inactive fixture strength=50 active=false scale=2 bare=false dark=false",
+      "group-inactive-standard fixture strength=50 active=false scale=2 bare=false dark=false",
+      "group-standard-edited fixture strength=50 active=true scale=2 bare=false dark=false",
+      "group-standard fixture strength=50 active=true scale=2 bare=false dark=false",
+      "group-restored fixture strength=50 active=true scale=2 bare=false dark=false"
+    ],
     "renders": [
       [
         "true",
@@ -752,24 +1214,162 @@
       [
         "true",
         "false"
+      ],
+      [
+        "true",
+        "false"
+      ],
+      [
+        "true",
+        "false"
+      ],
+      [
+        "true",
+        "false"
+      ],
+      [
+        "true",
+        "false"
+      ],
+      [
+        "true",
+        "false"
+      ],
+      [
+        "false",
+        "false"
+      ],
+      [
+        "true",
+        "false"
+      ],
+      [
+        "true",
+        "false"
+      ],
+      [
+        "true",
+        "false"
+      ],
+      [
+        "true",
+        "false"
+      ],
+      [
+        "true",
+        "false"
+      ],
+      [
+        "false",
+        "false"
+      ],
+      [
+        "true",
+        "false"
+      ],
+      [
+        "true",
+        "false"
+      ],
+      [
+        "true",
+        "false"
+      ],
+      [
+        "true",
+        "false"
+      ],
+      [
+        "true",
+        "false"
+      ],
+      [
+        "false",
+        "false"
+      ],
+      [
+        "true",
+        "false"
+      ],
+      [
+        "true",
+        "false"
+      ],
+      [
+        "true",
+        "false"
+      ],
+      [
+        "true",
+        "false"
+      ],
+      [
+        "true",
+        "false"
+      ],
+      [
+        "true",
+        "false"
+      ],
+      [
+        "true",
+        "false"
+      ],
+      [
+        "true",
+        "false"
+      ],
+      [
+        "false",
+        "false"
+      ],
+      [
+        "false",
+        "false"
+      ],
+      [
+        "false",
+        "false"
+      ],
+      [
+        "false",
+        "false"
+      ],
+      [
+        "true",
+        "false"
       ]
     ],
     "errors": {
-      "metal": {
+      "inactive": {
         "clear": {
-          "interior": 0.526,
-          "rim": 0.407
+          "interior": 4.363,
+          "rim": 11.364
         },
         "regular": {
-          "interior": 0.463,
-          "rim": 0.35
+          "interior": 4.035,
+          "rim": 7.935
         },
         "frosted": {
-          "interior": 0.082,
-          "rim": 0.094
+          "interior": 2.582,
+          "rim": 5.989
         }
       },
-      "swiftui": {
+      "active": {
+        "clear": {
+          "interior": 3.386,
+          "rim": 8.089
+        },
+        "regular": {
+          "interior": 3.068,
+          "rim": 11.94
+        },
+        "frosted": {
+          "interior": 2.594,
+          "rim": 8.569
+        }
+      },
+      "before": {
         "clear": {
           "interior": 3.386,
           "rim": 15.984
@@ -924,7 +1524,29 @@
     ]
   },
   "dark/x11-1/material": {
-    "rgb": "44c60f7f885c768904d68b04a7771beb4e7ee574bf9a1a0bd8bed6081b296193",
+    "rgb": "9129cbc5f831ecdfe8be4f235bd42cf431f52382ffa8bd1250c0f8a07fb1f387",
+    "focus": [
+      "inactive-clear fixture strength=0 active=false scale=1 bare=false dark=true",
+      "standard-clear fixture strength=0 active=false scale=1 bare=false dark=true",
+      "repeated-clear fixture strength=0 active=false scale=1 bare=false dark=true",
+      "returned-clear fixture strength=0 active=true scale=1 bare=false dark=true",
+      "inactive-frosted fixture strength=100 active=false scale=1 bare=false dark=true",
+      "standard-frosted fixture strength=100 active=false scale=1 bare=false dark=true",
+      "repeated-frosted fixture strength=100 active=false scale=1 bare=false dark=true",
+      "returned-frosted fixture strength=100 active=true scale=1 bare=false dark=true",
+      "inactive-regular fixture strength=50 active=false scale=1 bare=false dark=true",
+      "standard-regular fixture strength=50 active=false scale=1 bare=false dark=true",
+      "repeated-regular fixture strength=50 active=false scale=1 bare=false dark=true",
+      "returned-regular fixture strength=50 active=true scale=1 bare=false dark=true",
+      "bare fixture strength=50 active=true scale=1 bare=true dark=true",
+      "group fixture strength=50 active=true scale=1 bare=false dark=true",
+      "group-edited fixture strength=50 active=true scale=1 bare=false dark=true",
+      "group-inactive fixture strength=50 active=false scale=1 bare=false dark=true",
+      "group-inactive-standard fixture strength=50 active=false scale=1 bare=false dark=true",
+      "group-standard-edited fixture strength=50 active=true scale=1 bare=false dark=true",
+      "group-standard fixture strength=50 active=true scale=1 bare=false dark=true",
+      "group-restored fixture strength=50 active=true scale=1 bare=false dark=true"
+    ],
     "renders": [
       [
         "true",
@@ -977,24 +1599,142 @@
       [
         "true",
         "true"
+      ],
+      [
+        "true",
+        "true"
+      ],
+      [
+        "true",
+        "true"
+      ],
+      [
+        "true",
+        "true"
+      ],
+      [
+        "true",
+        "true"
+      ],
+      [
+        "false",
+        "true"
+      ],
+      [
+        "true",
+        "true"
+      ],
+      [
+        "true",
+        "true"
+      ],
+      [
+        "true",
+        "true"
+      ],
+      [
+        "true",
+        "true"
+      ],
+      [
+        "false",
+        "true"
+      ],
+      [
+        "true",
+        "true"
+      ],
+      [
+        "true",
+        "true"
+      ],
+      [
+        "true",
+        "true"
+      ],
+      [
+        "true",
+        "true"
+      ],
+      [
+        "false",
+        "true"
+      ],
+      [
+        "true",
+        "true"
+      ],
+      [
+        "true",
+        "true"
+      ],
+      [
+        "true",
+        "true"
+      ],
+      [
+        "true",
+        "true"
+      ],
+      [
+        "true",
+        "true"
+      ],
+      [
+        "true",
+        "true"
+      ],
+      [
+        "true",
+        "true"
+      ],
+      [
+        "false",
+        "true"
+      ],
+      [
+        "false",
+        "true"
+      ],
+      [
+        "false",
+        "true"
+      ],
+      [
+        "true",
+        "true"
       ]
     ],
     "errors": {
-      "metal": {
+      "inactive": {
         "clear": {
-          "interior": 0.572,
-          "rim": 2.334
+          "interior": 5.707,
+          "rim": 12.643
         },
         "regular": {
-          "interior": 0.488,
-          "rim": 1.676
+          "interior": 0.899,
+          "rim": 6.418
         },
         "frosted": {
-          "interior": 0.31,
-          "rim": 1.331
+          "interior": 1.039,
+          "rim": 6.319
         }
       },
-      "swiftui": {
+      "active": {
+        "clear": {
+          "interior": 3.367,
+          "rim": 7.947
+        },
+        "regular": {
+          "interior": 1.275,
+          "rim": 6.294
+        },
+        "frosted": {
+          "interior": 1.126,
+          "rim": 5.761
+        }
+      },
+      "before": {
         "clear": {
           "interior": 3.367,
           "rim": 15.875
@@ -1149,7 +1889,29 @@
     ]
   },
   "dark/x11-2/material": {
-    "rgb": "3e5969889bb465b2a6b1c8cc885df116cd66d4815c04434c946cfac00e3b32ad",
+    "rgb": "8088f50be10d24f33ee1a132358537aef6cf35523a6c2daab497cc604210ade0",
+    "focus": [
+      "inactive-clear fixture strength=0 active=false scale=2 bare=false dark=true",
+      "standard-clear fixture strength=0 active=false scale=2 bare=false dark=true",
+      "repeated-clear fixture strength=0 active=false scale=2 bare=false dark=true",
+      "returned-clear fixture strength=0 active=true scale=2 bare=false dark=true",
+      "inactive-frosted fixture strength=100 active=false scale=2 bare=false dark=true",
+      "standard-frosted fixture strength=100 active=false scale=2 bare=false dark=true",
+      "repeated-frosted fixture strength=100 active=false scale=2 bare=false dark=true",
+      "returned-frosted fixture strength=100 active=true scale=2 bare=false dark=true",
+      "inactive-regular fixture strength=50 active=false scale=2 bare=false dark=true",
+      "standard-regular fixture strength=50 active=false scale=2 bare=false dark=true",
+      "repeated-regular fixture strength=50 active=false scale=2 bare=false dark=true",
+      "returned-regular fixture strength=50 active=true scale=2 bare=false dark=true",
+      "bare fixture strength=50 active=true scale=2 bare=true dark=true",
+      "group fixture strength=50 active=true scale=2 bare=false dark=true",
+      "group-edited fixture strength=50 active=true scale=2 bare=false dark=true",
+      "group-inactive fixture strength=50 active=false scale=2 bare=false dark=true",
+      "group-inactive-standard fixture strength=50 active=false scale=2 bare=false dark=true",
+      "group-standard-edited fixture strength=50 active=true scale=2 bare=false dark=true",
+      "group-standard fixture strength=50 active=true scale=2 bare=false dark=true",
+      "group-restored fixture strength=50 active=true scale=2 bare=false dark=true"
+    ],
     "renders": [
       [
         "true",
@@ -1202,24 +1964,142 @@
       [
         "true",
         "true"
+      ],
+      [
+        "true",
+        "true"
+      ],
+      [
+        "true",
+        "true"
+      ],
+      [
+        "true",
+        "true"
+      ],
+      [
+        "true",
+        "true"
+      ],
+      [
+        "false",
+        "true"
+      ],
+      [
+        "true",
+        "true"
+      ],
+      [
+        "true",
+        "true"
+      ],
+      [
+        "true",
+        "true"
+      ],
+      [
+        "true",
+        "true"
+      ],
+      [
+        "false",
+        "true"
+      ],
+      [
+        "true",
+        "true"
+      ],
+      [
+        "true",
+        "true"
+      ],
+      [
+        "true",
+        "true"
+      ],
+      [
+        "true",
+        "true"
+      ],
+      [
+        "false",
+        "true"
+      ],
+      [
+        "true",
+        "true"
+      ],
+      [
+        "true",
+        "true"
+      ],
+      [
+        "true",
+        "true"
+      ],
+      [
+        "true",
+        "true"
+      ],
+      [
+        "true",
+        "true"
+      ],
+      [
+        "true",
+        "true"
+      ],
+      [
+        "true",
+        "true"
+      ],
+      [
+        "false",
+        "true"
+      ],
+      [
+        "false",
+        "true"
+      ],
+      [
+        "false",
+        "true"
+      ],
+      [
+        "true",
+        "true"
       ]
     ],
     "errors": {
-      "metal": {
+      "inactive": {
         "clear": {
-          "interior": 0.526,
-          "rim": 0.407
+          "interior": 4.7,
+          "rim": 11.513
         },
         "regular": {
-          "interior": 0.437,
-          "rim": 0.419
+          "interior": 0.938,
+          "rim": 6.902
         },
         "frosted": {
-          "interior": 0.081,
-          "rim": 0.125
+          "interior": 1.126,
+          "rim": 7.023
         }
       },
-      "swiftui": {
+      "active": {
+        "clear": {
+          "interior": 3.386,
+          "rim": 8.089
+        },
+        "regular": {
+          "interior": 1.251,
+          "rim": 6.286
+        },
+        "frosted": {
+          "interior": 1.185,
+          "rim": 5.603
+        }
+      },
+      "before": {
         "clear": {
           "interior": 3.386,
           "rim": 15.984
@@ -1374,7 +2254,29 @@
     ]
   },
   "dark/wayland-1/material": {
-    "rgb": "44c60f7f885c768904d68b04a7771beb4e7ee574bf9a1a0bd8bed6081b296193",
+    "rgb": "9129cbc5f831ecdfe8be4f235bd42cf431f52382ffa8bd1250c0f8a07fb1f387",
+    "focus": [
+      "inactive-clear fixture strength=0 active=false scale=1 bare=false dark=true",
+      "standard-clear fixture strength=0 active=false scale=1 bare=false dark=true",
+      "repeated-clear fixture strength=0 active=false scale=1 bare=false dark=true",
+      "returned-clear fixture strength=0 active=true scale=1 bare=false dark=true",
+      "inactive-frosted fixture strength=100 active=false scale=1 bare=false dark=true",
+      "standard-frosted fixture strength=100 active=false scale=1 bare=false dark=true",
+      "repeated-frosted fixture strength=100 active=false scale=1 bare=false dark=true",
+      "returned-frosted fixture strength=100 active=true scale=1 bare=false dark=true",
+      "inactive-regular fixture strength=50 active=false scale=1 bare=false dark=true",
+      "standard-regular fixture strength=50 active=false scale=1 bare=false dark=true",
+      "repeated-regular fixture strength=50 active=false scale=1 bare=false dark=true",
+      "returned-regular fixture strength=50 active=true scale=1 bare=false dark=true",
+      "bare fixture strength=50 active=true scale=1 bare=true dark=true",
+      "group fixture strength=50 active=true scale=1 bare=false dark=true",
+      "group-edited fixture strength=50 active=true scale=1 bare=false dark=true",
+      "group-inactive fixture strength=50 active=false scale=1 bare=false dark=true",
+      "group-inactive-standard fixture strength=50 active=false scale=1 bare=false dark=true",
+      "group-standard-edited fixture strength=50 active=true scale=1 bare=false dark=true",
+      "group-standard fixture strength=50 active=true scale=1 bare=false dark=true",
+      "group-restored fixture strength=50 active=true scale=1 bare=false dark=true"
+    ],
     "renders": [
       [
         "true",
@@ -1439,24 +2341,162 @@
       [
         "true",
         "true"
+      ],
+      [
+        "true",
+        "true"
+      ],
+      [
+        "true",
+        "true"
+      ],
+      [
+        "true",
+        "true"
+      ],
+      [
+        "true",
+        "true"
+      ],
+      [
+        "true",
+        "true"
+      ],
+      [
+        "false",
+        "true"
+      ],
+      [
+        "true",
+        "true"
+      ],
+      [
+        "true",
+        "true"
+      ],
+      [
+        "true",
+        "true"
+      ],
+      [
+        "true",
+        "true"
+      ],
+      [
+        "true",
+        "true"
+      ],
+      [
+        "false",
+        "true"
+      ],
+      [
+        "true",
+        "true"
+      ],
+      [
+        "true",
+        "true"
+      ],
+      [
+        "true",
+        "true"
+      ],
+      [
+        "true",
+        "true"
+      ],
+      [
+        "true",
+        "true"
+      ],
+      [
+        "false",
+        "true"
+      ],
+      [
+        "true",
+        "true"
+      ],
+      [
+        "true",
+        "true"
+      ],
+      [
+        "true",
+        "true"
+      ],
+      [
+        "true",
+        "true"
+      ],
+      [
+        "true",
+        "true"
+      ],
+      [
+        "true",
+        "true"
+      ],
+      [
+        "true",
+        "true"
+      ],
+      [
+        "true",
+        "true"
+      ],
+      [
+        "false",
+        "true"
+      ],
+      [
+        "false",
+        "true"
+      ],
+      [
+        "false",
+        "true"
+      ],
+      [
+        "false",
+        "true"
+      ],
+      [
+        "true",
+        "true"
       ]
     ],
     "errors": {
-      "metal": {
+      "inactive": {
         "clear": {
-          "interior": 0.572,
-          "rim": 2.334
+          "interior": 5.707,
+          "rim": 12.643
         },
         "regular": {
-          "interior": 0.488,
-          "rim": 1.676
+          "interior": 0.899,
+          "rim": 6.418
         },
         "frosted": {
-          "interior": 0.31,
-          "rim": 1.331
+          "interior": 1.039,
+          "rim": 6.319
         }
       },
-      "swiftui": {
+      "active": {
+        "clear": {
+          "interior": 3.367,
+          "rim": 7.947
+        },
+        "regular": {
+          "interior": 1.275,
+          "rim": 6.294
+        },
+        "frosted": {
+          "interior": 1.126,
+          "rim": 5.761
+        }
+      },
+      "before": {
         "clear": {
           "interior": 3.367,
           "rim": 15.875
@@ -1611,7 +2651,29 @@
     ]
   },
   "dark/wayland-2/material": {
-    "rgb": "3e5969889bb465b2a6b1c8cc885df116cd66d4815c04434c946cfac00e3b32ad",
+    "rgb": "8088f50be10d24f33ee1a132358537aef6cf35523a6c2daab497cc604210ade0",
+    "focus": [
+      "inactive-clear fixture strength=0 active=false scale=2 bare=false dark=true",
+      "standard-clear fixture strength=0 active=false scale=2 bare=false dark=true",
+      "repeated-clear fixture strength=0 active=false scale=2 bare=false dark=true",
+      "returned-clear fixture strength=0 active=true scale=2 bare=false dark=true",
+      "inactive-frosted fixture strength=100 active=false scale=2 bare=false dark=true",
+      "standard-frosted fixture strength=100 active=false scale=2 bare=false dark=true",
+      "repeated-frosted fixture strength=100 active=false scale=2 bare=false dark=true",
+      "returned-frosted fixture strength=100 active=true scale=2 bare=false dark=true",
+      "inactive-regular fixture strength=50 active=false scale=2 bare=false dark=true",
+      "standard-regular fixture strength=50 active=false scale=2 bare=false dark=true",
+      "repeated-regular fixture strength=50 active=false scale=2 bare=false dark=true",
+      "returned-regular fixture strength=50 active=true scale=2 bare=false dark=true",
+      "bare fixture strength=50 active=true scale=2 bare=true dark=true",
+      "group fixture strength=50 active=true scale=2 bare=false dark=true",
+      "group-edited fixture strength=50 active=true scale=2 bare=false dark=true",
+      "group-inactive fixture strength=50 active=false scale=2 bare=false dark=true",
+      "group-inactive-standard fixture strength=50 active=false scale=2 bare=false dark=true",
+      "group-standard-edited fixture strength=50 active=true scale=2 bare=false dark=true",
+      "group-standard fixture strength=50 active=true scale=2 bare=false dark=true",
+      "group-restored fixture strength=50 active=true scale=2 bare=false dark=true"
+    ],
     "renders": [
       [
         "true",
@@ -1662,7 +2724,127 @@
         "true"
       ],
       [
+        "false",
+        "true"
+      ],
+      [
+        "false",
+        "true"
+      ],
+      [
         "true",
+        "true"
+      ],
+      [
+        "true",
+        "true"
+      ],
+      [
+        "true",
+        "true"
+      ],
+      [
+        "true",
+        "true"
+      ],
+      [
+        "true",
+        "true"
+      ],
+      [
+        "true",
+        "true"
+      ],
+      [
+        "false",
+        "true"
+      ],
+      [
+        "true",
+        "true"
+      ],
+      [
+        "true",
+        "true"
+      ],
+      [
+        "true",
+        "true"
+      ],
+      [
+        "true",
+        "true"
+      ],
+      [
+        "true",
+        "true"
+      ],
+      [
+        "false",
+        "true"
+      ],
+      [
+        "true",
+        "true"
+      ],
+      [
+        "true",
+        "true"
+      ],
+      [
+        "true",
+        "true"
+      ],
+      [
+        "true",
+        "true"
+      ],
+      [
+        "true",
+        "true"
+      ],
+      [
+        "false",
+        "true"
+      ],
+      [
+        "true",
+        "true"
+      ],
+      [
+        "true",
+        "true"
+      ],
+      [
+        "true",
+        "true"
+      ],
+      [
+        "true",
+        "true"
+      ],
+      [
+        "true",
+        "true"
+      ],
+      [
+        "true",
+        "true"
+      ],
+      [
+        "true",
+        "true"
+      ],
+      [
+        "true",
+        "true"
+      ],
+      [
+        "false",
+        "true"
+      ],
+      [
+        "false",
         "true"
       ],
       [
@@ -1679,21 +2861,35 @@
       ]
     ],
     "errors": {
-      "metal": {
+      "inactive": {
         "clear": {
-          "interior": 0.526,
-          "rim": 0.407
+          "interior": 4.7,
+          "rim": 11.513
         },
         "regular": {
-          "interior": 0.437,
-          "rim": 0.419
+          "interior": 0.938,
+          "rim": 6.902
         },
         "frosted": {
-          "interior": 0.081,
-          "rim": 0.125
+          "interior": 1.126,
+          "rim": 7.023
         }
       },
-      "swiftui": {
+      "active": {
+        "clear": {
+          "interior": 3.386,
+          "rim": 8.089
+        },
+        "regular": {
+          "interior": 1.251,
+          "rim": 6.286
+        },
+        "frosted": {
+          "interior": 1.185,
+          "rim": 5.603
+        }
+      },
+      "before": {
         "clear": {
           "interior": 3.386,
           "rim": 15.984

@@ -5,9 +5,9 @@ mod probe_profile;
 
 use glassloom::GlassSurface;
 use gpui::{
-    App, Application, Bounds, ContentMask, Context, FocusHandle, FontWeight, KeyDownEvent, Render,
-    Window, WindowBounds, WindowDecorations, WindowOptions, canvas, div, fill, point, prelude::*,
-    px, rgb, size,
+    App, Application, Axis, Bounds, ContentMask, Context, FocusHandle, FontWeight, KeyDownEvent,
+    Render, Window, WindowBounds, WindowDecorations, WindowOptions, canvas, div, fill, point,
+    prelude::*, px, rgb, size,
 };
 
 #[derive(Clone, Copy)]
@@ -20,6 +20,7 @@ struct Fixture {
     overlap: bool,
     marker: bool,
     labels: bool,
+    groups: bool,
 }
 
 struct Lab {
@@ -55,13 +56,46 @@ impl Render for Lab {
                 let profile = glassloom::GlassCalibration::for_window(w, cx);
                 let center = b.center();
                 let lens = Bounds::new(center - point(px(124.), px(38.)), size(px(248.), px(76.)));
-                if !state.bare {
+                let surface = GlassSurface::at_strength(f32::from(state.percent) / 100., px(38.));
+                if state.groups && !state.bare {
+                    // All groups use the same material and the same live profile.
+                    let mut paint = |glass: GlassSurface, x, y, width, height| {
+                        let bounds =
+                            Bounds::new(center + point(px(x), px(y)), size(px(width), px(height)));
+                        glass.paint_with_calibration(bounds, w, profile);
+                    };
+                    paint(
+                        surface.horizontal_pair(px(8.), px(32.)),
+                        -86.,
+                        -60.,
+                        96.,
+                        44.,
+                    );
+                    paint(
+                        surface.circle_trio_with_gaps(
+                            Axis::Horizontal,
+                            [px(36.), px(44.), px(32.)],
+                            [px(-4.), px(8.)],
+                            px(32.),
+                        ),
+                        -96.,
+                        16.,
+                        116.,
+                        44.,
+                    );
+                    paint(
+                        surface.vertical_group(3, px(6.), px(26.)),
+                        46.,
+                        -66.,
+                        40.,
+                        132.,
+                    );
+                } else if !state.bare {
                     let mask = state.clipped.then(|| ContentMask {
                         bounds: Bounds::new(lens.origin, size(px(124.), lens.size.height)),
                     });
                     w.with_content_mask(mask, |w| {
-                        GlassSurface::at_strength(f32::from(state.percent) / 100., px(38.))
-                            .paint_with_calibration(lens, w, profile);
+                        surface.paint_with_calibration(lens, w, profile);
                     });
                 }
                 if state.overlap {
@@ -144,6 +178,7 @@ impl Render for Lab {
                         state.bare = false;
                     }
                     "b" => state.bare = !state.bare,
+                    "g" => state.groups = !state.groups,
                     "t" => state.steps = !state.steps,
                     "l" => state.labels = !state.labels,
                     "r" => {
@@ -161,7 +196,7 @@ impl Render for Lab {
             .child(chart)
             .child(div().h(px(64.)).p(px(8.)).text_size(px(13.))
                 .child(if state.bare { "Backdrop".to_owned() } else { format!("Glass   {}%",state.percent) })
-                .child(div().child("1–5 Presets   ← → Strength   B Backdrop   T Steps   S Shift   C Clip   O Overlap   F Marker   L Labels")))
+                .child(div().child("1–5 Presets   ← → Strength   B Backdrop   T Steps   S Shift   C Clip   O Overlap   F Marker   L Labels   G Groups")))
     }
 }
 
@@ -192,6 +227,7 @@ fn main() {
                             overlap: false,
                             marker: false,
                             labels: true,
+                            groups: false,
                         },
                     }
                 })

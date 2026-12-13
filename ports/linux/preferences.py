@@ -33,6 +33,9 @@ def setting(name, enabled):
 
 
 study = os.environ["GLASS_PREFERENCES"]
+if sys.argv[1] == "contrast":
+    setting("high-contrast", sys.argv[2] == "high")
+    sys.exit()
 if sys.argv[1] == "prepare":
     setting("high-contrast", study == "material")
     setting("enable-animations", True)

@@ -135,6 +135,31 @@ else
     echo 'expected x11 or wayland' >&2
     exit 2
 fi
+# A second desktop client takes keyboard focus without covering the captured lens.
+start_companion() {
+    python3 - >"$out/companion.log" 2>&1 <<'PYTHON' &
+import gi
+gi.require_version("Gtk", "3.0")
+from gi.repository import Gtk
+window = Gtk.Window(title="Glass focus fixture")
+window.set_default_size(120, 80)
+window.set_resizable(False)
+window.show_all()
+Gtk.main()
+PYTHON
+    companion_pid=$!
+    position_companion
+}
+await_focus() {
+    for _ in {1..60}; do
+        if grep '^fixture strength=' "$out/window.log" | tail -1 | grep -q "active=$1 "; then
+            return
+        fi
+        sleep .1
+    done
+    echo "Fixture failed to redraw with active=$1" >&2
+    return 1
+}
 # Configure the real GTK settings portal inside this disposable D-Bus session.
 export XDG_CONFIG_HOME="$XDG_RUNTIME_DIR/config" XDG_CURRENT_DESKTOP=GNOME
 mkdir -p "$XDG_CONFIG_HOME/xdg-desktop-portal"
@@ -224,6 +249,52 @@ focus_fixture
 if [[ -n ${GLASS_PREFERENCES:-} ]]; then
     if [[ $backend == x11 ]]; then geometry="$wid"; else geometry=$(rect); fi
     python3 /study/ports/linux/preferences.py "$app_pid" "$backend" "$scale" "$geometry" "$out" >"$out/preferences.json"
+    if [[ $GLASS_PREFERENCES == material ]]; then
+        contrast() { python3 /study/ports/linux/preferences.py contrast "$1"; }
+        sample() {
+            sleep .4
+            kill -0 "$app_pid"
+            capture "$1"
+            printf '%s ' "$1" >>"$out/focus.trace"
+            grep '^fixture strength=' "$out/window.log" | tail -1 >>"$out/focus.trace"
+        }
+        start_companion
+        for preset in clear frosted regular; do
+            focus_fixture
+            await_focus true
+            case "$preset" in clear) key 1 ;; regular) key 3 ;; frosted) key 5 ;; esac
+            sleep .25
+            focus_companion
+            await_focus false
+            sample "inactive-$preset"
+            contrast standard
+            sample "standard-$preset"
+            contrast high
+            sample "repeated-$preset"
+            focus_fixture
+            await_focus true
+            sample "returned-$preset"
+        done
+        key b
+        sample bare
+        key b
+        key g
+        sample group
+        key k
+        sample group-edited
+        focus_companion
+        await_focus false
+        sample group-inactive
+        contrast standard
+        sample group-inactive-standard
+        focus_fixture
+        await_focus true
+        sample group-standard-edited
+        key k
+        sample group-standard
+        contrast high
+        sample group-restored
+    fi
     vulkaninfo --summary >"$out/vulkan.txt" 2>/dev/null
     exit 0
 fi
@@ -794,29 +865,7 @@ record restored
 record labeled-clear o l 1
 record labeled-regular 3
 record labeled-frosted 5
-# A second desktop client takes keyboard focus without covering the captured lens.
-python3 - >"$out/companion.log" 2>&1 <<'PYTHON' &
-import gi
-gi.require_version("Gtk", "3.0")
-from gi.repository import Gtk
-window = Gtk.Window(title="Glass focus fixture")
-window.set_default_size(120, 80)
-window.set_resizable(False)
-window.show_all()
-Gtk.main()
-PYTHON
-companion_pid=$!
-position_companion
-await_focus() {
-    for _ in {1..60}; do
-        if grep '^fixture strength=' "$out/window.log" | tail -1 | grep -q "active=$1 "; then
-            return
-        fi
-        sleep .1
-    done
-    echo "Fixture failed to redraw with active=$1" >&2
-    return 1
-}
+start_companion
 for style in clear regular frosted; do
     focus_fixture
     await_focus true
