@@ -48,6 +48,7 @@ END
 "$python" scripts/verify-table.py --check-recorded
 "$python" scripts/verify-outlines.py --check-recorded
 "$python" scripts/verify-outline-navigation.py --check-recorded
+"$python" scripts/verify-outline-client.py --check-recorded
 "$python" scripts/verify-sidebar-speech.py --check-recorded
 "$python" scripts/verify-ranges.py --check-recorded
 "$python" scripts/verify-library-accessibility.py --check-recorded
