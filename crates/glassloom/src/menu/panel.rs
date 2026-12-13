@@ -304,11 +304,17 @@ impl Panels {
                                 canvas(
                                     |_, _, _| (),
                                     move |bounds, _, w, _| {
+                                        // Windows can send a move at the original click
+                                        // position between press and release. A stationary
+                                        // pointer has not left the highlighted command.
+                                        let mut pointer = w.mouse_position();
                                         w.on_mouse_event(
                                             move |event: &gpui::MouseMoveEvent, phase, _, cx| {
-                                                if phase.capture()
-                                                    && !bounds.contains(&event.position)
-                                                {
+                                                if !phase.capture() || event.position == pointer {
+                                                    return;
+                                                }
+                                                pointer = event.position;
+                                                if !bounds.contains(&event.position) {
                                                     on_leave.update(cx, |s, cx| {
                                                         if s.tracking.path.len() == depth
                                                             && s.tracking.active == Some(i)
