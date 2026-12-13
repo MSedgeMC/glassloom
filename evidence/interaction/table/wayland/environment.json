@@ -5,6 +5,6 @@
   "input": "wtype and zwlr_virtual_pointer_v1",
   "appearance": ["light", "dark"],
   "scales": [1, 2],
-  "application_revision": "c29ac994968da0a82d8266ead5bb851fe31b54fd",
+  "application_revision": "77bbfee522b7ccf45b5d9fa58e00f6eff528aae8",
   "command": "./scripts/compare-table-wayland"
 }

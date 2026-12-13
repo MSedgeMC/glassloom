@@ -1,0 +1,6279 @@
+[
+  {
+    "state": "home",
+    "selection": 1,
+    "column": "title",
+    "descending": false,
+    "widths": [
+      241.99998,
+      160.99944,
+      120.000565
+    ],
+    "ids": [
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7,
+      8,
+      9,
+      10,
+      11,
+      12,
+      13
+    ],
+    "nodes": [
+      {
+        "role": "tree table",
+        "label": "Releases",
+        "selected": false
+      },
+      {
+        "role": "column header",
+        "label": "Title, ascending",
+        "selected": false
+      },
+      {
+        "role": "column header",
+        "label": "Genre",
+        "selected": false
+      },
+      {
+        "role": "column header",
+        "label": "Tracks",
+        "selected": false
+      },
+      {
+        "role": "table row",
+        "label": "Albums",
+        "selected": true
+      },
+      {
+        "role": "button",
+        "label": "Expand Albums",
+        "selected": false
+      },
+      {
+        "role": "table cell",
+        "label": "Albums",
+        "selected": false
+      },
+      {
+        "role": "table cell",
+        "label": "Folder",
+        "selected": false
+      },
+      {
+        "role": "table cell",
+        "label": "18",
+        "selected": false
+      },
+      {
+        "role": "table row",
+        "label": "Cascade",
+        "selected": false
+      },
+      {
+        "role": "table cell",
+        "label": "Cascade",
+        "selected": false
+      },
+      {
+        "role": "table cell",
+        "label": "Ambient",
+        "selected": false
+      },
+      {
+        "role": "table cell",
+        "label": "12",
+        "selected": false
+      },
+      {
+        "role": "table row",
+        "label": "Dawn",
+        "selected": false
+      },
+      {
+        "role": "table cell",
+        "label": "Dawn",
+        "selected": false
+      },
+      {
+        "role": "table cell",
+        "label": "Jazz",
+        "selected": false
+      },
+      {
+        "role": "table cell",
+        "label": "8",
+        "selected": false
+      },
+      {
+        "role": "table row",
+        "label": "Fields",
+        "selected": false
+      },
+      {
+        "role": "table cell",
+        "label": "Fields",
+        "selected": false
+      },
+      {
+        "role": "table cell",
+        "label": "Acoustic",
+        "selected": false
+      },
+      {
+        "role": "table cell",
+        "label": "15",
+        "selected": false
+      },
+      {
+        "role": "table row",
+        "label": "Glass",
+        "selected": false
+      },
+      {
+        "role": "table cell",
+        "label": "Glass",
+        "selected": false
+      },
+      {
+        "role": "table cell",
+        "label": "Ambient",
+        "selected": false
+      },
+      {
+        "role": "table cell",
+        "label": "4",
+        "selected": false
+      },
+      {
+        "role": "table row",
+        "label": "Harbor",
+        "selected": false
+      },
+      {
+        "role": "table cell",
+        "label": "Harbor",
+        "selected": false
+      },
+      {
+        "role": "table cell",
+        "label": "Folk",
+        "selected": false
+      },
+      {
+        "role": "table cell",
+        "label": "11",
+        "selected": false
+      },
+      {
+        "role": "table row",
+        "label": "Moss",
+        "selected": false
+      },
+      {
+        "role": "table cell",
+        "label": "Moss",
+        "selected": false
+      },
+      {
+        "role": "table cell",
+        "label": "Acoustic",
+        "selected": false
+      },
+      {
+        "role": "table cell",
+        "label": "7",
+        "selected": false
+      },
+      {
+        "role": "table row",
+        "label": "North",
+        "selected": false
+      },
+      {
+        "role": "table cell",
+        "label": "North",
+        "selected": false
+      },
+      {
+        "role": "table cell",
+        "label": "Jazz",
+        "selected": false
+      },
+      {
+        "role": "table cell",
+        "label": "10",
+        "selected": false
+      },
+      {
+        "role": "table row",
+        "label": "Orbit",
+        "selected": false
+      },
+      {
+        "role": "table cell",
+        "label": "Orbit",
+        "selected": false
+      },
+      {
+        "role": "table cell",
+        "label": "Electronic",
+        "selected": false
+      },
+      {
+        "role": "table cell",
+        "label": "14",
+        "selected": false
+      },
+      {
+        "role": "table row",
+        "label": "Pine",
+        "selected": false
+      },
+      {
+        "role": "table cell",
+        "label": "Pine",
+        "selected": false
+      },
+      {
+        "role": "table cell",
+        "label": "Folk",
+        "selected": false
+      },
+      {
+        "role": "table cell",
+        "label": "3",
+        "selected": false
+      }
+    ],
+    "focus": [
+      "Albums"
+    ],
+    "menu": []
+  },
+  {
+    "state": "context",
+    "selection": 1,
+    "column": "title",
+    "descending": false,
+    "widths": [
+      241.99998,
+      160.99944,
+      120.000565
+    ],
+    "ids": [
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7,
+      8,
+      9,
+      10,
+      11,
+      12,
+      13
+    ],
+    "nodes": [
+      {
+        "role": "tree table",
+        "label": "Releases",
+        "selected": false
+      },
+      {
+        "role": "column header",
+        "label": "Title, ascending",
+        "selected": false
+      },
+      {
+        "role": "column header",
+        "label": "Genre",
+        "selected": false
+      },
+      {
+        "role": "column header",
+        "label": "Tracks",
+        "selected": false
+      },
+      {
+        "role": "table row",
+        "label": "Albums",
+        "selected": true
+      },
+      {
+        "role": "button",
+        "label": "Expand Albums",
+        "selected": false
+      },
+      {
+        "role": "table cell",
+        "label": "Albums",
+        "selected": false
+      },
+      {
+        "role": "table cell",
+        "label": "Folder",
+        "selected": false
+      },
+      {
+        "role": "table cell",
+        "label": "18",
+        "selected": false
+      },
+      {
+        "role": "table row",
+        "label": "Cascade",
+        "selected": false
+      },
+      {
+        "role": "table cell",
+        "label": "Cascade",
+        "selected": false
+      },
+      {
+        "role": "table cell",
+        "label": "Ambient",
+        "selected": false
+      },
+      {
+        "role": "table cell",
+        "label": "12",
+        "selected": false
+      },
+      {
+        "role": "table row",
+        "label": "Dawn",
+        "selected": false
+      },
+      {
+        "role": "table cell",
+        "label": "Dawn",
+        "selected": false
+      },
+      {
+        "role": "table cell",
+        "label": "Jazz",
+        "selected": false
+      },
+      {
+        "role": "table cell",
+        "label": "8",
+        "selected": false
+      },
+      {
+        "role": "table row",
+        "label": "Fields",
+        "selected": false
+      },
+      {
+        "role": "table cell",
+        "label": "Fields",
+        "selected": false
+      },
+      {
+        "role": "table cell",
+        "label": "Acoustic",
+        "selected": false
+      },
+      {
+        "role": "table cell",
+        "label": "15",
+        "selected": false
+      },
+      {
+        "role": "table row",
+        "label": "Glass",
+        "selected": false
+      },
+      {
+        "role": "table cell",
+        "label": "Glass",
+        "selected": false
+      },
+      {
+        "role": "table cell",
+        "label": "Ambient",
+        "selected": false
+      },
+      {
+        "role": "table cell",
+        "label": "4",
+        "selected": false
+      },
+      {
+        "role": "table row",
+        "label": "Harbor",
+        "selected": false
+      },
+      {
+        "role": "table cell",
+        "label": "Harbor",
+        "selected": false
+      },
+      {
+        "role": "table cell",
+        "label": "Folk",
+        "selected": false
+      },
+      {
+        "role": "table cell",
+        "label": "11",
+        "selected": false
+      },
+      {
+        "role": "table row",
+        "label": "Moss",
+        "selected": false
+      },
+      {
+        "role": "table cell",
+        "label": "Moss",
+        "selected": false
+      },
+      {
+        "role": "table cell",
+        "label": "Acoustic",
+        "selected": false
+      },
+      {
+        "role": "table cell",
+        "label": "7",
+        "selected": false
+      },
+      {
+        "role": "table row",
+        "label": "North",
+        "selected": false
+      },
+      {
+        "role": "table cell",
+        "label": "North",
+        "selected": false
+      },
+      {
+        "role": "table cell",
+        "label": "Jazz",
+        "selected": false
+      },
+      {
+        "role": "table cell",
+        "label": "10",
+        "selected": false
+      },
+      {
+        "role": "table row",
+        "label": "Orbit",
+        "selected": false
+      },
+      {
+        "role": "table cell",
+        "label": "Orbit",
+        "selected": false
+      },
+      {
+        "role": "table cell",
+        "label": "Electronic",
+        "selected": false
+      },
+      {
+        "role": "table cell",
+        "label": "14",
+        "selected": false
+      },
+      {
+        "role": "table row",
+        "label": "Pine",
+        "selected": false
+      },
+      {
+        "role": "table cell",
+        "label": "Pine",
+        "selected": false
+      },
+      {
+        "role": "table cell",
+        "label": "Folk",
+        "selected": false
+      },
+      {
+        "role": "table cell",
+        "label": "3",
+        "selected": false
+      }
+    ],
+    "focus": [],
+    "menu": [
+      "Hide Genre",
+      "Move to top"
+    ]
+  },
+  {
+    "state": "dismiss",
+    "selection": 1,
+    "column": "title",
+    "descending": false,
+    "widths": [
+      241.99998,
+      160.99944,
+      120.000565
+    ],
+    "ids": [
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7,
+      8,
+      9,
+      10,
+      11,
+      12,
+      13
+    ],
+    "nodes": [
+      {
+        "role": "tree table",
+        "label": "Releases",
+        "selected": false
+      },
+      {
+        "role": "column header",
+        "label": "Title, ascending",
+        "selected": false
+      },
+      {
+        "role": "column header",
+        "label": "Genre",
+        "selected": false
+      },
+      {
+        "role": "column header",
+        "label": "Tracks",
+        "selected": false
+      },
+      {
+        "role": "table row",
+        "label": "Albums",
+        "selected": true
+      },
+      {
+        "role": "button",
+        "label": "Expand Albums",
+        "selected": false
+      },
+      {
+        "role": "table cell",
+        "label": "Albums",
+        "selected": false
+      },
+      {
+        "role": "table cell",
+        "label": "Folder",
+        "selected": false
+      },
+      {
+        "role": "table cell",
+        "label": "18",
+        "selected": false
+      },
+      {
+        "role": "table row",
+        "label": "Cascade",
+        "selected": false
+      },
+      {
+        "role": "table cell",
+        "label": "Cascade",
+        "selected": false
+      },
+      {
+        "role": "table cell",
+        "label": "Ambient",
+        "selected": false
+      },
+      {
+        "role": "table cell",
+        "label": "12",
+        "selected": false
+      },
+      {
+        "role": "table row",
+        "label": "Dawn",
+        "selected": false
+      },
+      {
+        "role": "table cell",
+        "label": "Dawn",
+        "selected": false
+      },
+      {
+        "role": "table cell",
+        "label": "Jazz",
+        "selected": false
+      },
+      {
+        "role": "table cell",
+        "label": "8",
+        "selected": false
+      },
+      {
+        "role": "table row",
+        "label": "Fields",
+        "selected": false
+      },
+      {
+        "role": "table cell",
+        "label": "Fields",
+        "selected": false
+      },
+      {
+        "role": "table cell",
+        "label": "Acoustic",
+        "selected": false
+      },
+      {
+        "role": "table cell",
+        "label": "15",
+        "selected": false
+      },
+      {
+        "role": "table row",
+        "label": "Glass",
+        "selected": false
+      },
+      {
+        "role": "table cell",
+        "label": "Glass",
+        "selected": false
+      },
+      {
+        "role": "table cell",
+        "label": "Ambient",
+        "selected": false
+      },
+      {
+        "role": "table cell",
+        "label": "4",
+        "selected": false
+      },
+      {
+        "role": "table row",
+        "label": "Harbor",
+        "selected": false
+      },
+      {
+        "role": "table cell",
+        "label": "Harbor",
+        "selected": false
+      },
+      {
+        "role": "table cell",
+        "label": "Folk",
+        "selected": false
+      },
+      {
+        "role": "table cell",
+        "label": "11",
+        "selected": false
+      },
+      {
+        "role": "table row",
+        "label": "Moss",
+        "selected": false
+      },
+      {
+        "role": "table cell",
+        "label": "Moss",
+        "selected": false
+      },
+      {
+        "role": "table cell",
+        "label": "Acoustic",
+        "selected": false
+      },
+      {
+        "role": "table cell",
+        "label": "7",
+        "selected": false
+      },
+      {
+        "role": "table row",
+        "label": "North",
+        "selected": false
+      },
+      {
+        "role": "table cell",
+        "label": "North",
+        "selected": false
+      },
+      {
+        "role": "table cell",
+        "label": "Jazz",
+        "selected": false
+      },
+      {
+        "role": "table cell",
+        "label": "10",
+        "selected": false
+      },
+      {
+        "role": "table row",
+        "label": "Orbit",
+        "selected": false
+      },
+      {
+        "role": "table cell",
+        "label": "Orbit",
+        "selected": false
+      },
+      {
+        "role": "table cell",
+        "label": "Electronic",
+        "selected": false
+      },
+      {
+        "role": "table cell",
+        "label": "14",
+        "selected": false
+      },
+      {
+        "role": "table row",
+        "label": "Pine",
+        "selected": false
+      },
+      {
+        "role": "table cell",
+        "label": "Pine",
+        "selected": false
+      },
+      {
+        "role": "table cell",
+        "label": "Folk",
+        "selected": false
+      },
+      {
+        "role": "table cell",
+        "label": "3",
+        "selected": false
+      }
+    ],
+    "focus": [
+      "Albums"
+    ],
+    "menu": []
+  },
+  {
+    "state": "selected",
+    "selection": 2,
+    "column": "title",
+    "descending": false,
+    "widths": [
+      241.99998,
+      160.99944,
+      120.000565
+    ],
+    "ids": [
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7,
+      8,
+      9,
+      10,
+      11,
+      12,
+      13
+    ],
+    "nodes": [
+      {
+        "role": "tree table",
+        "label": "Releases",
+        "selected": false
+      },
+      {
+        "role": "column header",
+        "label": "Title, ascending",
+        "selected": false
+      },
+      {
+        "role": "column header",
+        "label": "Genre",
+        "selected": false
+      },
+      {
+        "role": "column header",
+        "label": "Tracks",
+        "selected": false
+      },
+      {
+        "role": "table row",
+        "label": "Albums",
+        "selected": false
+      },
+      {
+        "role": "button",
+        "label": "Expand Albums",
+        "selected": false
+      },
+      {
+        "role": "table cell",
+        "label": "Albums",
+        "selected": false
+      },
+      {
+        "role": "table cell",
+        "label": "Folder",
+        "selected": false
+      },
+      {
+        "role": "table cell",
+        "label": "18",
+        "selected": false
+      },
+      {
+        "role": "table row",
+        "label": "Cascade",
+        "selected": true
+      },
+      {
+        "role": "table cell",
+        "label": "Cascade",
+        "selected": false
+      },
+      {
+        "role": "table cell",
+        "label": "Ambient",
+        "selected": false
+      },
+      {
+        "role": "table cell",
+        "label": "12",
+        "selected": false
+      },
+      {
+        "role": "table row",
+        "label": "Dawn",
+        "selected": false
+      },
+      {
+        "role": "table cell",
+        "label": "Dawn",
+        "selected": false
+      },
+      {
+        "role": "table cell",
+        "label": "Jazz",
+        "selected": false
+      },
+      {
+        "role": "table cell",
+        "label": "8",
+        "selected": false
+      },
+      {
+        "role": "table row",
+        "label": "Fields",
+        "selected": false
+      },
+      {
+        "role": "table cell",
+        "label": "Fields",
+        "selected": false
+      },
+      {
+        "role": "table cell",
+        "label": "Acoustic",
+        "selected": false
+      },
+      {
+        "role": "table cell",
+        "label": "15",
+        "selected": false
+      },
+      {
+        "role": "table row",
+        "label": "Glass",
+        "selected": false
+      },
+      {
+        "role": "table cell",
+        "label": "Glass",
+        "selected": false
+      },
+      {
+        "role": "table cell",
+        "label": "Ambient",
+        "selected": false
+      },
+      {
+        "role": "table cell",
+        "label": "4",
+        "selected": false
+      },
+      {
+        "role": "table row",
+        "label": "Harbor",
+        "selected": false
+      },
+      {
+        "role": "table cell",
+        "label": "Harbor",
+        "selected": false
+      },
+      {
+        "role": "table cell",
+        "label": "Folk",
+        "selected": false
+      },
+      {
+        "role": "table cell",
+        "label": "11",
+        "selected": false
+      },
+      {
+        "role": "table row",
+        "label": "Moss",
+        "selected": false
+      },
+      {
+        "role": "table cell",
+        "label": "Moss",
+        "selected": false
+      },
+      {
+        "role": "table cell",
+        "label": "Acoustic",
+        "selected": false
+      },
+      {
+        "role": "table cell",
+        "label": "7",
+        "selected": false
+      },
+      {
+        "role": "table row",
+        "label": "North",
+        "selected": false
+      },
+      {
+        "role": "table cell",
+        "label": "North",
+        "selected": false
+      },
+      {
+        "role": "table cell",
+        "label": "Jazz",
+        "selected": false
+      },
+      {
+        "role": "table cell",
+        "label": "10",
+        "selected": false
+      },
+      {
+        "role": "table row",
+        "label": "Orbit",
+        "selected": false
+      },
+      {
+        "role": "table cell",
+        "label": "Orbit",
+        "selected": false
+      },
+      {
+        "role": "table cell",
+        "label": "Electronic",
+        "selected": false
+      },
+      {
+        "role": "table cell",
+        "label": "14",
+        "selected": false
+      },
+      {
+        "role": "table row",
+        "label": "Pine",
+        "selected": false
+      },
+      {
+        "role": "table cell",
+        "label": "Pine",
+        "selected": false
+      },
+      {
+        "role": "table cell",
+        "label": "Folk",
+        "selected": false
+      },
+      {
+        "role": "table cell",
+        "label": "3",
+        "selected": false
+      }
+    ],
+    "focus": [
+      "Cascade"
+    ],
+    "menu": []
+  },
+  {
+    "state": "keyboard",
+    "selection": 2,
+    "column": "title",
+    "descending": false,
+    "widths": [
+      241.99998,
+      160.99944,
+      120.000565
+    ],
+    "ids": [
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7,
+      8,
+      9,
+      10,
+      11,
+      12,
+      13
+    ],
+    "nodes": [
+      {
+        "role": "tree table",
+        "label": "Releases",
+        "selected": false
+      },
+      {
+        "role": "column header",
+        "label": "Title, ascending",
+        "selected": false
+      },
+      {
+        "role": "column header",
+        "label": "Genre",
+        "selected": false
+      },
+      {
+        "role": "column header",
+        "label": "Tracks",
+        "selected": false
+      },
+      {
+        "role": "table row",
+        "label": "Albums",
+        "selected": false
+      },
+      {
+        "role": "button",
+        "label": "Expand Albums",
+        "selected": false
+      },
+      {
+        "role": "table cell",
+        "label": "Albums",
+        "selected": false
+      },
+      {
+        "role": "table cell",
+        "label": "Folder",
+        "selected": false
+      },
+      {
+        "role": "table cell",
+        "label": "18",
+        "selected": false
+      },
+      {
+        "role": "table row",
+        "label": "Cascade",
+        "selected": true
+      },
+      {
+        "role": "table cell",
+        "label": "Cascade",
+        "selected": false
+      },
+      {
+        "role": "table cell",
+        "label": "Ambient",
+        "selected": false
+      },
+      {
+        "role": "table cell",
+        "label": "12",
+        "selected": false
+      },
+      {
+        "role": "table row",
+        "label": "Dawn",
+        "selected": false
+      },
+      {
+        "role": "table cell",
+        "label": "Dawn",
+        "selected": false
+      },
+      {
+        "role": "table cell",
+        "label": "Jazz",
+        "selected": false
+      },
+      {
+        "role": "table cell",
+        "label": "8",
+        "selected": false
+      },
+      {
+        "role": "table row",
+        "label": "Fields",
+        "selected": false
+      },
+      {
+        "role": "table cell",
+        "label": "Fields",
+        "selected": false
+      },
+      {
+        "role": "table cell",
+        "label": "Acoustic",
+        "selected": false
+      },
+      {
+        "role": "table cell",
+        "label": "15",
+        "selected": false
+      },
+      {
+        "role": "table row",
+        "label": "Glass",
+        "selected": false
+      },
+      {
+        "role": "table cell",
+        "label": "Glass",
+        "selected": false
+      },
+      {
+        "role": "table cell",
+        "label": "Ambient",
+        "selected": false
+      },
+      {
+        "role": "table cell",
+        "label": "4",
+        "selected": false
+      },
+      {
+        "role": "table row",
+        "label": "Harbor",
+        "selected": false
+      },
+      {
+        "role": "table cell",
+        "label": "Harbor",
+        "selected": false
+      },
+      {
+        "role": "table cell",
+        "label": "Folk",
+        "selected": false
+      },
+      {
+        "role": "table cell",
+        "label": "11",
+        "selected": false
+      },
+      {
+        "role": "table row",
+        "label": "Moss",
+        "selected": false
+      },
+      {
+        "role": "table cell",
+        "label": "Moss",
+        "selected": false
+      },
+      {
+        "role": "table cell",
+        "label": "Acoustic",
+        "selected": false
+      },
+      {
+        "role": "table cell",
+        "label": "7",
+        "selected": false
+      },
+      {
+        "role": "table row",
+        "label": "North",
+        "selected": false
+      },
+      {
+        "role": "table cell",
+        "label": "North",
+        "selected": false
+      },
+      {
+        "role": "table cell",
+        "label": "Jazz",
+        "selected": false
+      },
+      {
+        "role": "table cell",
+        "label": "10",
+        "selected": false
+      },
+      {
+        "role": "table row",
+        "label": "Orbit",
+        "selected": false
+      },
+      {
+        "role": "table cell",
+        "label": "Orbit",
+        "selected": false
+      },
+      {
+        "role": "table cell",
+        "label": "Electronic",
+        "selected": false
+      },
+      {
+        "role": "table cell",
+        "label": "14",
+        "selected": false
+      },
+      {
+        "role": "table row",
+        "label": "Pine",
+        "selected": false
+      },
+      {
+        "role": "table cell",
+        "label": "Pine",
+        "selected": false
+      },
+      {
+        "role": "table cell",
+        "label": "Folk",
+        "selected": false
+      },
+      {
+        "role": "table cell",
+        "label": "3",
+        "selected": false
+      }
+    ],
+    "focus": [],
+    "menu": [
+      "Hide Genre",
+      "Move to top"
+    ]
+  },
+  {
+    "state": "first",
+    "selection": 2,
+    "column": "title",
+    "descending": false,
+    "widths": [
+      241.99998,
+      160.99944,
+      120.000565
+    ],
+    "ids": [
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7,
+      8,
+      9,
+      10,
+      11,
+      12,
+      13
+    ],
+    "nodes": [
+      {
+        "role": "tree table",
+        "label": "Releases",
+        "selected": false
+      },
+      {
+        "role": "column header",
+        "label": "Title, ascending",
+        "selected": false
+      },
+      {
+        "role": "column header",
+        "label": "Genre",
+        "selected": false
+      },
+      {
+        "role": "column header",
+        "label": "Tracks",
+        "selected": false
+      },
+      {
+        "role": "table row",
+        "label": "Albums",
+        "selected": false
+      },
+      {
+        "role": "button",
+        "label": "Expand Albums",
+        "selected": false
+      },
+      {
+        "role": "table cell",
+        "label": "Albums",
+        "selected": false
+      },
+      {
+        "role": "table cell",
+        "label": "Folder",
+        "selected": false
+      },
+      {
+        "role": "table cell",
+        "label": "18",
+        "selected": false
+      },
+      {
+        "role": "table row",
+        "label": "Cascade",
+        "selected": true
+      },
+      {
+        "role": "table cell",
+        "label": "Cascade",
+        "selected": false
+      },
+      {
+        "role": "table cell",
+        "label": "Ambient",
+        "selected": false
+      },
+      {
+        "role": "table cell",
+        "label": "12",
+        "selected": false
+      },
+      {
+        "role": "table row",
+        "label": "Dawn",
+        "selected": false
+      },
+      {
+        "role": "table cell",
+        "label": "Dawn",
+        "selected": false
+      },
+      {
+        "role": "table cell",
+        "label": "Jazz",
+        "selected": false
+      },
+      {
+        "role": "table cell",
+        "label": "8",
+        "selected": false
+      },
+      {
+        "role": "table row",
+        "label": "Fields",
+        "selected": false
+      },
+      {
+        "role": "table cell",
+        "label": "Fields",
+        "selected": false
+      },
+      {
+        "role": "table cell",
+        "label": "Acoustic",
+        "selected": false
+      },
+      {
+        "role": "table cell",
+        "label": "15",
+        "selected": false
+      },
+      {
+        "role": "table row",
+        "label": "Glass",
+        "selected": false
+      },
+      {
+        "role": "table cell",
+        "label": "Glass",
+        "selected": false
+      },
+      {
+        "role": "table cell",
+        "label": "Ambient",
+        "selected": false
+      },
+      {
+        "role": "table cell",
+        "label": "4",
+        "selected": false
+      },
+      {
+        "role": "table row",
+        "label": "Harbor",
+        "selected": false
+      },
+      {
+        "role": "table cell",
+        "label": "Harbor",
+        "selected": false
+      },
+      {
+        "role": "table cell",
+        "label": "Folk",
+        "selected": false
+      },
+      {
+        "role": "table cell",
+        "label": "11",
+        "selected": false
+      },
+      {
+        "role": "table row",
+        "label": "Moss",
+        "selected": false
+      },
+      {
+        "role": "table cell",
+        "label": "Moss",
+        "selected": false
+      },
+      {
+        "role": "table cell",
+        "label": "Acoustic",
+        "selected": false
+      },
+      {
+        "role": "table cell",
+        "label": "7",
+        "selected": false
+      },
+      {
+        "role": "table row",
+        "label": "North",
+        "selected": false
+      },
+      {
+        "role": "table cell",
+        "label": "North",
+        "selected": false
+      },
+      {
+        "role": "table cell",
+        "label": "Jazz",
+        "selected": false
+      },
+      {
+        "role": "table cell",
+        "label": "10",
+        "selected": false
+      },
+      {
+        "role": "table row",
+        "label": "Orbit",
+        "selected": false
+      },
+      {
+        "role": "table cell",
+        "label": "Orbit",
+        "selected": false
+      },
+      {
+        "role": "table cell",
+        "label": "Electronic",
+        "selected": false
+      },
+      {
+        "role": "table cell",
+        "label": "14",
+        "selected": false
+      },
+      {
+        "role": "table row",
+        "label": "Pine",
+        "selected": false
+      },
+      {
+        "role": "table cell",
+        "label": "Pine",
+        "selected": false
+      },
+      {
+        "role": "table cell",
+        "label": "Folk",
+        "selected": false
+      },
+      {
+        "role": "table cell",
+        "label": "3",
+        "selected": false
+      }
+    ],
+    "focus": [],
+    "menu": [
+      "Hide Genre",
+      "Move to top"
+    ]
+  },
+  {
+    "state": "hidden",
+    "selection": 2,
+    "column": "title",
+    "descending": false,
+    "widths": [
+      329.0,
+      194.0
+    ],
+    "ids": [
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7,
+      8,
+      9,
+      10,
+      11,
+      12,
+      13
+    ],
+    "nodes": [
+      {
+        "role": "tree table",
+        "label": "Releases",
+        "selected": false
+      },
+      {
+        "role": "column header",
+        "label": "Title, ascending",
+        "selected": false
+      },
+      {
+        "role": "column header",
+        "label": "Tracks",
+        "selected": false
+      },
+      {
+        "role": "table row",
+        "label": "Albums",
+        "selected": false
+      },
+      {
+        "role": "button",
+        "label": "Expand Albums",
+        "selected": false
+      },
+      {
+        "role": "table cell",
+        "label": "Albums",
+        "selected": false
+      },
+      {
+        "role": "table cell",
+        "label": "18",
+        "selected": false
+      },
+      {
+        "role": "table row",
+        "label": "Cascade",
+        "selected": true
+      },
+      {
+        "role": "table cell",
+        "label": "Cascade",
+        "selected": false
+      },
+      {
+        "role": "table cell",
+        "label": "12",
+        "selected": false
+      },
+      {
+        "role": "table row",
+        "label": "Dawn",
+        "selected": false
+      },
+      {
+        "role": "table cell",
+        "label": "Dawn",
+        "selected": false
+      },
+      {
+        "role": "table cell",
+        "label": "8",
+        "selected": false
+      },
+      {
+        "role": "table row",
+        "label": "Fields",
+        "selected": false
+      },
+      {
+        "role": "table cell",
+        "label": "Fields",
+        "selected": false
+      },
+      {
+        "role": "table cell",
+        "label": "15",
+        "selected": false
+      },
+      {
+        "role": "table row",
+        "label": "Glass",
+        "selected": false
+      },
+      {
+        "role": "table cell",
+        "label": "Glass",
+        "selected": false
+      },
+      {
+        "role": "table cell",
+        "label": "4",
+        "selected": false
+      },
+      {
+        "role": "table row",
+        "label": "Harbor",
+        "selected": false
+      },
+      {
+        "role": "table cell",
+        "label": "Harbor",
+        "selected": false
+      },
+      {
+        "role": "table cell",
+        "label": "11",
+        "selected": false
+      },
+      {
+        "role": "table row",
+        "label": "Moss",
+        "selected": false
+      },
+      {
+        "role": "table cell",
+        "label": "Moss",
+        "selected": false
+      },
+      {
+        "role": "table cell",
+        "label": "7",
+        "selected": false
+      },
+      {
+        "role": "table row",
+        "label": "North",
+        "selected": false
+      },
+      {
+        "role": "table cell",
+        "label": "North",
+        "selected": false
+      },
+      {
+        "role": "table cell",
+        "label": "10",
+        "selected": false
+      },
+      {
+        "role": "table row",
+        "label": "Orbit",
+        "selected": false
+      },
+      {
+        "role": "table cell",
+        "label": "Orbit",
+        "selected": false
+      },
+      {
+        "role": "table cell",
+        "label": "14",
+        "selected": false
+      },
+      {
+        "role": "table row",
+        "label": "Pine",
+        "selected": false
+      },
+      {
+        "role": "table cell",
+        "label": "Pine",
+        "selected": false
+      },
+      {
+        "role": "table cell",
+        "label": "3",
+        "selected": false
+      }
+    ],
+    "focus": [
+      "Cascade"
+    ],
+    "menu": []
+  },
+  {
+    "state": "reopen",
+    "selection": 2,
+    "column": "title",
+    "descending": false,
+    "widths": [
+      329.0,
+      194.0
+    ],
+    "ids": [
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7,
+      8,
+      9,
+      10,
+      11,
+      12,
+      13
+    ],
+    "nodes": [
+      {
+        "role": "tree table",
+        "label": "Releases",
+        "selected": false
+      },
+      {
+        "role": "column header",
+        "label": "Title, ascending",
+        "selected": false
+      },
+      {
+        "role": "column header",
+        "label": "Tracks",
+        "selected": false
+      },
+      {
+        "role": "table row",
+        "label": "Albums",
+        "selected": false
+      },
+      {
+        "role": "button",
+        "label": "Expand Albums",
+        "selected": false
+      },
+      {
+        "role": "table cell",
+        "label": "Albums",
+        "selected": false
+      },
+      {
+        "role": "table cell",
+        "label": "18",
+        "selected": false
+      },
+      {
+        "role": "table row",
+        "label": "Cascade",
+        "selected": true
+      },
+      {
+        "role": "table cell",
+        "label": "Cascade",
+        "selected": false
+      },
+      {
+        "role": "table cell",
+        "label": "12",
+        "selected": false
+      },
+      {
+        "role": "table row",
+        "label": "Dawn",
+        "selected": false
+      },
+      {
+        "role": "table cell",
+        "label": "Dawn",
+        "selected": false
+      },
+      {
+        "role": "table cell",
+        "label": "8",
+        "selected": false
+      },
+      {
+        "role": "table row",
+        "label": "Fields",
+        "selected": false
+      },
+      {
+        "role": "table cell",
+        "label": "Fields",
+        "selected": false
+      },
+      {
+        "role": "table cell",
+        "label": "15",
+        "selected": false
+      },
+      {
+        "role": "table row",
+        "label": "Glass",
+        "selected": false
+      },
+      {
+        "role": "table cell",
+        "label": "Glass",
+        "selected": false
+      },
+      {
+        "role": "table cell",
+        "label": "4",
+        "selected": false
+      },
+      {
+        "role": "table row",
+        "label": "Harbor",
+        "selected": false
+      },
+      {
+        "role": "table cell",
+        "label": "Harbor",
+        "selected": false
+      },
+      {
+        "role": "table cell",
+        "label": "11",
+        "selected": false
+      },
+      {
+        "role": "table row",
+        "label": "Moss",
+        "selected": false
+      },
+      {
+        "role": "table cell",
+        "label": "Moss",
+        "selected": false
+      },
+      {
+        "role": "table cell",
+        "label": "7",
+        "selected": false
+      },
+      {
+        "role": "table row",
+        "label": "North",
+        "selected": false
+      },
+      {
+        "role": "table cell",
+        "label": "North",
+        "selected": false
+      },
+      {
+        "role": "table cell",
+        "label": "10",
+        "selected": false
+      },
+      {
+        "role": "table row",
+        "label": "Orbit",
+        "selected": false
+      },
+      {
+        "role": "table cell",
+        "label": "Orbit",
+        "selected": false
+      },
+      {
+        "role": "table cell",
+        "label": "14",
+        "selected": false
+      },
+      {
+        "role": "table row",
+        "label": "Pine",
+        "selected": false
+      },
+      {
+        "role": "table cell",
+        "label": "Pine",
+        "selected": false
+      },
+      {
+        "role": "table cell",
+        "label": "3",
+        "selected": false
+      }
+    ],
+    "focus": [],
+    "menu": [
+      "Show Genre",
+      "Move to top"
+    ]
+  },
+  {
+    "state": "show",
+    "selection": 2,
+    "column": "title",
+    "descending": false,
+    "widths": [
+      329.0,
+      194.0
+    ],
+    "ids": [
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7,
+      8,
+      9,
+      10,
+      11,
+      12,
+      13
+    ],
+    "nodes": [
+      {
+        "role": "tree table",
+        "label": "Releases",
+        "selected": false
+      },
+      {
+        "role": "column header",
+        "label": "Title, ascending",
+        "selected": false
+      },
+      {
+        "role": "column header",
+        "label": "Tracks",
+        "selected": false
+      },
+      {
+        "role": "table row",
+        "label": "Albums",
+        "selected": false
+      },
+      {
+        "role": "button",
+        "label": "Expand Albums",
+        "selected": false
+      },
+      {
+        "role": "table cell",
+        "label": "Albums",
+        "selected": false
+      },
+      {
+        "role": "table cell",
+        "label": "18",
+        "selected": false
+      },
+      {
+        "role": "table row",
+        "label": "Cascade",
+        "selected": true
+      },
+      {
+        "role": "table cell",
+        "label": "Cascade",
+        "selected": false
+      },
+      {
+        "role": "table cell",
+        "label": "12",
+        "selected": false
+      },
+      {
+        "role": "table row",
+        "label": "Dawn",
+        "selected": false
+      },
+      {
+        "role": "table cell",
+        "label": "Dawn",
+        "selected": false
+      },
+      {
+        "role": "table cell",
+        "label": "8",
+        "selected": false
+      },
+      {
+        "role": "table row",
+        "label": "Fields",
+        "selected": false
+      },
+      {
+        "role": "table cell",
+        "label": "Fields",
+        "selected": false
+      },
+      {
+        "role": "table cell",
+        "label": "15",
+        "selected": false
+      },
+      {
+        "role": "table row",
+        "label": "Glass",
+        "selected": false
+      },
+      {
+        "role": "table cell",
+        "label": "Glass",
+        "selected": false
+      },
+      {
+        "role": "table cell",
+        "label": "4",
+        "selected": false
+      },
+      {
+        "role": "table row",
+        "label": "Harbor",
+        "selected": false
+      },
+      {
+        "role": "table cell",
+        "label": "Harbor",
+        "selected": false
+      },
+      {
+        "role": "table cell",
+        "label": "11",
+        "selected": false
+      },
+      {
+        "role": "table row",
+        "label": "Moss",
+        "selected": false
+      },
+      {
+        "role": "table cell",
+        "label": "Moss",
+        "selected": false
+      },
+      {
+        "role": "table cell",
+        "label": "7",
+        "selected": false
+      },
+      {
+        "role": "table row",
+        "label": "North",
+        "selected": false
+      },
+      {
+        "role": "table cell",
+        "label": "North",
+        "selected": false
+      },
+      {
+        "role": "table cell",
+        "label": "10",
+        "selected": false
+      },
+      {
+        "role": "table row",
+        "label": "Orbit",
+        "selected": false
+      },
+      {
+        "role": "table cell",
+        "label": "Orbit",
+        "selected": false
+      },
+      {
+        "role": "table cell",
+        "label": "14",
+        "selected": false
+      },
+      {
+        "role": "table row",
+        "label": "Pine",
+        "selected": false
+      },
+      {
+        "role": "table cell",
+        "label": "Pine",
+        "selected": false
+      },
+      {
+        "role": "table cell",
+        "label": "3",
+        "selected": false
+      }
+    ],
+    "focus": [],
+    "menu": [
+      "Show Genre",
+      "Move to top"
+    ]
+  },
+  {
+    "state": "shown",
+    "selection": 2,
+    "column": "title",
+    "descending": false,
+    "widths": [
+      248.0,
+      160.99944,
+      114.000565
+    ],
+    "ids": [
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7,
+      8,
+      9,
+      10,
+      11,
+      12,
+      13
+    ],
+    "nodes": [
+      {
+        "role": "tree table",
+        "label": "Releases",
+        "selected": false
+      },
+      {
+        "role": "column header",
+        "label": "Title, ascending",
+        "selected": false
+      },
+      {
+        "role": "column header",
+        "label": "Genre",
+        "selected": false
+      },
+      {
+        "role": "column header",
+        "label": "Tracks",
+        "selected": false
+      },
+      {
+        "role": "table row",
+        "label": "Albums",
+        "selected": false
+      },
+      {
+        "role": "button",
+        "label": "Expand Albums",
+        "selected": false
+      },
+      {
+        "role": "table cell",
+        "label": "Albums",
+        "selected": false
+      },
+      {
+        "role": "table cell",
+        "label": "Folder",
+        "selected": false
+      },
+      {
+        "role": "table cell",
+        "label": "18",
+        "selected": false
+      },
+      {
+        "role": "table row",
+        "label": "Cascade",
+        "selected": true
+      },
+      {
+        "role": "table cell",
+        "label": "Cascade",
+        "selected": false
+      },
+      {
+        "role": "table cell",
+        "label": "Ambient",
+        "selected": false
+      },
+      {
+        "role": "table cell",
+        "label": "12",
+        "selected": false
+      },
+      {
+        "role": "table row",
+        "label": "Dawn",
+        "selected": false
+      },
+      {
+        "role": "table cell",
+        "label": "Dawn",
+        "selected": false
+      },
+      {
+        "role": "table cell",
+        "label": "Jazz",
+        "selected": false
+      },
+      {
+        "role": "table cell",
+        "label": "8",
+        "selected": false
+      },
+      {
+        "role": "table row",
+        "label": "Fields",
+        "selected": false
+      },
+      {
+        "role": "table cell",
+        "label": "Fields",
+        "selected": false
+      },
+      {
+        "role": "table cell",
+        "label": "Acoustic",
+        "selected": false
+      },
+      {
+        "role": "table cell",
+        "label": "15",
+        "selected": false
+      },
+      {
+        "role": "table row",
+        "label": "Glass",
+        "selected": false
+      },
+      {
+        "role": "table cell",
+        "label": "Glass",
+        "selected": false
+      },
+      {
+        "role": "table cell",
+        "label": "Ambient",
+        "selected": false
+      },
+      {
+        "role": "table cell",
+        "label": "4",
+        "selected": false
+      },
+      {
+        "role": "table row",
+        "label": "Harbor",
+        "selected": false
+      },
+      {
+        "role": "table cell",
+        "label": "Harbor",
+        "selected": false
+      },
+      {
+        "role": "table cell",
+        "label": "Folk",
+        "selected": false
+      },
+      {
+        "role": "table cell",
+        "label": "11",
+        "selected": false
+      },
+      {
+        "role": "table row",
+        "label": "Moss",
+        "selected": false
+      },
+      {
+        "role": "table cell",
+        "label": "Moss",
+        "selected": false
+      },
+      {
+        "role": "table cell",
+        "label": "Acoustic",
+        "selected": false
+      },
+      {
+        "role": "table cell",
+        "label": "7",
+        "selected": false
+      },
+      {
+        "role": "table row",
+        "label": "North",
+        "selected": false
+      },
+      {
+        "role": "table cell",
+        "label": "North",
+        "selected": false
+      },
+      {
+        "role": "table cell",
+        "label": "Jazz",
+        "selected": false
+      },
+      {
+        "role": "table cell",
+        "label": "10",
+        "selected": false
+      },
+      {
+        "role": "table row",
+        "label": "Orbit",
+        "selected": false
+      },
+      {
+        "role": "table cell",
+        "label": "Orbit",
+        "selected": false
+      },
+      {
+        "role": "table cell",
+        "label": "Electronic",
+        "selected": false
+      },
+      {
+        "role": "table cell",
+        "label": "14",
+        "selected": false
+      },
+      {
+        "role": "table row",
+        "label": "Pine",
+        "selected": false
+      },
+      {
+        "role": "table cell",
+        "label": "Pine",
+        "selected": false
+      },
+      {
+        "role": "table cell",
+        "label": "Folk",
+        "selected": false
+      },
+      {
+        "role": "table cell",
+        "label": "3",
+        "selected": false
+      }
+    ],
+    "focus": [
+      "Cascade"
+    ],
+    "menu": []
+  },
+  {
+    "state": "move-menu",
+    "selection": 2,
+    "column": "title",
+    "descending": false,
+    "widths": [
+      248.0,
+      160.99944,
+      114.000565
+    ],
+    "ids": [
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7,
+      8,
+      9,
+      10,
+      11,
+      12,
+      13
+    ],
+    "nodes": [
+      {
+        "role": "tree table",
+        "label": "Releases",
+        "selected": false
+      },
+      {
+        "role": "column header",
+        "label": "Title, ascending",
+        "selected": false
+      },
+      {
+        "role": "column header",
+        "label": "Genre",
+        "selected": false
+      },
+      {
+        "role": "column header",
+        "label": "Tracks",
+        "selected": false
+      },
+      {
+        "role": "table row",
+        "label": "Albums",
+        "selected": false
+      },
+      {
+        "role": "button",
+        "label": "Expand Albums",
+        "selected": false
+      },
+      {
+        "role": "table cell",
+        "label": "Albums",
+        "selected": false
+      },
+      {
+        "role": "table cell",
+        "label": "Folder",
+        "selected": false
+      },
+      {
+        "role": "table cell",
+        "label": "18",
+        "selected": false
+      },
+      {
+        "role": "table row",
+        "label": "Cascade",
+        "selected": true
+      },
+      {
+        "role": "table cell",
+        "label": "Cascade",
+        "selected": false
+      },
+      {
+        "role": "table cell",
+        "label": "Ambient",
+        "selected": false
+      },
+      {
+        "role": "table cell",
+        "label": "12",
+        "selected": false
+      },
+      {
+        "role": "table row",
+        "label": "Dawn",
+        "selected": false
+      },
+      {
+        "role": "table cell",
+        "label": "Dawn",
+        "selected": false
+      },
+      {
+        "role": "table cell",
+        "label": "Jazz",
+        "selected": false
+      },
+      {
+        "role": "table cell",
+        "label": "8",
+        "selected": false
+      },
+      {
+        "role": "table row",
+        "label": "Fields",
+        "selected": false
+      },
+      {
+        "role": "table cell",
+        "label": "Fields",
+        "selected": false
+      },
+      {
+        "role": "table cell",
+        "label": "Acoustic",
+        "selected": false
+      },
+      {
+        "role": "table cell",
+        "label": "15",
+        "selected": false
+      },
+      {
+        "role": "table row",
+        "label": "Glass",
+        "selected": false
+      },
+      {
+        "role": "table cell",
+        "label": "Glass",
+        "selected": false
+      },
+      {
+        "role": "table cell",
+        "label": "Ambient",
+        "selected": false
+      },
+      {
+        "role": "table cell",
+        "label": "4",
+        "selected": false
+      },
+      {
+        "role": "table row",
+        "label": "Harbor",
+        "selected": false
+      },
+      {
+        "role": "table cell",
+        "label": "Harbor",
+        "selected": false
+      },
+      {
+        "role": "table cell",
+        "label": "Folk",
+        "selected": false
+      },
+      {
+        "role": "table cell",
+        "label": "11",
+        "selected": false
+      },
+      {
+        "role": "table row",
+        "label": "Moss",
+        "selected": false
+      },
+      {
+        "role": "table cell",
+        "label": "Moss",
+        "selected": false
+      },
+      {
+        "role": "table cell",
+        "label": "Acoustic",
+        "selected": false
+      },
+      {
+        "role": "table cell",
+        "label": "7",
+        "selected": false
+      },
+      {
+        "role": "table row",
+        "label": "North",
+        "selected": false
+      },
+      {
+        "role": "table cell",
+        "label": "North",
+        "selected": false
+      },
+      {
+        "role": "table cell",
+        "label": "Jazz",
+        "selected": false
+      },
+      {
+        "role": "table cell",
+        "label": "10",
+        "selected": false
+      },
+      {
+        "role": "table row",
+        "label": "Orbit",
+        "selected": false
+      },
+      {
+        "role": "table cell",
+        "label": "Orbit",
+        "selected": false
+      },
+      {
+        "role": "table cell",
+        "label": "Electronic",
+        "selected": false
+      },
+      {
+        "role": "table cell",
+        "label": "14",
+        "selected": false
+      },
+      {
+        "role": "table row",
+        "label": "Pine",
+        "selected": false
+      },
+      {
+        "role": "table cell",
+        "label": "Pine",
+        "selected": false
+      },
+      {
+        "role": "table cell",
+        "label": "Folk",
+        "selected": false
+      },
+      {
+        "role": "table cell",
+        "label": "3",
+        "selected": false
+      }
+    ],
+    "focus": [],
+    "menu": [
+      "Hide Genre",
+      "Move to top"
+    ]
+  },
+  {
+    "state": "move-first",
+    "selection": 2,
+    "column": "title",
+    "descending": false,
+    "widths": [
+      248.0,
+      160.99944,
+      114.000565
+    ],
+    "ids": [
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7,
+      8,
+      9,
+      10,
+      11,
+      12,
+      13
+    ],
+    "nodes": [
+      {
+        "role": "tree table",
+        "label": "Releases",
+        "selected": false
+      },
+      {
+        "role": "column header",
+        "label": "Title, ascending",
+        "selected": false
+      },
+      {
+        "role": "column header",
+        "label": "Genre",
+        "selected": false
+      },
+      {
+        "role": "column header",
+        "label": "Tracks",
+        "selected": false
+      },
+      {
+        "role": "table row",
+        "label": "Albums",
+        "selected": false
+      },
+      {
+        "role": "button",
+        "label": "Expand Albums",
+        "selected": false
+      },
+      {
+        "role": "table cell",
+        "label": "Albums",
+        "selected": false
+      },
+      {
+        "role": "table cell",
+        "label": "Folder",
+        "selected": false
+      },
+      {
+        "role": "table cell",
+        "label": "18",
+        "selected": false
+      },
+      {
+        "role": "table row",
+        "label": "Cascade",
+        "selected": true
+      },
+      {
+        "role": "table cell",
+        "label": "Cascade",
+        "selected": false
+      },
+      {
+        "role": "table cell",
+        "label": "Ambient",
+        "selected": false
+      },
+      {
+        "role": "table cell",
+        "label": "12",
+        "selected": false
+      },
+      {
+        "role": "table row",
+        "label": "Dawn",
+        "selected": false
+      },
+      {
+        "role": "table cell",
+        "label": "Dawn",
+        "selected": false
+      },
+      {
+        "role": "table cell",
+        "label": "Jazz",
+        "selected": false
+      },
+      {
+        "role": "table cell",
+        "label": "8",
+        "selected": false
+      },
+      {
+        "role": "table row",
+        "label": "Fields",
+        "selected": false
+      },
+      {
+        "role": "table cell",
+        "label": "Fields",
+        "selected": false
+      },
+      {
+        "role": "table cell",
+        "label": "Acoustic",
+        "selected": false
+      },
+      {
+        "role": "table cell",
+        "label": "15",
+        "selected": false
+      },
+      {
+        "role": "table row",
+        "label": "Glass",
+        "selected": false
+      },
+      {
+        "role": "table cell",
+        "label": "Glass",
+        "selected": false
+      },
+      {
+        "role": "table cell",
+        "label": "Ambient",
+        "selected": false
+      },
+      {
+        "role": "table cell",
+        "label": "4",
+        "selected": false
+      },
+      {
+        "role": "table row",
+        "label": "Harbor",
+        "selected": false
+      },
+      {
+        "role": "table cell",
+        "label": "Harbor",
+        "selected": false
+      },
+      {
+        "role": "table cell",
+        "label": "Folk",
+        "selected": false
+      },
+      {
+        "role": "table cell",
+        "label": "11",
+        "selected": false
+      },
+      {
+        "role": "table row",
+        "label": "Moss",
+        "selected": false
+      },
+      {
+        "role": "table cell",
+        "label": "Moss",
+        "selected": false
+      },
+      {
+        "role": "table cell",
+        "label": "Acoustic",
+        "selected": false
+      },
+      {
+        "role": "table cell",
+        "label": "7",
+        "selected": false
+      },
+      {
+        "role": "table row",
+        "label": "North",
+        "selected": false
+      },
+      {
+        "role": "table cell",
+        "label": "North",
+        "selected": false
+      },
+      {
+        "role": "table cell",
+        "label": "Jazz",
+        "selected": false
+      },
+      {
+        "role": "table cell",
+        "label": "10",
+        "selected": false
+      },
+      {
+        "role": "table row",
+        "label": "Orbit",
+        "selected": false
+      },
+      {
+        "role": "table cell",
+        "label": "Orbit",
+        "selected": false
+      },
+      {
+        "role": "table cell",
+        "label": "Electronic",
+        "selected": false
+      },
+      {
+        "role": "table cell",
+        "label": "14",
+        "selected": false
+      },
+      {
+        "role": "table row",
+        "label": "Pine",
+        "selected": false
+      },
+      {
+        "role": "table cell",
+        "label": "Pine",
+        "selected": false
+      },
+      {
+        "role": "table cell",
+        "label": "Folk",
+        "selected": false
+      },
+      {
+        "role": "table cell",
+        "label": "3",
+        "selected": false
+      }
+    ],
+    "focus": [],
+    "menu": [
+      "Hide Genre",
+      "Move to top"
+    ]
+  },
+  {
+    "state": "move-command",
+    "selection": 2,
+    "column": "title",
+    "descending": false,
+    "widths": [
+      248.0,
+      160.99944,
+      114.000565
+    ],
+    "ids": [
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7,
+      8,
+      9,
+      10,
+      11,
+      12,
+      13
+    ],
+    "nodes": [
+      {
+        "role": "tree table",
+        "label": "Releases",
+        "selected": false
+      },
+      {
+        "role": "column header",
+        "label": "Title, ascending",
+        "selected": false
+      },
+      {
+        "role": "column header",
+        "label": "Genre",
+        "selected": false
+      },
+      {
+        "role": "column header",
+        "label": "Tracks",
+        "selected": false
+      },
+      {
+        "role": "table row",
+        "label": "Albums",
+        "selected": false
+      },
+      {
+        "role": "button",
+        "label": "Expand Albums",
+        "selected": false
+      },
+      {
+        "role": "table cell",
+        "label": "Albums",
+        "selected": false
+      },
+      {
+        "role": "table cell",
+        "label": "Folder",
+        "selected": false
+      },
+      {
+        "role": "table cell",
+        "label": "18",
+        "selected": false
+      },
+      {
+        "role": "table row",
+        "label": "Cascade",
+        "selected": true
+      },
+      {
+        "role": "table cell",
+        "label": "Cascade",
+        "selected": false
+      },
+      {
+        "role": "table cell",
+        "label": "Ambient",
+        "selected": false
+      },
+      {
+        "role": "table cell",
+        "label": "12",
+        "selected": false
+      },
+      {
+        "role": "table row",
+        "label": "Dawn",
+        "selected": false
+      },
+      {
+        "role": "table cell",
+        "label": "Dawn",
+        "selected": false
+      },
+      {
+        "role": "table cell",
+        "label": "Jazz",
+        "selected": false
+      },
+      {
+        "role": "table cell",
+        "label": "8",
+        "selected": false
+      },
+      {
+        "role": "table row",
+        "label": "Fields",
+        "selected": false
+      },
+      {
+        "role": "table cell",
+        "label": "Fields",
+        "selected": false
+      },
+      {
+        "role": "table cell",
+        "label": "Acoustic",
+        "selected": false
+      },
+      {
+        "role": "table cell",
+        "label": "15",
+        "selected": false
+      },
+      {
+        "role": "table row",
+        "label": "Glass",
+        "selected": false
+      },
+      {
+        "role": "table cell",
+        "label": "Glass",
+        "selected": false
+      },
+      {
+        "role": "table cell",
+        "label": "Ambient",
+        "selected": false
+      },
+      {
+        "role": "table cell",
+        "label": "4",
+        "selected": false
+      },
+      {
+        "role": "table row",
+        "label": "Harbor",
+        "selected": false
+      },
+      {
+        "role": "table cell",
+        "label": "Harbor",
+        "selected": false
+      },
+      {
+        "role": "table cell",
+        "label": "Folk",
+        "selected": false
+      },
+      {
+        "role": "table cell",
+        "label": "11",
+        "selected": false
+      },
+      {
+        "role": "table row",
+        "label": "Moss",
+        "selected": false
+      },
+      {
+        "role": "table cell",
+        "label": "Moss",
+        "selected": false
+      },
+      {
+        "role": "table cell",
+        "label": "Acoustic",
+        "selected": false
+      },
+      {
+        "role": "table cell",
+        "label": "7",
+        "selected": false
+      },
+      {
+        "role": "table row",
+        "label": "North",
+        "selected": false
+      },
+      {
+        "role": "table cell",
+        "label": "North",
+        "selected": false
+      },
+      {
+        "role": "table cell",
+        "label": "Jazz",
+        "selected": false
+      },
+      {
+        "role": "table cell",
+        "label": "10",
+        "selected": false
+      },
+      {
+        "role": "table row",
+        "label": "Orbit",
+        "selected": false
+      },
+      {
+        "role": "table cell",
+        "label": "Orbit",
+        "selected": false
+      },
+      {
+        "role": "table cell",
+        "label": "Electronic",
+        "selected": false
+      },
+      {
+        "role": "table cell",
+        "label": "14",
+        "selected": false
+      },
+      {
+        "role": "table row",
+        "label": "Pine",
+        "selected": false
+      },
+      {
+        "role": "table cell",
+        "label": "Pine",
+        "selected": false
+      },
+      {
+        "role": "table cell",
+        "label": "Folk",
+        "selected": false
+      },
+      {
+        "role": "table cell",
+        "label": "3",
+        "selected": false
+      }
+    ],
+    "focus": [],
+    "menu": [
+      "Hide Genre",
+      "Move to top"
+    ]
+  },
+  {
+    "state": "manual",
+    "selection": 2,
+    "column": "manual",
+    "descending": false,
+    "widths": [
+      248.0,
+      160.99944,
+      114.000565
+    ],
+    "ids": [
+      2,
+      1,
+      3,
+      4,
+      5,
+      6,
+      7,
+      8,
+      9,
+      10,
+      11,
+      12,
+      13
+    ],
+    "nodes": [
+      {
+        "role": "tree table",
+        "label": "Releases",
+        "selected": false
+      },
+      {
+        "role": "column header",
+        "label": "Title",
+        "selected": false
+      },
+      {
+        "role": "column header",
+        "label": "Genre",
+        "selected": false
+      },
+      {
+        "role": "column header",
+        "label": "Tracks",
+        "selected": false
+      },
+      {
+        "role": "table row",
+        "label": "Cascade",
+        "selected": true
+      },
+      {
+        "role": "table cell",
+        "label": "Cascade",
+        "selected": false
+      },
+      {
+        "role": "table cell",
+        "label": "Ambient",
+        "selected": false
+      },
+      {
+        "role": "table cell",
+        "label": "12",
+        "selected": false
+      },
+      {
+        "role": "table row",
+        "label": "Albums",
+        "selected": false
+      },
+      {
+        "role": "button",
+        "label": "Expand Albums",
+        "selected": false
+      },
+      {
+        "role": "table cell",
+        "label": "Albums",
+        "selected": false
+      },
+      {
+        "role": "table cell",
+        "label": "Folder",
+        "selected": false
+      },
+      {
+        "role": "table cell",
+        "label": "18",
+        "selected": false
+      },
+      {
+        "role": "table row",
+        "label": "Dawn",
+        "selected": false
+      },
+      {
+        "role": "table cell",
+        "label": "Dawn",
+        "selected": false
+      },
+      {
+        "role": "table cell",
+        "label": "Jazz",
+        "selected": false
+      },
+      {
+        "role": "table cell",
+        "label": "8",
+        "selected": false
+      },
+      {
+        "role": "table row",
+        "label": "Fields",
+        "selected": false
+      },
+      {
+        "role": "table cell",
+        "label": "Fields",
+        "selected": false
+      },
+      {
+        "role": "table cell",
+        "label": "Acoustic",
+        "selected": false
+      },
+      {
+        "role": "table cell",
+        "label": "15",
+        "selected": false
+      },
+      {
+        "role": "table row",
+        "label": "Glass",
+        "selected": false
+      },
+      {
+        "role": "table cell",
+        "label": "Glass",
+        "selected": false
+      },
+      {
+        "role": "table cell",
+        "label": "Ambient",
+        "selected": false
+      },
+      {
+        "role": "table cell",
+        "label": "4",
+        "selected": false
+      },
+      {
+        "role": "table row",
+        "label": "Harbor",
+        "selected": false
+      },
+      {
+        "role": "table cell",
+        "label": "Harbor",
+        "selected": false
+      },
+      {
+        "role": "table cell",
+        "label": "Folk",
+        "selected": false
+      },
+      {
+        "role": "table cell",
+        "label": "11",
+        "selected": false
+      },
+      {
+        "role": "table row",
+        "label": "Moss",
+        "selected": false
+      },
+      {
+        "role": "table cell",
+        "label": "Moss",
+        "selected": false
+      },
+      {
+        "role": "table cell",
+        "label": "Acoustic",
+        "selected": false
+      },
+      {
+        "role": "table cell",
+        "label": "7",
+        "selected": false
+      },
+      {
+        "role": "table row",
+        "label": "North",
+        "selected": false
+      },
+      {
+        "role": "table cell",
+        "label": "North",
+        "selected": false
+      },
+      {
+        "role": "table cell",
+        "label": "Jazz",
+        "selected": false
+      },
+      {
+        "role": "table cell",
+        "label": "10",
+        "selected": false
+      },
+      {
+        "role": "table row",
+        "label": "Orbit",
+        "selected": false
+      },
+      {
+        "role": "table cell",
+        "label": "Orbit",
+        "selected": false
+      },
+      {
+        "role": "table cell",
+        "label": "Electronic",
+        "selected": false
+      },
+      {
+        "role": "table cell",
+        "label": "14",
+        "selected": false
+      },
+      {
+        "role": "table row",
+        "label": "Pine",
+        "selected": false
+      },
+      {
+        "role": "table cell",
+        "label": "Pine",
+        "selected": false
+      },
+      {
+        "role": "table cell",
+        "label": "Folk",
+        "selected": false
+      },
+      {
+        "role": "table cell",
+        "label": "3",
+        "selected": false
+      }
+    ],
+    "focus": [
+      "Cascade"
+    ],
+    "menu": []
+  },
+  {
+    "state": "drag",
+    "selection": 2,
+    "column": "manual",
+    "descending": false,
+    "widths": [
+      248.0,
+      160.99944,
+      114.000565
+    ],
+    "ids": [
+      1,
+      3,
+      2,
+      4,
+      5,
+      6,
+      7,
+      8,
+      9,
+      10,
+      11,
+      12,
+      13
+    ],
+    "nodes": [
+      {
+        "role": "tree table",
+        "label": "Releases",
+        "selected": false
+      },
+      {
+        "role": "column header",
+        "label": "Title",
+        "selected": false
+      },
+      {
+        "role": "column header",
+        "label": "Genre",
+        "selected": false
+      },
+      {
+        "role": "column header",
+        "label": "Tracks",
+        "selected": false
+      },
+      {
+        "role": "table row",
+        "label": "Albums",
+        "selected": false
+      },
+      {
+        "role": "button",
+        "label": "Expand Albums",
+        "selected": false
+      },
+      {
+        "role": "table cell",
+        "label": "Albums",
+        "selected": false
+      },
+      {
+        "role": "table cell",
+        "label": "Folder",
+        "selected": false
+      },
+      {
+        "role": "table cell",
+        "label": "18",
+        "selected": false
+      },
+      {
+        "role": "table row",
+        "label": "Dawn",
+        "selected": false
+      },
+      {
+        "role": "table cell",
+        "label": "Dawn",
+        "selected": false
+      },
+      {
+        "role": "table cell",
+        "label": "Jazz",
+        "selected": false
+      },
+      {
+        "role": "table cell",
+        "label": "8",
+        "selected": false
+      },
+      {
+        "role": "table row",
+        "label": "Cascade",
+        "selected": true
+      },
+      {
+        "role": "table cell",
+        "label": "Cascade",
+        "selected": false
+      },
+      {
+        "role": "table cell",
+        "label": "Ambient",
+        "selected": false
+      },
+      {
+        "role": "table cell",
+        "label": "12",
+        "selected": false
+      },
+      {
+        "role": "table row",
+        "label": "Fields",
+        "selected": false
+      },
+      {
+        "role": "table cell",
+        "label": "Fields",
+        "selected": false
+      },
+      {
+        "role": "table cell",
+        "label": "Acoustic",
+        "selected": false
+      },
+      {
+        "role": "table cell",
+        "label": "15",
+        "selected": false
+      },
+      {
+        "role": "table row",
+        "label": "Glass",
+        "selected": false
+      },
+      {
+        "role": "table cell",
+        "label": "Glass",
+        "selected": false
+      },
+      {
+        "role": "table cell",
+        "label": "Ambient",
+        "selected": false
+      },
+      {
+        "role": "table cell",
+        "label": "4",
+        "selected": false
+      },
+      {
+        "role": "table row",
+        "label": "Harbor",
+        "selected": false
+      },
+      {
+        "role": "table cell",
+        "label": "Harbor",
+        "selected": false
+      },
+      {
+        "role": "table cell",
+        "label": "Folk",
+        "selected": false
+      },
+      {
+        "role": "table cell",
+        "label": "11",
+        "selected": false
+      },
+      {
+        "role": "table row",
+        "label": "Moss",
+        "selected": false
+      },
+      {
+        "role": "table cell",
+        "label": "Moss",
+        "selected": false
+      },
+      {
+        "role": "table cell",
+        "label": "Acoustic",
+        "selected": false
+      },
+      {
+        "role": "table cell",
+        "label": "7",
+        "selected": false
+      },
+      {
+        "role": "table row",
+        "label": "North",
+        "selected": false
+      },
+      {
+        "role": "table cell",
+        "label": "North",
+        "selected": false
+      },
+      {
+        "role": "table cell",
+        "label": "Jazz",
+        "selected": false
+      },
+      {
+        "role": "table cell",
+        "label": "10",
+        "selected": false
+      },
+      {
+        "role": "table row",
+        "label": "Orbit",
+        "selected": false
+      },
+      {
+        "role": "table cell",
+        "label": "Orbit",
+        "selected": false
+      },
+      {
+        "role": "table cell",
+        "label": "Electronic",
+        "selected": false
+      },
+      {
+        "role": "table cell",
+        "label": "14",
+        "selected": false
+      },
+      {
+        "role": "table row",
+        "label": "Pine",
+        "selected": false
+      },
+      {
+        "role": "table cell",
+        "label": "Pine",
+        "selected": false
+      },
+      {
+        "role": "table cell",
+        "label": "Folk",
+        "selected": false
+      },
+      {
+        "role": "table cell",
+        "label": "3",
+        "selected": false
+      }
+    ],
+    "focus": [
+      "Cascade"
+    ],
+    "menu": []
+  },
+  {
+    "state": "key-up",
+    "selection": 2,
+    "column": "manual",
+    "descending": false,
+    "widths": [
+      248.0,
+      160.99944,
+      114.000565
+    ],
+    "ids": [
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7,
+      8,
+      9,
+      10,
+      11,
+      12,
+      13
+    ],
+    "nodes": [
+      {
+        "role": "tree table",
+        "label": "Releases",
+        "selected": false
+      },
+      {
+        "role": "column header",
+        "label": "Title",
+        "selected": false
+      },
+      {
+        "role": "column header",
+        "label": "Genre",
+        "selected": false
+      },
+      {
+        "role": "column header",
+        "label": "Tracks",
+        "selected": false
+      },
+      {
+        "role": "table row",
+        "label": "Albums",
+        "selected": false
+      },
+      {
+        "role": "button",
+        "label": "Expand Albums",
+        "selected": false
+      },
+      {
+        "role": "table cell",
+        "label": "Albums",
+        "selected": false
+      },
+      {
+        "role": "table cell",
+        "label": "Folder",
+        "selected": false
+      },
+      {
+        "role": "table cell",
+        "label": "18",
+        "selected": false
+      },
+      {
+        "role": "table row",
+        "label": "Cascade",
+        "selected": true
+      },
+      {
+        "role": "table cell",
+        "label": "Cascade",
+        "selected": false
+      },
+      {
+        "role": "table cell",
+        "label": "Ambient",
+        "selected": false
+      },
+      {
+        "role": "table cell",
+        "label": "12",
+        "selected": false
+      },
+      {
+        "role": "table row",
+        "label": "Dawn",
+        "selected": false
+      },
+      {
+        "role": "table cell",
+        "label": "Dawn",
+        "selected": false
+      },
+      {
+        "role": "table cell",
+        "label": "Jazz",
+        "selected": false
+      },
+      {
+        "role": "table cell",
+        "label": "8",
+        "selected": false
+      },
+      {
+        "role": "table row",
+        "label": "Fields",
+        "selected": false
+      },
+      {
+        "role": "table cell",
+        "label": "Fields",
+        "selected": false
+      },
+      {
+        "role": "table cell",
+        "label": "Acoustic",
+        "selected": false
+      },
+      {
+        "role": "table cell",
+        "label": "15",
+        "selected": false
+      },
+      {
+        "role": "table row",
+        "label": "Glass",
+        "selected": false
+      },
+      {
+        "role": "table cell",
+        "label": "Glass",
+        "selected": false
+      },
+      {
+        "role": "table cell",
+        "label": "Ambient",
+        "selected": false
+      },
+      {
+        "role": "table cell",
+        "label": "4",
+        "selected": false
+      },
+      {
+        "role": "table row",
+        "label": "Harbor",
+        "selected": false
+      },
+      {
+        "role": "table cell",
+        "label": "Harbor",
+        "selected": false
+      },
+      {
+        "role": "table cell",
+        "label": "Folk",
+        "selected": false
+      },
+      {
+        "role": "table cell",
+        "label": "11",
+        "selected": false
+      },
+      {
+        "role": "table row",
+        "label": "Moss",
+        "selected": false
+      },
+      {
+        "role": "table cell",
+        "label": "Moss",
+        "selected": false
+      },
+      {
+        "role": "table cell",
+        "label": "Acoustic",
+        "selected": false
+      },
+      {
+        "role": "table cell",
+        "label": "7",
+        "selected": false
+      },
+      {
+        "role": "table row",
+        "label": "North",
+        "selected": false
+      },
+      {
+        "role": "table cell",
+        "label": "North",
+        "selected": false
+      },
+      {
+        "role": "table cell",
+        "label": "Jazz",
+        "selected": false
+      },
+      {
+        "role": "table cell",
+        "label": "10",
+        "selected": false
+      },
+      {
+        "role": "table row",
+        "label": "Orbit",
+        "selected": false
+      },
+      {
+        "role": "table cell",
+        "label": "Orbit",
+        "selected": false
+      },
+      {
+        "role": "table cell",
+        "label": "Electronic",
+        "selected": false
+      },
+      {
+        "role": "table cell",
+        "label": "14",
+        "selected": false
+      },
+      {
+        "role": "table row",
+        "label": "Pine",
+        "selected": false
+      },
+      {
+        "role": "table cell",
+        "label": "Pine",
+        "selected": false
+      },
+      {
+        "role": "table cell",
+        "label": "Folk",
+        "selected": false
+      },
+      {
+        "role": "table cell",
+        "label": "3",
+        "selected": false
+      }
+    ],
+    "focus": [
+      "Cascade"
+    ],
+    "menu": []
+  },
+  {
+    "state": "key-down",
+    "selection": 2,
+    "column": "manual",
+    "descending": false,
+    "widths": [
+      248.0,
+      160.99944,
+      114.000565
+    ],
+    "ids": [
+      1,
+      3,
+      2,
+      4,
+      5,
+      6,
+      7,
+      8,
+      9,
+      10,
+      11,
+      12,
+      13
+    ],
+    "nodes": [
+      {
+        "role": "tree table",
+        "label": "Releases",
+        "selected": false
+      },
+      {
+        "role": "column header",
+        "label": "Title",
+        "selected": false
+      },
+      {
+        "role": "column header",
+        "label": "Genre",
+        "selected": false
+      },
+      {
+        "role": "column header",
+        "label": "Tracks",
+        "selected": false
+      },
+      {
+        "role": "table row",
+        "label": "Albums",
+        "selected": false
+      },
+      {
+        "role": "button",
+        "label": "Expand Albums",
+        "selected": false
+      },
+      {
+        "role": "table cell",
+        "label": "Albums",
+        "selected": false
+      },
+      {
+        "role": "table cell",
+        "label": "Folder",
+        "selected": false
+      },
+      {
+        "role": "table cell",
+        "label": "18",
+        "selected": false
+      },
+      {
+        "role": "table row",
+        "label": "Dawn",
+        "selected": false
+      },
+      {
+        "role": "table cell",
+        "label": "Dawn",
+        "selected": false
+      },
+      {
+        "role": "table cell",
+        "label": "Jazz",
+        "selected": false
+      },
+      {
+        "role": "table cell",
+        "label": "8",
+        "selected": false
+      },
+      {
+        "role": "table row",
+        "label": "Cascade",
+        "selected": true
+      },
+      {
+        "role": "table cell",
+        "label": "Cascade",
+        "selected": false
+      },
+      {
+        "role": "table cell",
+        "label": "Ambient",
+        "selected": false
+      },
+      {
+        "role": "table cell",
+        "label": "12",
+        "selected": false
+      },
+      {
+        "role": "table row",
+        "label": "Fields",
+        "selected": false
+      },
+      {
+        "role": "table cell",
+        "label": "Fields",
+        "selected": false
+      },
+      {
+        "role": "table cell",
+        "label": "Acoustic",
+        "selected": false
+      },
+      {
+        "role": "table cell",
+        "label": "15",
+        "selected": false
+      },
+      {
+        "role": "table row",
+        "label": "Glass",
+        "selected": false
+      },
+      {
+        "role": "table cell",
+        "label": "Glass",
+        "selected": false
+      },
+      {
+        "role": "table cell",
+        "label": "Ambient",
+        "selected": false
+      },
+      {
+        "role": "table cell",
+        "label": "4",
+        "selected": false
+      },
+      {
+        "role": "table row",
+        "label": "Harbor",
+        "selected": false
+      },
+      {
+        "role": "table cell",
+        "label": "Harbor",
+        "selected": false
+      },
+      {
+        "role": "table cell",
+        "label": "Folk",
+        "selected": false
+      },
+      {
+        "role": "table cell",
+        "label": "11",
+        "selected": false
+      },
+      {
+        "role": "table row",
+        "label": "Moss",
+        "selected": false
+      },
+      {
+        "role": "table cell",
+        "label": "Moss",
+        "selected": false
+      },
+      {
+        "role": "table cell",
+        "label": "Acoustic",
+        "selected": false
+      },
+      {
+        "role": "table cell",
+        "label": "7",
+        "selected": false
+      },
+      {
+        "role": "table row",
+        "label": "North",
+        "selected": false
+      },
+      {
+        "role": "table cell",
+        "label": "North",
+        "selected": false
+      },
+      {
+        "role": "table cell",
+        "label": "Jazz",
+        "selected": false
+      },
+      {
+        "role": "table cell",
+        "label": "10",
+        "selected": false
+      },
+      {
+        "role": "table row",
+        "label": "Orbit",
+        "selected": false
+      },
+      {
+        "role": "table cell",
+        "label": "Orbit",
+        "selected": false
+      },
+      {
+        "role": "table cell",
+        "label": "Electronic",
+        "selected": false
+      },
+      {
+        "role": "table cell",
+        "label": "14",
+        "selected": false
+      },
+      {
+        "role": "table row",
+        "label": "Pine",
+        "selected": false
+      },
+      {
+        "role": "table cell",
+        "label": "Pine",
+        "selected": false
+      },
+      {
+        "role": "table cell",
+        "label": "Folk",
+        "selected": false
+      },
+      {
+        "role": "table cell",
+        "label": "3",
+        "selected": false
+      }
+    ],
+    "focus": [
+      "Cascade"
+    ],
+    "menu": []
+  },
+  {
+    "state": "outside",
+    "selection": 2,
+    "column": "manual",
+    "descending": false,
+    "widths": [
+      248.0,
+      160.99944,
+      114.000565
+    ],
+    "ids": [
+      1,
+      3,
+      2,
+      4,
+      5,
+      6,
+      7,
+      8,
+      9,
+      10,
+      11,
+      12,
+      13
+    ],
+    "nodes": [
+      {
+        "role": "tree table",
+        "label": "Releases",
+        "selected": false
+      },
+      {
+        "role": "column header",
+        "label": "Title",
+        "selected": false
+      },
+      {
+        "role": "column header",
+        "label": "Genre",
+        "selected": false
+      },
+      {
+        "role": "column header",
+        "label": "Tracks",
+        "selected": false
+      },
+      {
+        "role": "table row",
+        "label": "Albums",
+        "selected": false
+      },
+      {
+        "role": "button",
+        "label": "Expand Albums",
+        "selected": false
+      },
+      {
+        "role": "table cell",
+        "label": "Albums",
+        "selected": false
+      },
+      {
+        "role": "table cell",
+        "label": "Folder",
+        "selected": false
+      },
+      {
+        "role": "table cell",
+        "label": "18",
+        "selected": false
+      },
+      {
+        "role": "table row",
+        "label": "Dawn",
+        "selected": false
+      },
+      {
+        "role": "table cell",
+        "label": "Dawn",
+        "selected": false
+      },
+      {
+        "role": "table cell",
+        "label": "Jazz",
+        "selected": false
+      },
+      {
+        "role": "table cell",
+        "label": "8",
+        "selected": false
+      },
+      {
+        "role": "table row",
+        "label": "Cascade",
+        "selected": true
+      },
+      {
+        "role": "table cell",
+        "label": "Cascade",
+        "selected": false
+      },
+      {
+        "role": "table cell",
+        "label": "Ambient",
+        "selected": false
+      },
+      {
+        "role": "table cell",
+        "label": "12",
+        "selected": false
+      },
+      {
+        "role": "table row",
+        "label": "Fields",
+        "selected": false
+      },
+      {
+        "role": "table cell",
+        "label": "Fields",
+        "selected": false
+      },
+      {
+        "role": "table cell",
+        "label": "Acoustic",
+        "selected": false
+      },
+      {
+        "role": "table cell",
+        "label": "15",
+        "selected": false
+      },
+      {
+        "role": "table row",
+        "label": "Glass",
+        "selected": false
+      },
+      {
+        "role": "table cell",
+        "label": "Glass",
+        "selected": false
+      },
+      {
+        "role": "table cell",
+        "label": "Ambient",
+        "selected": false
+      },
+      {
+        "role": "table cell",
+        "label": "4",
+        "selected": false
+      },
+      {
+        "role": "table row",
+        "label": "Harbor",
+        "selected": false
+      },
+      {
+        "role": "table cell",
+        "label": "Harbor",
+        "selected": false
+      },
+      {
+        "role": "table cell",
+        "label": "Folk",
+        "selected": false
+      },
+      {
+        "role": "table cell",
+        "label": "11",
+        "selected": false
+      },
+      {
+        "role": "table row",
+        "label": "Moss",
+        "selected": false
+      },
+      {
+        "role": "table cell",
+        "label": "Moss",
+        "selected": false
+      },
+      {
+        "role": "table cell",
+        "label": "Acoustic",
+        "selected": false
+      },
+      {
+        "role": "table cell",
+        "label": "7",
+        "selected": false
+      },
+      {
+        "role": "table row",
+        "label": "North",
+        "selected": false
+      },
+      {
+        "role": "table cell",
+        "label": "North",
+        "selected": false
+      },
+      {
+        "role": "table cell",
+        "label": "Jazz",
+        "selected": false
+      },
+      {
+        "role": "table cell",
+        "label": "10",
+        "selected": false
+      },
+      {
+        "role": "table row",
+        "label": "Orbit",
+        "selected": false
+      },
+      {
+        "role": "table cell",
+        "label": "Orbit",
+        "selected": false
+      },
+      {
+        "role": "table cell",
+        "label": "Electronic",
+        "selected": false
+      },
+      {
+        "role": "table cell",
+        "label": "14",
+        "selected": false
+      },
+      {
+        "role": "table row",
+        "label": "Pine",
+        "selected": false
+      },
+      {
+        "role": "table cell",
+        "label": "Pine",
+        "selected": false
+      },
+      {
+        "role": "table cell",
+        "label": "Folk",
+        "selected": false
+      },
+      {
+        "role": "table cell",
+        "label": "3",
+        "selected": false
+      }
+    ],
+    "focus": [
+      "Cascade"
+    ],
+    "menu": []
+  },
+  {
+    "state": "cancel",
+    "selection": 2,
+    "column": "manual",
+    "descending": false,
+    "widths": [
+      248.0,
+      160.99944,
+      114.000565
+    ],
+    "ids": [
+      1,
+      3,
+      2,
+      4,
+      5,
+      6,
+      7,
+      8,
+      9,
+      10,
+      11,
+      12,
+      13
+    ],
+    "nodes": [
+      {
+        "role": "tree table",
+        "label": "Releases",
+        "selected": false
+      },
+      {
+        "role": "column header",
+        "label": "Title",
+        "selected": false
+      },
+      {
+        "role": "column header",
+        "label": "Genre",
+        "selected": false
+      },
+      {
+        "role": "column header",
+        "label": "Tracks",
+        "selected": false
+      },
+      {
+        "role": "table row",
+        "label": "Albums",
+        "selected": false
+      },
+      {
+        "role": "button",
+        "label": "Expand Albums",
+        "selected": false
+      },
+      {
+        "role": "table cell",
+        "label": "Albums",
+        "selected": false
+      },
+      {
+        "role": "table cell",
+        "label": "Folder",
+        "selected": false
+      },
+      {
+        "role": "table cell",
+        "label": "18",
+        "selected": false
+      },
+      {
+        "role": "table row",
+        "label": "Dawn",
+        "selected": false
+      },
+      {
+        "role": "table cell",
+        "label": "Dawn",
+        "selected": false
+      },
+      {
+        "role": "table cell",
+        "label": "Jazz",
+        "selected": false
+      },
+      {
+        "role": "table cell",
+        "label": "8",
+        "selected": false
+      },
+      {
+        "role": "table row",
+        "label": "Cascade",
+        "selected": true
+      },
+      {
+        "role": "table cell",
+        "label": "Cascade",
+        "selected": false
+      },
+      {
+        "role": "table cell",
+        "label": "Ambient",
+        "selected": false
+      },
+      {
+        "role": "table cell",
+        "label": "12",
+        "selected": false
+      },
+      {
+        "role": "table row",
+        "label": "Fields",
+        "selected": false
+      },
+      {
+        "role": "table cell",
+        "label": "Fields",
+        "selected": false
+      },
+      {
+        "role": "table cell",
+        "label": "Acoustic",
+        "selected": false
+      },
+      {
+        "role": "table cell",
+        "label": "15",
+        "selected": false
+      },
+      {
+        "role": "table row",
+        "label": "Glass",
+        "selected": false
+      },
+      {
+        "role": "table cell",
+        "label": "Glass",
+        "selected": false
+      },
+      {
+        "role": "table cell",
+        "label": "Ambient",
+        "selected": false
+      },
+      {
+        "role": "table cell",
+        "label": "4",
+        "selected": false
+      },
+      {
+        "role": "table row",
+        "label": "Harbor",
+        "selected": false
+      },
+      {
+        "role": "table cell",
+        "label": "Harbor",
+        "selected": false
+      },
+      {
+        "role": "table cell",
+        "label": "Folk",
+        "selected": false
+      },
+      {
+        "role": "table cell",
+        "label": "11",
+        "selected": false
+      },
+      {
+        "role": "table row",
+        "label": "Moss",
+        "selected": false
+      },
+      {
+        "role": "table cell",
+        "label": "Moss",
+        "selected": false
+      },
+      {
+        "role": "table cell",
+        "label": "Acoustic",
+        "selected": false
+      },
+      {
+        "role": "table cell",
+        "label": "7",
+        "selected": false
+      },
+      {
+        "role": "table row",
+        "label": "North",
+        "selected": false
+      },
+      {
+        "role": "table cell",
+        "label": "North",
+        "selected": false
+      },
+      {
+        "role": "table cell",
+        "label": "Jazz",
+        "selected": false
+      },
+      {
+        "role": "table cell",
+        "label": "10",
+        "selected": false
+      },
+      {
+        "role": "table row",
+        "label": "Orbit",
+        "selected": false
+      },
+      {
+        "role": "table cell",
+        "label": "Orbit",
+        "selected": false
+      },
+      {
+        "role": "table cell",
+        "label": "Electronic",
+        "selected": false
+      },
+      {
+        "role": "table cell",
+        "label": "14",
+        "selected": false
+      },
+      {
+        "role": "table row",
+        "label": "Pine",
+        "selected": false
+      },
+      {
+        "role": "table cell",
+        "label": "Pine",
+        "selected": false
+      },
+      {
+        "role": "table cell",
+        "label": "Folk",
+        "selected": false
+      },
+      {
+        "role": "table cell",
+        "label": "3",
+        "selected": false
+      }
+    ],
+    "focus": [
+      "Cascade"
+    ],
+    "menu": []
+  },
+  {
+    "state": "open",
+    "selection": 2,
+    "column": "manual",
+    "descending": false,
+    "widths": [
+      248.0,
+      160.99944,
+      114.000565
+    ],
+    "ids": [
+      1,
+      14,
+      15,
+      3,
+      2,
+      4,
+      5,
+      6,
+      7,
+      8,
+      9,
+      10,
+      11,
+      12,
+      13
+    ],
+    "nodes": [
+      {
+        "role": "tree table",
+        "label": "Releases",
+        "selected": false
+      },
+      {
+        "role": "column header",
+        "label": "Title",
+        "selected": false
+      },
+      {
+        "role": "column header",
+        "label": "Genre",
+        "selected": false
+      },
+      {
+        "role": "column header",
+        "label": "Tracks",
+        "selected": false
+      },
+      {
+        "role": "table row",
+        "label": "Albums",
+        "selected": false
+      },
+      {
+        "role": "button",
+        "label": "Collapse Albums",
+        "selected": false
+      },
+      {
+        "role": "table cell",
+        "label": "Albums",
+        "selected": false
+      },
+      {
+        "role": "table cell",
+        "label": "Folder",
+        "selected": false
+      },
+      {
+        "role": "table cell",
+        "label": "18",
+        "selected": false
+      },
+      {
+        "role": "table row",
+        "label": "Blue Hour",
+        "selected": false
+      },
+      {
+        "role": "table cell",
+        "label": "Blue Hour",
+        "selected": false
+      },
+      {
+        "role": "table cell",
+        "label": "Jazz",
+        "selected": false
+      },
+      {
+        "role": "table cell",
+        "label": "11",
+        "selected": false
+      },
+      {
+        "role": "table row",
+        "label": "Echo",
+        "selected": false
+      },
+      {
+        "role": "table cell",
+        "label": "Echo",
+        "selected": false
+      },
+      {
+        "role": "table cell",
+        "label": "Ambient",
+        "selected": false
+      },
+      {
+        "role": "table cell",
+        "label": "7",
+        "selected": false
+      },
+      {
+        "role": "table row",
+        "label": "Dawn",
+        "selected": false
+      },
+      {
+        "role": "table cell",
+        "label": "Dawn",
+        "selected": false
+      },
+      {
+        "role": "table cell",
+        "label": "Jazz",
+        "selected": false
+      },
+      {
+        "role": "table cell",
+        "label": "8",
+        "selected": false
+      },
+      {
+        "role": "table row",
+        "label": "Cascade",
+        "selected": true
+      },
+      {
+        "role": "table cell",
+        "label": "Cascade",
+        "selected": false
+      },
+      {
+        "role": "table cell",
+        "label": "Ambient",
+        "selected": false
+      },
+      {
+        "role": "table cell",
+        "label": "12",
+        "selected": false
+      },
+      {
+        "role": "table row",
+        "label": "Fields",
+        "selected": false
+      },
+      {
+        "role": "table cell",
+        "label": "Fields",
+        "selected": false
+      },
+      {
+        "role": "table cell",
+        "label": "Acoustic",
+        "selected": false
+      },
+      {
+        "role": "table cell",
+        "label": "15",
+        "selected": false
+      },
+      {
+        "role": "table row",
+        "label": "Glass",
+        "selected": false
+      },
+      {
+        "role": "table cell",
+        "label": "Glass",
+        "selected": false
+      },
+      {
+        "role": "table cell",
+        "label": "Ambient",
+        "selected": false
+      },
+      {
+        "role": "table cell",
+        "label": "4",
+        "selected": false
+      },
+      {
+        "role": "table row",
+        "label": "Harbor",
+        "selected": false
+      },
+      {
+        "role": "table cell",
+        "label": "Harbor",
+        "selected": false
+      },
+      {
+        "role": "table cell",
+        "label": "Folk",
+        "selected": false
+      },
+      {
+        "role": "table cell",
+        "label": "11",
+        "selected": false
+      },
+      {
+        "role": "table row",
+        "label": "Moss",
+        "selected": false
+      },
+      {
+        "role": "table cell",
+        "label": "Moss",
+        "selected": false
+      },
+      {
+        "role": "table cell",
+        "label": "Acoustic",
+        "selected": false
+      },
+      {
+        "role": "table cell",
+        "label": "7",
+        "selected": false
+      },
+      {
+        "role": "table row",
+        "label": "North",
+        "selected": false
+      },
+      {
+        "role": "table cell",
+        "label": "North",
+        "selected": false
+      },
+      {
+        "role": "table cell",
+        "label": "Jazz",
+        "selected": false
+      },
+      {
+        "role": "table cell",
+        "label": "10",
+        "selected": false
+      }
+    ],
+    "focus": [
+      "Cascade"
+    ],
+    "menu": []
+  },
+  {
+    "state": "nested",
+    "selection": 14,
+    "column": "manual",
+    "descending": false,
+    "widths": [
+      248.0,
+      160.99944,
+      114.000565
+    ],
+    "ids": [
+      1,
+      15,
+      14,
+      3,
+      2,
+      4,
+      5,
+      6,
+      7,
+      8,
+      9,
+      10,
+      11,
+      12,
+      13
+    ],
+    "nodes": [
+      {
+        "role": "tree table",
+        "label": "Releases",
+        "selected": false
+      },
+      {
+        "role": "column header",
+        "label": "Title",
+        "selected": false
+      },
+      {
+        "role": "column header",
+        "label": "Genre",
+        "selected": false
+      },
+      {
+        "role": "column header",
+        "label": "Tracks",
+        "selected": false
+      },
+      {
+        "role": "table row",
+        "label": "Albums",
+        "selected": false
+      },
+      {
+        "role": "button",
+        "label": "Collapse Albums",
+        "selected": false
+      },
+      {
+        "role": "table cell",
+        "label": "Albums",
+        "selected": false
+      },
+      {
+        "role": "table cell",
+        "label": "Folder",
+        "selected": false
+      },
+      {
+        "role": "table cell",
+        "label": "18",
+        "selected": false
+      },
+      {
+        "role": "table row",
+        "label": "Echo",
+        "selected": false
+      },
+      {
+        "role": "table cell",
+        "label": "Echo",
+        "selected": false
+      },
+      {
+        "role": "table cell",
+        "label": "Ambient",
+        "selected": false
+      },
+      {
+        "role": "table cell",
+        "label": "7",
+        "selected": false
+      },
+      {
+        "role": "table row",
+        "label": "Blue Hour",
+        "selected": true
+      },
+      {
+        "role": "table cell",
+        "label": "Blue Hour",
+        "selected": false
+      },
+      {
+        "role": "table cell",
+        "label": "Jazz",
+        "selected": false
+      },
+      {
+        "role": "table cell",
+        "label": "11",
+        "selected": false
+      },
+      {
+        "role": "table row",
+        "label": "Dawn",
+        "selected": false
+      },
+      {
+        "role": "table cell",
+        "label": "Dawn",
+        "selected": false
+      },
+      {
+        "role": "table cell",
+        "label": "Jazz",
+        "selected": false
+      },
+      {
+        "role": "table cell",
+        "label": "8",
+        "selected": false
+      },
+      {
+        "role": "table row",
+        "label": "Cascade",
+        "selected": false
+      },
+      {
+        "role": "table cell",
+        "label": "Cascade",
+        "selected": false
+      },
+      {
+        "role": "table cell",
+        "label": "Ambient",
+        "selected": false
+      },
+      {
+        "role": "table cell",
+        "label": "12",
+        "selected": false
+      },
+      {
+        "role": "table row",
+        "label": "Fields",
+        "selected": false
+      },
+      {
+        "role": "table cell",
+        "label": "Fields",
+        "selected": false
+      },
+      {
+        "role": "table cell",
+        "label": "Acoustic",
+        "selected": false
+      },
+      {
+        "role": "table cell",
+        "label": "15",
+        "selected": false
+      },
+      {
+        "role": "table row",
+        "label": "Glass",
+        "selected": false
+      },
+      {
+        "role": "table cell",
+        "label": "Glass",
+        "selected": false
+      },
+      {
+        "role": "table cell",
+        "label": "Ambient",
+        "selected": false
+      },
+      {
+        "role": "table cell",
+        "label": "4",
+        "selected": false
+      },
+      {
+        "role": "table row",
+        "label": "Harbor",
+        "selected": false
+      },
+      {
+        "role": "table cell",
+        "label": "Harbor",
+        "selected": false
+      },
+      {
+        "role": "table cell",
+        "label": "Folk",
+        "selected": false
+      },
+      {
+        "role": "table cell",
+        "label": "11",
+        "selected": false
+      },
+      {
+        "role": "table row",
+        "label": "Moss",
+        "selected": false
+      },
+      {
+        "role": "table cell",
+        "label": "Moss",
+        "selected": false
+      },
+      {
+        "role": "table cell",
+        "label": "Acoustic",
+        "selected": false
+      },
+      {
+        "role": "table cell",
+        "label": "7",
+        "selected": false
+      },
+      {
+        "role": "table row",
+        "label": "North",
+        "selected": false
+      },
+      {
+        "role": "table cell",
+        "label": "North",
+        "selected": false
+      },
+      {
+        "role": "table cell",
+        "label": "Jazz",
+        "selected": false
+      },
+      {
+        "role": "table cell",
+        "label": "10",
+        "selected": false
+      }
+    ],
+    "focus": [
+      "Blue Hour"
+    ],
+    "menu": []
+  },
+  {
+    "state": "cross-parent",
+    "selection": 14,
+    "column": "manual",
+    "descending": false,
+    "widths": [
+      248.0,
+      160.99944,
+      114.000565
+    ],
+    "ids": [
+      1,
+      15,
+      14,
+      3,
+      2,
+      4,
+      5,
+      6,
+      7,
+      8,
+      9,
+      10,
+      11,
+      12,
+      13
+    ],
+    "nodes": [
+      {
+        "role": "tree table",
+        "label": "Releases",
+        "selected": false
+      },
+      {
+        "role": "column header",
+        "label": "Title",
+        "selected": false
+      },
+      {
+        "role": "column header",
+        "label": "Genre",
+        "selected": false
+      },
+      {
+        "role": "column header",
+        "label": "Tracks",
+        "selected": false
+      },
+      {
+        "role": "table row",
+        "label": "Albums",
+        "selected": false
+      },
+      {
+        "role": "button",
+        "label": "Collapse Albums",
+        "selected": false
+      },
+      {
+        "role": "table cell",
+        "label": "Albums",
+        "selected": false
+      },
+      {
+        "role": "table cell",
+        "label": "Folder",
+        "selected": false
+      },
+      {
+        "role": "table cell",
+        "label": "18",
+        "selected": false
+      },
+      {
+        "role": "table row",
+        "label": "Echo",
+        "selected": false
+      },
+      {
+        "role": "table cell",
+        "label": "Echo",
+        "selected": false
+      },
+      {
+        "role": "table cell",
+        "label": "Ambient",
+        "selected": false
+      },
+      {
+        "role": "table cell",
+        "label": "7",
+        "selected": false
+      },
+      {
+        "role": "table row",
+        "label": "Blue Hour",
+        "selected": true
+      },
+      {
+        "role": "table cell",
+        "label": "Blue Hour",
+        "selected": false
+      },
+      {
+        "role": "table cell",
+        "label": "Jazz",
+        "selected": false
+      },
+      {
+        "role": "table cell",
+        "label": "11",
+        "selected": false
+      },
+      {
+        "role": "table row",
+        "label": "Dawn",
+        "selected": false
+      },
+      {
+        "role": "table cell",
+        "label": "Dawn",
+        "selected": false
+      },
+      {
+        "role": "table cell",
+        "label": "Jazz",
+        "selected": false
+      },
+      {
+        "role": "table cell",
+        "label": "8",
+        "selected": false
+      },
+      {
+        "role": "table row",
+        "label": "Cascade",
+        "selected": false
+      },
+      {
+        "role": "table cell",
+        "label": "Cascade",
+        "selected": false
+      },
+      {
+        "role": "table cell",
+        "label": "Ambient",
+        "selected": false
+      },
+      {
+        "role": "table cell",
+        "label": "12",
+        "selected": false
+      },
+      {
+        "role": "table row",
+        "label": "Fields",
+        "selected": false
+      },
+      {
+        "role": "table cell",
+        "label": "Fields",
+        "selected": false
+      },
+      {
+        "role": "table cell",
+        "label": "Acoustic",
+        "selected": false
+      },
+      {
+        "role": "table cell",
+        "label": "15",
+        "selected": false
+      },
+      {
+        "role": "table row",
+        "label": "Glass",
+        "selected": false
+      },
+      {
+        "role": "table cell",
+        "label": "Glass",
+        "selected": false
+      },
+      {
+        "role": "table cell",
+        "label": "Ambient",
+        "selected": false
+      },
+      {
+        "role": "table cell",
+        "label": "4",
+        "selected": false
+      },
+      {
+        "role": "table row",
+        "label": "Harbor",
+        "selected": false
+      },
+      {
+        "role": "table cell",
+        "label": "Harbor",
+        "selected": false
+      },
+      {
+        "role": "table cell",
+        "label": "Folk",
+        "selected": false
+      },
+      {
+        "role": "table cell",
+        "label": "11",
+        "selected": false
+      },
+      {
+        "role": "table row",
+        "label": "Moss",
+        "selected": false
+      },
+      {
+        "role": "table cell",
+        "label": "Moss",
+        "selected": false
+      },
+      {
+        "role": "table cell",
+        "label": "Acoustic",
+        "selected": false
+      },
+      {
+        "role": "table cell",
+        "label": "7",
+        "selected": false
+      },
+      {
+        "role": "table row",
+        "label": "North",
+        "selected": false
+      },
+      {
+        "role": "table cell",
+        "label": "North",
+        "selected": false
+      },
+      {
+        "role": "table cell",
+        "label": "Jazz",
+        "selected": false
+      },
+      {
+        "role": "table cell",
+        "label": "10",
+        "selected": false
+      }
+    ],
+    "focus": [
+      "Blue Hour"
+    ],
+    "menu": []
+  },
+  {
+    "state": "branch",
+    "selection": 1,
+    "column": "manual",
+    "descending": false,
+    "widths": [
+      248.0,
+      160.99944,
+      114.000565
+    ],
+    "ids": [
+      3,
+      2,
+      1,
+      15,
+      14,
+      4,
+      5,
+      6,
+      7,
+      8,
+      9,
+      10,
+      11,
+      12,
+      13
+    ],
+    "nodes": [
+      {
+        "role": "tree table",
+        "label": "Releases",
+        "selected": false
+      },
+      {
+        "role": "column header",
+        "label": "Title",
+        "selected": false
+      },
+      {
+        "role": "column header",
+        "label": "Genre",
+        "selected": false
+      },
+      {
+        "role": "column header",
+        "label": "Tracks",
+        "selected": false
+      },
+      {
+        "role": "table row",
+        "label": "Dawn",
+        "selected": false
+      },
+      {
+        "role": "table cell",
+        "label": "Dawn",
+        "selected": false
+      },
+      {
+        "role": "table cell",
+        "label": "Jazz",
+        "selected": false
+      },
+      {
+        "role": "table cell",
+        "label": "8",
+        "selected": false
+      },
+      {
+        "role": "table row",
+        "label": "Cascade",
+        "selected": false
+      },
+      {
+        "role": "table cell",
+        "label": "Cascade",
+        "selected": false
+      },
+      {
+        "role": "table cell",
+        "label": "Ambient",
+        "selected": false
+      },
+      {
+        "role": "table cell",
+        "label": "12",
+        "selected": false
+      },
+      {
+        "role": "table row",
+        "label": "Albums",
+        "selected": true
+      },
+      {
+        "role": "button",
+        "label": "Collapse Albums",
+        "selected": false
+      },
+      {
+        "role": "table cell",
+        "label": "Albums",
+        "selected": false
+      },
+      {
+        "role": "table cell",
+        "label": "Folder",
+        "selected": false
+      },
+      {
+        "role": "table cell",
+        "label": "18",
+        "selected": false
+      },
+      {
+        "role": "table row",
+        "label": "Echo",
+        "selected": false
+      },
+      {
+        "role": "table cell",
+        "label": "Echo",
+        "selected": false
+      },
+      {
+        "role": "table cell",
+        "label": "Ambient",
+        "selected": false
+      },
+      {
+        "role": "table cell",
+        "label": "7",
+        "selected": false
+      },
+      {
+        "role": "table row",
+        "label": "Blue Hour",
+        "selected": false
+      },
+      {
+        "role": "table cell",
+        "label": "Blue Hour",
+        "selected": false
+      },
+      {
+        "role": "table cell",
+        "label": "Jazz",
+        "selected": false
+      },
+      {
+        "role": "table cell",
+        "label": "11",
+        "selected": false
+      },
+      {
+        "role": "table row",
+        "label": "Fields",
+        "selected": false
+      },
+      {
+        "role": "table cell",
+        "label": "Fields",
+        "selected": false
+      },
+      {
+        "role": "table cell",
+        "label": "Acoustic",
+        "selected": false
+      },
+      {
+        "role": "table cell",
+        "label": "15",
+        "selected": false
+      },
+      {
+        "role": "table row",
+        "label": "Glass",
+        "selected": false
+      },
+      {
+        "role": "table cell",
+        "label": "Glass",
+        "selected": false
+      },
+      {
+        "role": "table cell",
+        "label": "Ambient",
+        "selected": false
+      },
+      {
+        "role": "table cell",
+        "label": "4",
+        "selected": false
+      },
+      {
+        "role": "table row",
+        "label": "Harbor",
+        "selected": false
+      },
+      {
+        "role": "table cell",
+        "label": "Harbor",
+        "selected": false
+      },
+      {
+        "role": "table cell",
+        "label": "Folk",
+        "selected": false
+      },
+      {
+        "role": "table cell",
+        "label": "11",
+        "selected": false
+      },
+      {
+        "role": "table row",
+        "label": "Moss",
+        "selected": false
+      },
+      {
+        "role": "table cell",
+        "label": "Moss",
+        "selected": false
+      },
+      {
+        "role": "table cell",
+        "label": "Acoustic",
+        "selected": false
+      },
+      {
+        "role": "table cell",
+        "label": "7",
+        "selected": false
+      },
+      {
+        "role": "table row",
+        "label": "North",
+        "selected": false
+      },
+      {
+        "role": "table cell",
+        "label": "North",
+        "selected": false
+      },
+      {
+        "role": "table cell",
+        "label": "Jazz",
+        "selected": false
+      },
+      {
+        "role": "table cell",
+        "label": "10",
+        "selected": false
+      }
+    ],
+    "focus": [
+      "Albums"
+    ],
+    "menu": []
+  },
+  {
+    "state": "sorted",
+    "selection": 1,
+    "column": "title",
+    "descending": false,
+    "widths": [
+      248.0,
+      160.99944,
+      114.000565
+    ],
+    "ids": [
+      1,
+      14,
+      15,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7,
+      8,
+      9,
+      10,
+      11,
+      12,
+      13
+    ],
+    "nodes": [
+      {
+        "role": "tree table",
+        "label": "Releases",
+        "selected": false
+      },
+      {
+        "role": "column header",
+        "label": "Title, ascending",
+        "selected": false
+      },
+      {
+        "role": "column header",
+        "label": "Genre",
+        "selected": false
+      },
+      {
+        "role": "column header",
+        "label": "Tracks",
+        "selected": false
+      },
+      {
+        "role": "table row",
+        "label": "Albums",
+        "selected": true
+      },
+      {
+        "role": "button",
+        "label": "Collapse Albums",
+        "selected": false
+      },
+      {
+        "role": "table cell",
+        "label": "Albums",
+        "selected": false
+      },
+      {
+        "role": "table cell",
+        "label": "Folder",
+        "selected": false
+      },
+      {
+        "role": "table cell",
+        "label": "18",
+        "selected": false
+      },
+      {
+        "role": "table row",
+        "label": "Blue Hour",
+        "selected": false
+      },
+      {
+        "role": "table cell",
+        "label": "Blue Hour",
+        "selected": false
+      },
+      {
+        "role": "table cell",
+        "label": "Jazz",
+        "selected": false
+      },
+      {
+        "role": "table cell",
+        "label": "11",
+        "selected": false
+      },
+      {
+        "role": "table row",
+        "label": "Echo",
+        "selected": false
+      },
+      {
+        "role": "table cell",
+        "label": "Echo",
+        "selected": false
+      },
+      {
+        "role": "table cell",
+        "label": "Ambient",
+        "selected": false
+      },
+      {
+        "role": "table cell",
+        "label": "7",
+        "selected": false
+      },
+      {
+        "role": "table row",
+        "label": "Cascade",
+        "selected": false
+      },
+      {
+        "role": "table cell",
+        "label": "Cascade",
+        "selected": false
+      },
+      {
+        "role": "table cell",
+        "label": "Ambient",
+        "selected": false
+      },
+      {
+        "role": "table cell",
+        "label": "12",
+        "selected": false
+      },
+      {
+        "role": "table row",
+        "label": "Dawn",
+        "selected": false
+      },
+      {
+        "role": "table cell",
+        "label": "Dawn",
+        "selected": false
+      },
+      {
+        "role": "table cell",
+        "label": "Jazz",
+        "selected": false
+      },
+      {
+        "role": "table cell",
+        "label": "8",
+        "selected": false
+      },
+      {
+        "role": "table row",
+        "label": "Fields",
+        "selected": false
+      },
+      {
+        "role": "table cell",
+        "label": "Fields",
+        "selected": false
+      },
+      {
+        "role": "table cell",
+        "label": "Acoustic",
+        "selected": false
+      },
+      {
+        "role": "table cell",
+        "label": "15",
+        "selected": false
+      },
+      {
+        "role": "table row",
+        "label": "Glass",
+        "selected": false
+      },
+      {
+        "role": "table cell",
+        "label": "Glass",
+        "selected": false
+      },
+      {
+        "role": "table cell",
+        "label": "Ambient",
+        "selected": false
+      },
+      {
+        "role": "table cell",
+        "label": "4",
+        "selected": false
+      },
+      {
+        "role": "table row",
+        "label": "Harbor",
+        "selected": false
+      },
+      {
+        "role": "table cell",
+        "label": "Harbor",
+        "selected": false
+      },
+      {
+        "role": "table cell",
+        "label": "Folk",
+        "selected": false
+      },
+      {
+        "role": "table cell",
+        "label": "11",
+        "selected": false
+      },
+      {
+        "role": "table row",
+        "label": "Moss",
+        "selected": false
+      },
+      {
+        "role": "table cell",
+        "label": "Moss",
+        "selected": false
+      },
+      {
+        "role": "table cell",
+        "label": "Acoustic",
+        "selected": false
+      },
+      {
+        "role": "table cell",
+        "label": "7",
+        "selected": false
+      },
+      {
+        "role": "table row",
+        "label": "North",
+        "selected": false
+      },
+      {
+        "role": "table cell",
+        "label": "North",
+        "selected": false
+      },
+      {
+        "role": "table cell",
+        "label": "Jazz",
+        "selected": false
+      },
+      {
+        "role": "table cell",
+        "label": "10",
+        "selected": false
+      }
+    ],
+    "focus": [
+      "Albums"
+    ],
+    "menu": []
+  },
+  {
+    "state": "blocked",
+    "selection": 2,
+    "column": "title",
+    "descending": false,
+    "widths": [
+      248.0,
+      160.99944,
+      114.000565
+    ],
+    "ids": [
+      1,
+      14,
+      15,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7,
+      8,
+      9,
+      10,
+      11,
+      12,
+      13
+    ],
+    "nodes": [
+      {
+        "role": "tree table",
+        "label": "Releases",
+        "selected": false
+      },
+      {
+        "role": "column header",
+        "label": "Title, ascending",
+        "selected": false
+      },
+      {
+        "role": "column header",
+        "label": "Genre",
+        "selected": false
+      },
+      {
+        "role": "column header",
+        "label": "Tracks",
+        "selected": false
+      },
+      {
+        "role": "table row",
+        "label": "Albums",
+        "selected": false
+      },
+      {
+        "role": "button",
+        "label": "Collapse Albums",
+        "selected": false
+      },
+      {
+        "role": "table cell",
+        "label": "Albums",
+        "selected": false
+      },
+      {
+        "role": "table cell",
+        "label": "Folder",
+        "selected": false
+      },
+      {
+        "role": "table cell",
+        "label": "18",
+        "selected": false
+      },
+      {
+        "role": "table row",
+        "label": "Blue Hour",
+        "selected": false
+      },
+      {
+        "role": "table cell",
+        "label": "Blue Hour",
+        "selected": false
+      },
+      {
+        "role": "table cell",
+        "label": "Jazz",
+        "selected": false
+      },
+      {
+        "role": "table cell",
+        "label": "11",
+        "selected": false
+      },
+      {
+        "role": "table row",
+        "label": "Echo",
+        "selected": false
+      },
+      {
+        "role": "table cell",
+        "label": "Echo",
+        "selected": false
+      },
+      {
+        "role": "table cell",
+        "label": "Ambient",
+        "selected": false
+      },
+      {
+        "role": "table cell",
+        "label": "7",
+        "selected": false
+      },
+      {
+        "role": "table row",
+        "label": "Cascade",
+        "selected": true
+      },
+      {
+        "role": "table cell",
+        "label": "Cascade",
+        "selected": false
+      },
+      {
+        "role": "table cell",
+        "label": "Ambient",
+        "selected": false
+      },
+      {
+        "role": "table cell",
+        "label": "12",
+        "selected": false
+      },
+      {
+        "role": "table row",
+        "label": "Dawn",
+        "selected": false
+      },
+      {
+        "role": "table cell",
+        "label": "Dawn",
+        "selected": false
+      },
+      {
+        "role": "table cell",
+        "label": "Jazz",
+        "selected": false
+      },
+      {
+        "role": "table cell",
+        "label": "8",
+        "selected": false
+      },
+      {
+        "role": "table row",
+        "label": "Fields",
+        "selected": false
+      },
+      {
+        "role": "table cell",
+        "label": "Fields",
+        "selected": false
+      },
+      {
+        "role": "table cell",
+        "label": "Acoustic",
+        "selected": false
+      },
+      {
+        "role": "table cell",
+        "label": "15",
+        "selected": false
+      },
+      {
+        "role": "table row",
+        "label": "Glass",
+        "selected": false
+      },
+      {
+        "role": "table cell",
+        "label": "Glass",
+        "selected": false
+      },
+      {
+        "role": "table cell",
+        "label": "Ambient",
+        "selected": false
+      },
+      {
+        "role": "table cell",
+        "label": "4",
+        "selected": false
+      },
+      {
+        "role": "table row",
+        "label": "Harbor",
+        "selected": false
+      },
+      {
+        "role": "table cell",
+        "label": "Harbor",
+        "selected": false
+      },
+      {
+        "role": "table cell",
+        "label": "Folk",
+        "selected": false
+      },
+      {
+        "role": "table cell",
+        "label": "11",
+        "selected": false
+      },
+      {
+        "role": "table row",
+        "label": "Moss",
+        "selected": false
+      },
+      {
+        "role": "table cell",
+        "label": "Moss",
+        "selected": false
+      },
+      {
+        "role": "table cell",
+        "label": "Acoustic",
+        "selected": false
+      },
+      {
+        "role": "table cell",
+        "label": "7",
+        "selected": false
+      },
+      {
+        "role": "table row",
+        "label": "North",
+        "selected": false
+      },
+      {
+        "role": "table cell",
+        "label": "North",
+        "selected": false
+      },
+      {
+        "role": "table cell",
+        "label": "Jazz",
+        "selected": false
+      },
+      {
+        "role": "table cell",
+        "label": "10",
+        "selected": false
+      }
+    ],
+    "focus": [
+      "Cascade"
+    ],
+    "menu": []
+  }
+]

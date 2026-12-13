@@ -4,6 +4,6 @@
   "renderer": "wgpu, Mesa software Vulkan (lavapipe)",
   "appearance": "light",
   "rust": "rustc 1.100.1 (20ddd0171 2026-11-25)",
-  "revision": "8b606a2d49a699a008f33ab3e2bee0fc1a1b3f1c",
+  "application_revision": "77bbfee522b7ccf45b5d9fa58e00f6eff528aae8",
   "command": "./scripts/compare-table-linux"
 }
