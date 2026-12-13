@@ -154,7 +154,9 @@ def check_content():
     theme = "dark" if dark else "light"
     for scene in ("photo", "text"):
         frames = toolbar_motion.replay(render, scene, theme)
-        toolbar_motion.measure(frames, scene, theme)
+        shaded = toolbar_motion.replay(render, scene, theme, group_shadow=1.)
+        toolbar_motion.shadow_delta(frames, shaded)
+        toolbar_motion.compare_shadow(frames, shaded, scene, theme)
 
 
 if args.group_refraction_scale is not None:

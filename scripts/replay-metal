@@ -4,6 +4,9 @@ set -euo pipefail
 cd "$(dirname "$0")/.."
 python=${PYTHON:-python3}
 ./scripts/prepare
+mkdir -p target
+rustc --edition 2024 --test patches/metal_region.rs -o target/check-metal-region
+target/check-metal-region
 build=$(cargo build --locked -p glassloom-probe --message-format=json-render-diagnostics | "$python" -c '
 import json, pathlib, sys
 dirs = {pathlib.Path(m["out_dir"]) for m in map(json.loads, sys.stdin)

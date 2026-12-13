@@ -67,16 +67,46 @@ def measure(frames, scene, theme):
     return result
 
 
-def verify_toolbar(folder, check_recorded):
-    scores = {}
+def shadow_delta(default, shaded):
+    # A shadow can only remove light. Keep the per-channel differences to
+    # reconstruct every shaded pixel without duplicating the entire atlas.
+    delta = default.astype(np.int16) - shaded
+    assert delta.min() == 0 and delta.max() > 0
+    assert not delta[:, FACE | MASKS["highlight"]].any()
+    return delta.astype(np.uint8)
+
+
+def compare_shadow(frames, shaded, scene, theme):
+    default = measure(frames, scene, theme)
+    shadow = measure(shaded, scene, theme)
+    for key in ("shadow", "shadow_change"):
+        assert shadow[key] < default[key], (theme, scene, key, default[key], shadow[key])
+    return default, shadow
+
+
+def verify_toolbar(folder, check_recorded, *, with_shadow=False):
+    scores, shadows = {}, {}
     for theme in ("light", "dark"):
-        scores[theme] = {}
+        scores[theme], shadows[theme] = {}, {}
         for scene in ("text", "photo"):
-            with Image.open(folder/theme/(scene+".webp")) as image:
-                assert image.mode == "RGB" and image.size == (320, 65*128)
-                scores[theme][scene] = measure(np.asarray(image).reshape(65, 128, 320, 3), scene, theme)
-    path = folder/"toolbar.json"
-    if check_recorded:
-        assert json.loads(path.read_text()) == scores
-    else:
-        path.write_text(json.dumps(scores, indent=2) + "\n")
+            def read(name):
+                with Image.open(folder/theme/(name+".webp")) as image:
+                    assert image.mode == "RGB" and image.size == (320, 65*128)
+                    return np.asarray(image).reshape(65, 128, 320, 3)
+            frames = read(scene)
+            if not with_shadow:
+                scores[theme][scene] = measure(frames, scene, theme)
+                continue
+            delta = read(scene + "-shadow")
+            assert np.all(delta <= frames)
+            shaded = frames - delta
+            shadow_delta(frames, shaded)
+            scores[theme][scene], shadows[theme][scene] = compare_shadow(frames, shaded, scene, theme)
+    for name, data in (("toolbar", scores), ("shadow", shadows)):
+        if name == "shadow" and not with_shadow:
+            continue
+        path = folder/(name+".json")
+        if check_recorded:
+            assert json.loads(path.read_text()) == data
+        else:
+            path.write_text(json.dumps(data, indent=2) + "\n")

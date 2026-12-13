@@ -13,7 +13,7 @@ from PIL import Image
 
 from button_optics import LAST, verify
 from glass_replay import button_scene, button_tile, lens_parameters
-from toolbar_motion import replay, verify_toolbar
+from toolbar_motion import replay, shadow_delta, verify_toolbar
 
 ROOT = Path(__file__).resolve().parents[1]
 
@@ -137,7 +137,10 @@ def capture(metal, output):
             grid.save(folder / (scene + ".png"))
         for scene in ("text", "photo"):
             frames = replay(render, scene, theme)
-            Image.fromarray(frames.reshape(-1, 320, 3)).save(folder / (scene + ".webp"), lossless=True)
+            shaded = replay(render, scene, theme, group_shadow=1.)
+            delta = shadow_delta(frames, shaded)
+            for name, pixels in [(scene, frames), (scene+"-shadow", delta)]:
+                Image.fromarray(pixels.reshape(-1, 320, 3)).save(folder / (name + ".webp"), lossless=True)
 
 
 def main():
@@ -154,7 +157,7 @@ def main():
         args.output.mkdir(parents=True, exist_ok=True)
         (args.output / "environment.json").write_text(json.dumps(host, indent=2) + "\n")
         capture(metal, args.output)
-        verify_toolbar(args.output, check_recorded=False)
+        verify_toolbar(args.output, check_recorded=False, with_shadow=True)
         verify(args.output, check_recorded=False)
         compare_regions(metal, args.output)
 
