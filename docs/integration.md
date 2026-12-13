@@ -282,7 +282,9 @@ The default clipboard belongs to the system. Pass `.private_clipboard(board.clon
 
 Run `cargo run --locked -p glassloom --example library` in the macOS development workspace. Select a place, resize the window, then press Command-F and type “p”. Choose Next to select Pine. New Window opens a fresh list with Lake selected. Close it to return to Pine. The Linux and Windows examples use Ctrl-F.
 
-On the development branch, a Linux `GlassList` with one section uses its nonblank title as the accessible name. Choose a title that describes the whole list. After filtering, Tab announces “Places tree” and Down announces “Pine” in the [Orca replay](research.md#orca-speech-in-the-place-library). Lists with multiple sections keep their individual headings.
+On the development branch, a `GlassList` with one section uses its nonblank title as the accessible name on Mac, Windows and Linux. Choose a title that describes the whole list. After filtering, Tab announces “Places tree” and Down announces “Pine” in the [Linux Orca replay](research.md#orca-speech-in-the-place-library). Lists with multiple sections keep their individual headings.
+
+On Mac, the list presents an AppKit outline. Use a stable ID for each folder, even when its position changes. A visible folder keeps its accessibility identity through insertion and reordering. Expanding a folder uses the same host callback as clicking its disclosure arrow. When a branch closes, a hidden selection stays in the model and the outline takes focus until a selected row is visible again.
 
 For a Linux speech replay, run `./scripts/compare-linux --library --orca x11` and repeat with `wayland`. Both record the reader’s speech requests, audio and focused controls at 1× and 2×. The Wayland fixture keeps one US keyboard attached to headless Sway while Orca uses the shared Xwayland display. Add `--settings-button` to activate the accessible Open Settings button instead of pressing Ctrl-comma. A missing key echo still fails the test, even when Settings passes. [Listen to the comparisons](../evidence/interaction/library-speech/keymap/README.md) or [review the controls](research.md#wayland-keyboard-mapping-and-echo).
 
@@ -779,6 +781,8 @@ With `on_move` installed, drag a row above or below a sibling or press Alt-Up or
 Hold a dragged row near the top or bottom of the body to scroll. The insertion line follows the rows under the pointer. Release to send a single request, or press Escape to return to the starting scroll position. Losing focus or replacing the data during the drag also cancels the move and restores the scroll position. The header and scrollbar stay outside the drop area.
 
 For an accessible alternative, use `data.adjacent_move(&state, row, GlassTableMoveDirection::Up)` and `GlassTableMoveDirection::Down` to build the same requests as the keyboard shortcuts. A missing request means the row is unknown, the table is sorted or there is no sibling in that direction. Use `GlassMenu::disabled_item` in that case. Resolve the request again when activating a command if the host can change the data while the menu is open.
+
+On Mac, AppKit exposes the table name, sort direction, visible cells, selection and disclosure state. Give custom cells a readable label. The first visible column supplies the row name. Hide a column through the table state so its cells disappear from both the layout and the accessibility tree. The row count includes the full expanded order, while only rows intersecting the viewport have live accessibility elements. A row leaving the viewport can receive a new element when it returns.
 
 In the example, right-click Cascade and choose **Move to top** to switch from title sorting to manual order. Press Shift-F10 and choose **Move down**, then **Move up** from the same menu. Drag Cascade below Dawn, then press Alt-Up. Use Shift-F10 and **Hide Genre** to see how the widths redistribute. Both the menu and the toolbar use Glassloom’s shared material.
 

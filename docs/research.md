@@ -813,6 +813,18 @@ In a 192 pt window, keyboard navigation revealed Archive at the bottom of the vi
 
 A fresh Mac replay also exposed an appearance difference. In sRGB, the light sidebar background was (230, 229, 228) in SwiftUI and (223, 223, 224) in Glassloom. The dark values were (75, 74, 73) and (69, 69, 70). Rebuilding the original SwiftUI fixture produced the same new colors. The fixed-background check for the original Mac comparison still fails on these fresh frames. [Original and repeated background samples](../evidence/interaction/sidebar/appearance-repeat/results.json)
 
+The [AppKit replay](https://github.com/cloakyard/glassloom/actions/runs/49152102245) follows a separate pair of 1× sidebar windows with Reduce Transparency and Reduce Motion on. The same accessible Saved row moved through reversal, insertion and removal. The probe invoked eight AppKit actions in each appearance, including selecting Icons two levels deep and folding Projects. A hidden selection left focus on the outline. Reopening the branch restored focus to Design. The two headings stayed separate from the row count.
+
+With Reduce Transparency on, the sidebar uses its own opaque background and shares selection colors with the table. The [first recording](https://github.com/cloakyard/glassloom/actions/runs/49151287236) showed that the ordinary palette missed both native backgrounds. The values below are sRGB samples at the same points in the two appearances. The comparison checks the background at every step and the selection when visible. The ordinary material and a custom system accent retain their existing behavior.
+
+All six sRGB samples now match SwiftUI exactly. Row positions and selection matched in all 20 sidebar states per appearance. Header centers and badge edges differed by at most 1 pt.
+
+| Reduce Transparency | Light in both apps | Dark in both apps |
+| --- | --- | --- |
+| Background | 246, 246, 246 | 56, 56, 56 |
+| Inactive selection | 220, 220, 220 | 70, 70, 70 |
+| Active selection | 0, 100, 225 | 0, 89, 209 |
+
 Use `./scripts/compare-sidebar --scroll` for both native scroll heights. On Windows the workflow builds the sidebar example with `windows-glass` and runs `ports/windows/layouts.py` for each viewport. Regrade all three archived sizes with `scripts/check-preview`.
 
 ### Table selection and column resizing
@@ -838,7 +850,11 @@ The [Linux driver](https://github.com/cloakyard/glassloom/blob/dev/ports/linux/t
 
 The native reference supplies 15 additional layouts. Two come from invoking enabled commands in a host-supplied AppKit menu on the SwiftUI outline. The others use model changes, column visibility or an explicit scroll to the first or last row. The native table did not expose its SwiftUI context menu through AppKit’s menu lookup. These comparisons cover the resulting row order, indentation, selection, fitted widths and scroll bounds. Native context-menu tracking and the speed of native drag autoscroll remain open.
 
-The 12 configurations add up to 764 Glassloom observations. The two native appearances contribute another 78 reference images. The [comparison script](https://github.com/cloakyard/glassloom/blob/dev/scripts/verify-table.py) checks rendered ID markers, selection bands, column dividers and scrollbar bounds against the native recording. The toolbar uses the shared glass surface. The Mac runner had Reduce Transparency and Reduce Motion enabled. Its optical match and typography are outside this test. Physical display scaling and macOS accessibility still need comparisons.
+The 12 configurations add up to 764 Glassloom observations. The two native appearances contribute another 78 reference images. The [comparison script](https://github.com/cloakyard/glassloom/blob/dev/scripts/verify-table.py) checks rendered ID markers, selection bands, column dividers and scrollbar bounds against the native recording. The toolbar uses the shared glass surface. The Mac runner had Reduce Transparency and Reduce Motion enabled. Its optical match and typography are outside this test. Physical display scaling remains open.
+
+A second Mac pass substitutes 17 AppKit actions among the same 61 steps in each appearance. It selects rows, changes disclosure, sorts through the column elements, opens contextual menus and invokes their commands. Cascade kept the same accessibility element while sorting and moving between siblings. When sorting placed it at the bottom edge, the reported row height fell from 24 to 15 pt. Hiding Genre removed its header and its cells. Opening a menu transferred focus away from the outline and dismissal restored the visible selection.
+
+The [outline comparison](https://github.com/cloakyard/glassloom/blob/dev/scripts/verify-outlines.py) reads the public NSAccessibility interface in the fixture process. It checks the visible rows against the captured pixels, the SwiftUI layout and host callbacks. It does not measure VoiceOver speech or external process navigation. Run `python3 scripts/verify-outlines.py --check-recorded` to regrade both controls. The [recordings](https://github.com/cloakyard/glassloom/tree/dev/evidence/interaction/outlines) retain the action target and the accessible hierarchy for every step.
 
 Run `python3 scripts/verify-table.py --check-recorded` to regrade the saved captures. For new Linux measurements run `./scripts/compare-table-linux` with Xvfb, xdotool, ImageMagick and AT-SPI available. For Wayland use `./scripts/compare-table-wayland` with Sway, grim, wtype, jq, Vulkan tools, GTK desktop portal, D-Bus and AT-SPI installed. Both runners start isolated sessions. The [desktop comparison workflow](https://github.com/cloakyard/glassloom/actions/workflows/table.yml) records both macOS implementations and the Windows example.
 

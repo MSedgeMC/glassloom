@@ -201,11 +201,11 @@ The [shape study](research.md#shape-outlines-and-glass) compares six filled shap
 
 ### Tables
 
-[Tables](research.md#table-selection-and-column-resizing) now cover selection, header resizing, hiding columns and moving nested rows on Mac, Windows, X11 and Wayland. Holding a row at either edge now scrolls the table. Windows UI Automation and Linux AT-SPI invoked sibling moves. Next compare native gesture timing and menu tracking, macOS accessibility and screen reader speech. [Build a table](integration.md#build-a-table)
+[Tables](research.md#table-selection-and-column-resizing) now cover selection, header resizing, hiding columns and moving nested rows on Mac, Windows, X11 and Wayland. Holding a row at either edge now scrolls the table. Windows UI Automation and Linux AT-SPI invoked sibling moves. Mac AppKit actions now sort columns, open row menus and move the selection. Compare native gesture timing, menu tracking and screen reader speech next. [Build a table](integration.md#build-a-table)
 
 ### Sidebar lists
 
-[Selection and disclosure](research.md#sidebar-selection-and-disclosure) covers a single-selection list with two sections, stable row IDs, badges and nested folders. Clicks, arrow keys and three types of data edits matched the native sequence. Linux exposes working disclosure and selection actions but lacks the expanded flag. Mac accessibility, transition timing, multiple selection, pinned headers and Windows remain open.
+[Selection and disclosure](research.md#sidebar-selection-and-disclosure) covers a single-selection list with two sections, stable row IDs, badges and nested folders. Clicks, arrow keys and three types of data edits matched the native sequence. Linux exposes working disclosure and selection actions but lacks the expanded flag. On Mac, the AppKit outline reports visible rows, focus and expansion. Windows UI Automation covers the full list and two shorter viewports. Compare speech, transition timing, multiple selection and pinned headers next.
 
 ### Scrolling and grids
 
