@@ -47,8 +47,6 @@ struct State {
     #[cfg(target_os = "windows")]
     menu_ids: Vec<MenuIds>,
     trigger_y: gpui::Pixels,
-    // A resize can put a different command at a highlighted overflow index.
-    toolbar_actions: Vec<Option<ElementId>>,
     first_enabled: Option<usize>,
     return_focus: Option<FocusHandle>,
 }
@@ -82,7 +80,6 @@ impl State {
             #[cfg(target_os = "windows")]
             menu_ids: vec![MenuIds::new()],
             trigger_y: px(0.),
-            toolbar_actions: Vec::new(),
             first_enabled: None,
         }
     }
@@ -213,11 +210,46 @@ fn open(state: &Entity<State>, pressed: bool, w: &mut Window, cx: &mut App) {
         crate::focus::focus(s.input(), w, cx);
         s.scrolls[0].scroll_to_item(0);
         let mut tracking = Tracking::opened(pressed);
-        if !s.toolbar_actions.is_empty() {
-            tracking.active = s.first_enabled;
-        }
+        tracking.active = s.first_enabled;
         s.set(tracking, cx)
     });
+}
+
+/// Keep the menu alive across the frame where More disappears. Its owner
+/// can read the old selection and release transient keyboard capture before
+/// replacing the command tree, even if no trigger is rendered this frame.
+#[derive(Clone)]
+pub(crate) struct ToolbarMenu(Entity<State>);
+
+impl ToolbarMenu {
+    pub(crate) fn new(focus: &FocusHandle, window: &mut Window, cx: &mut App) -> Self {
+        Self(
+            window.use_keyed_state("adaptive-toolbar-menu", cx, |w, cx| {
+                State::new(focus.clone(), None, w, cx)
+            }),
+        )
+    }
+
+    /// Return the selected top-level row or submenu child in the old tree.
+    pub(crate) fn dismiss(
+        &self,
+        window: &mut Window,
+        cx: &mut App,
+    ) -> Option<(usize, Option<usize>)> {
+        let state = self.0.read(cx);
+        if !state.tracking.open {
+            return None;
+        }
+        let selection = state
+            .tracking
+            .active
+            .map(|index| match state.tracking.path.first() {
+                Some(&group) => (group, Some(index)),
+                None => (index, None),
+            });
+        close(&self.0, window, cx);
+        selection
+    }
 }
 
 /// A menu of commands. Keep its ID stable and give each item a single-line label.
@@ -231,7 +263,7 @@ pub struct GlassMenu {
     disabled: bool,
     surface: GlassMenuSurface,
     trigger_backdrop: Option<gpui::Rgba>,
-    toolbar: Option<(gpui::Pixels, Vec<Option<ElementId>>)>,
+    toolbar: Option<(gpui::Pixels, ToolbarMenu)>,
     accent: Option<Hsla>,
     preview_delay: Option<Duration>,
     popup: Option<(Entity<State>, gpui::Point<gpui::Pixels>)>,
@@ -256,11 +288,11 @@ impl GlassMenu {
     pub(crate) fn toolbar_trigger(
         mut self,
         diameter: gpui::Pixels,
-        ids: Vec<Option<ElementId>>,
+        menu: ToolbarMenu,
         commands: GlassMenuItems,
     ) -> Self {
         self.commands = commands;
-        self.toolbar = Some((diameter, ids));
+        self.toolbar = Some((diameter, menu));
         self
     }
 
@@ -431,9 +463,10 @@ fn measure(window: &Window, s: &SharedString) -> gpui::Pixels {
 impl RenderOnce for GlassMenu {
     fn render(self, window: &mut Window, cx: &mut App) -> impl IntoElement {
         let opaque = self.surface.is_opaque(window);
-        let (state, position) = match self.popup {
-            Some((ref state, point)) => (state.clone(), Some(point)),
-            None => (
+        let (state, position) = match (&self.popup, &self.toolbar) {
+            (Some((state, point)), _) => (state.clone(), Some(*point)),
+            (_, Some((_, ToolbarMenu(state)))) => (state.clone(), None),
+            _ => (
                 window.use_keyed_state(self.id.clone(), cx, |w, cx| {
                     let focus = self.focus.unwrap_or_else(|| cx.focus_handle());
                     State::new(focus, None, w, cx)
@@ -443,14 +476,11 @@ impl RenderOnce for GlassMenu {
         };
         let disabled = self.disabled || self.commands.items.is_empty();
         let items = self.commands.items;
-        let diameter = self.toolbar.map(|(diameter, ids)| {
-            if state.read(cx).toolbar_actions != ids && state.read(cx).tracking.open {
-                close(&state, window, cx);
+        let diameter = self.toolbar.map(|(diameter, _)| {
+            let first = items.iter().position(model::Item::enabled);
+            if state.read(cx).first_enabled != first {
+                state.update(cx, |s, _| s.first_enabled = first);
             }
-            state.update(cx, |s, _| {
-                s.toolbar_actions = ids;
-                s.first_enabled = items.iter().position(model::Item::enabled);
-            });
             diameter
         });
         if disabled || !state.read(cx).tracking.valid(&items) {
@@ -610,7 +640,7 @@ impl RenderOnce for GlassMenu {
                     (!disabled).then(|| toggle.clone()),
                     false,
                     tracking.open,
-                    focused,
+                    focused && tracking.selected(tracking.focus_depth()).is_none(),
                 ));
             }
         }

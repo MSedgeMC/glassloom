@@ -1,7 +1,7 @@
 //! One action definition drives the inline button and overflow command.
 use crate::{
     GlassButton, GlassGeometryReader, GlassMenu, GlassMenuItems, GlassToolbarGroup,
-    button::PressAction,
+    button::PressAction, menu::ToolbarMenu,
 };
 use gpui::{
     AnyElement, App, ElementId, FocusHandle, Pixels, SharedString, Window, div, prelude::*, px,
@@ -15,6 +15,7 @@ pub struct GlassToolbarAction {
     label: SharedString,
     icon: AnyElement,
     press: PressAction,
+    focus: Option<FocusHandle>,
     disabled: bool,
 }
 
@@ -30,8 +31,16 @@ impl GlassToolbarAction {
             label: label.into(),
             icon: icon.into_any_element(),
             press: Rc::new(action),
+            focus: None,
             disabled: false,
         }
+    }
+
+    /// Use a stable host handle for programmatic focus while the button is inline.
+    /// The overflow menu owns keyboard input while the command is hidden.
+    pub fn track_focus(mut self, handle: &FocusHandle) -> Self {
+        self.focus = Some(handle.clone());
+        self
     }
 
     pub fn disabled(mut self, disabled: bool) -> Self {
@@ -44,7 +53,7 @@ impl GlassToolbarAction {
         let button = GlassButton::new(self.id, self.label, move |w, cx| invoke(w, cx))
             .content(self.icon)
             .disabled(self.disabled);
-        if let Some(focus) = focus {
+        if let Some(focus) = focus.or(self.focus.as_ref()) {
             button.track_focus(focus)
         } else {
             button
@@ -360,7 +369,7 @@ struct Resolved(GlassAdaptiveToolbar, Pixels);
 struct Focus {
     inline: HashMap<ElementId, FocusHandle>,
     more: FocusHandle,
-    displaced: Vec<Option<ElementId>>,
+    displaced: Vec<Vec<ElementId>>,
     origin: Option<ElementId>,
 }
 
@@ -381,22 +390,44 @@ impl RenderOnce for Resolved {
             tools = tools.child(super::titlebar::area());
         }
         let mut commands = GlassMenuItems::default();
-        let mut displaced = Vec::new();
+        let displaced: Vec<Vec<_>> = bar
+            .slots
+            .iter()
+            .zip(&layout.visible)
+            .filter(|(_, show)| !**show)
+            .map(|(slot, _)| slot.group.actions.iter().map(|a| a.id.clone()).collect())
+            .collect();
         let mut have_group = false;
         let mut restore = None;
         let mut inline = HashMap::new();
         let state = focus.read(cx);
         let more = state.more.clone();
         let mut origin = state.origin.clone().filter(|_| more.is_focused(window));
+        let menu = ToolbarMenu::new(&more, window, cx);
+        // Resolve indices against the previous groups. A branch header is
+        // not a command, so it leaves the original inline target intact.
+        if displaced != focus.read(cx).displaced
+            && let Some((row, child)) = menu.dismiss(window, cx)
+            && more.is_focused(window)
+            && let Some(group) = focus.read(cx).displaced.get(row)
+            && let Some(id) = match child {
+                Some(index) => group.get(index),
+                None if group.len() == 1 => group.first(),
+                None => None,
+            }
+        {
+            origin = Some(id.clone());
+        }
+        let state = focus.read(cx);
         let mut move_to_menu = false;
         for (slot, show) in bar.slots.into_iter().zip(layout.visible) {
             let mut group = slot.group;
             if show {
                 for action in &group.actions {
-                    let handle = state
-                        .inline
-                        .get(&action.id)
-                        .cloned()
+                    let handle = action
+                        .focus
+                        .clone()
+                        .or_else(|| state.inline.get(&action.id).cloned())
                         .unwrap_or_else(|| cx.focus_handle());
                     if !action.disabled
                         && (origin.as_ref() == Some(&action.id)
@@ -424,9 +455,6 @@ impl RenderOnce for Resolved {
                 tools = tools.child(group.inline(&inline));
                 have_group = true;
             } else {
-                if !displaced.is_empty() {
-                    displaced.push(None);
-                }
                 for action in &group.actions {
                     if state
                         .inline
@@ -436,7 +464,6 @@ impl RenderOnce for Resolved {
                         origin = Some(action.id.clone());
                         move_to_menu = true;
                     }
-                    displaced.push(Some(action.id.clone()));
                 }
                 commands = group.append(commands);
             }
@@ -450,9 +477,21 @@ impl RenderOnce for Resolved {
                 GlassMenu::new("adaptive-toolbar-more", bar.more)
                     .strength(bar.strength.unwrap_or(0.5))
                     .opaque(bar.opaque)
-                    .track_focus(&more)
-                    .toolbar_trigger(px(DIAMETER), displaced.clone(), commands),
+                    .toolbar_trigger(px(DIAMETER), menu, commands),
             );
+        }
+        if !move_to_menu {
+            // Actual removal is different from hiding in More. Reuse the
+            // button traversal policy, including stops outside the toolbar.
+            if let Some((_, handle)) = state
+                .inline
+                .iter()
+                .find(|(id, handle)| handle.is_focused(window) && !inline.contains_key(*id))
+            {
+                GlassButton::prepare_removal(handle, window);
+            } else if return_to_row && layout.overflow_gap.is_none() && restore.is_none() {
+                GlassButton::prepare_removal(&more, window);
+            }
         }
         focus.update(cx, |state, _| {
             state.inline = inline;
