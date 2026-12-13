@@ -1215,13 +1215,16 @@ async function checkCaptures(page) {
     for (const [state, selected, firstWidth] of [
       ["child", 14, 242], ["numeric", 2, 242], ["reverse", 2, 242],
       ["wider", 2, 278], ["close-click", 14, 242], ["last", 13, 242],
-      ["hidden", 2, 329], ["shown", 2, 248], ["nested", 14, 248], ["branch", 1, 248],
+      ["hidden", 2, 329], ["shown", 2, 248], ["menu-down", 2, 248], ["menu-up", 2, 248],
+      ["edge-bottom", 2, 248], ["edge-drop", 2, 248], ["edge-return", 2, 248],
+      ["nested", 14, 248], ["branch", 1, 248],
     ]) {
       await tables.locator(`input[value="${state}"]`).check();
       const active = tables.locator("[data-table]:visible");
       assert.equal(await active.getAttribute("data-table"), state);
       const captures = active.locator(".table-captures > figure:visible");
-      assert.equal(await captures.count(), appearance === "light" ? 5 : 4);
+      const paneCount = appearance === "light" ? 5 : 4;
+      assert.equal(await captures.count(), state === "edge-bottom" ? paneCount - 1 : paneCount);
       for (const figure of await captures.all()) {
         await decodeCapture(figure.locator("img"));
         const report = await (await page.request.get(new URL(await figure.locator("a").getAttribute("href"), origin).href)).json();
@@ -1229,6 +1232,16 @@ async function checkCaptures(page) {
         const measurement = report.frames[state] ?? report.edits[state];
         assert.equal(measurement.selection, selected);
         assert.equal(measurement.widths[0], firstWidth);
+        if (state === "edge-bottom") {
+          assert.equal(measurement.insertion, 318);
+          assert.equal(measurement.moves, 2);
+          assert(!measurement.visible.includes(2));
+        }
+        if (state === "edge-drop") {
+          assert.equal(measurement.visible.at(-1), 2);
+          assert.equal(measurement.moves, 3);
+        }
+        if (state === "edge-return") assert.equal(measurement.visible[0], 2);
         if (state === "branch") assert.deepEqual(measurement.visible.slice(0, 5), [3, 2, 1, 15, 14]);
         if (state === "close-click") assert.deepEqual(report.frames[state].highlighted, []);
       }

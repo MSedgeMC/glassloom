@@ -201,7 +201,7 @@ The [shape study](research.md#shape-outlines-and-glass) compares six filled shap
 
 ### Tables
 
-[Tables](research.md#table-selection-and-column-resizing) now cover selection, header resizing, hiding columns and moving nested rows on Mac, Windows, X11 and Wayland. Compare actual SwiftUI drag and menu gestures next, including edge scrolling, accessible move commands and screen reader speech. [Build a table](integration.md#build-a-table)
+[Tables](research.md#table-selection-and-column-resizing) now cover selection, header resizing, hiding columns and moving nested rows on Mac, Windows, X11 and Wayland. Holding a row at either edge now scrolls the table. Windows UI Automation and Linux AT-SPI invoked sibling moves. Next compare native gesture timing and menu tracking, macOS accessibility and screen reader speech. [Build a table](integration.md#build-a-table)
 
 ### Sidebar lists
 

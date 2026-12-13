@@ -1,6 +1,6 @@
 ---
 const images = import.meta.glob<string>(
-  "../../../evidence/interaction/table/{mac/*/*,windows/*,x11/1,wayland/*/1}/{child,numeric,reverse,wider,close-click,last,hidden,shown,nested,branch}.png",
+  "../../../evidence/interaction/table/{mac/*/*,windows/*,x11/1,wayland/*/1}/{child,numeric,reverse,wider,close-click,last,hidden,shown,menu-down,menu-up,edge-bottom,edge-drop,edge-return,nested,branch}.png",
   { eager: true, query: "?url", import: "default" },
 );
 const stages = [
@@ -12,6 +12,11 @@ const stages = [
   ["last", "Scroll", "Wind reaches the bottom with a 10 point inset. The column headers stay in place."],
   ["hidden", "Hide", "Hiding Genre gives Title 329 points. Tracks stops at its 194 point maximum."],
   ["shown", "Show", "Genre returns at 161 points. Title and Tracks each give up about half the space it needs."],
+  ["menu-down", "Move down", "The menu command moves Cascade below Albums. Windows and Linux invoked the command through their accessibility APIs."],
+  ["menu-up", "Move up", "The opposite command returns Cascade to the first position. Its selection follows it."],
+  ["edge-bottom", "Hold", "Hold the drag near the bottom. The line below Wind marks the drop position. Cascade is still first and is above the viewport. Only Glassloom recorded the held gesture."],
+  ["edge-drop", "Drop last", "Release to place Cascade below Wind. The selected row leaves 10 points below it."],
+  ["edge-return", "Drop first", "Drag back to the top and release above Albums. Cascade returns to the first position."],
   ["nested", "Move child", "Blue Hour moves below Echo within Albums and keeps its selection."],
   ["branch", "Move folder", "Albums moves below Cascade with both children in their new order."],
 ] as const;
@@ -25,7 +30,7 @@ const panes = (theme: string) => [
 ---
 <section id="table-rows" class="measurement-study" tabindex="-1">
   <h2>Sort rows, move folders and resize columns</h2>
-  <p>Compare selection, sorting and resizing after the same inputs. For the final four edits, the native recording shows the resulting layout after the host changed its data or column visibility.</p>
+  <p>Compare selection, sorting and resizing after the same inputs. For edits, the SwiftUI reference shows the layout after an AppKit menu command or a host update. Choose Hold, then Drop last to see when the move takes effect.</p>
   <fieldset class="picker">
     <legend>Table interaction</legend>
     <div class="air-segments">
@@ -39,7 +44,7 @@ const panes = (theme: string) => [
     <p>{description}</p>
     {["light", "dark"].map(theme => <figure class={"capture-" + theme}>
       <div class="table-captures">
-        {panes(theme).map(([directory, label, source]) => {
+        {panes(theme).filter(([directory]) => stage !== "edge-bottom" || !directory.endsWith("/swiftui")).map(([directory, label, source]) => {
           const src = images["../../../evidence/interaction/table/" + directory + "/" + stage + ".png"];
           if (!src) throw new Error("Missing table image " + directory + "/" + stage);
           return <figure>
@@ -69,6 +74,11 @@ const panes = (theme: string) => [
   #table-rows:not(:has([value="close-click"]:checked)) [data-table="close-click"],
   #table-rows:not(:has([value="hidden"]:checked)) [data-table="hidden"],
   #table-rows:not(:has([value="shown"]:checked)) [data-table="shown"],
+  #table-rows:not(:has([value="menu-down"]:checked)) [data-table="menu-down"],
+  #table-rows:not(:has([value="menu-up"]:checked)) [data-table="menu-up"],
+  #table-rows:not(:has([value="edge-bottom"]:checked)) [data-table="edge-bottom"],
+  #table-rows:not(:has([value="edge-drop"]:checked)) [data-table="edge-drop"],
+  #table-rows:not(:has([value="edge-return"]:checked)) [data-table="edge-return"],
   #table-rows:not(:has([value="nested"]:checked)) [data-table="nested"],
   #table-rows:not(:has([value="branch"]:checked)) [data-table="branch"],
   #table-rows:not(:has([value="last"]:checked)) [data-table="last"] { display: none; }

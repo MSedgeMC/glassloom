@@ -776,7 +776,11 @@ Use Left and Right for disclosure and Up and Down to move through the expanded r
 
 With `on_move` installed, drag a row above or below a sibling or press Alt-Up or Alt-Down with a single row selected. A folder takes its subtree with it. The callback receives a `GlassTableMove` containing a row ID, its parent ID and the sibling to insert before. A missing parent means the root. A missing destination means append. The host can apply, persist or reject this request. Escape and drops outside the table or across parents leave the order unchanged. Clear the active sort with `state.clear_sort()` to resume manual ordering.
 
-In the example, right-click Cascade and choose **Move to top** to switch from title sorting to manual order. Drag Cascade below Dawn, then press Alt-Up. Use Shift-F10 and **Hide Genre** to see how the widths redistribute. Both the menu and the toolbar use Glassloom’s shared material.
+Hold a dragged row near the top or bottom of the body to scroll. The insertion line follows the rows under the pointer. Release to send a single request, or press Escape to return to the starting scroll position. The header and scrollbar stay outside the drop area.
+
+For an accessible alternative, use `data.adjacent_move(&state, row, GlassTableMoveDirection::Up)` and `GlassTableMoveDirection::Down` to build the same requests as the keyboard shortcuts. A missing request means the row is unknown, the table is sorted or there is no sibling in that direction. Use `GlassMenu::disabled_item` in that case. Resolve the request again when activating a command if the host can change the data while the menu is open.
+
+In the example, right-click Cascade and choose **Move to top** to switch from title sorting to manual order. Press Shift-F10 and choose **Move down**, then **Move up** from the same menu. Drag Cascade below Dawn, then press Alt-Up. Use Shift-F10 and **Hide Genre** to see how the widths redistribute. Both the menu and the toolbar use Glassloom’s shared material.
 
 Run the [table example](../crates/glassloom/examples/table.rs) with `cargo run --locked -p glassloom --example table` on Mac. Add `--features windows-glass` on Windows. On Linux run `cargo run --locked --manifest-path ports/linux/Cargo.toml --example table`. The [library scene](../crates/glassloom/examples/table/scene.rs) puts a shared glass toolbar above a solid table so the selected text remains legible. [Compare desktop recordings](research.md#table-selection-and-column-resizing)
 
