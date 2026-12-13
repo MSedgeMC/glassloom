@@ -815,6 +815,21 @@ A fresh Mac replay also exposed an appearance difference. In sRGB, the light sid
 
 Use `./scripts/compare-sidebar --scroll` for both native scroll heights. On Windows the workflow builds the sidebar example with `windows-glass` and runs `ports/windows/layouts.py` for each viewport. Regrade all three archived sizes with `scripts/check-preview`.
 
+### Table selection and column resizing
+
+The [library table](integration.md#build-a-table) plays the same 24 inputs and resting states in SwiftUI and Glassloom. The macOS 26.7.3 and Windows Server 2022 [recordings](https://github.com/cloakyard/glassloom/actions/runs/49103870904) cover light and dark at 1×. Linux X11 covers light at 1×, 1.25×, 1.5× and 2×. Each X11 run adds two scroll thumb drags and a Shift range that grows and shrinks.
+
+| Interaction | Measured result |
+| --- | --- |
+| Sort by track count, reverse, then restore title order | Cascade moves from row 2 to 10 to 4 to 2. The same Windows UI Automation and Linux AT-SPI row objects report all four positions. |
+| Drag the first divider 36 pt | The column widths change from 242, 172 and 109 pt to 278, 161 and 84 pt. Returning the divider leaves the middle column at 161 pt. |
+| Close Albums after selecting Blue Hour | The selected ID survives collapse. No visible row takes the highlight. X11 reports focus on the table until the next visible selection. |
+| Advance to Wind | The last row leaves 10 pt below the highlight. The outgoing row clips at the header edge, including the 5 pt area above the first resting row. |
+
+The [comparison script](https://github.com/cloakyard/glassloom/blob/dev/scripts/verify-table.py) checks rendered ID markers, selection bands, column dividers and scrollbar bounds against the native recording. The toolbar uses the shared glass surface. The Mac runner had Reduce Transparency and Reduce Motion enabled. Its optical match and typography are outside this test. Row dragging, context commands, column visibility controls, Wayland, physical display scaling and screen reader speech still need comparisons. macOS accessibility is unverified.
+
+Run `python3 scripts/verify-table.py --check-recorded` to regrade the saved captures. For new Linux measurements run `./scripts/compare-table-linux` with Xvfb, xdotool, ImageMagick and AT-SPI available. The Desktop table comparison workflow records both macOS implementations and the Windows example.
+
 ### Scrolling and grid placement
 
 The [SwiftUI view](../reference/interaction/CollectionReference.swift) places a horizontal and vertical lazy stack and two three-lane lazy grids in independent scroll views. Each holds 1,250 distinct swatches. The [GPUI scene](../crates/glassloom/examples/collections/scene.rs) uses the public collection APIs. Each viewport shows 256 pt along its scrolling axis, with 40 pt cells and 8 pt gaps. The small eager grid below uses two explicit rows. The fourth swatch spans two 80 pt columns and their 8 pt gap.

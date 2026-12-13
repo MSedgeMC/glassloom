@@ -710,6 +710,65 @@ On Windows run `cargo run --locked -p glassloom --features windows-glass --examp
 
 For the [native sidebar comparison](research.md#sidebar-selection-and-disclosure), run `./scripts/compare-sidebar` on a 2× Mac. Run `./scripts/compare-linux --sidebar` on the Docker host and repeat with `GLASS_APPEARANCE=dark`. Regrade the saved evidence with `./scripts/check-preview`.
 
+## Build a table
+
+Keep the data and interaction state separate so a scroll or selection change can reuse the same rows. These APIs are on `dev` for the next 0.1.x release. Build from the checkout to try them.
+
+```rust
+use glassloom::{
+    GlassTable, GlassTableColumn, GlassTableData, GlassTableRow, GlassTableState,
+    GlassDisclosureTableRow,
+    gpui::{Context, Render, Window, prelude::*, px},
+};
+
+struct Releases {
+    data: GlassTableData,
+    state: GlassTableState,
+}
+
+impl Releases {
+    fn new() -> Self {
+        let albums = GlassDisclosureTableRow::new(
+            GlassTableRow::new(1).text("title", "Albums"),
+            [GlassTableRow::new(2).text("title", "Echo").number("tracks", 7)],
+        );
+        let data = GlassTableData::new(
+            [
+                GlassTableColumn::new("title", "Title", px(260.)).min_width(px(120.)),
+                GlassTableColumn::new("tracks", "Tracks", px(96.)).trailing(true),
+            ],
+            [albums.into(), GlassTableRow::new(3).text("title", "Cascade").number("tracks", 12)],
+        );
+        let mut state = GlassTableState::default();
+        state.set_expanded(1, true);
+        state.sort_by("title", false);
+        Self { data, state }
+    }
+}
+
+impl Render for Releases {
+    fn render(&mut self, _: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
+        let owner = cx.weak_entity();
+        GlassTable::new("library", "Releases", &self.data, &self.state, move |next, _, cx| {
+            let _ = owner.update(cx, |view, cx| {
+                view.state = next;
+                cx.notify();
+            });
+        })
+        .size(px(480.), px(264.))
+        .multiple_selection(true)
+    }
+}
+```
+
+Give every row a permanent integer ID, including children of collapsed rows. Use column keys that stay the same when titles are translated. When replacing a snapshot, call `new_data.reconcile(&mut state)` to drop removed rows from the selection. Closing a branch preserves selection inside it. `visible_rows` returns the expanded order, including offscreen rows. Only cells that intersect the viewport run their builders.
+
+Click a header to sort siblings. Numbers sort numerically and missing values stay last. A custom cell’s label supplies its accessible name and text sort key. Drag a divider to resize, or press Escape during a drag to cancel. Use `set_column_visible` and `reset_widths` on the state for host controls. Keep enough room for the visible column minimums plus 37 points of horizontal insets. Narrower tables clip the trailing content.
+
+Use Left and Right for disclosure and Up and Down to move through the expanded rows. With multiple selection enabled, Shift extends a range and Command-click toggles a row on Mac. Use Control-click on Linux and Windows. Attach `on_context_menu` to handle right-click or Shift-F10 on the current visible row.
+
+Run the [table example](../crates/glassloom/examples/table.rs) with `cargo run --locked -p glassloom --example table` on Mac. Add `--features windows-glass` on Windows. On Linux run `cargo run --locked --manifest-path ports/linux/Cargo.toml --example table`. The [library scene](../crates/glassloom/examples/table/scene.rs) puts a shared glass toolbar above a solid table so the selected text remains legible. [Compare desktop recordings](research.md#table-selection-and-column-resizing)
+
 ## Scroll through a collection
 
 Keep one `GlassScrollReader` in your view for each viewport. Pass it to `GlassScrollView::vertical` or `GlassScrollView::horizontal` with a stable ID and the viewport length. One lane makes a stack. More lanes give you columns in a vertical grid or rows in a horizontal grid.

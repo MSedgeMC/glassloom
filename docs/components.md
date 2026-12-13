@@ -2,15 +2,15 @@
 
 <!-- Generated from swiftui-components.json by scripts/progress.py --write. -->
 
-**0 of 134 verified on all three platforms. 77 partial and 57 planned.**
+**0 of 134 verified on all three platforms. 81 partial and 53 planned.**
 
-402 of 402 component–platform pairs still need verification (100.0% pending). 231 have evidence (57.5%), including 0 verified. 171 have no recorded comparison.
+402 of 402 component–platform pairs still need verification (100.0% pending). 243 have evidence (60.4%), including 0 verified. 159 have no recorded comparison.
 
 | Platform | Verified | Partial | Planned | Still to verify |
 | --- | ---: | ---: | ---: | ---: |
-| macOS | 0 | 77 | 57 | 134 |
-| Linux | 0 | 77 | 57 | 134 |
-| Windows | 0 | 77 | 57 | 134 |
+| macOS | 0 | 81 | 53 | 134 |
+| Linux | 0 | 81 | 53 | 134 |
+| Windows | 0 | 81 | 53 | 134 |
 
 Each target needs a separate check on each desktop OS. Partial results stay open. These counts measure verification coverage. The time needed varies by control and platform.
 
@@ -29,8 +29,8 @@ Must have covers the desktop workflows required for 1.0. Good to have can ship a
 | Priority | Components | Verified on all three | Pairs with evidence | Pairs still open |
 | --- | ---: | ---: | ---: | ---: |
 | Must have | 45 | 0 | 135/135 | 135 |
-| Good to have | 53 | 0 | 81/159 | 159 |
-| Post-1.0 | 36 | 0 | 15/108 | 108 |
+| Good to have | 53 | 0 | 90/159 | 159 |
+| Post-1.0 | 36 | 0 | 18/108 | 108 |
 
 ## Glass and grouping
 
@@ -156,10 +156,10 @@ Must have covers the desktop workflows required for 1.0. Good to have can ship a
 | [`badge`](https://developer.apple.com/documentation/swiftui/lists) | Good to have | `GlassListRow` | [Partial](../evidence/interaction/sidebar/results.json) | [Partial](../evidence/interaction/sidebar/linux/light/results.json) | [Partial](../evidence/interaction/sidebar/windows/light/results.json) | Check text badges, tab placement, dynamic count updates and announcements. |
 | [`refreshable`](https://developer.apple.com/documentation/swiftui/lists) | Good to have | — | Planned | Planned | Planned | Compare pull threshold, progress, cancellation and completion. |
 | [`swipeActions`](https://developer.apple.com/documentation/swiftui/lists) | Post-1.0 | — | Planned | Planned | Planned | Match edge actions, full swipe, cancellation and alternate keyboard actions. |
-| [`Table`](https://developer.apple.com/documentation/swiftui/tables) | Good to have | — | Planned | Planned | Planned | Match row selection, sorting, column customization, keyboard movement and scrolling. |
-| [`TableColumn`](https://developer.apple.com/documentation/swiftui/tables) | Good to have | — | Planned | Planned | Planned | Compare header, sorting, widths, resizing, alignment and visibility. |
-| [`TableRow`](https://developer.apple.com/documentation/swiftui/tables) | Good to have | — | Planned | Planned | Planned | Check row identity, selection, context commands and drag behavior. |
-| [`DisclosureTableRow`](https://developer.apple.com/documentation/swiftui/tables) | Post-1.0 | — | Planned | Planned | Planned | Match hierarchy, disclosure, keyboard expansion and focus recovery. |
+| [`Table`](https://developer.apple.com/documentation/swiftui/tables) | Good to have | `GlassTable` | [Partial](../evidence/interaction/table/mac/light/gpui/results.json) | [Partial](../evidence/interaction/table/x11/1/results.json) | [Partial](../evidence/interaction/table/windows/light/results.json) | Match row selection, sorting, column customization, keyboard movement and scrolling. |
+| [`TableColumn`](https://developer.apple.com/documentation/swiftui/tables) | Good to have | `GlassTableColumn` | [Partial](../evidence/interaction/table/mac/light/gpui/results.json) | [Partial](../evidence/interaction/table/x11/1/results.json) | [Partial](../evidence/interaction/table/windows/light/results.json) | Compare header, sorting, widths, resizing, alignment and visibility. |
+| [`TableRow`](https://developer.apple.com/documentation/swiftui/tables) | Good to have | `GlassTableRow` | [Partial](../evidence/interaction/table/mac/light/gpui/results.json) | [Partial](../evidence/interaction/table/x11/1/results.json) | [Partial](../evidence/interaction/table/windows/light/results.json) | Check row identity, selection, context commands and drag behavior. |
+| [`DisclosureTableRow`](https://developer.apple.com/documentation/swiftui/tables) | Post-1.0 | `GlassDisclosureTableRow` | [Partial](../evidence/interaction/table/mac/light/gpui/results.json) | [Partial](../evidence/interaction/table/x11/1/results.json) | [Partial](../evidence/interaction/table/windows/light/results.json) | Match hierarchy, disclosure, keyboard expansion and focus recovery. |
 
 ## Layout and scrolling
 

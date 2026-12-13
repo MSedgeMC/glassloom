@@ -1,9 +1,9 @@
 ## Where the project stands
 
 <!-- progress:start -->
-**[SwiftUI component parity](components.md)** · 0 of 134 verified on all three platforms. 77 partial and 57 planned.
+**[SwiftUI component parity](components.md)** · 0 of 134 verified on all three platforms. 81 partial and 53 planned.
 
-402 of 402 component–platform pairs still need verification (100.0% pending). 231 have evidence (57.5%), including 0 verified. 171 have no recorded comparison.
+402 of 402 component–platform pairs still need verification (100.0% pending). 243 have evidence (60.4%), including 0 verified. 159 have no recorded comparison.
 
 **1.0 must-haves** · 0 of 45 components verified on all three platforms. 135/135 pairs have evidence (100.0%). 135 pairs still need verification.
 
@@ -200,6 +200,8 @@ Decorative bitmaps now have SwiftUI comparisons for asset density, sizing, crop 
 The [shape study](research.md#shape-outlines-and-glass) compares six filled shapes, inside strokes, three live glass silhouettes and 21 pointer positions per window. Single glass surfaces now support continuous corners. Stepped backdrops now test rim and interior changes separately. The [clipped glass replay](research.md#clipping-glass-while-the-backdrop-moves) tracked all 128 commanded Mac moves on sampled lens rims and interiors across two runs. The first fast step reached the window capture later in all four GPUI recordings. In the [buffering follow-up](research.md#metal-buffering-during-the-reversal), two drawables showed 64 of 64 moves and three showed 63 of 64. The latency benefit varied by launch. Rectangular clips and later foreground drawing also passed on software Linux. Improve the 1× gray rims, the opaque inner edge and the interior response, then measure wheel-driven motion, animated clips and hardware timing. Ellipses and uneven corners need live material support. At 96 DPI on [Windows](research.md#shape-hits-outlines-and-moving-glass), the ellipse border now meets its light target. The dark border and compact gray rim remain outside their targets. Curved masks, fractional clips and assistive interaction remain open.
 
 ### Sidebar lists
+
+[Tables](research.md#table-selection-and-column-resizing) now have paired recordings for sorting, column resizing, nested selection and keyboard scrolling. Next exercise row drag and context commands, column visibility, native accessibility and Wayland input.
 
 [Selection and disclosure](research.md#sidebar-selection-and-disclosure) covers a single-selection list with two sections, stable row IDs, badges and nested folders. Clicks, arrow keys and three types of data edits matched the native sequence. Linux exposes working disclosure and selection actions but lacks the expanded flag. Mac accessibility, transition timing, multiple selection, pinned headers and Windows remain open.
 

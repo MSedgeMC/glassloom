@@ -31,6 +31,7 @@ export const groups = [
     ["open-a-searchable-library-window", "Library windows"], ["act-on-a-library-row", "Row actions"],
     ["share-a-settings-window", "Settings windows"], ["search-a-collection", "Search"],
     ["navigate-between-views", "Navigation and tabs"], ["build-a-settings-form", "Forms"],
+    ["build-a-table", "Tables"],
     ["build-a-sidebar", "Sidebars"], ["lay-out-a-glass-panel", "Stacks and layers"],
     ["resize-two-panes", "Split panes"], ["adapt-to-available-space", "Adaptive layout"],
     ["scroll-through-a-collection", "Virtualized grids"], ["scroll-variable-sized-content", "Scrolling"],

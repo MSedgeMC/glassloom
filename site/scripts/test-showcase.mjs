@@ -1211,6 +1211,25 @@ async function checkCaptures(page) {
     assert(borderText.includes((winReport.states.border.ellipse.overlap * 100).toFixed(2) + "%"));
     assert.equal(await winShapes.locator("img:visible").count(), 2);
     await shapes.locator('input[value="Mac and Linux"]').check();
+    const tables = page.locator("#table-rows");
+    for (const [state, selected, firstWidth] of [
+      ["child", 14, 242], ["numeric", 2, 242], ["reverse", 2, 242],
+      ["wider", 2, 278], ["close-click", 14, 242], ["last", 13, 242],
+    ]) {
+      await tables.locator(`input[value="${state}"]`).check();
+      const active = tables.locator("[data-table]:visible");
+      assert.equal(await active.getAttribute("data-table"), state);
+      const captures = active.locator(".table-captures > figure:visible");
+      assert.equal(await captures.count(), appearance === "light" ? 4 : 3);
+      for (const figure of await captures.all()) {
+        await decodeCapture(figure.locator("img"));
+        const report = await (await page.request.get(new URL(await figure.locator("a").getAttribute("href"), origin).href)).json();
+        assert.equal(report.appearance, appearance);
+        assert.equal(report.frames[state].selection, selected);
+        assert.equal(report.frames[state].widths[0], firstWidth);
+        if (state === "close-click") assert.deepEqual(report.frames[state].highlighted, []);
+      }
+    }
     const sidebar = page.locator("#sidebar-selection");
     const sidebarFigure = sidebar.locator("figure:visible");
     const sidebarLinks = await sidebarFigure.locator("a").evaluateAll(nodes => nodes.map(a => a.href));

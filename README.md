@@ -17,9 +17,9 @@
 ## Overview
 
 <!-- progress:start -->
-**[SwiftUI component parity](docs/components.md)** · 0 of 134 verified on all three platforms. 77 partial and 57 planned.
+**[SwiftUI component parity](docs/components.md)** · 0 of 134 verified on all three platforms. 81 partial and 53 planned.
 
-402 of 402 component–platform pairs still need verification (100.0% pending). 231 have evidence (57.5%), including 0 verified. 171 have no recorded comparison.
+402 of 402 component–platform pairs still need verification (100.0% pending). 243 have evidence (60.4%), including 0 verified. 159 have no recorded comparison.
 
 **1.0 must-haves** · 0 of 45 components verified on all three platforms. 135/135 pairs have evidence (100.0%). 135 pairs still need verification.
 
@@ -41,6 +41,7 @@ The macOS preview uses Metal. An experimental Linux port runs the same surface A
 - Use [`GlassButton::toggle`](docs/integration.md#add-a-toggle-button) to keep a selected setting highlighted. A mixed group turns on with one click.
 - Use [`GlassCheckbox`](docs/integration.md#add-a-checkbox) for one option or a group. A dash means only some items are checked. Click it to select the entire group.
 - [Draw shapes](docs/integration.md#draw-shapes) with fills, inside borders and pointer tests. Choose continuous glass corners or circular ends. [Rust example](crates/glassloom/examples/shapes.rs)
+- [Build a sortable table](docs/integration.md#build-a-table) with nested rows, resizable columns and stable selection. [Rust example](crates/glassloom/examples/table.rs) · [Desktop comparison](docs/research.md#table-selection-and-column-resizing)
 - [Build a sidebar](docs/integration.md#build-a-sidebar) with sections, nested folders and unread counts. Selection follows the folder when favorites move. [Rust example](crates/glassloom/examples/sidebar.rs)
 - [Browse 1,250 swatches](crates/glassloom/examples/collections.rs) with a virtualized grid. Jump to the selected color or move with the arrow keys. [Collection guide](docs/integration.md#scroll-through-a-collection)
 - [Edit a name and a masked value](docs/integration.md#edit-single-line-fields) with keyboard selection, clipboard shortcuts and Return. Masking is a preview without OS secure entry.
