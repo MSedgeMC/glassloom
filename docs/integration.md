@@ -1048,12 +1048,12 @@ On a 2× Mac with Keyboard Navigation off, use `./scripts/compare-button --promi
 
 ## Adapt a toolbar to available width
 
-On the development branch, use `GlassToolbar::adaptive` to keep commands reachable as a pane narrows. Define each command once with a stable ID, a label, an icon and an action. The icon appears in the row. The label supplies its accessible name and its text in the More menu.
+Use `GlassToolbar::titled` for a window title or `GlassToolbar::adaptive` for custom leading content. Both keep commands reachable as a pane narrows. Define each command once with a stable ID, a label, an icon and an action. The icon appears in the row. The label supplies its accessible name and its text in the More menu.
 
 ```rust
 use glassloom::{
     GlassAdaptiveToolbar, GlassControlGroup, GlassToolbar, GlassToolbarAction,
-    GlassToolbarSpacer, gpui::{App, Window, div, px},
+    GlassToolbarSpacer, gpui::{App, Window},
 };
 
 fn tools(
@@ -1070,7 +1070,8 @@ fn tools(
     let create = GlassControlGroup::new("create")
         .action(GlassToolbarAction::new("new", "Add", "+", add));
 
-    GlassToolbar::adaptive("tools", div().truncate().child("Places"), px(120.))
+    GlassToolbar::titled("tools", "Places")
+        .trailing()
         .group(navigation)
         .spacer(GlassToolbarSpacer::Flexible)
         .group(create)
@@ -1078,7 +1079,11 @@ fn tools(
 }
 ```
 
-Use a bounded parent at least one button diameter wide. By default the buttons are 36 pt wide and the bar is 52 pt high. The last constructor argument reserves space for the leading content, which can shrink further once only More remains. Use unique command IDs across all groups. Each group shares one glass capsule. The toolbar's `.strength(...)` and `.opaque(true)` apply to the capsules, trigger and menu panels together.
+Use a bounded parent at least one button diameter wide. By default the buttons are 36 pt wide and the bar is 52 pt high. Use unique command IDs across all groups. Each group shares one glass capsule. The toolbar's `.strength(...)` and `.opaque(true)` apply to the capsules, trigger and menu panels together.
+
+The single-line title uses a 232 pt budget when deciding which groups fit. Long titles shorten with an ellipsis. With `.trailing()`, the title can grow into free space at wide sizes. When the last inline group disappears, the space it leaves goes before More. For a different budget or a custom element, use `GlassToolbar::adaptive("tools", leading, px(120.))`.
+
+The leading inset defaults to zero. If your content runs under window controls, use `.leading_inset(px(96.))` to reserve part of the budget for them. The example value leaves 136 pt for text and puts it at x=108 after the standard 12 pt margin. Choose the value for your own window. A separate system titlebar usually needs no inset.
 
 Use `GlassToolbarMetrics` to tune layout separately from the glass material. The same dimensions control which groups fit, the painted capsules, the button targets and More. This example makes a 48 pt bar with 32 pt buttons. Import `GlassToolbarMetrics` from `glassloom` and apply the settings with `.metrics(metrics)` on the adaptive toolbar.
 
@@ -1098,6 +1103,8 @@ Higher priorities stay inline longer. For ties the last group moves first. A sin
 Give an action a stable host handle with `.track_focus(&next_focus)` when the application needs to focus that button programmatically. Use the handle while the button is inline. When the focused command moves into overflow, More receives focus. Expanding the toolbar restores the selected command by ID, including a different command chosen with the arrow keys. Moving focus outside the toolbar cancels that return. Removing a focused inline action uses the shared button traversal policy.
 
 Use `.track_overflow_focus(&more_focus)` with a stable handle to observe or focus More while it is visible. To leave focus in the window when the command disappears, supply `.focus_on_collapse(&window_root)`. Attach the handle to a persistent ancestor with `.track_focus(&window_root)`. A root created with `cx.focus_handle().tab_stop(false)` can receive shortcuts without joining Tab traversal. Widening the window leaves focus there. If the supplied target is unavailable at collapse, the toolbar uses More.
+
+To try [live caption changes](research.md#localized-toolbar-titles-and-menus), run the example with `-- --caption-study`. Press Space, Down, Right and Down. The selection skips disabled Copy and reaches Share. F1 switches between English and German while the menu is open. Changing labels preserves focus when command IDs and order stay the same. The shared menu lays out neighboring panels side by side and keeps the full accessible name even when the visible text is shortened.
 
 Try `-- --focus-study` with the example below. Press F5, Space, Right and Down to select Next in the submenu. Press F6 to widen the pane, then Space to invoke Next inline. See [the focus comparison](research.md#focus-during-toolbar-resizing) for the macOS accessibility difference.
 

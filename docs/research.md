@@ -1179,6 +1179,16 @@ With Keyboard Navigation enabled, the [external AX client](../evidence/interacti
 
 The [recording protocol](../evidence/interaction/adaptive-toolbar/resize/README.md) covers programmatic client size changes at 1×. Testing other title budgets, custom spacers, physical edge dragging and transition timing still requires separate comparisons.
 
+#### Localized toolbar titles and menus
+
+We changed the SwiftUI window title independently of the command captions. Seven titles, including an empty string, Japanese text and two long German titles, ran with English and German commands. All 14 combinations admitted the same groups at 388, 529 and 537 pt when approached from 900 pt. The [long title](../evidence/interaction/adaptive-toolbar/captions/swiftui/de/4-360.png) occupied x=109–242 at 360, 400 and 540 pt. It reached x=404 in the 840 pt window.
+
+At 360 pt Glassloom previously let the title expand when the last inline group disappeared. The trailing layout now puts spare space before More. With 96 pt reserved for window controls inside the 232 pt leading slot, the title ends at x=242 on [Mac](../evidence/interaction/adaptive-toolbar/captions/mac/light/captions/start.png), x=234 on [Windows](../evidence/interaction/adaptive-toolbar/captions/windows/light/captions/start.png) and x=237–238 across the Linux scales. Matching ink bounds does not establish identical typography.
+
+The [original German submenu](../evidence/interaction/adaptive-toolbar/captions/before/share.png) covered the parent even with the right command focused. At 1× on X11 the [new Share selection](../evidence/interaction/adaptive-toolbar/captions/linux/x11/1/share.png) ends at x=178. Its parent row starts at x=183. The shared menu measures direct children before opening, limits each side to the available space and shortens visible captions at grapheme boundaries.
+
+Across [204 settled observations](../evidence/interaction/adaptive-toolbar/captions/results.json), the keyboard selection and accessibility focus agreed. Switching to English and back preserved Share, and disabled Copy stayed out of the keyboard route. The [protocol](../evidence/interaction/adaptive-toolbar/captions/README.md) separates these desktop replays from the native title measurements. Right-to-left placement, system menu geometry and speech output still need comparison.
+
 #### Shared toolbar capsule
 
 A macOS window toolbar draws Previous and Next inside one continuous outline. We measured the join separately from the individual button highlight. The library example now uses a 36 pt thick capsule behind two 34 pt buttons with a 5.5 pt gap. The SwiftUI AX centers were 40.5 pt apart and the Glassloom centers were 39.5 pt apart. Independent hit areas preserve cancellation and re-entry. An ordinary group of circular glass surfaces still uses its blending distance.
