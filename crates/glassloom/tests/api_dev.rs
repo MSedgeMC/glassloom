@@ -210,7 +210,8 @@ fn table_column_limits_survive_hiding_restoring_and_refitting() {
 #[test]
 fn toolbar_commands_move_as_a_unit_while_the_host_retains_its_state() {
     use glassloom::{
-        GlassControlGroup, GlassToolbar, GlassToolbarAction, GlassToolbarSpacer,
+        GlassControlGroup, GlassToolbar, GlassToolbarAction, GlassToolbarMetrics,
+        GlassToolbarSpacer,
         gpui::{div, px},
     };
     use std::{cell::Cell, rc::Rc};
@@ -236,6 +237,11 @@ fn toolbar_commands_move_as_a_unit_while_the_host_retains_its_state() {
         ));
     element(
         GlassToolbar::adaptive("browser", div(), px(120.))
+            .metrics(GlassToolbarMetrics {
+                diameter: px(32.),
+                restore_margin: px(6.),
+                ..Default::default()
+            })
             .group(history)
             .spacer(GlassToolbarSpacer::Flexible)
             .group(

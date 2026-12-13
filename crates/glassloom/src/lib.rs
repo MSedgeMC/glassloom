@@ -100,7 +100,8 @@ pub use settings_window::GlassSettingsWindow;
 pub use slider::{GlassSliderThumb, GlassSliderThumbFrame};
 pub use switch::{GlassSwitch, GlassSwitchFrame, GlassSwitchMotion, GlassSwitchThumb};
 pub use toolbar::{
-    GlassAdaptiveToolbar, GlassControlGroup, GlassToolbar, GlassToolbarAction, GlassToolbarSpacer,
+    GlassAdaptiveToolbar, GlassControlGroup, GlassToolbar, GlassToolbarAction, GlassToolbarMetrics,
+    GlassToolbarSpacer,
 };
 pub use toolbar_group::GlassToolbarGroup;
 pub use window_group::GlassWindowGroup;

@@ -148,10 +148,14 @@ impl GlassControlGroup {
         self
     }
 
-    fn inline(self, handles: &HashMap<ElementId, FocusHandle>) -> GlassToolbarGroup {
-        let mut group = GlassToolbarGroup::new(self.id, px(DIAMETER))
-            .capsule(px(DIAMETER))
-            .gap(px(GAP))
+    fn inline(
+        self,
+        handles: &HashMap<ElementId, FocusHandle>,
+        metrics: GlassToolbarMetrics,
+    ) -> GlassToolbarGroup {
+        let mut group = GlassToolbarGroup::new(self.id, metrics.diameter)
+            .capsule(metrics.diameter)
+            .gap(metrics.action_gap)
             .toolbar_highlight(true)
             .strength(self.strength)
             .opaque(self.opaque);
@@ -163,13 +167,42 @@ impl GlassControlGroup {
     }
 }
 
-const DIAMETER: f32 = 36.;
-const GAP: f32 = 9.;
-const SEPARATION: f32 = 16.;
+/// Point dimensions used by both admission and painting of adaptive toolbar groups.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct GlassToolbarMetrics {
+    /// Diameter of each inline button and More. The bar adds 8 pt above and below.
+    pub diameter: Pixels,
+    /// Distance between neighboring button edges in the same capsule.
+    pub action_gap: Pixels,
+    /// Distance between groups without an explicit spacer.
+    pub group_gap: Pixels,
+    /// Minimum space for a flexible spacer between inline groups.
+    pub flexible_gap: Pixels,
+    /// Distance to More after a fixed gap or the default group gap.
+    pub overflow_gap: Pixels,
+    /// Minimum distance to More when a flexible spacer leads into overflow.
+    pub flexible_overflow_gap: Pixels,
+    /// Extra space required to dismiss More after a collapse. Zero disables it.
+    pub restore_margin: Pixels,
+}
+
+impl Default for GlassToolbarMetrics {
+    fn default() -> Self {
+        Self {
+            diameter: px(36.),
+            action_gap: px(9.),
+            group_gap: px(16.),
+            flexible_gap: px(14.),
+            overflow_gap: px(8.),
+            flexible_overflow_gap: px(7.),
+            restore_margin: px(12.),
+        }
+    }
+}
 
 impl RenderOnce for GlassControlGroup {
     fn render(self, _: &mut Window, _: &mut App) -> impl IntoElement {
-        self.inline(&HashMap::new())
+        self.inline(&HashMap::new(), GlassToolbarMetrics::default())
     }
 }
 
@@ -181,24 +214,27 @@ pub enum GlassToolbarSpacer {
     Flexible,
 }
 
-impl GlassToolbarSpacer {
-    fn minimum(self) -> Pixels {
-        match self {
-            Self::Fixed(width) => width,
-            Self::Flexible => px(SEPARATION),
-        }
-    }
-}
-
 struct Slot {
-    before: GlassToolbarSpacer,
+    before: Option<GlassToolbarSpacer>,
     group: GlassControlGroup,
 }
 
 impl Slot {
-    fn width(&self) -> Pixels {
-        let count = self.group.actions.len() as f32;
-        px((DIAMETER + GAP) * count - GAP)
+    fn width(&self, metrics: GlassToolbarMetrics) -> Pixels {
+        let gaps = self.group.actions.len() - 1;
+        metrics.diameter + (metrics.diameter + metrics.action_gap) * gaps as f32
+    }
+
+    fn gap(&self, metrics: GlassToolbarMetrics) -> Pixels {
+        match self.before {
+            Some(GlassToolbarSpacer::Fixed(width)) => width,
+            Some(GlassToolbarSpacer::Flexible) => metrics.flexible_gap,
+            None => metrics.group_gap,
+        }
+    }
+
+    fn flexible(&self) -> bool {
+        self.before == Some(GlassToolbarSpacer::Flexible)
     }
 }
 
@@ -207,68 +243,90 @@ struct Layout {
     leading: Pixels,
     extra: Pixels,
     overflow_gap: Option<Pixels>,
+    // Remember the width requirement, not the window width. A change to the
+    // command set or title budget can make the old return threshold obsolete.
+    collapsed_at: Option<Pixels>,
 }
 
-// Reserve the overflow trigger as soon as anything is displaced. Taking an
-// item off the end may save less width than the trigger itself occupies.
-fn arrange(slots: &[Slot], available: Pixels, title: Pixels, trailing: bool) -> Layout {
-    let mut visible = vec![true; slots.len()];
-    let mut removal: Vec<_> = (0..slots.len()).rev().collect();
-    removal.sort_by_key(|&i| slots[i].group.priority);
-    let mut removal = removal.into_iter();
-    let mut overflow = false;
-    loop {
+impl GlassAdaptiveToolbar {
+    fn arrange(&self, available: Pixels, collapsed_at: Option<Pixels>) -> Layout {
+        let slots = &self.slots;
+        let m = self.metrics;
+        let mut visible = vec![true; slots.len()];
         let mut width = px(0.);
         let mut flex = 0;
-        let mut last = None;
         for (i, slot) in slots.iter().enumerate() {
-            if !visible[i] {
-                continue;
+            width += slot.width(m);
+            if i > 0 {
+                width += slot.gap(m);
+                flex += usize::from(!self.trailing && slot.flexible());
             }
-            if width > px(0.) {
-                width += slot.before.minimum();
-                if !trailing && slot.before == GlassToolbarSpacer::Flexible {
-                    flex += 1;
-                }
-            }
-            last = Some(i);
-            width += slot.width();
         }
-        // A flexible gap before the first displaced trailing group now
-        // separates the last inline group from the overflow control.
-        let stretch = overflow
-            && last.is_some_and(|i| {
-                slots
-                    .get(i + 1)
-                    .is_some_and(|s| s.before == GlassToolbarSpacer::Flexible)
-            });
-        let gap = if last.is_some() {
-            px(SEPARATION)
+        let full = width + self.title_width;
+        let margin = if collapsed_at == Some(full) {
+            m.restore_margin
         } else {
             px(0.)
         };
-        if overflow {
-            width += gap + px(DIAMETER);
-            flex += i32::from(stretch);
+        let mut overflow_gap = None;
+        if !slots.is_empty() && full + margin > available {
+            // Only sort on overflow. Each removal subtracts one capsule and
+            // its adjoining gap. Both ends of the visible range move inward.
+            let mut removal: Vec<_> = (0..slots.len()).rev().collect();
+            removal.sort_by_key(|&i| slots[i].group.priority);
+            let (mut first, mut end) = (0, slots.len());
+            for i in removal {
+                visible[i] = false;
+                width -= slots[i].width(m);
+                while first < end && !visible[first] {
+                    first += 1;
+                }
+                while first < end && !visible[end - 1] {
+                    end -= 1;
+                }
+                if first == end {
+                    width = m.diameter;
+                    overflow_gap = Some(px(0.));
+                    break;
+                }
+                // When the first group goes, its successor loses the leading spacer.
+                let orphan = &slots[i.max(first)];
+                width -= orphan.gap(m);
+                flex -= usize::from(!self.trailing && orphan.flexible());
+                let stretch = slots.get(end).is_some_and(Slot::flexible);
+                let gap = if stretch {
+                    m.flexible_overflow_gap
+                } else {
+                    m.overflow_gap
+                };
+                let required = width + gap + m.diameter;
+                if required + self.title_width <= available {
+                    width = required;
+                    flex += usize::from(stretch);
+                    overflow_gap = Some(gap);
+                    break;
+                }
+            }
         }
-        if width + title <= available || last.is_none() {
-            let rest = (available - width).max(px(0.));
-            let leading = if flex == 0 { rest } else { title };
-            let share = (rest - leading) / flex.max(1) as f32;
-            return Layout {
-                visible,
-                leading,
-                extra: if trailing { px(0.) } else { share },
-                overflow_gap: overflow.then_some(if stretch { gap + share } else { gap }),
-            };
+        let rest = (available - width).max(px(0.));
+        let leading = if flex == 0 { rest } else { self.title_width };
+        let share = (rest - leading) / flex.max(1) as f32;
+        let stretch = visible
+            .iter()
+            .rposition(|&shown| shown)
+            .and_then(|last| slots.get(last + 1))
+            .is_some_and(Slot::flexible);
+        Layout {
+            visible,
+            leading,
+            extra: if self.trailing { px(0.) } else { share },
+            overflow_gap: overflow_gap.map(|gap| if stretch { gap + share } else { gap }),
+            collapsed_at: overflow_gap.map(|_| full),
         }
-        let index = removal.next().expect("remaining group");
-        visible[index] = false;
-        overflow = true;
     }
 }
 
-/// A resizable 52 pt content toolbar. Render inside a bounded parent.
+/// A resizable content toolbar, 52 pt high by default. Render inside a bounded parent.
 /// The leading slot gets its requested width before groups are admitted.
 /// On very small windows it yields to the overflow control.
 #[derive(IntoElement)]
@@ -276,10 +334,12 @@ pub struct GlassAdaptiveToolbar {
     id: ElementId,
     leading: AnyElement,
     title_width: Pixels,
+    metrics: GlassToolbarMetrics,
     slots: Vec<Slot>,
     next: Option<GlassToolbarSpacer>,
     trailing: bool,
     more: SharedString,
+    overflow_focus: Option<FocusHandle>,
     strength: Option<f32>,
     opaque: bool,
 }
@@ -295,10 +355,12 @@ impl super::GlassToolbar {
             id: id.into(),
             leading: leading.into_any_element(),
             title_width,
+            metrics: GlassToolbarMetrics::default(),
             slots: Vec::new(),
             next: None,
             trailing: false,
             more: "More".into(),
+            overflow_focus: None,
             strength: None,
             opaque: false,
         }
@@ -309,13 +371,27 @@ impl GlassAdaptiveToolbar {
     pub fn group(mut self, group: GlassControlGroup) -> Self {
         if !group.actions.is_empty() {
             self.slots.push(Slot {
-                before: self
-                    .next
-                    .take()
-                    .unwrap_or(GlassToolbarSpacer::Fixed(px(SEPARATION))),
+                before: self.next.take(),
                 group,
             });
         }
+        self
+    }
+
+    /// Set the dimensions for all inline groups and the overflow trigger.
+    pub fn metrics(mut self, metrics: GlassToolbarMetrics) -> Self {
+        assert!(metrics.diameter > px(0.) && f32::from(metrics.diameter).is_finite());
+        for gap in [
+            metrics.action_gap,
+            metrics.group_gap,
+            metrics.flexible_gap,
+            metrics.overflow_gap,
+            metrics.flexible_overflow_gap,
+            metrics.restore_margin,
+        ] {
+            assert!(gap >= px(0.) && f32::from(gap).is_finite());
+        }
+        self.metrics = metrics;
         self
     }
 
@@ -340,6 +416,14 @@ impl GlassAdaptiveToolbar {
         self
     }
 
+    /// Supply one stable focus handle for More for the lifetime of this toolbar.
+    /// The trigger is rendered only while at least one group is displaced.
+    /// Hosts can observe it or focus it directly while it is visible.
+    pub fn track_overflow_focus(mut self, handle: &FocusHandle) -> Self {
+        self.overflow_focus = Some(handle.clone());
+        self
+    }
+
     /// Override all inline surfaces, the overflow trigger and its menu.
     pub fn strength(mut self, strength: f32) -> Self {
         self.strength = Some(strength);
@@ -354,7 +438,11 @@ impl GlassAdaptiveToolbar {
 
 impl RenderOnce for GlassAdaptiveToolbar {
     fn render(self, _: &mut Window, _: &mut App) -> impl IntoElement {
-        let bar = div().id(self.id.clone()).w_full().h(px(52.)).flex_none();
+        let bar = div()
+            .id(self.id.clone())
+            .w_full()
+            .h(self.metrics.diameter + px(16.))
+            .flex_none();
         #[cfg(gpui_accesskit)]
         let bar = bar.role(gpui::Role::Toolbar);
         bar.child(GlassGeometryReader::new(move |bounds| {
@@ -371,19 +459,24 @@ struct Focus {
     more: FocusHandle,
     displaced: Vec<Vec<ElementId>>,
     origin: Option<ElementId>,
+    collapsed_at: Option<Pixels>,
 }
 
 impl RenderOnce for Resolved {
     fn render(self, window: &mut Window, cx: &mut App) -> impl IntoElement {
         let Self(bar, width) = self;
-        let inset = (width - px(DIAMETER)).clamp(px(0.), px(32.));
-        let layout = arrange(&bar.slots, width - inset, bar.title_width, bar.trailing);
+        let inset = (width - bar.metrics.diameter).clamp(px(0.), px(32.));
         let focus = window.use_keyed_state("adaptive-toolbar-focus", cx, |_, cx| Focus {
-            more: cx.focus_handle(),
+            more: bar
+                .overflow_focus
+                .clone()
+                .unwrap_or_else(|| cx.focus_handle()),
             inline: HashMap::new(),
             displaced: Vec::new(),
             origin: None,
+            collapsed_at: None,
         });
+        let layout = bar.arrange(width - inset, focus.read(cx).collapsed_at);
         let mut tools = div().relative().flex_none().flex().items_center();
         #[cfg(target_os = "macos")]
         if !bar.slots.is_empty() {
@@ -421,6 +514,8 @@ impl RenderOnce for Resolved {
         let state = focus.read(cx);
         let mut move_to_menu = false;
         for (slot, show) in bar.slots.into_iter().zip(layout.visible) {
+            let gap = slot.gap(bar.metrics);
+            let flexible = slot.flexible();
             let mut group = slot.group;
             if show {
                 for action in &group.actions {
@@ -440,19 +535,14 @@ impl RenderOnce for Resolved {
                     inline.insert(action.id.clone(), handle);
                 }
                 if have_group {
-                    let space = slot.before.minimum()
-                        + if slot.before == GlassToolbarSpacer::Flexible {
-                            layout.extra
-                        } else {
-                            px(0.)
-                        };
+                    let space = gap + if flexible { layout.extra } else { px(0.) };
                     tools = tools.child(div().flex_none().w(space));
                 }
                 if let Some(strength) = bar.strength {
                     group.strength = strength;
                 }
                 group.opaque |= bar.opaque;
-                tools = tools.child(group.inline(&inline));
+                tools = tools.child(group.inline(&inline, bar.metrics));
                 have_group = true;
             } else {
                 for action in &group.actions {
@@ -477,7 +567,7 @@ impl RenderOnce for Resolved {
                 GlassMenu::new("adaptive-toolbar-more", bar.more)
                     .strength(bar.strength.unwrap_or(0.5))
                     .opaque(bar.opaque)
-                    .toolbar_trigger(px(DIAMETER), menu, commands),
+                    .toolbar_trigger(bar.metrics.diameter, menu, commands),
             );
         }
         if !move_to_menu {
@@ -497,6 +587,7 @@ impl RenderOnce for Resolved {
             state.inline = inline;
             state.displaced = displaced;
             state.origin = origin;
+            state.collapsed_at = layout.collapsed_at;
         });
         if move_to_menu {
             crate::focus::focus(&more, window, cx);
@@ -537,24 +628,70 @@ mod tests {
     }
 
     #[test]
-    fn a_single_action_cannot_pay_for_its_own_overflow_button() {
+    fn shrinking_hides_add_first_and_expansion_waits_for_extra_space() {
         let toolbar = super::super::GlassToolbar::adaptive("tools", div(), px(232.))
             .trailing()
             .group(group(0, 2))
             .spacer(GlassToolbarSpacer::Flexible)
             .group(group(1, 3))
             .group(group(2, 1));
-        let layout =
-            |width: f32| arrange(&toolbar.slots, px(width - 32.), toolbar.title_width, true);
-        // The last command is exactly as wide as More. At the first shortage,
-        // the entire second group must also move to the menu.
-        assert_eq!(layout(539.).visible, [true, true, true]);
-        assert_eq!(layout(538.5).visible, [true, false, false]);
-        assert_eq!(layout(520.).overflow_gap, Some(px(139.)));
-        assert_eq!(layout(397.).overflow_gap, Some(px(16.)));
-        assert_eq!(layout(396.5).visible, [false; 3]);
+        let mut collapsed = None;
+        for (index, width) in (350..=552).rev().chain(350..=552).enumerate() {
+            let layout = toolbar.arrange(px(width as f32 - 32.), collapsed);
+            let threshold = if index < 203 { 537 } else { 549 };
+            assert_eq!(
+                layout.visible,
+                [width >= 388, width >= 529, width >= threshold],
+                "{width}"
+            );
+            collapsed = layout.collapsed_at;
+        }
+        let layout = |width: f32| toolbar.arrange(px(width - 32.), None);
+        assert_eq!(layout(536.5).overflow_gap, Some(px(8.)));
+        assert_eq!(layout(528.5).overflow_gap, Some(px(147.5)));
+        assert_eq!(layout(388.).overflow_gap, Some(px(7.)));
+        assert_eq!(layout(387.5).visible, [false; 3]);
         assert_eq!(layout(200.).leading, px(132.));
-        assert_eq!(layout(640.).overflow_gap, None);
+    }
+
+    #[test]
+    fn compact_metrics_and_return_margin_follow_the_current_command_set() {
+        let metrics = GlassToolbarMetrics {
+            diameter: px(28.),
+            action_gap: px(4.),
+            group_gap: px(12.),
+            overflow_gap: px(2.),
+            restore_margin: px(6.),
+            ..Default::default()
+        };
+        let toolbar = super::super::GlassToolbar::adaptive("tools", div(), px(20.))
+            .group(group(0, 2))
+            .group(group(1, 1))
+            .metrics(metrics);
+        let narrow = toolbar.arrange(px(119.), None);
+        assert_eq!(narrow.visible, [true, false]);
+        assert_eq!(narrow.leading, px(29.));
+        assert_eq!(
+            toolbar.arrange(px(125.5), narrow.collapsed_at).visible,
+            [true, false]
+        );
+        assert_eq!(
+            toolbar.arrange(px(126.), narrow.collapsed_at).visible,
+            [true, true]
+        );
+        // A shorter set can fit even if the previous toolbar needed More.
+        let fewer = super::super::GlassToolbar::adaptive("tools", div(), px(20.))
+            .metrics(metrics)
+            .group(group(0, 2));
+        assert_eq!(fewer.arrange(px(80.), narrow.collapsed_at).visible, [true]);
+        let immediate = toolbar.metrics(GlassToolbarMetrics {
+            restore_margin: px(0.),
+            ..metrics
+        });
+        assert_eq!(
+            immediate.arrange(px(120.), narrow.collapsed_at).visible,
+            [true, true]
+        );
     }
 
     #[test]
@@ -566,12 +703,12 @@ mod tests {
             .spacer(GlassToolbarSpacer::Fixed(px(7.)))
             .group(group(2, 0))
             .group(group(3, 1).priority(8));
-        let layout = |width| arrange(&toolbar.slots, px(width), px(0.), false);
-        assert_eq!(layout(131.).visible, [true, false, true]);
-        assert_eq!(layout(131.).leading, px(0.));
-        assert_eq!(layout(130.).visible, [false, false, true]);
-        assert_eq!(layout(88.).leading, px(0.));
-        assert_eq!(layout(87.).visible, [false; 3]);
+        let layout = |width| toolbar.arrange(px(width), None);
+        assert_eq!(layout(123.).visible, [true, false, true]);
+        assert_eq!(layout(123.).leading, px(0.));
+        assert_eq!(layout(122.).visible, [false, false, true]);
+        assert_eq!(layout(80.).leading, px(0.));
+        assert_eq!(layout(79.).visible, [false; 3]);
     }
 
     #[test]
@@ -582,11 +719,11 @@ mod tests {
             .group(group(1, 2))
             .spacer(GlassToolbarSpacer::Flexible)
             .group(group(2, 2));
-        let layout = |width| arrange(&toolbar.slots, px(width), px(24.), false);
-        assert_eq!(layout(320.5).extra, px(10.75));
+        let layout = |width| toolbar.arrange(px(width), None);
+        assert_eq!(layout(320.5).extra, px(12.75));
         let reduced = layout(270.5);
         assert_eq!(reduced.visible, [true, true, false]);
-        assert_eq!(reduced.extra, px(8.25));
-        assert_eq!(reduced.overflow_gap, Some(px(24.25)));
+        assert_eq!(reduced.extra, px(13.75));
+        assert_eq!(reduced.overflow_gap, Some(px(20.75)));
     }
 }

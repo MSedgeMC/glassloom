@@ -1,7 +1,8 @@
 //! A content toolbar with leading content and trailing actions.
 mod adaptive;
 pub use adaptive::{
-    GlassAdaptiveToolbar, GlassControlGroup, GlassToolbarAction, GlassToolbarSpacer,
+    GlassAdaptiveToolbar, GlassControlGroup, GlassToolbarAction, GlassToolbarMetrics,
+    GlassToolbarSpacer,
 };
 use gpui::{AnyElement, App, ElementId, Window, div, prelude::*, px};
 
