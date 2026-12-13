@@ -363,6 +363,9 @@ impl Workbench {
             &[
                 GlassParameter::MenuOpaqueTint,
                 GlassParameter::MenuOpaqueRim,
+                GlassParameter::MenuOpaqueClosed,
+                GlassParameter::MenuOpaqueOpen,
+                GlassParameter::MenuPanelRadius,
             ][..]
         } else {
             GlassParameter::ALL
@@ -377,6 +380,8 @@ impl Workbench {
                 GlassParameter::GroupEdgeFalloff
                     | GlassParameter::GroupEdgeFilter
                     | GlassParameter::GroupShadow
+                    | GlassParameter::MenuOpaqueClosed
+                    | GlassParameter::MenuOpaqueOpen
             );
             let edited = value != GlassCalibration::default().value(key);
             let view = cx.weak_entity();
@@ -392,7 +397,8 @@ impl Workbench {
                 | ThumbStretch => {
                     format!("{value:.3}×")
                 }
-                GroupEdgeFalloff | GroupEdgeFilter | GroupShadow => {
+                GroupEdgeFalloff | GroupEdgeFilter | GroupShadow | MenuOpaqueClosed
+                | MenuOpaqueOpen => {
                     format!("{:.0} / 255", value * 255.)
                 }
                 ButtonLightStrength | ButtonDarkStrength | MenuOpaqueTint | MenuOpaqueRim => {

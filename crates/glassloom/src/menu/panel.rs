@@ -60,6 +60,8 @@ impl Panels {
         let state = &self.state;
         let (dark, opaque, strength, accent) = (self.dark, self.opaque, self.strength, self.accent);
         let backdrop = self.backdrop;
+        let radius = px(crate::GlassCalibration::for_window(window, cx)
+            .value(crate::GlassParameter::MenuPanelRadius));
         // Enabled text, disabled text and separators over the panel face.
         let [foreground, disabled, divider] = match (opaque, dark) {
             (true, true) => [216, 63, 36],
@@ -142,7 +144,7 @@ impl Panels {
                 .flex()
                 .flex_col()
                 .occlude()
-                .rounded(px(13.))
+                .rounded(radius)
                 .w(panel_width)
                 .max_h(max_height)
                 .shadow(vec![BoxShadow {
@@ -164,7 +166,7 @@ impl Panels {
                             {
                                 w.refresh();
                             }
-                            GlassSurface::at_strength(strength, px(13.))
+                            GlassSurface::at_strength(strength, radius)
                                 .opaque(opaque)
                                 .paint_lens(
                                     bounds,

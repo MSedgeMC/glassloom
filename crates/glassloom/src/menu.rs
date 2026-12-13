@@ -310,7 +310,7 @@ impl GlassMenu {
         self.opaque = value;
         self
     }
-    /// Supply the uniform sRGB background behind all panels. Only consulted
+    /// Supply the uniform sRGB background behind the trigger and panels. Only consulted
     /// with Reduce Transparency or [opaque(true)](Self::opaque). Omitting the
     /// hint, passing a translucent color or an invalid channel gives neutral
     /// panels. This never enables sampling or forces opacity.
@@ -415,16 +415,20 @@ impl RenderOnce for GlassMenu {
         } else {
             measure(window, &self.label) + px(48.)
         };
-        let foreground = rgba(if dark { 0xffffffff } else { 0x000000ff });
-        let tint = if self.opaque {
-            if dark { 0x464648ff } else { 0xe1e1e4ff }
+        let [tint, foreground] = if self.opaque {
+            crate::GlassProfiles::current(cx).opaque_menu_trigger_colors(
+                window.appearance(),
+                self.backdrop,
+                tracking.open,
+            )
         } else {
-            match (dark, tracking.open) {
+            let tint = match (dark, tracking.open) {
                 (true, true) => 0xffffff33,
                 (true, false) => 0xffffff1a,
                 (false, true) => 0x0000002b,
                 (false, false) => 0x00000016,
-            }
+            };
+            [rgba(tint), rgba(if dark { 0xffffffff } else { 0x000000ff })]
         };
         let geometry = state.clone();
         let mut trigger = if position.is_some() {
@@ -437,7 +441,7 @@ impl RenderOnce for GlassMenu {
                 .w(width)
                 .h(px(24.))
                 .rounded(px(6.))
-                .bg(rgba(tint))
+                .bg(tint)
                 .text_size(px(13.))
                 .line_height(px(24.))
                 .text_color(foreground)

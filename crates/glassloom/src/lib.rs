@@ -240,9 +240,11 @@ impl GlassSurface {
                 }
             })
         });
-        // Black has the higher contrast from sRGB gray 118 upward.
-        let white = self.paired_tones.map_or(dark, |[tone, _]| tone < 118);
-        (self, rgb(if white { 0xffffff } else { 0 }))
+        let ink = match self.paired_tones {
+            Some([tone, _]) => calibration::contrasting_ink(rgb(u32::from(tone) * 0x010101), 1.),
+            None => rgb(if dark { 0xffffff } else { 0 }),
+        };
+        (self, ink)
     }
 
     /// Fill a horizontal pair of equal members inside the host bounds, sampling the backdrop once.
@@ -425,12 +427,8 @@ impl GlassSurface {
             && let Lens::Menu { backdrop } = lens
         {
             let [face, rim] = calibration.opaque_menu(dark, backdrop);
-            window.paint_quad(
-                fill(bounds, face)
-                    .corner_radii(geometry.radius)
-                    .border_widths(px(1.))
-                    .border_color(rim),
-            );
+            let inner = calibration.menu_inner_edge(dark, face);
+            shape::paint_menu_panel(bounds, geometry.radius, face, rim, inner, window);
             return false;
         }
         let env = Environment {

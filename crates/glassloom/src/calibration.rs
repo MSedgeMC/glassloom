@@ -1,6 +1,6 @@
 //! Shared, backend-independent inputs to the glass renderer.
 //! Keep state, hit testing and animation clocks in their owning controls.
-use gpui::{App, Window, WindowAppearance};
+use gpui::{App, Rgba, Window, WindowAppearance, rgb};
 use std::{fmt, str::FromStr};
 
 // Define each stable file key, tuning range and measured default together.
@@ -68,9 +68,50 @@ parameters! {
     SwitchGrowth: "switch.growth", 1., 0., 2.;
     MenuOpaqueTint: "menu.opaque.tint", 1., 0., 1.;
     MenuOpaqueRim: "menu.opaque.rim", 1., 0., 1.;
+    MenuOpaqueClosed: "menu.opaque.closed", 19. / 255., 0., 1.;
+    MenuOpaqueOpen: "menu.opaque.open", 42. / 255., 0., 1.;
+    MenuPanelRadius: "menu.panel.radius", 13., 0., 16.;
 }
 
 use GlassParameter::*;
+
+fn solid_host(backdrop: Option<Rgba>) -> Option<Rgba> {
+    backdrop.filter(|c| c.a == 1. && [c.r, c.g, c.b].into_iter().all(|v| (0. ..=1.).contains(&v)))
+}
+
+fn quantize(color: Rgba) -> Rgba {
+    let [r, g, b] = [color.r, color.g, color.b].map(|v| (v * 255.).round() / 255.);
+    Rgba { r, g, b, a: 1. }
+}
+
+// Relative luminance uses linear light. Keep it separate from the measured
+// tint response, which interpolates the encoded sRGB components directly.
+fn luminance(color: Rgba) -> f32 {
+    let [r, g, b] = [color.r, color.g, color.b].map(|v| {
+        if v <= 0.04045 {
+            v / 12.92
+        } else {
+            ((v + 0.055) / 1.055).powf(2.4)
+        }
+    });
+    0.2126 * r + 0.7152 * g + 0.0722 * b
+}
+
+pub(crate) fn contrasting_ink(fill: Rgba, alpha: f32) -> Rgba {
+    let y = luminance(fill) + 0.05;
+    let solid = rgb(if y / 0.05 > 1.05 / y { 0 } else { 0xffffff });
+    if alpha == 1. {
+        return solid;
+    }
+    // Retain the measured translucency where the rendered ink clears 4.5:1.
+    let ink = Rgba { a: alpha, ..solid };
+    let text = luminance(quantize(fill.blend(ink))) + 0.05;
+    if y.max(text) >= 4.5 * y.min(text) {
+        ink
+    } else {
+        solid
+    }
+}
 
 /// Validated, app-local glass settings. Start from the measured defaults,
 /// change individual parameters, then call [apply](Self::apply) outside render.
@@ -135,6 +176,33 @@ impl GlassProfiles {
     ) -> [gpui::Rgba; 2] {
         self.for_appearance(appearance)
             .opaque_menu(Self::dark(appearance), backdrop)
+    }
+
+    /// Resolve the solid menu trigger's `[fill, foreground]` for either state.
+    /// The foreground applies to both the enabled label and its disclosure mark.
+    pub fn opaque_menu_trigger_colors(
+        &self,
+        appearance: WindowAppearance,
+        backdrop: Option<Rgba>,
+        open: bool,
+    ) -> [Rgba; 2] {
+        let dark = Self::dark(appearance);
+        let profile = self.for_appearance(appearance);
+        let amount = profile.value(if open {
+            MenuOpaqueOpen
+        } else {
+            MenuOpaqueClosed
+        });
+        // The two neutral hosts reproduce the previous unhinted resting colors.
+        let host =
+            solid_host(backdrop).unwrap_or_else(|| rgb(if dark { 0x373739 } else { 0xf3f3f6 }));
+        let overlay = rgb(if dark { 0xffffff } else { 0 });
+        let fill = quantize(host.blend(Rgba {
+            a: amount,
+            ..overlay
+        }));
+        let ink = contrasting_ink(fill, 216. / 255.);
+        [fill, ink]
     }
 
     /// Edit only the matching profile. Apply the pair after editing.
@@ -359,9 +427,7 @@ impl GlassCalibration {
     /// separately for the face and rim. Work in encoded sRGB, without any
     /// readback, so a solid host can supply its color even on opaque backends.
     pub(crate) fn opaque_menu(&self, dark: bool, backdrop: Option<gpui::Rgba>) -> [gpui::Rgba; 2] {
-        let host = backdrop
-            .filter(|c| c.a == 1. && [c.r, c.g, c.b].into_iter().all(|v| (0. ..=1.).contains(&v)))
-            .unwrap_or_else(|| gpui::rgb(0));
+        let host = solid_host(backdrop).unwrap_or_else(|| rgb(0));
         let luma = 0.2126 * host.r + 0.7152 * host.g + 0.0722 * host.b;
         let tint = self.value(MenuOpaqueTint);
         let rim = self.value(MenuOpaqueRim);
@@ -383,6 +449,17 @@ impl GlassCalibration {
             b: channel(host.b, is_rim),
             a: 1.,
         })
+    }
+
+    // Aqua retains a four-level lift one point inside the outer highlight.
+    // Dark falls back to the face there. Both bands follow the same rim dial.
+    pub(crate) fn menu_inner_edge(&self, dark: bool, face: Rgba) -> Rgba {
+        if dark {
+            return face;
+        }
+        let lift = 4. * self.value(MenuOpaqueRim) / 255.;
+        let [r, g, b] = [face.r, face.g, face.b].map(|v| (v + lift).min(1.));
+        quantize(Rgba { r, g, b, a: 1. })
     }
 
     // All roles share the same material curve, then apply measured deviations.
@@ -495,6 +572,85 @@ mod tests {
         dark: true,
         ..ACTIVE
     };
+    #[test]
+    fn trigger_responds_to_opening_without_sampling_the_window() {
+        use WindowAppearance::{Dark, Light, VibrantDark, VibrantLight};
+        let mut p = GlassProfiles::default();
+        for (theme, host, closed, open, neutral) in [
+            (Light, 0xffffff, 0xececec, 0xd5d5d5, 0xe1e1e4),
+            (Dark, 0, 0x131313, 0x2a2a2a, 0x464648),
+        ] {
+            let hint = Some(rgb(host));
+            assert_eq!(
+                p.opaque_menu_trigger_colors(theme, hint, false)[0],
+                rgb(closed)
+            );
+            assert_eq!(
+                p.opaque_menu_trigger_colors(theme, hint, true)[0],
+                rgb(open)
+            );
+            for invalid in [
+                None,
+                Some(gpui::rgba(0xff0000fe)),
+                Some(Rgba {
+                    g: f32::NAN,
+                    ..rgb(0)
+                }),
+            ] {
+                assert_eq!(
+                    p.opaque_menu_trigger_colors(theme, invalid, false)[0],
+                    rgb(neutral)
+                );
+            }
+        }
+        let hint = Some(rgb(0x388fa3));
+        let dark = p.opaque_menu_trigger_colors(Dark, hint, true);
+        let closed = p.opaque_menu_trigger_colors(Light, hint, false);
+        let panel = p.opaque_menu_colors(Light, hint);
+        p.light.set(MenuOpaqueOpen, 0.).unwrap();
+        assert_eq!(
+            p.opaque_menu_trigger_colors(VibrantLight, hint, true)[0],
+            hint.unwrap()
+        );
+        assert_eq!(p.opaque_menu_trigger_colors(VibrantDark, hint, true), dark);
+        assert_eq!(p.opaque_menu_trigger_colors(Light, hint, false), closed);
+        assert_eq!(p.opaque_menu_colors(Light, hint), panel);
+        assert_eq!(p.to_string().parse::<GlassProfiles>().unwrap(), p);
+    }
+
+    #[test]
+    fn solid_trigger_ink_stays_legible_across_the_srgb_cube() {
+        let mut p = GlassProfiles::default();
+        p.set(MenuOpaqueClosed, 0.).unwrap();
+        for theme in [WindowAppearance::Light, WindowAppearance::Dark] {
+            for open in [false, true] {
+                for index in 0..4096u32 {
+                    let host = rgb((index & 15) * 17
+                        + (index >> 4 & 15) * 0x1100
+                        + (index >> 8) * 0x110000);
+                    let [fill, ink] = p.opaque_menu_trigger_colors(theme, Some(host), open);
+                    assert_eq!(fill.a, 1.);
+                    let a = luminance(fill) + 0.05;
+                    let b = luminance(quantize(fill.blend(ink))) + 0.05;
+                    assert!(a.max(b) / a.min(b) >= 4.5, "{fill:?} {ink:?}");
+                }
+            }
+        }
+    }
+
+    #[test]
+    fn inner_rim_follows_the_shared_edge_setting() {
+        let mut p = GlassCalibration::default();
+        let face = rgb(0xf9fcfe);
+        assert_eq!(p.menu_inner_edge(false, face), rgb(0xfdffff));
+        assert_eq!(p.menu_inner_edge(true, face), face);
+        p.set(MenuOpaqueRim, 0.).unwrap();
+        assert_eq!(p.menu_inner_edge(false, face), face);
+        assert_eq!(p.value(MenuPanelRadius), 13.);
+        assert!(p.set(MenuPanelRadius, f32::NAN).is_err());
+        assert!(p.set(MenuPanelRadius, -1.).is_err());
+    }
+
     #[test]
     fn opaque_panels_are_neutral_without_a_valid_solid_color() {
         let profile = GlassCalibration::default();
