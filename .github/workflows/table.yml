@@ -56,6 +56,22 @@ jobs:
             reference
             scripts
             shaders
+      - name: Compare AppKit accessibility action dispatch without GPUI
+        run: |
+          set -eo pipefail
+          root="$RUNNER_TEMP/actions"
+          mkdir -p "$root"
+          xcrun clang -fobjc-arc -framework AppKit -framework ApplicationServices reference/interaction/OutlineActions.m -o "$root/rows"
+          "$root/rows" > "$root/host.log" 2>&1 &
+          pid=$!
+          trap 'kill "$pid" 2>/dev/null || true' EXIT
+          sleep 2
+          "$root/rows" "$pid" 2>&1 | tee "$root/replies.log"
+          cat "$root/host.log"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: appkit-dispatch
+          path: ${{ runner.temp }}/actions/*.log
       - name: Record SwiftUI table input and column geometry
         run: |
           set -eo pipefail
