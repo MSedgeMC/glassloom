@@ -22,29 +22,66 @@ fn submenu_description(expanded: bool) -> &'static str {
     }
 }
 
+// Panels can meet across their 5 pt padding. Their interactive rows should
+// remain distinct even when the window is narrower than the two labels.
+const OVERLAP: f32 = 5.;
+const MARGIN: f32 = 4.;
+
+fn intrinsic_width(window: &Window, items: &[Item]) -> Pixels {
+    // AppKit reserves an arrow column even when the widest row is a leaf.
+    let padding = if items.iter().any(|item| item.children().is_some()) {
+        px(63.)
+    } else {
+        px(32.)
+    };
+    items
+        .iter()
+        .map(|item| measure(window, &item.label) + padding)
+        .max()
+        .unwrap_or_default()
+}
+
+fn panel_width(window: &Window, items: &[Item], minimum: Pixels, viewport: Pixels) -> Pixels {
+    let available = (viewport - px(2. * MARGIN)).max(px(1.));
+    let natural = intrinsic_width(window, items).max(minimum).min(available);
+    let pair = available + px(OVERLAP);
+    if natural <= pair * 0.5 {
+        return natural;
+    }
+    // Reserve room before the pointer reaches a branch, so opening it
+    // cannot move the row under the pointer. Only measure direct children.
+    let widest = items
+        .iter()
+        .filter_map(Item::children)
+        .map(|children| intrinsic_width(window, children))
+        .max()
+        .unwrap_or_default();
+    natural.min(pair - widest.min(pair * 0.5))
+}
+
 fn child_position(
     parent: Bounds<Pixels>,
     top: Pixels,
-    width: Pixels,
+    preferred: Pixels,
     viewport: Pixels,
     prefer_left: bool,
-) -> (Point<Pixels>, bool) {
-    // The child overlaps only the 5 pt outer padding, keeping both
-    // selection rectangles visible as the pointer crosses the seam.
-    let overlap = px(5.);
-    let right = viewport - parent.right() - px(4.) + overlap;
-    let left = parent.left() - px(4.) + overlap;
+) -> (Point<Pixels>, Pixels, bool) {
+    let overlap = px(OVERLAP);
+    let right = viewport - parent.right() - px(MARGIN) + overlap;
+    let left = parent.left() - px(MARGIN) + overlap;
+    // A centered trigger can leave less than half a window on either side.
+    let width = preferred.min(left.max(right).max(px(1.)));
     let use_left = if left >= width && right >= width {
         prefer_left
     } else {
-        right < width && left > right
+        right < width
     };
     let x = if use_left {
         parent.left() - width + overlap
     } else {
         parent.right() - overlap
     };
-    (point(x, top - px(5.)), use_left)
+    (point(x, top - px(5.)), width, use_left)
 }
 
 impl Panels {
@@ -73,22 +110,10 @@ impl Panels {
         let focus = state.read(cx).input().clone();
         for depth in 0..=tracking.path.len() {
             let scroll = state.read(cx).scrolls[depth].clone();
-            // AppKit reserves one arrow column for the entire panel,
-            // even when its widest title belongs to a leaf.
-            let padding = if items.iter().any(|item| item.children().is_some()) {
-                px(63.)
-            } else {
-                px(32.)
-            };
-            let panel_width = items
-                .iter()
-                .map(|item| measure(window, &item.label) + padding)
-                .max()
-                .unwrap_or_default()
-                .max(if depth == 0 { self.width } else { px(0.) })
-                .min((viewport.width - px(8.)).max(px(1.)));
-            let position = if depth == 0 {
-                self.position
+            let minimum = if depth == 0 { self.width } else { px(0.) };
+            let preferred = panel_width(window, items, minimum, viewport.width);
+            let (position, panel_width) = if depth == 0 {
+                (self.position, preferred)
             } else {
                 let parent = &state.read(cx).scrolls[depth - 1];
                 let Some(row) = parent.bounds_for_item(tracking.path[depth - 1]) else {
@@ -97,10 +122,10 @@ impl Panels {
                     break;
                 };
                 let top = row.bottom() + parent.offset().y - px(24.);
-                let (origin, opens_left) =
-                    child_position(parent.bounds(), top, panel_width, viewport.width, left);
+                let (origin, width, opens_left) =
+                    child_position(parent.bounds(), top, preferred, viewport.width, left);
                 left = opens_left;
-                Some(origin)
+                (Some(origin), width)
             };
             // Child overlays use the last completed layout. When scrolling or
             // resizing moves the anchor during prepaint, refresh it once.
@@ -481,7 +506,7 @@ impl Panels {
                 } else {
                     Anchor::TopLeft
                 })
-                .snap_to_window_with_margin(px(4.));
+                .snap_to_window_with_margin(px(MARGIN));
             let popup = match position {
                 Some(point) => popup.position(point),
                 None => popup.offset(point(
@@ -520,9 +545,33 @@ mod tests {
     fn panels_flip_at_a_window_edge_and_keep_the_open_direction() {
         let p = |x| Bounds::new(point(px(x), px(78.)), size(px(90.), px(140.)));
         let origin = |x, left| child_position(p(x), px(123.), px(95.), px(640.), left);
-        assert_eq!(origin(120., false), (point(px(205.), px(118.)), false));
-        assert_eq!(origin(540., false), (point(px(450.), px(118.)), true));
-        assert_eq!(origin(350., true), (point(px(260.), px(118.)), true));
-        assert_eq!(origin(4., true), (point(px(89.), px(118.)), false));
+        assert_eq!(
+            origin(120., false),
+            (point(px(205.), px(118.)), px(95.), false)
+        );
+        assert_eq!(
+            origin(540., false),
+            (point(px(450.), px(118.)), px(95.), true)
+        );
+        assert_eq!(
+            origin(350., true),
+            (point(px(260.), px(118.)), px(95.), true)
+        );
+        assert_eq!(origin(4., true), (point(px(89.), px(118.)), px(95.), false));
+    }
+
+    #[test]
+    fn long_submenu_uses_the_larger_free_side_without_covering_the_parent_rows() {
+        for x in [4., 64., 91., 132., 178.] {
+            let parent = Bounds::new(point(px(x), px(47.)), size(px(178.), px(82.)));
+            let (origin, width, left) = child_position(parent, px(52.), px(300.), px(360.), false);
+            assert!(origin.x >= px(4.) && origin.x + width <= px(356.));
+            assert!(width >= px(92.));
+            if left {
+                assert_eq!(origin.x + width, parent.left() + px(5.));
+            } else {
+                assert_eq!(origin.x, parent.right() - px(5.));
+            }
+        }
     }
 }
