@@ -345,6 +345,9 @@ impl RenderOnce for GlassSlider {
         let reduced = self.reduce_motion || reduced_motion(cx);
         let smooth = self.smooth_tracking && !reduced && !disabled;
         let (thumb, follow) = state.update(cx, |s, cx| {
+            if reduced {
+                s.thumb.settle_motion();
+            }
             if !smooth {
                 s.follow = None;
             }

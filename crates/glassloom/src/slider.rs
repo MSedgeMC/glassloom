@@ -143,6 +143,14 @@ impl GlassSliderThumb {
         }
     }
 
+    /// Discard pending lift and recoil without cancelling a captured drag.
+    pub fn settle_motion(&mut self) {
+        *self = Self {
+            pointer: self.pointer,
+            ..Self::default()
+        };
+    }
+
     pub fn is_pressed(&self) -> bool {
         self.pointer.is_some()
     }
@@ -197,14 +205,17 @@ impl GlassSliderThumb {
         } else {
             GlassSliderThumbFrame::REST
         };
-        let Some((start, from)) = self.lift else {
-            return (target, false);
-        };
         if reduce_motion {
             return (target, false);
         }
-        let elapsed = now.saturating_duration_since(start).as_secs_f32();
-        let u = (elapsed / 0.125).min(1.);
+        // After motion resumes only new travel can deform the held thumb.
+        let (u, from) = match self.lift {
+            Some((start, from)) => {
+                let elapsed = now.saturating_duration_since(start).as_secs_f32();
+                ((elapsed / 0.125).min(1.), from)
+            }
+            None => (1., target),
+        };
         let progress = if held {
             u * u * (3. - 2. * u) + u * (1. - u) * (1. - u)
         } else {
@@ -304,6 +315,20 @@ mod tests {
         }
         let peak = thumb.geometry(at(426), false).0;
         assert!(peak.strain > 2. && peak.strain <= 2.7);
+        let mut resumed = thumb;
+        resumed.settle_motion();
+        assert_eq!(
+            resumed.geometry(at(430), false),
+            (GlassSliderThumbFrame::HELD, false)
+        );
+        resumed.move_at(px(175.), at(440));
+        assert!(resumed.geometry(at(460), false).0.strain > 0.);
+        resumed.release_at(at(460));
+        resumed.settle_motion();
+        assert_eq!(
+            resumed.geometry(at(470), false),
+            (GlassSliderThumbFrame::REST, false)
+        );
         let mut reversed = thumb;
         for i in 1..=4 {
             reversed.move_at(px(120. - 10. * i as f32), at(426 + i * 16));
