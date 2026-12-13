@@ -36,7 +36,6 @@ func visit(_ node: AXUIElement, depth: Int = 0) {
     }
 }
 visit(window)
-if let toolbar = attribute(window, kAXToolbarAttribute) { visit(toolbar as! AXUIElement) }
 var row: [String: Any] = ["step": args[3], "request": request, "keyboardNavigation": args[5] == "1"]
 if !request.isEmpty {
     let matches = controls.filter { describe($0)["label"] as? String == request }

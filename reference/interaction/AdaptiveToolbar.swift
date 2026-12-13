@@ -109,7 +109,8 @@ struct AdaptiveToolbar: App {
                 // Let the trailing Escape arrive even when the action is fast.
                 // A menu's callback may run later than the key delivery.
                 try await Task.sleep(for: .milliseconds(1400))
-                for _ in 0..<30 where actions.count == previousCount {
+                for _ in 0..<30 {
+                    if actions.count > previousCount { break }
                     try await Task.sleep(for: .milliseconds(80))
                 }
                 guard actions.count == previousCount + 1 else {
