@@ -8,12 +8,13 @@ struct AdaptiveToolbar: App {
     @State private var running = false
 
     init() {
+        alarm(36)
         NSApplication.shared.setActivationPolicy(.regular)
         NSApp.appearance = NSAppearance(named: CommandLine.arguments[2] == "dark" ? .darkAqua : .aqua)
     }
 
     var body: some Scene {
-        Window("Places", id: "tools") {
+        WindowGroup("Places", id: "tools") {
             Text(actions.last ?? "Places")
                 .frame(minWidth: 100, maxWidth: .infinity, minHeight: 180, maxHeight: .infinity)
                 .toolbar {
@@ -36,12 +37,14 @@ struct AdaptiveToolbar: App {
                         Button("Add", systemImage: "plus") { actions.append("Add") }
                     }
                 }
-                .task {
+                .onAppear {
                     if running { return }
                     running = true
                     NSApp.activate(ignoringOtherApps: true)
-                    do { try await run() } catch { print(error); exit(1) }
-                    NSApp.terminate(nil)
+                    Task { @MainActor in
+                        do { try await run() } catch { print(error); exit(1) }
+                        exit(0)
+                    }
                 }
         }
         .defaultSize(width: 640, height: 260)
@@ -57,6 +60,7 @@ struct AdaptiveToolbar: App {
         let folder = URL(fileURLWithPath: CommandLine.arguments[1])
         var result = [[String: Any]]()
         for (step, width) in [640, 520, 440, 400, 360, 320, 280, 240, 200, 640].enumerated() {
+            NSLog("Toolbar window at %d", width)
             var rect = window.frame
             rect.size.width = CGFloat(width)
             window.setFrame(rect, display: true)
@@ -84,8 +88,8 @@ struct AdaptiveToolbar: App {
                            "appearance": window.effectiveAppearance.name.rawValue,
                            "reduceMotion": NSWorkspace.shared.accessibilityDisplayShouldReduceMotion,
                            "reduceTransparency": NSWorkspace.shared.accessibilityDisplayShouldReduceTransparency])
+            try JSONSerialization.data(withJSONObject: result, options: [.prettyPrinted, .sortedKeys])
+                .write(to: folder.appendingPathComponent("toolbar.json"))
         }
-        try JSONSerialization.data(withJSONObject: result, options: [.prettyPrinted, .sortedKeys])
-            .write(to: folder.appendingPathComponent("toolbar.json"))
     }
 }
