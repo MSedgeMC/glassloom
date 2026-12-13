@@ -90,11 +90,13 @@ To reproduce the visual checks on a machine with Docker, run `./scripts/compare-
 
 ### Linux desktop preferences
 
-The development renderer shares one desktop settings listener across the windows on an X11 or Wayland connection. It gives the initial color scheme and motion preference up to 100 ms in total. When the portal replies on time, `window.appearance()` already has the requested theme on the first draw. With a slow or missing service a fresh process can start in light mode. Late replies and live changes refresh open windows automatically.
+The development renderer shares one desktop settings listener across the windows on an X11 or Wayland connection. It gives the initial color scheme, motion and contrast requests up to 100 ms in total. When the portal replies on time, `window.appearance()` already has the requested theme on the first draw. With a slow or missing service a fresh process can start in light mode. Late replies and live changes refresh open windows automatically.
+
+The Linux port follows the XDG Settings portal’s `org.freedesktop.appearance contrast` preference. Read `window.increased_contrast()` for the value used by the current frame. Glass surfaces and lifted thumbs automatically use the measured high-contrast finish. Your profile keeps its rim width, reflection and saturation edits and shows them again when standard contrast returns. A missing contrast preference leaves standard contrast in effect.
 
 On desktops that expose the GTK portal’s `org.gnome.desktop.interface enable-animations` setting, disabling animations makes `cx.reduce_motion()` return `true`. Call `cx.set_reduce_motion(true)` to suppress decorative motion throughout your app. Calling it with `false` clears only the app request. A control’s `.reduce_motion(true)` still takes precedence. The renderer leaves the desktop setting alone.
 
-Run `./scripts/compare-linux --menu --appearance` for the startup and live theme cases. Use `./scripts/compare-linux --indicators --system-motion` in both appearances to [check motion and accessibility](research.md#linux-desktop-motion).
+Run `./scripts/compare-linux --preferences` to [change contrast and motion during a drag](research.md#linux-desktop-contrast). Run `./scripts/compare-linux --menu --appearance` for the startup and live theme cases. Use `./scripts/compare-linux --indicators --system-motion` in both appearances to [check motion and accessibility](research.md#linux-desktop-motion).
 
 ## Check Clear reflections
 
@@ -2434,7 +2436,7 @@ PYTHON=target/glass-python/bin/python ./scripts/compare-native --contrast increa
 target/glass-python/bin/python scripts/verify-contrast.py INCREASED_RUN increased --require-calibrated --standard-run STANDARD_RUN
 ```
 
-Use the same Mac, scale, and OS build for both runs, with Reduce Transparency off and Reduce Motion matched. The Metal preview reads Increase Contrast automatically at startup and when the setting changes. Existing `GlassSurface` calls pick up the material response at the app’s selected strength. The explicit `opaque(true)` setting continues to bypass the glass pass. The Linux window port currently supplies standard contrast.
+Use the same Mac, scale, and OS build for both runs, with Reduce Transparency off and Reduce Motion matched. The Metal preview reads Increase Contrast automatically at startup and when the setting changes. Existing `GlassSurface` calls pick up the material response at the app’s selected strength. The explicit `opaque(true)` setting continues to bypass the glass pass. The development [Linux port](#linux-desktop-preferences) follows the desktop contrast preference through the portal.
 
 The verifier checks the macOS preference, the SwiftUI environment, the interior and rim, and the foreground text at all 21 strengths. Open `verified/light-contrast.png` and `verified/dark-contrast.png` after the paired run. To reproduce the key-to-inactive window comparison while Increase Contrast is enabled, run the following command.
 
