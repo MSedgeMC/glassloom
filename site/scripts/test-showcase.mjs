@@ -1215,18 +1215,21 @@ async function checkCaptures(page) {
     for (const [state, selected, firstWidth] of [
       ["child", 14, 242], ["numeric", 2, 242], ["reverse", 2, 242],
       ["wider", 2, 278], ["close-click", 14, 242], ["last", 13, 242],
+      ["hidden", 2, 329], ["shown", 2, 248], ["nested", 14, 248], ["branch", 1, 248],
     ]) {
       await tables.locator(`input[value="${state}"]`).check();
       const active = tables.locator("[data-table]:visible");
       assert.equal(await active.getAttribute("data-table"), state);
       const captures = active.locator(".table-captures > figure:visible");
-      assert.equal(await captures.count(), appearance === "light" ? 4 : 3);
+      assert.equal(await captures.count(), appearance === "light" ? 5 : 4);
       for (const figure of await captures.all()) {
         await decodeCapture(figure.locator("img"));
         const report = await (await page.request.get(new URL(await figure.locator("a").getAttribute("href"), origin).href)).json();
         assert.equal(report.appearance, appearance);
-        assert.equal(report.frames[state].selection, selected);
-        assert.equal(report.frames[state].widths[0], firstWidth);
+        const measurement = report.frames[state] ?? report.edits[state];
+        assert.equal(measurement.selection, selected);
+        assert.equal(measurement.widths[0], firstWidth);
+        if (state === "branch") assert.deepEqual(measurement.visible.slice(0, 5), [3, 2, 1, 15, 14]);
         if (state === "close-click") assert.deepEqual(report.frames[state].highlighted, []);
       }
     }

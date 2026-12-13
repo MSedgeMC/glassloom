@@ -817,18 +817,24 @@ Use `./scripts/compare-sidebar --scroll` for both native scroll heights. On Wind
 
 ### Table selection and column resizing
 
-The [library table](integration.md#build-a-table) plays the same 24 inputs and resting states in SwiftUI and Glassloom. The macOS 26.7.3 and Windows Server 2022 [recordings](https://github.com/cloakyard/glassloom/actions/runs/49103870904) cover light and dark at 1×. Linux X11 covers light at 1×, 1.25×, 1.5× and 2×. Each X11 run adds two scroll thumb drags and a Shift range that grows and shrinks.
+The [library table](integration.md#build-a-table) plays the same 24 inputs and resting states in SwiftUI and Glassloom. The macOS 26.7.3 and Windows Server 2022 [recordings](https://github.com/cloakyard/glassloom/actions/runs/49141748314) cover light and dark at 1×. Linux X11 covers light at 1×, 1.25×, 1.5× and 2×. Headless Sway 1.10.1 covers both appearances at 1× and 2× with Xwayland disabled. Each Linux run adds two scroll thumb drags and a Shift range that grows and shrinks.
 
 | Interaction | Measured result |
 | --- | --- |
-| Sort by track count, reverse, then restore title order | Cascade moves from row 2 to 10 to 4 to 2. The same Windows UI Automation and Linux AT-SPI row objects report all four positions. |
+| Sort by track count, reverse, then restore title order | Cascade moves from row 2 to 10 to 4 to 2. On Windows, X11 and Wayland the retained accessibility object reports all four positions. |
 | Drag the first divider 36 pt | The column widths change from 242, 172 and 109 pt to 278, 161 and 84 pt. Returning the divider leaves the middle column at 161 pt. |
-| Close Albums after selecting Blue Hour | The selected ID survives collapse. No visible row takes the highlight. X11 reports focus on the table until the next visible selection. |
+| Hide Genre after returning the divider | The first implementation gave Tracks all the spare space. The native grid caps Tracks at 194 pt. Glassloom now respects that maximum and gives Title the remaining 329 pt. |
+| Show Genre again | Title, Genre and Tracks end at 248, 161 and 114 pt respectively. |
+| Close Albums after selecting Blue Hour | The selected ID survives collapse. No visible row takes the highlight. AT-SPI reports focus on the table until the next visible selection. |
 | Advance to Wind | The last row leaves 10 pt below the highlight. The outgoing row clips at the header edge, including the 5 pt area above the first resting row. |
 
-The [comparison script](https://github.com/cloakyard/glassloom/blob/dev/scripts/verify-table.py) checks rendered ID markers, selection bands, column dividers and scrollbar bounds against the native recording. The toolbar uses the shared glass surface. The Mac runner had Reduce Transparency and Reduce Motion enabled. Its optical match and typography are outside this test. Row dragging, context commands, column visibility controls, Wayland, physical display scaling and screen reader speech still need comparisons. macOS accessibility is unverified.
+The [edit replay](https://github.com/cloakyard/glassloom/blob/dev/ports/table_edits.steps) adds 25 Glassloom states per configuration. It opens the shared glass menu by secondary click and Shift-F10, dismisses and activates commands, drags a row, moves it with Alt-Up and Alt-Down, swaps siblings and moves an open folder. Five move callbacks must fire. Escape, a header release, a cross-parent drop and a drag while sorted must add none. Windows exposes the modal menu in UI Automation and restores the table when it closes. Linux AT-SPI retains the table in the tree and moves focus to the popup.
 
-Run `python3 scripts/verify-table.py --check-recorded` to regrade the saved captures. For new Linux measurements run `./scripts/compare-table-linux` with Xvfb, xdotool, ImageMagick and AT-SPI available. The Desktop table comparison workflow records both macOS implementations and the Windows example.
+For 11 of those states the native reference changes the SwiftUI model or sets the backing AppKit column’s visibility and captures the resulting layout. These checks match the row order, indentation, selection and fitted widths. The reference does not replay the custom context menu or emulate a native drag.
+
+The 12 configurations add up to 620 Glassloom observations. The two native appearances contribute another 70 reference images. The [comparison script](https://github.com/cloakyard/glassloom/blob/dev/scripts/verify-table.py) checks rendered ID markers, selection bands, column dividers and scrollbar bounds against the native recording. The toolbar uses the shared glass surface. The Mac runner had Reduce Transparency and Reduce Motion enabled. Its optical match and typography are outside this test. Native gesture timing, drag autoscroll, physical display scaling, macOS accessibility and screen reader speech still need comparisons.
+
+Run `python3 scripts/verify-table.py --check-recorded` to regrade the saved captures. For new Linux measurements run `./scripts/compare-table-linux` with Xvfb, xdotool, ImageMagick and AT-SPI available. For Wayland use `./scripts/compare-table-wayland` with Sway, grim, wtype, jq, Vulkan tools, GTK desktop portal, D-Bus and AT-SPI installed. Both runners start isolated sessions. The [desktop comparison workflow](https://github.com/cloakyard/glassloom/actions/workflows/table.yml) records both macOS implementations and the Windows example.
 
 ### Scrolling and grid placement
 

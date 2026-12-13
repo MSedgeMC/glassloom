@@ -201,7 +201,7 @@ The [shape study](research.md#shape-outlines-and-glass) compares six filled shap
 
 ### Tables
 
-[Sorting and resizing](research.md#table-selection-and-column-resizing) covers the same 24 states on SwiftUI, Mac, Windows and Linux X11. The Linux run also covers dragging the scroll thumb and extending a selection. Next compare row dragging, context commands, column visibility, macOS accessibility and Wayland input. [Build a table](integration.md#build-a-table)
+[Tables](research.md#table-selection-and-column-resizing) now cover selection, header resizing, hiding columns and moving nested rows on Mac, Windows, X11 and Wayland. Compare actual SwiftUI drag and menu gestures next, including edge scrolling, accessible move commands and screen reader speech. [Build a table](integration.md#build-a-table)
 
 ### Sidebar lists
 

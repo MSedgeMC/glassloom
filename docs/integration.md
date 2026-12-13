@@ -741,7 +741,6 @@ impl Releases {
         );
         let mut state = GlassTableState::default();
         state.set_expanded(1, true);
-        state.sort_by("title", false);
         Self { data, state }
     }
 }
@@ -749,10 +748,18 @@ impl Releases {
 impl Render for Releases {
     fn render(&mut self, _: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
         let owner = cx.weak_entity();
+        let editor = cx.weak_entity();
         GlassTable::new("library", "Releases", &self.data, &self.state, move |next, _, cx| {
             let _ = owner.update(cx, |view, cx| {
                 view.state = next;
                 cx.notify();
+            });
+        })
+        .on_move(move |request, _, cx| {
+            let _ = editor.update(cx, |view, cx| {
+                if view.data.move_row(request) {
+                    cx.notify();
+                }
             });
         })
         .size(px(480.), px(264.))
@@ -763,9 +770,13 @@ impl Render for Releases {
 
 Give every row a permanent integer ID, including children of collapsed rows. Use column keys that stay the same when titles are translated. When replacing a snapshot, call `new_data.reconcile(&mut state)` to drop removed rows from the selection. Closing a branch preserves selection inside it. `visible_rows` returns the expanded order, including offscreen rows. Only cells that intersect the viewport run their builders.
 
-Click a header to sort siblings. Numbers sort numerically and missing values stay last. A custom cell’s label supplies its accessible name and text sort key. Drag a divider to resize, or press Escape during a drag to cancel. Use `set_column_visible` and `reset_widths` on the state for host controls. Keep enough room for the visible column minimums plus 37 points of horizontal insets. Narrower tables clip the trailing content.
+Click a header to sort siblings. Numbers sort numerically and missing values stay last. A custom cell’s label supplies its accessible name and text sort key. Drag a divider to resize, or press Escape during a drag to cancel. Use `min_width` and `max_width` to bound each column. To toggle a column in a running table use `data.toggle_column(&mut state, "tracks", px(480.))` with the full table width. The remaining columns share the difference until each reaches its limit. Read the fitted widths with `table.column_widths()`. Use `state.set_column_visible` for initial preferences and `state.reset_widths()` to discard saved sizes. Keep enough room for the visible column minimums plus 37 points of horizontal insets. Narrower tables clip the trailing content.
 
 Use Left and Right for disclosure and Up and Down to move through the expanded rows. With multiple selection enabled, Shift extends a range and Command-click toggles a row on Mac. Use Control-click on Linux and Windows. Attach `on_context_menu` to handle right-click or Shift-F10 on the current visible row.
+
+With `on_move` installed, drag a row above or below a sibling or press Alt-Up or Alt-Down with a single row selected. A folder takes its subtree with it. The callback receives a `GlassTableMove` containing a row ID, its parent ID and the sibling to insert before. A missing parent means the root. A missing destination means append. The host can apply, persist or reject this request. Escape and drops outside the table or across parents leave the order unchanged. Clear the active sort with `state.clear_sort()` to resume manual ordering.
+
+In the example, right-click Cascade and choose **Move to top** to switch from title sorting to manual order. Drag Cascade below Dawn, then press Alt-Up. Use Shift-F10 and **Hide Genre** to see how the widths redistribute. Both the menu and the toolbar use Glassloom’s shared material.
 
 Run the [table example](../crates/glassloom/examples/table.rs) with `cargo run --locked -p glassloom --example table` on Mac. Add `--features windows-glass` on Windows. On Linux run `cargo run --locked --manifest-path ports/linux/Cargo.toml --example table`. The [library scene](../crates/glassloom/examples/table/scene.rs) puts a shared glass toolbar above a solid table so the selected text remains legible. [Compare desktop recordings](research.md#table-selection-and-column-resizing)
 
