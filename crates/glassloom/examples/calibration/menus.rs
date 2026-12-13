@@ -162,15 +162,7 @@ impl Menus {
             }
         };
         let backdrop = rgb(SAMPLES[self.sample].1);
-        let surface = if self.live {
-            GlassMenuSurface::default()
-        } else {
-            GlassMenuSurface::default()
-                .opaque(true)
-                .opaque_backdrop(backdrop)
-        };
         let live = GlassMenu::new("layers", "Layers")
-            .surface(surface)
             .item("Depth contours", choose("Depth contours"))
             .disabled_item("Currents")
             .submenu("Style", |m| {
@@ -218,7 +210,11 @@ impl Menus {
             );
             // Match the 240 × 240 pt crop at (52,43) in the Mac fixture.
             // The left panel stays visible and has no rows to obscure its optics.
-            let card = self.textures.card(Path::new(ROOT), self.scene, dark, cx);
+            let card = match self.textures.card(Path::new(ROOT), self.scene, dark, cx) {
+                Ok(card) => card,
+                Err(reason) => return column.child(palette).child(reason),
+            };
+            let surface = GlassMenuSurface::default();
             let surface = if surface.is_opaque(window) {
                 surface.opaque_backdrop(self.textures.panel_color(&card))
             } else {
@@ -268,6 +264,7 @@ impl Menus {
                 .child("T  Backdrop     B  Compare defaults     V  Solid menus");
         }
         let view = cx.weak_entity();
+        let live = live.opaque(true).opaque_backdrop(backdrop);
         let palette = GlassSegmentedPicker::new(
             "menu-host",
             "Menu background",

@@ -6,34 +6,44 @@ pub const NAMES: [&str; 4] = ["Stripes", "Shift 7 pt", "Coffee", "Text"];
 
 #[derive(Default)]
 pub struct Textures {
-    images: HashMap<&'static str, Arc<RenderImage>>,
+    images: HashMap<&'static str, Result<Arc<RenderImage>, String>>,
     means: HashMap<(&'static str, usize), gpui::Rgba>,
 }
 
 impl Textures {
     // Keep one copy of each source even when the user changes scenes repeatedly.
     // The SwiftUI reference uses this same center crop at two pixels per point.
-    pub fn card(&mut self, root: &Path, scene: usize, dark: bool, cx: &App) -> Card {
+    pub fn card(
+        &mut self,
+        root: &Path,
+        scene: usize,
+        dark: bool,
+        cx: &App,
+    ) -> Result<Card, String> {
         let file = match scene {
             0 | 1 => "stripes",
             2 => "coffee",
             3 if dark => "page-dark",
             3 => "page-light",
-            _ => unreachable!("unknown menu texture"),
+            _ => return Err("Unknown menu texture".into()),
         };
         let image = self
             .images
             .entry(file)
             .or_insert_with(|| {
                 let path = root.join(format!("reference/groups/{file}.png"));
-                let bytes =
-                    std::fs::read(&path).unwrap_or_else(|e| panic!("{}: {e}", path.display()));
-                gpui::Image::from_bytes(gpui::ImageFormat::Png, bytes)
+                let bytes = std::fs::read(&path).map_err(|e| format!("{file}.png · {e}"))?;
+                let image = gpui::Image::from_bytes(gpui::ImageFormat::Png, bytes)
                     .to_image_data(cx.svg_renderer())
-                    .unwrap()
+                    .map_err(|e| format!("{file}.png · {e}"))?;
+                let pixels = image.size(0);
+                if pixels.width.0 < 508 || pixels.height.0 < 360 {
+                    return Err(format!("{file}.png is too small for the menu crop"));
+                }
+                Ok(image)
             })
-            .clone();
-        Card { file, scene, image }
+            .clone()?;
+        Ok(Card { file, scene, image })
     }
 
     /// The menu covers (41, 2) through (198, 167) in the fixture card.
@@ -47,8 +57,9 @@ impl Textures {
                 let (x, y, w, _) = card.bounds();
                 let left = (2. * (41. - x)) as usize;
                 let top = (2. * (2. - y)) as usize;
-                let stride = 2 * w as usize;
-                let data = card.image.as_bytes(0).unwrap();
+                let stride = (2. * w) as usize;
+                // GPUI stores these opaque PNGs as BGRA.
+                let data = card.image.as_bytes(0).expect("decoded PNG frame");
                 let mut sum = [0u32; 3];
                 for row in top..top + 330 {
                     let start = 4 * (stride * row + left);

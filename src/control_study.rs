@@ -251,7 +251,8 @@ impl Render for Specimen {
                 );
                 let card = self
                     .textures
-                    .card(std::path::Path::new("."), scene, dark, cx);
+                    .card(std::path::Path::new("."), scene, dark, cx)
+                    .expect("menu reference artwork");
                 let surface = glassloom::GlassMenuSurface::default();
                 let menu = if surface.is_opaque(window) {
                     menu.opaque_backdrop(self.textures.panel_color(&card))
