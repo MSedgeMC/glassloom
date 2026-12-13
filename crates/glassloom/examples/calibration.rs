@@ -381,9 +381,20 @@ impl Workbench {
             }
             use GlassParameter::*;
             let display = match key {
-                FrostScale | RefractionScale | GroupRefractionScale | RimWidthScale
-                | HighlightScale | HaloScale | Saturation | SliderGrowth | SwitchGrowth
-                | ThumbStretch | MenuFrostScale | MenuRefractionScale | MenuSaturationScale => {
+                FrostScale
+                | RefractionScale
+                | InactiveRefractionScale
+                | GroupRefractionScale
+                | RimWidthScale
+                | HighlightScale
+                | HaloScale
+                | Saturation
+                | SliderGrowth
+                | SwitchGrowth
+                | ThumbStretch
+                | MenuFrostScale
+                | MenuRefractionScale
+                | MenuSaturationScale => {
                     format!("{value:.3}×")
                 }
                 GroupEdgeFalloff | GroupEdgeFilter | GroupShadow | MenuOpaqueClosed

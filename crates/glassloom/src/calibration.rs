@@ -75,6 +75,7 @@ parameters! {
     MenuRefractionScale: "menu.refraction.scale", 1., 0., 2.;
     MenuSaturationScale: "menu.saturation.scale", 1., 0., 2.;
     MenuShadowOpacity: "menu.shadow.opacity", 41. / 255., 0., 1.;
+    InactiveRefractionScale: "inactive.refraction.scale", 1., 0., 2.;
 }
 
 use GlassParameter::*;
@@ -487,7 +488,14 @@ impl GlassCalibration {
 
         // Negative displacement selects the minifying shader for raised thumbs.
         let bend = match lens {
-            _ if !env.active || !env.refracts => 0.,
+            _ if !env.refracts => 0.,
+            // Losing focus diffuses the face, but keeps the edge ray. The
+            // SwiftUI chart gives about 45, 30 and 22.5 pt at the three stops.
+            Lens::Surface if !env.active => {
+                self.value(SurfaceRefraction) * self.value(InactiveRefractionScale)
+                    / (1. + strength)
+            }
+            _ if !env.active => 0.,
             Lens::Slider { lift } => -self.value(SliderRefraction) * lift,
             Lens::Switch { lift } => -self.value(SwitchRefraction) * lift,
             Lens::Group => self.value(SurfaceRefraction) * self.value(GroupRefractionScale),
@@ -974,12 +982,45 @@ mod tests {
                     assert_eq!(out.frost, expected);
                     assert_eq!(out.finish, gpui::GlassFinish::default());
                     assert_eq!(out.button_rim, matches!(lens, Lens::Button { .. }));
-                    if !env.active {
+                    if !env.active && !matches!(lens, Lens::Surface) {
                         assert_eq!(out.bend, 0.);
                     }
                 }
             }
         }
+    }
+
+    #[test]
+    fn inactive_surfaces_keep_a_tunable_edge_ray_without_reactivating_controls() {
+        let mut profile = GlassCalibration::default();
+        for (strength, bend) in [(0., 45.), (0.25, 36.), (0.5, 30.), (1., 22.5)] {
+            assert_eq!(
+                profile.resolve(strength, Lens::Surface, INACTIVE).bend,
+                bend
+            );
+        }
+        profile.set(SurfaceRefraction, 36.).unwrap();
+        profile.set(RefractionScale, 0.5).unwrap();
+        profile.set(InactiveRefractionScale, 1.25).unwrap();
+        let flat = Environment {
+            refracts: false,
+            ..INACTIVE
+        };
+        for (env, expected) in [(ACTIVE, 18.), (INACTIVE, 15.), (flat, 0.)] {
+            assert_eq!(profile.resolve(0.5, Lens::Surface, env).bend, expected);
+        }
+        for lens in [
+            BUTTON,
+            MENU,
+            Lens::Group,
+            Lens::Switch { lift: 1. },
+            Lens::Slider { lift: 1. },
+        ] {
+            assert_eq!(profile.resolve(0., lens, INACTIVE).bend, 0.);
+        }
+        profile.set(InactiveRefractionScale, 0.).unwrap();
+        assert_eq!(profile.resolve(0., Lens::Surface, INACTIVE).bend, 0.);
+        assert_eq!(profile.resolve(0., Lens::Surface, ACTIVE).bend, 18.);
     }
 
     #[test]

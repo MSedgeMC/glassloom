@@ -437,6 +437,12 @@ impl GlassSurface {
             refracts: self.refracts,
         };
         let optics = calibration.resolve(self.strength, lens, env);
+        // Keep the diffuse edge sample inside small surfaces. As with an
+        // active Clear capsule, limit its reach to 1.25 times the half-span.
+        let mut bend = px(optics.bend);
+        if !env.active {
+            bend = bend.min(bounds.size.width.min(bounds.size.height) * 0.625);
+        }
         if self.opaque
             || reduced
             || !window.try_paint_glass_surface(
@@ -444,7 +450,7 @@ impl GlassSurface {
                 gpui::GlassLens {
                     radius: geometry.radius,
                     frost: px(optics.frost),
-                    bend: px(optics.bend),
+                    bend,
                     strength: self.strength,
                     brightness: optics.brightness,
                     center_offset: geometry.offset,
