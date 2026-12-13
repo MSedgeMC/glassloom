@@ -33,11 +33,11 @@ static id value(AXUIElementRef node, CFStringRef attr) {
     AXUIElementCopyAttributeValue(node, attr, &result);
     return CFBridgingRelease(result);
 }
-static id outline(AXUIElementRef node, int depth) {
+static id findRangeOutline(AXUIElementRef node, int depth) {
     if (depth > 6) return nil;
     if ([value(node, kAXRoleAttribute) isEqual:@"AXOutline"]) return (__bridge id)node;
     for (id child in value(node, kAXChildrenAttribute)) {
-        id found = outline((__bridge AXUIElementRef)child, depth+1);
+        id found = findRangeOutline((__bridge AXUIElementRef)child, depth+1);
         if (found) return found;
     }
     return nil;
@@ -52,7 +52,7 @@ static void inspect(pid_t pid) {
     AXUIElementRef app = AXUIElementCreateApplication(pid);
     id found = nil;
     for (int i = 0; i < 100 && !found; ++i) {
-        found = outline(app, 0);
+        found = findRangeOutline(app, 0);
         if (!found) [NSThread sleepForTimeInterval:0.1];
     }
     require(found != nil, "Missing AXOutline");
