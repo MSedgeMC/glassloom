@@ -33,6 +33,7 @@ struct Study {
     count: usize,
     shared: bool,
     opaque: bool,
+    renderer: bool,
     image: Arc<gpui::RenderImage>,
     end: Option<oneshot::Sender<()>>,
 }
@@ -103,7 +104,32 @@ impl Render for Study {
             let x = x0 + pitch * (i % cols) as f32;
             let y = y0 + px(84.) * (i / cols) as f32;
             let group = self.shared && cols > 1;
-            if !group || i % cols == 0 {
+            if self.renderer {
+                // A renderer-only fixture for hosts that always request solid
+                // controls. Keep GlassSurface's accessibility policy intact.
+                root = root.child(
+                    canvas(
+                        |_, _, _| (),
+                        |b, _, w, _| {
+                            assert!(w.try_paint_glass_group(
+                                b,
+                                px(24.),
+                                px(8.),
+                                px(45.),
+                                0.5,
+                                0.,
+                                px(0.),
+                                px(-1.),
+                                1,
+                            ));
+                        },
+                    )
+                    .absolute()
+                    .left(x)
+                    .top(y)
+                    .size(diameter),
+                );
+            } else if !group || i % cols == 0 {
                 let surface =
                     GlassSurface::new(GlassMaterial::Regular, diameter * 0.5).opaque(self.opaque);
                 let (width, glass) = if group {
@@ -136,7 +162,8 @@ pub fn run(path: PathBuf, width: u32, count: usize, mode: &str, hz: u32) {
     assert!(matches!(hz, 60 | 120));
     assert!(matches!(width, 1920 | 3840) && matches!(count, 1 | 8 | 24));
     assert!(
-        matches!(mode, "opaque" | "independent" | "shared") && !(count == 1 && mode == "shared")
+        matches!(mode, "opaque" | "independent" | "shared" | "renderer")
+            && !(count == 1 && mode == "shared")
     );
     let buffering = match std::env::var("GLASS_FRAME_DRAWABLES").as_deref() {
         Err(std::env::VarError::NotPresent) => None,
@@ -144,6 +171,7 @@ pub fn run(path: PathBuf, width: u32, count: usize, mode: &str, hz: u32) {
         Ok("2") => Some(GlassBuffering::Double),
         _ => panic!("GLASS_FRAME_DRAWABLES must be 2 or 3"),
     };
+    let renderer = mode == "renderer";
     let shared = mode == "shared";
     let opaque = mode == "opaque";
     gpui::GLASS_BACKDROP_TRACE
@@ -180,6 +208,7 @@ pub fn run(path: PathBuf, width: u32, count: usize, mode: &str, hz: u32) {
                         count,
                         shared,
                         opaque,
+                        renderer,
                         image,
                         end: Some(end),
                     })
