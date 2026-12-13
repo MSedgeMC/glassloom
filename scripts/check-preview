@@ -45,6 +45,7 @@ for theme, colors in report["observations"].items():
 END
 "$python" scripts/verify-windows-fields.py --check-recorded
 "$python" scripts/verify-windows-components.py --check-recorded
+"$python" scripts/verify-ranges.py --check-recorded
 "$python" scripts/verify-library-accessibility.py --check-recorded
 "$python" scripts/verify-library-settings-access.py --check-recorded
 "$python" scripts/verify-windows-library.py navigation evidence/interaction/library/windows/light --check-recorded

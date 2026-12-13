@@ -34,7 +34,6 @@ EDITS = {
     "resumed-slider": (50, SLIDER, ()),
 }
 DRAG = {"middle": 50, "high": 80, "low": 20, "increment": 25, "restored": 50}
-NO_FRAME = {"tab", "keyboard", "stopped", "resumed-stepper"}
 
 
 def geometry(scale):
@@ -103,6 +102,7 @@ def verify(folder, *, x11_scale=None, dark=False):
     events = [f"scale {initial}", "edit true", "slider 20", "edit false", "stepper 25",
               "stepper 30", "stepper 50", "edit true", "slider 80", "edit false", "slider 50",
               "stepper 55", "slider 50"]
+    no_frame = {"tab", "keyboard", "stopped", "resumed-stepper"}
     cycles = {}
     focus = SLIDER
     for scale in SCALES if windows else [initial]:
@@ -116,12 +116,13 @@ def verify(folder, *, x11_scale=None, dark=False):
             elif state == "restored" and windows:
                 focus = STEPPER
             stages[prefix + state] = (scale, (value, focus, ()))
+        no_frame.add(prefix + "increment")
         cycles[prefix] = scale
     assert list(nodes) == list(stages), (folder, list(nodes))
     frames = {}
     for name, (scale, expected) in stages.items():
         check_nodes(name, nodes[name], scale, expected, windows)
-        if name in NO_FRAME or name.endswith("-increment"):
+        if name in no_frame:
             continue
         frames[name] = pixels(folder, name, expected[0], scale, expected[2])
     log = (folder / "app.log").read_text().splitlines()
