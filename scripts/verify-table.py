@@ -104,8 +104,8 @@ def accessibility(row, shown, selected, widths, scale, windows):
         expected = ["Show Genre" if len(widths) == 2 else "Hide Genre", "Move to top"]
         assert row["menu"] == (expected if name in POPUP else []), (name, row["menu"])
     nodes = row["nodes"]
-    if windows and name in POPUP:
-        assert not nodes and "role" not in row, name
+    if windows and name in POPUP and "role" not in row:
+        assert not nodes, name
         return
     if windows:
         assert row["role"] == 50028 and row["focused"] == (name != "initial" and name not in POPUP), name

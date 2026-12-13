@@ -63,7 +63,9 @@ def replay(pid, scale, window, out, backend, pointer):
                         key("escape")
             finally:
                 pointer("right-release" if right else "release")
-        time.sleep(.22)
+        # The first menu also initializes its glass backdrop. AT-SPI can see
+        # both items before the compositor presents the first popup frame.
+        time.sleep(.75 if name == "context" else .22)
         snapshot(backend, window, str(out / (name + ".png")))
         views = list(descendants(table))
         nodes = [dict(role=n.get_role_name(), label=n.get_name(),

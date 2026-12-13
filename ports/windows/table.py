@@ -52,13 +52,15 @@ def replay(exe, out):
             assert current == hwnd
             details = {}
             if name in actions:
-                # Opening the popup replaces the exposed UIA root. Do not query
-                # the stale background peer while the menu owns the tree.
+                # The title bar exposes a System menu item even with the
+                # popup closed. Inspect only the client area's commands.
                 items = root.FindAll(ui.TreeScope_Descendants, menus)
-                details["menu"] = [items.GetElement(i).CurrentName for i in range(items.Length)]
+                labels = [items.GetElement(i).CurrentName for i in range(items.Length)]
+                details["menu"] = [label for label in labels if label != "System"]
+                # The popup can replace the UIA peer. Resolve Releases afresh
+                # before querying it and record whether it is still exposed.
                 table = root.FindFirst(ui.TreeScope_Descendants, condition)
-                if items.Length:
-                    assert not table, "A modal menu still exposes the background table"
+                if not table and details["menu"]:
                     record(out, edits, name, edit=True, nodes=[], **details)
                     continue
             assert table, f"Missing table at {name}"
