@@ -38,6 +38,8 @@ parameters! {
     FrostScale: "frost.scale", 1., 0., 2.;
     RefractionScale: "refraction.scale", 1., 0., 2.;
     GroupRefractionScale: "group.refraction.scale", 1., 0., 2.;
+    GroupHighlightScale: "group.highlight.scale", 1., 0., 2.;
+    GroupRimWidthScale: "group.rim.width.scale", 1., 0.25, 2.;
     GroupEdgeFalloff: "group.edge.falloff", 0., 0., 1.;
     GroupEdgeFilter: "group.edge.filter", 0., 0., 1.;
     GroupShadow: "group.shadow", 0., 0., 1.;
@@ -394,6 +396,7 @@ pub(crate) struct Environment {
     pub short_side: f32,
 }
 
+#[derive(Debug, PartialEq)]
 pub(crate) struct Optics {
     pub frost: f32,
     pub bend: f32,
@@ -509,8 +512,20 @@ impl GlassCalibration {
             // scaling. This keeps the edge ray inside a small surface.
             bend = bend.min(env.short_side * 0.625);
         }
+        let active_group = matches!(lens, Lens::Group) && env.active;
+        // Keep the renderer's existing finish bounds after composing edits.
+        // The painted rim remains adjustable when the inward ray is disabled.
+        let group_finish = |shared: GlassParameter, local| {
+            let base = self.value(shared);
+            if active_group {
+                let (min, max) = shared.range().into_inner();
+                (base * self.value(local)).clamp(min, max)
+            } else {
+                base
+            }
+        };
         let mut group_edge = gpui::GlassGroupEdge::default();
-        if matches!(lens, Lens::Group) && env.active {
+        if active_group {
             if bend > 0. {
                 group_edge = gpui::GlassGroupEdge::new(
                     self.value(GroupEdgeFalloff),
@@ -534,8 +549,8 @@ impl GlassCalibration {
             group_edge,
             brightness: self.brightness(strength, lens, env),
             finish: gpui::GlassFinish {
-                rim_width: self.value(RimWidthScale),
-                highlight: self.value(HighlightScale),
+                rim_width: group_finish(RimWidthScale, GroupRimWidthScale),
+                highlight: group_finish(HighlightScale, GroupHighlightScale),
                 halo: self.value(HaloScale),
                 saturation: (self.value(Saturation) * menu_scale(MenuSaturationScale)).min(2.),
             },
@@ -759,6 +774,48 @@ mod tests {
         pressed: true,
         adjust_inactive: true,
     };
+
+    #[test]
+    fn group_finish_composes_with_the_shared_profile_only_for_active_groups() {
+        let mut base = GlassCalibration::default();
+        base.set(RimWidthScale, 0.5).unwrap();
+        base.set(HighlightScale, 1.5).unwrap();
+        let mut local = base;
+        local.set(GroupRimWidthScale, 1.5).unwrap();
+        local.set(GroupHighlightScale, 0.5).unwrap();
+        for env in [
+            ACTIVE,
+            DARK,
+            Environment {
+                refracts: false,
+                ..ACTIVE
+            },
+        ] {
+            let mut expected = base.resolve(0.5, Lens::Group, env);
+            expected.finish.rim_width = 0.75;
+            expected.finish.highlight = 0.75;
+            assert_eq!(local.resolve(0.5, Lens::Group, env), expected);
+            for lens in [
+                BUTTON,
+                MENU,
+                Lens::Surface,
+                Lens::Slider { lift: 1. },
+                Lens::Switch { lift: 1. },
+            ] {
+                assert_eq!(local.resolve(0.5, lens, env), base.resolve(0.5, lens, env));
+            }
+        }
+        assert_eq!(
+            local.resolve(0.5, Lens::Group, INACTIVE),
+            base.resolve(0.5, Lens::Group, INACTIVE)
+        );
+        local.set(GroupRimWidthScale, 0.25).unwrap();
+        local.set(GroupHighlightScale, 2.).unwrap();
+        let finish = local.resolve(0.5, Lens::Group, DARK).finish;
+        assert_eq!((finish.rim_width, finish.highlight), (0.25, 2.));
+        local.set(HighlightScale, 0.).unwrap();
+        assert_eq!(local.resolve(0.5, Lens::Group, DARK).finish.highlight, 0.);
+    }
 
     #[test]
     fn group_edge_is_packed_only_for_active_refracting_groups() {
