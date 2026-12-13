@@ -7,6 +7,8 @@ on:
       - '.github/workflows/toolbar.yml'
       - 'reference/interaction/AdaptiveToolbar*.swift'
       - 'scripts/verify-toolbar-focus.py'
+      - 'scripts/verify-toolbar-captions.py'
+      - 'crates/glassloom/src/label.rs'
       - 'scripts/verify-toolbar-resize.py'
       - 'scripts/keyboard-navigation.sh'
       - 'reference/interaction/KeyboardNavigation.swift'
@@ -211,7 +213,7 @@ jobs:
           path: target/toolbar/
 
   compare:
-    needs: [swiftui, mac, windows]
+    needs: [titles, swiftui, mac, windows]
     runs-on: ubuntu-24.04
     timeout-minutes: 5
     steps:
@@ -233,3 +235,5 @@ jobs:
             --swiftui target/swiftui-toolbar --mac target/mac-toolbar --windows target/windows-toolbar
           "$RUNNER_TEMP/verify/bin/python" scripts/verify-toolbar-resize.py \
             --native target/swiftui-toolbar/keyboard --mac target/mac-toolbar --windows target/windows-toolbar
+          "$RUNNER_TEMP/verify/bin/python" scripts/verify-toolbar-captions.py \
+            --native target/titles-toolbar --mac target/mac-toolbar --windows target/windows-toolbar
