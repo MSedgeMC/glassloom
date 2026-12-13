@@ -1672,6 +1672,62 @@ Like the [Mac timer comparison](research.md#timed-progress), `.circular()` displ
 
 In the indicators example, press T to fill, D to count down, S to step without easing and 3 to interrupt at 50%. Add `-- --study` to see the bar and spinner together. Run `./scripts/compare-indicators --timed` in front on Mac and repeat with `GLASS_TIMER_BACKGROUND=1` for inactive windows. Use `./scripts/compare-linux --indicators --timed` for Linux and repeat with `GLASS_APPEARANCE=dark`.
 
+## Link a slider, stepper and gauge
+
+In the development checkout, give the controls a single `GlassValueRange` and keep the value in the host view. For example, a 0–100 setting can use steps of five. The same normalized value sets the material strength on the slider thumb, stepper and preview.
+
+```rust
+use glassloom::{GlassGauge, GlassSlider, GlassStepper, GlassSurface, GlassValueRange};
+use glassloom::gpui::{App, Window, px};
+
+let range = GlassValueRange::new(0.0..=100.).step(5.);
+let strength = range.fraction(self.value);
+let view = cx.weak_entity();
+let change = move |value, _: &mut Window, cx: &mut App| {
+    let _ = view.update(cx, |host, cx| {
+        host.value = value;
+        cx.notify();
+    });
+};
+let slider = GlassSlider::new("slider", "Glass strength", range, self.value, change.clone())
+    .strength(strength);
+let stepper = GlassStepper::new("stepper", "Fine adjustment", range, self.value, change)
+    .strength(strength);
+let gauge = GlassGauge::new("gauge", "Current strength", range, self.value);
+let preview = GlassSurface::at_strength(strength, px(22.));
+```
+
+Place the preview in a sized, positioned container over visible content. The [complete example](https://github.com/cloakyard/glassloom/blob/dev/crates/glassloom/examples/ranges.rs) uses two colored stripes. Tab moves between inputs. Press D to toggle the slider or S to toggle the stepper. Disabling the focused input ends the gesture and moves focus to the next available tab stop. Re-enabling the stepper while the pointer is down cannot resume an old repeat. If the last input is disabled, focus the host so its shortcuts keep working. The example uses a root focus handle outside the tab order for this case.
+
+Use `range.snap(raw)` when importing a value from another source. The step starts at the lower bound. Both endpoints are reachable even with a short last interval, and a midpoint rounds up. `fraction` snaps first and returns a number from 0 to 1. Passing a plain inclusive range still works. Without a specified step the slider and gauge remain continuous and the stepper uses increments of one, capped at the span.
+
+```sh
+# macOS
+cargo run --locked -p glassloom --example ranges
+# Windows
+cargo run --locked -p glassloom --features windows-glass --example ranges
+# Linux
+cargo run --locked --manifest-path ports/linux/Cargo.toml --example ranges
+```
+
+### Replay linked range input
+
+Use the [recorded comparison](https://github.com/cloakyard/glassloom/blob/dev/docs/research.md#linked-range-controls) on any desktop with NumPy and Pillow.
+
+```sh
+python3 scripts/verify-ranges.py --check-recorded
+```
+
+For a live X11 run, use `./scripts/compare-ranges-linux` with the Linux port prerequisites, Xvfb, xauth, xdotool, ImageMagick, D-Bus, AT-SPI and Python GObject bindings for Atspi 2.0. Set `ATSPI_PYTHON` if the bindings need a different interpreter. Each scale starts a fresh virtual display.
+
+On an isolated Windows test desktop at 100% scaling, use the [Windows replay prerequisites](#replay-windows-layout-and-range-controls). The driver changes the application appearance temporarily and takes over the pointer. The example accepts synthetic DPI changes only with `--study`, which the driver supplies.
+
+```sh
+cargo build --locked -p glassloom --features windows-glass --example ranges
+python ports/windows/ranges.py target/debug/examples/ranges.exe target/ranges
+python scripts/verify-ranges.py --windows target/ranges
+```
+
 ## Add a stepper
 
 Use `GlassStepper` for a quantity with a lower and upper limit. Keep the current value in your view and display it beside the arrows. Supply a stable ID and an accessible label even when the visible label lives elsewhere.

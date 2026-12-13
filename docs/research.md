@@ -904,6 +904,22 @@ The original Linux fields exposed roles and focus without a Text interface. The 
 
 Run `./scripts/compare-fields` on a 2× Mac. For Linux run `./scripts/compare-linux --fields` and `GLASS_APPEARANCE=dark ./scripts/compare-linux --fields` against the archived SwiftUI samples.
 
+### Linked range controls
+
+A [single example](../crates/glassloom/examples/ranges.rs) drives a slider, stepper, gauge and glass preview from one stepped range. The [Windows run](https://github.com/cloakyard/glassloom/actions/runs/49099783755) used the D3D11 software renderer in light and dark. The [X11 run](../evidence/interaction/ranges/x11/environment.json) used light appearance with Mesa software Vulkan. Both ran the [same gestures](../ports/linked_ranges.py). Each run kept the original accessibility objects through redraws.
+
+Disabling the slider at 20% ended the drag once and transferred focus to the stepper. A release at the far end, a blocked accessibility write and a click on the disabled track left both the value and focus unchanged. Up moved the stepper to 25%. Pressing its upper arrow moved to 30%. Disabling it transferred focus back to the slider, and re-enabling it during the hold did not resume repeat. On Linux, the disabled spin button also lost the AT-SPI Editable flag. Escape ended a second drag at 80% even when the pointer moved back before release. With both controls disabled, Tab and Up left the value at 50%. The host shortcuts then restored the stepper and slider in turn. Keyboard actions moved to 55% and back to 50%.
+
+The reversal went from 50% to 80% while held, then back to 20% on release. The upper arrow advanced to 25%, and a request for 48% through the stepper rounded to 50%. The [grader](../scripts/verify-ranges.py) checks each accessible value, focus, availability, the order of value and editing callbacks, the gauge fill and the end of the slider’s accent. It also samples the orange stripe behind the material and adjacent glass. Lower mean absolute RGB differences indicate a less visible stripe.
+
+| Renderer at 125% | 50% start | 80% held | 20% released | 50% restored |
+| --- | ---: | ---: | ---: | ---: |
+| [Windows light](../evidence/interaction/ranges/windows/light/results.json) | 75.43 | 33.79 | 93.34 | 75.43 |
+| [Windows dark](../evidence/interaction/ranges/windows/dark/results.json) | 69.33 | 19.82 | 100.06 | 69.33 |
+| [X11 light](../evidence/interaction/ranges/x11/1.25/results.json) | 76.36 | 34.66 | 93.01 | 76.36 |
+
+The replay captured 102 frames and 138 accessibility observations. The measured fill, track and stripe contrast returned to their starting readings at all four scales. Two X11 passes produced identical PNGs, accessibility snapshots and callback logs. X11 started fresh at [100%](../evidence/interaction/ranges/x11/1/results.json), 125%, [150%](../evidence/interaction/ranges/x11/1.5/results.json) and [200%](../evidence/interaction/ranges/x11/2/results.json). Windows received synthetic `WM_DPICHANGED` messages in the same window at 125%, 150%, 200% and back to 100%. The [desktop](../evidence/interaction/ranges/windows/light/observations.json) stayed at 96 DPI. These measurements cover application scaling. Physical monitor transitions, GPU timing, spoken feedback and a matching SwiftUI interruption recording remain open. [Replay instructions](integration.md#replay-linked-range-input)
+
 ### Windows layout and range controls
 
 The [six public examples](../ports/windows/components.py) ran on [Windows Server 2022 at 96 DPI](../evidence/interaction/windows-components/environment.json) in light and dark. Each sequence used one foreground window. The [grader](../scripts/verify-windows-components.py) checks the window, scale and pixel alignment before comparing the layout studies with the same 2× SwiftUI references used on Mac and Linux. The numeric controls retain the original UI Automation elements across redraws. All 98 screenshots and 12 measurement reports matched between the [first corrected render](https://github.com/cloakyard/glassloom/actions/runs/49092986003) and the [passing replay](https://github.com/cloakyard/glassloom/actions/runs/49093573219) after accounting for platform-specific focus. The first run failed the shared focus check, so its remaining reports were generated locally from the saved captures.

@@ -23,6 +23,7 @@ export const groups = [
     ["add-a-checkbox", "Checkboxes"], ["add-a-toggle-button", "Toggle buttons"],
     ["add-a-glass-switch", "Switches"], ["add-a-glass-slider", "Sliders"],
     ["add-slider-drag-feedback", "Drag feedback"], ["add-a-stepper", "Steppers"],
+    ["link-a-slider-stepper-and-gauge", "Linked range controls"],
     ["edit-single-line-fields", "Text fields"], ["add-a-glass-menu", "Menus"],
     ["present-a-confirmation-sheet", "Sheets"], ["show-progress-and-capacity", "Progress and gauges"],
   ]],

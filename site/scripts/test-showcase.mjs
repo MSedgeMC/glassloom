@@ -2050,6 +2050,35 @@ async function checkCaptures(page) {
       assert.deepEqual(await row.locator("strong").allTextContents(), [String(arrows[count]), track[strength] + "%"]);
       for (const image of await row.locator("img").all()) await decodeCapture(image);
     }
+    const linked = page.locator("#linked-ranges");
+    for (const scale of [100, 125, 150, 200]) {
+      await linked.locator(`input[name=linked-scale][value="${scale}"]`).check();
+      const visible = linked.locator(".linked-samples:visible figure:visible");
+      assert.equal(await visible.count(), 2);
+      assert(await linked.evaluate(section => {
+        const box = section.getBoundingClientRect();
+        return [...section.querySelectorAll("figure")].every(figure => {
+          const item = figure.getBoundingClientRect();
+          return !item.width || (item.top >= box.top && item.bottom <= box.bottom);
+        });
+      }), "Linked samples must remain inside their section");
+      const reports = await Promise.all((await visible.locator("a").all()).map(async link => {
+        const url = await link.evaluate(a => a.href);
+        return (await page.request.get(url)).json();
+      }));
+      assert.deepEqual(reports.map(r => r.backend), ["AT-SPI", "UI Automation"]);
+      assert.equal(await visible.last().getAttribute("class"), "capture-" + appearance);
+      for (const stage of ["middle", "high", "low", "restored"]) {
+        await linked.locator(`input[name=linked-stage][value="${stage}"]`).check();
+        const measured = [reports[0].frames[stage], reports[1].frames[scale * .96 + "-" + stage]];
+        assert.deepEqual(await visible.locator("strong").allTextContents(),
+          measured.map(row => row.stripe_contrast.toFixed(1)));
+        for (const image of await visible.locator("img").all()) {
+          await decodeCapture(image);
+          assert.equal(await image.evaluate(img => img.naturalWidth), 4 * scale);
+        }
+      }
+    }
     const interruptedButton = page.locator("#button-interruptions");
     for (const kind of ["reenabled", "reinserted", "window"]) {
       await interruptedButton.locator(`input[value="${kind}"]`).check();
