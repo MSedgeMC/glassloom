@@ -24,6 +24,7 @@ typedef bool (*OutlineFetch)(void *, void *, NSUInteger, NSUInteger, bool);
 // Keep recently returned elements alive independently of the view hierarchy.
 @property(nonatomic, strong) NSMutableOrderedSet<GlassOutlineNode *> *recent;
 @property(nonatomic, strong) NSMapTable<NSNumber *, GlassOutlineNode *> *byIndex;
+@property(nonatomic) NSPoint origin;
 @property(nonatomic) NSInteger count;
 @property(nonatomic) BOOL active;
 @property(nonatomic, copy) NSArray<GlassOutlineNode *> *painted;
@@ -35,23 +36,30 @@ typedef bool (*OutlineFetch)(void *, void *, NSUInteger, NSUInteger, bool);
 @property(nonatomic, weak) GlassOutlineNode *cursor;
 @end
 
-@interface GlassOutlineNode : NSView
+// A row's identity must not depend on joining or leaving the window's
+// subview list. AppKit also returns an AX error for a legacy scroll action
+// on an NSView even after calling its handler (see OutlineActions.m).
+@interface GlassOutlineNode : NSAccessibilityElement
+@property(nonatomic, weak) GlassOutlineNode *parentRow;
+@property(nonatomic, copy) NSArray<GlassOutlineNode *> *cells;
 @property(nonatomic, weak) GlassOutline *outline;
 @property(nonatomic) OutlineRecord record;
 @property(nonatomic, copy) NSString *text;
 @end
 
 @implementation GlassOutlineNode
-- (BOOL)isFlipped { return YES; }
-- (NSView *)hitTest:(NSPoint)p { return nil; }
 - (BOOL)isAccessibilityElement {
-    return self.outline && !self.outline.hidden && (_record.kind == Row || self.superview);
+    return self.outline && !self.outline.hidden;
 }
 - (id)accessibilityParent {
-    return _record.kind == Row ? self.outline : [super accessibilityParent];
+    return _record.kind == Cell ? (id)self.parentRow : self.outline;
 }
+- (NSArray *)accessibilityChildren { return self.cells ?: @[]; }
 - (NSRect)accessibilityFrame {
-    return self.superview && !NSIsEmptyRect(_record.bounds) ? [super accessibilityFrame] : NSZeroRect;
+    GlassOutline *tree = self.outline;
+    if (!tree.window || NSIsEmptyRect(_record.bounds)) return NSZeroRect;
+    NSRect rect = NSOffsetRect(_record.bounds, -tree.origin.x, -tree.origin.y);
+    return [tree.window convertRectToScreen:[tree convertRect:rect toView:nil]];
 }
 - (BOOL)isAccessibilityEnabled { return self.isAccessibilityElement && self.outline.action != NULL; }
 - (NSString *)accessibilityRole {
@@ -98,18 +106,16 @@ typedef bool (*OutlineFetch)(void *, void *, NSUInteger, NSUInteger, bool);
 #pragma clang diagnostic push
 #pragma clang diagnostic ignored "-Wdeprecated-declarations"
 - (NSArray *)accessibilityActionNames {
-    NSArray *names = [super accessibilityActionNames] ?: @[];
-    if (_record.kind != Row || [names containsObject:NSAccessibilityScrollToVisibleAction]) return names;
-    return [names arrayByAddingObject:NSAccessibilityScrollToVisibleAction];
+    if (_record.kind == Row) {
+        return _record.menu ? @[NSAccessibilityScrollToVisibleAction, NSAccessibilityShowMenuAction, NSAccessibilityPressAction]
+                            : @[NSAccessibilityScrollToVisibleAction, NSAccessibilityPressAction];
+    }
+    return _record.sortable ? @[NSAccessibilityPressAction] : @[];
 }
 - (void)accessibilityPerformAction:(NSString *)action {
-    if (_record.kind == Row && [action isEqual:NSAccessibilityScrollToVisibleAction]) {
-        // Finish the AX call before moving the target into the view hierarchy.
-        // A collapse before dispatch detaches the node and cancels the request.
-        dispatch_async(dispatch_get_main_queue(), ^{ [self send:RevealRow]; });
-        return;
-    }
-    [super accessibilityPerformAction:action];
+    if (_record.kind == Row && [action isEqual:NSAccessibilityScrollToVisibleAction]) [self send:RevealRow];
+    else if ([action isEqual:NSAccessibilityPressAction]) [self accessibilityPerformPress];
+    else if ([action isEqual:NSAccessibilityShowMenuAction]) [self accessibilityPerformShowMenu];
 }
 #pragma clang diagnostic pop
 - (BOOL)isAccessibilitySelectorAllowed:(SEL)selector {
@@ -153,7 +159,7 @@ typedef bool (*OutlineFetch)(void *, void *, NSUInteger, NSUInteger, bool);
     for (NSUInteger i = start; i < end; i++) {
         GlassOutlineNode *node = [self.byIndex objectForKey:@(i)];
         if (!node) {
-            node = [[GlassOutlineNode alloc] initWithFrame:NSZeroRect];
+            node = [GlassOutlineNode new];
             if (!self.fetch(self.context, (__bridge void *)node, i, 0, false)) break;
             node.outline = self;
             [self.byIndex setObject:node forKey:@(i)];
@@ -184,7 +190,7 @@ typedef bool (*OutlineFetch)(void *, void *, NSUInteger, NSUInteger, bool);
     const NSUInteger (*pairs)[2] = self.selection.bytes;
     for (NSUInteger i = 0; i < self.selection.length / sizeof(*pairs); i++)
         [selected addObjectsFromArray:[self rowsFrom:pairs[i][0] limit:1]];
-    return selected;
+    return [self remember:selected];
 }
 - (BOOL)isAccessibilityFocused { return self.active && !self.cursor; }
 - (void)setAccessibilityFocused:(BOOL)focused {
@@ -225,15 +231,12 @@ static NSNumber *key(OutlineRecord item) {
     }
 }
 
-static void install(NSView *parent, NSArray *children) {
-    if (![parent.subviews isEqualToArray:children]) parent.subviews = children;
-}
-
 void glass_outline_update(void *ptr, const uint8_t *name, NSUInteger length, NSRect bounds,
                           NSUInteger count, bool focused, const OutlineRecord *items, NSUInteger n,
                           const NSUInteger (*selected)[2], NSUInteger nSelected) {
     GlassOutline *tree = (__bridge GlassOutline *)ptr;
     NSView *host = tree.superview;
+    tree.origin = bounds.origin;
     NSRect frame = bounds;
     if (!host.isFlipped) frame.origin.y = NSHeight(host.bounds) - NSMaxY(bounds);
     tree.hidden = NSIsEmptyRect(bounds);
@@ -245,7 +248,7 @@ void glass_outline_update(void *ptr, const uint8_t *name, NSUInteger length, NSR
     id oldFocus = tree.active ? ((id)tree.cursor ?: tree) : nil;
     NSMutableDictionary *old[5] = {nil, [NSMutableDictionary new], nil,
                                     [NSMutableDictionary new], [NSMutableDictionary new]};
-    for (GlassOutlineNode *node in tree.subviews) old[node.record.kind][key(node.record)] = node;
+    for (GlassOutlineNode *node in tree.painted) old[node.record.kind][key(node.record)] = node;
     for (GlassOutlineNode *node in tree.byIndex.objectEnumerator) old[Row][@(node.record.row)] = node;
     NSMapTable *byIndex = [NSMapTable strongToWeakObjectsMapTable];
     NSMutableArray *children = [NSMutableArray array], *rows = [NSMutableArray array], *columns = [NSMutableArray array];
@@ -260,22 +263,19 @@ void glass_outline_update(void *ptr, const uint8_t *name, NSUInteger length, NSR
             OutlineRecord item = items[i];
             if ((item.kind == Cell) != (pass == 1)) continue;
             GlassOutlineNode *node = nil;
-            NSRect parentBounds = bounds;
             if (item.kind == Cell) {
                 GlassOutlineNode *parent = parents[@(item.row)];
                 if (!parent) continue;
-                parentBounds = parent.record.bounds;
                 node = oldCells[@(item.row)][@(item.source)];
             } else {
                 node = old[item.kind][key(item)];
                 [old[item.kind] removeObjectForKey:key(item)];
             }
-            if (!node) node = [[GlassOutlineNode alloc] initWithFrame:NSZeroRect];
+            if (!node) node = [GlassOutlineNode new];
             node.outline = tree;
             glass_outline_describe((__bridge void *)node, &item);
-            NSRect rect = NSOffsetRect(item.bounds, -NSMinX(parentBounds), -NSMinY(parentBounds));
-            if (!NSEqualRects(rect, node.frame)) node.frame = rect;
             if (item.kind == Cell) {
+                node.parentRow = parents[@(item.row)];
                 [cells[@(item.row)] addObject:node];
             } else {
                 [children addObject:node];
@@ -285,9 +285,12 @@ void glass_outline_update(void *ptr, const uint8_t *name, NSUInteger length, NSR
                     [rows addObject:node];
                     parents[@(item.row)] = node;
                     cells[@(item.row)] = [NSMutableArray array];
-                    if (node.subviews.count) {
+                    if (node.cells.count) {
                         NSMutableDictionary *byColumn = [NSMutableDictionary dictionary];
-                        for (GlassOutlineNode *cell in node.subviews) byColumn[@(cell.record.source)] = cell;
+                        for (GlassOutlineNode *cell in node.cells) {
+                            cell.outline = nil;
+                            byColumn[@(cell.record.source)] = cell;
+                        }
                         oldCells[@(item.row)] = byColumn;
                     }
                     if (item.focused) tree.cursor = node;
@@ -295,13 +298,13 @@ void glass_outline_update(void *ptr, const uint8_t *name, NSUInteger length, NSR
             }
         }
     }
-    for (GlassOutlineNode *row in rows) install(row, cells[@(row.record.row)]);
+    for (GlassOutlineNode *row in rows) row.cells = cells[@(row.record.row)];
     for (int kind = 1; kind <= Heading; kind++) {
         for (GlassOutlineNode *gone in old[kind].allValues) {
-            for (GlassOutlineNode *cell in gone.subviews) cell.outline = nil;
+            for (GlassOutlineNode *cell in gone.cells) cell.outline = nil;
             if (kind == Row && tree.fetch(tree.context, (__bridge void *)gone,
                                          gone.record.index, gone.record.row, true)) {
-                install(gone, @[]);
+                gone.cells = nil;
                 [byIndex setObject:gone forKey:@(gone.record.index)];
             } else {
                 gone.outline = nil;
@@ -316,16 +319,6 @@ void glass_outline_update(void *ptr, const uint8_t *name, NSUInteger length, NSR
     tree.rows = rows;
     tree.columns = columns;
     tree.painted = children;
-    // Detaching an NSView from its window destroys the external AX handle
-    // even if the object itself is still retained. Keep recently queried
-    // rows attached with no geometry or cells while outside the viewport.
-    for (GlassOutlineNode *node in tree.recent) {
-        if (node.superview && NSIsEmptyRect(node.record.bounds)) {
-            if (!NSEqualRects(node.frame, NSZeroRect)) node.frame = NSZeroRect;
-            [children addObject:node];
-        }
-    }
-    install(tree, children);
     if (changed) NSAccessibilityPostNotification(tree, NSAccessibilityLayoutChangedNotification);
     if (![selection isEqualToData:tree.selection])
         NSAccessibilityPostNotification(tree, NSAccessibilitySelectedRowsChangedNotification);
