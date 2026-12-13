@@ -11,7 +11,7 @@ typedef struct {
 } OutlineRecord;
 enum { Column = 1, Cell, Row, Heading };
 enum { Focus, SelectRow, SortColumn, ExpandRow, CollapseRow, ShowMenu, RevealRow };
-typedef void (*OutlineAction)(void *, uint8_t, NSUInteger, double, double);
+typedef void (*OutlineAction)(void *, uint8_t, NSUInteger, NSUInteger, double, double);
 
 typedef bool (*OutlineFetch)(void *, void *, NSUInteger, NSUInteger, bool);
 
@@ -26,6 +26,9 @@ typedef bool (*OutlineFetch)(void *, void *, NSUInteger, NSUInteger, bool);
 @property(nonatomic) NSInteger count;
 @property(nonatomic) BOOL active;
 @property(nonatomic, copy) NSArray<GlassOutlineNode *> *rows;
+// Pairs of (display index, stable ID). Moving a selected row or replacing
+// it at the same index can both require a selection notification.
+@property(nonatomic, copy) NSData *selection;
 @property(nonatomic, copy) NSArray<GlassOutlineNode *> *columns;
 @property(nonatomic, weak) GlassOutlineNode *cursor;
 @end
@@ -68,7 +71,7 @@ typedef bool (*OutlineFetch)(void *, void *, NSUInteger, NSUInteger, bool);
 - (BOOL)send:(uint8_t)event {
     GlassOutline *outline = self.outline;
     if (!self.isAccessibilityElement || !outline.action) return NO;
-    outline.action(outline.context, event, _record.kind == Column ? _record.source : _record.row,
+    outline.action(outline.context, event, _record.kind == Column ? _record.source : _record.row, _record.index,
                    NSMidX(_record.bounds), NSMidY(_record.bounds));
     return YES;
 }
@@ -157,13 +160,14 @@ typedef bool (*OutlineFetch)(void *, void *, NSUInteger, NSUInteger, bool);
 - (NSInteger)accessibilityColumnCount { return self.columns.count; }
 - (NSArray *)accessibilitySelectedRows {
     NSMutableArray *selected = [NSMutableArray array];
-    for (GlassOutlineNode *row in self.rows)
-        if (row.isAccessibilitySelected) [selected addObject:row];
+    const NSUInteger (*pairs)[2] = self.selection.bytes;
+    for (NSUInteger i = 0; i < self.selection.length / sizeof(*pairs); i++)
+        [selected addObjectsFromArray:[self rowsFrom:pairs[i][0] limit:1]];
     return selected;
 }
 - (BOOL)isAccessibilityFocused { return self.active && !self.cursor; }
 - (void)setAccessibilityFocused:(BOOL)focused {
-    if (focused && !self.hidden && !self.active && self.action) self.action(self.context, Focus, 0, 0, 0);
+    if (focused && !self.hidden && !self.active && self.action) self.action(self.context, Focus, 0, 0, 0, 0);
 }
 @end
 
@@ -204,7 +208,8 @@ static void install(NSView *parent, NSArray *children) {
 }
 
 void glass_outline_update(void *ptr, const uint8_t *name, NSUInteger length, NSRect bounds,
-                          NSUInteger count, bool focused, const OutlineRecord *items, NSUInteger n) {
+                          NSUInteger count, bool focused, const OutlineRecord *items, NSUInteger n,
+                          const NSUInteger (*selected)[2], NSUInteger nSelected) {
     GlassOutline *tree = (__bridge GlassOutline *)ptr;
     NSView *host = tree.superview;
     NSRect frame = bounds;
@@ -214,7 +219,7 @@ void glass_outline_update(void *ptr, const uint8_t *name, NSUInteger length, NSR
     NSString *label = string(name, length);
     if (![tree.accessibilityLabel isEqual:label]) tree.accessibilityLabel = label;
 
-    NSArray *selection = tree.accessibilitySelectedRows;
+    NSData *selection = tree.selection;
     id oldFocus = tree.active ? ((id)tree.cursor ?: tree) : nil;
     NSMutableDictionary *old[5] = {nil, [NSMutableDictionary new], nil,
                                     [NSMutableDictionary new], [NSMutableDictionary new]};
@@ -283,12 +288,13 @@ void glass_outline_update(void *ptr, const uint8_t *name, NSUInteger length, NSR
     }
     BOOL changed = ![tree.subviews isEqualToArray:children] || tree.count != (NSInteger)count;
     tree.count = count;
+    tree.selection = [NSData dataWithBytes:selected length:nSelected * sizeof(*selected)];
     tree.byIndex = byIndex;
     tree.rows = rows;
     tree.columns = columns;
     install(tree, children);
     if (changed) NSAccessibilityPostNotification(tree, NSAccessibilityLayoutChangedNotification);
-    if (![selection isEqualToArray:tree.accessibilitySelectedRows])
+    if (![selection isEqualToData:tree.selection])
         NSAccessibilityPostNotification(tree, NSAccessibilitySelectedRowsChangedNotification);
     id nextFocus = tree.active ? ((id)tree.cursor ?: tree) : nil;
     if (nextFocus && nextFocus != oldFocus)

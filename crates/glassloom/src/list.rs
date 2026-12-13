@@ -583,7 +583,8 @@ impl RenderOnce for GlassList {
             let model = navigation.clone();
             let state = keys.clone();
             let ids = Rc::new(model.iter().filter_map(Line::id).collect());
-            let rows = Rows::new(ids, move |index| {
+            let slots = indices.clone();
+            let rows = Rows::new(ids, state.selection.into_iter().collect(), move |index| {
                 let Line::Row {
                     row, depth, branch, ..
                 } = &model[indices[index]]
@@ -594,13 +595,11 @@ impl RenderOnce for GlassList {
                 Row {
                     title: row.label.clone(),
                     level: *depth,
-                    selected,
                     focused: selected,
                     expanded: branch.then_some(state.is_expanded(row.id)),
                 }
             });
             let viewport = reader.clone();
-            let order = navigation.clone();
             let menu = keyboard_menu.clone();
             let change = key_change.clone();
             let current = keys.clone();
@@ -609,22 +608,18 @@ impl RenderOnce for GlassList {
                 rows,
                 active,
                 move |request, w, cx| {
-                    if let Request::Reveal(id) | Request::Select(id) = request {
-                        let Some(index) = order.iter().position(|line| line.id() == Some(id))
-                        else {
-                            return;
-                        };
-                        viewport.reveal_row(index, px(ROW), height);
+                    if let Request::Navigate { index, select, .. } = request {
+                        viewport.reveal_row(slots[index], px(ROW), height);
                         w.refresh();
-                        if matches!(request, Request::Reveal(_)) {
+                        if !select {
                             return;
                         }
                     }
                     crate::focus::focus(&focus, w, cx);
                     let mut next = (*current).clone();
                     match request {
-                        Request::Focus | Request::Sort(_) | Request::Reveal(_) => return,
-                        Request::Select(id) => next.selection = Some(id),
+                        Request::Focus | Request::Sort(_) => return,
+                        Request::Navigate { id, .. } => next.selection = Some(id),
                         Request::Disclose(id, open) => next.set_expanded(id, open),
                         Request::Menu(id, at) => {
                             if let Some(menu) = &menu {

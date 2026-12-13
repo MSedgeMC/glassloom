@@ -417,13 +417,13 @@ impl RenderOnce for GlassTable {
             let state = view.live.read(cx).state.clone();
             let model = view.clone();
             let ids = order.clone();
-            let rows = Rows::new(order, move |index| {
+            let selected = state.selection().clone();
+            let rows = Rows::new(order, selected, move |index| {
                 let id = ids[index];
                 let item = model.data.item(id);
                 Row {
                     title: model.row_title(id),
                     level: item.depth,
-                    selected: state.selection().contains(&id),
                     focused: state.current() == Some(id),
                     expanded: item.branch.then_some(state.is_expanded(id)),
                 }
@@ -435,15 +435,15 @@ impl RenderOnce for GlassTable {
                 view.active,
                 move |request, w, cx| match request {
                     Request::Focus => target.focus(w, cx),
-                    Request::Reveal(id) | Request::Select(id) => {
+                    Request::Navigate { id, index, select } => {
                         let live = target.live.read(cx);
                         let ids = target.data.visible_rows(&live.state);
-                        let Some(index) = ids.iter().position(|&key| key == id) else {
+                        if ids.get(index) != Some(&id) {
                             return;
-                        };
+                        }
                         live.reveal(index, target.body);
                         w.refresh();
-                        if matches!(request, Request::Select(_)) {
+                        if select {
                             target.select(id, Modifiers::default(), w, cx);
                         }
                     }

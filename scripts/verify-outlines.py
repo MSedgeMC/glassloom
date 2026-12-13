@@ -47,10 +47,11 @@ def retained(frames, names, label):
     assert len(set(tokens)) == 1, (label, "replaced during reorder", tokens)
 
 
-def selection(f, selected, active):
+def selection(f, selected, active, logical=None):
     name = f["step"]
     rows = f["rows"]
-    assert [r["name"] for r in rows if r["selected"]] == f["selected"] == selected, (name, "selection")
+    assert [r["name"] for r in rows if r["selected"]] == selected, (name, "visible selection")
+    assert f["selected"] == (selected if logical is None else logical), (name, "logical selection")
     focused = [r["name"] for r in rows if r["focused"]]
     assert focused == (selected if active else []), (name, "focus", focused)
     assert f["focused"] == (active and not selected), (name, "outline focus")
@@ -81,7 +82,8 @@ def table(folder, reference, dark):
         assert frame["name"] == "Releases" and frame["count"] == len(order), name
         assert [r["name"] for r in frame["rows"]] == [NAMES[i] for i in shown], (name, "virtual rows")
         selected = [NAMES[state["selection"]]] if state["selection"] in shown else []
-        selection(frame, selected, name != "initial" and name not in TABLE["POPUP"])
+        logical = [NAMES[state["selection"]]] if state["selection"] in order else []
+        selection(frame, selected, name != "initial" and name not in TABLE["POPUP"], logical)
         hidden = len(state["widths"]) == 2
         menu(frame, hidden)
         headers = ["Title", "Tracks"] if hidden else ["Title", "Genre", "Tracks"]

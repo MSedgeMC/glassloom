@@ -8,7 +8,7 @@ use gpui::{
 use raw_window_handle::{HasWindowHandle, RawWindowHandle};
 use std::{
     cell::{OnceCell, RefCell},
-    collections::HashMap,
+    collections::{BTreeSet, HashMap},
     ffi::c_void,
     ptr::NonNull,
     rc::Rc,
@@ -16,8 +16,11 @@ use std::{
 
 pub(crate) enum Request {
     Focus,
-    Select(usize),
-    Reveal(usize),
+    Navigate {
+        id: usize,
+        index: usize,
+        select: bool,
+    },
     Sort(usize),
     Disclose(usize, bool),
     Menu(usize, Point<Pixels>),
@@ -125,24 +128,47 @@ impl Part {
 pub(crate) struct Row {
     pub title: SharedString,
     pub level: usize,
-    pub selected: bool,
     pub focused: bool,
     pub expanded: Option<bool>,
 }
 
 pub(crate) struct Rows {
     ids: Rc<Vec<usize>>,
+    selected: BTreeSet<usize>,
     reverse: OnceCell<HashMap<usize, usize>>,
     read: Box<dyn Fn(usize) -> Row>,
 }
 
 impl Rows {
-    pub fn new(ids: Rc<Vec<usize>>, read: impl Fn(usize) -> Row + 'static) -> Self {
+    pub fn new(
+        ids: Rc<Vec<usize>>,
+        selected: BTreeSet<usize>,
+        read: impl Fn(usize) -> Row + 'static,
+    ) -> Self {
         Self {
             ids,
+            selected,
             reverse: OnceCell::new(),
             read: Box::new(read),
         }
+    }
+
+    // Visible single selection is the usual case. A held drag, a scroll
+    // request or multi-selection may also select unpainted rows.
+    fn selection(&self, painted: &[Record]) -> Vec<[usize; 2]> {
+        let mut indices: Vec<_> = painted
+            .iter()
+            .filter_map(|r| (r.kind == 3 && r.selected).then_some([r.index, r.row]))
+            .collect();
+        if indices.len() != self.selected.len() {
+            indices = self
+                .selected
+                .iter()
+                .filter_map(|&id| Some([self.locate(id, usize::MAX)?, id]))
+                .collect();
+            indices.sort_unstable();
+        }
+        indices
     }
 
     // Most retained elements stay at their old index. Build a reverse
@@ -169,7 +195,7 @@ impl Rows {
         r.row = self.ids[index];
         r.index = index;
         r.level = row.level;
-        r.selected = row.selected;
+        r.selected = self.selected.contains(&r.row);
         r.focused = row.focused;
         r.branch = row.expanded.is_some();
         r.expanded = row.expanded.unwrap_or(false);
@@ -188,7 +214,7 @@ unsafe extern "C" {
     fn glass_outline_new(
         host: *mut c_void,
         context: *mut c_void,
-        action: extern "C" fn(*mut c_void, u8, usize, f64, f64),
+        action: extern "C" fn(*mut c_void, u8, usize, usize, f64, f64),
         fetch: extern "C" fn(*mut c_void, *mut c_void, usize, usize, bool) -> bool,
     ) -> *mut c_void;
     fn glass_outline_update(
@@ -200,6 +226,8 @@ unsafe extern "C" {
         focused: bool,
         records: *const Record,
         len_records: usize,
+        selection: *const [usize; 2],
+        len_selection: usize,
     );
     fn glass_outline_describe(node: *mut c_void, record: *const Record);
     fn glass_outline_drop(view: *mut c_void);
@@ -214,7 +242,8 @@ extern "C" fn fetch(
     id: usize,
     retained: bool,
 ) -> bool {
-    let rows = &unsafe { &*context.cast::<Actions>() }.rows;
+    let actions = unsafe { &*context.cast::<Actions>() };
+    let rows = &actions.rows;
     let index = if retained {
         let Some(i) = rows.locate(id, index) else {
             return false;
@@ -233,14 +262,17 @@ extern "C" fn fetch(
     true
 }
 
-extern "C" fn perform(context: *mut c_void, kind: u8, id: usize, x: f64, y: f64) {
+extern "C" fn perform(context: *mut c_void, kind: u8, id: usize, index: usize, x: f64, y: f64) {
     let request = match kind {
         0 => Request::Focus,
-        1 => Request::Select(id),
+        1 | 6 => Request::Navigate {
+            id,
+            index,
+            select: kind == 1,
+        },
         2 => Request::Sort(id),
         3 | 4 => Request::Disclose(id, kind == 3),
         5 => Request::Menu(id, point(px(x as f32), px(y as f32))),
-        6 => Request::Reveal(id),
         _ => return,
     };
     // Selection can replace the entire table, including this peer.
@@ -325,7 +357,11 @@ impl Outline {
                 peer.update(cx, |peer, _| {
                     let Some(peer) = peer else { return };
                     peer.actions.handle = handle;
-                    if let Some(rows) = source {
+                    if let Some(mut rows) = source {
+                        let previous = &mut peer.actions.rows;
+                        if Rc::ptr_eq(&previous.ids, &rows.ids) {
+                            rows.reverse = std::mem::take(&mut previous.reverse);
+                        }
                         peer.actions.rows = rows;
                     }
                     let rows = &peer.actions.rows;
@@ -334,6 +370,7 @@ impl Outline {
                         .iter()
                         .map(|(part, name, b)| part.record(name, *b, rows))
                         .collect();
+                    let selection = rows.selection(&records);
                     unsafe {
                         glass_outline_update(
                             peer.view.as_ptr(),
@@ -344,6 +381,8 @@ impl Outline {
                             focused,
                             records.as_ptr(),
                             records.len(),
+                            selection.as_ptr(),
+                            selection.len(),
                         );
                     }
                 });
