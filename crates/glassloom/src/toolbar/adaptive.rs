@@ -310,7 +310,17 @@ impl GlassAdaptiveToolbar {
             }
         }
         let rest = (available - width).max(px(0.));
-        let leading = if flex == 0 { rest } else { self.title_width };
+        // With just More left, keep the title budget used by the last
+        // inline group. Otherwise shrinking the window expands the title.
+        let leading = if self.trailing && overflow_gap.is_some() && !visible.contains(&true) {
+            let leading = rest.min(self.title_width);
+            overflow_gap = Some(rest - leading);
+            leading
+        } else if flex == 0 {
+            rest
+        } else {
+            self.title_width
+        };
         let share = (rest - leading) / flex.max(1) as f32;
         let stretch = visible
             .iter()
@@ -359,7 +369,7 @@ impl super::GlassToolbar {
             id,
             div()
                 .w_full()
-                .text_size(px(13.))
+                .text_size(px(15.))
                 .font_weight(FontWeight::SEMIBOLD)
                 .truncate()
                 .child(title.into()),
@@ -602,7 +612,7 @@ impl RenderOnce for Resolved {
         }
         let return_to_row = more.is_focused(window);
         if let Some(gap) = layout.overflow_gap {
-            if have_group {
+            if gap > px(0.) {
                 tools = tools.child(div().flex_none().w(gap));
             }
             tools = tools.child(
@@ -699,7 +709,10 @@ mod tests {
         assert_eq!(layout(528.5).overflow_gap, Some(px(147.5)));
         assert_eq!(layout(388.).overflow_gap, Some(px(7.)));
         assert_eq!(layout(387.5).visible, [false; 3]);
+        assert_eq!(layout(360.).leading, layout(400.).leading);
+        assert_eq!(layout(360.).overflow_gap, Some(px(60.)));
         assert_eq!(layout(200.).leading, px(132.));
+        assert_eq!(layout(200.).overflow_gap, Some(px(0.)));
     }
 
     #[test]
