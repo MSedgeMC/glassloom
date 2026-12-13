@@ -17,6 +17,7 @@ on:
       - 'scripts/button_scroll_metrics.py'
       - 'scripts/scroll_metrics.py'
       - 'scripts/toolbar_metrics.py'
+      - 'scripts/toolbar_motion.py'
       - 'reference/interaction/MetalReplay.m'
       - 'reference/groups/*.png'
 

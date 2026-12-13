@@ -11,12 +11,12 @@ static id<MTLCommandQueue> queue;
 static id<MTLRenderPipelineState> pipeline;
 static id<MTLTexture> target, backdrop;
 
-const char *prepare_replay(const char *source) {
+int prepare_replay(const char *source, char *name, size_t capacity) {
     @autoreleasepool {
         device = MTLCreateSystemDefaultDevice() ?: MTLCopyAllDevices().firstObject;
         if (!device) {
             fprintf(stderr, "No Metal device available to the readback process\n");
-            return NULL;
+            return 0;
         }
         fprintf(stderr, "Compiling GPUI shaders on %s\n", device.name.UTF8String);
         NSError *error = nil;
@@ -24,7 +24,7 @@ const char *prepare_replay(const char *source) {
                                                     options:nil error:&error];
         if (!library) {
             fprintf(stderr, "%s\n", error.description.UTF8String);
-            return NULL;
+            return 0;
         }
         MTLRenderPipelineDescriptor *desc = [MTLRenderPipelineDescriptor new];
         desc.vertexFunction = [library newFunctionWithName:@"quad_vertex"];
@@ -39,11 +39,10 @@ const char *prepare_replay(const char *source) {
         queue = [device newCommandQueue];
         if (!pipeline || !queue) {
             fprintf(stderr, "%s\n", error.description.UTF8String);
-            return NULL;
+            return 0;
         }
-        static NSString *name;
-        name = device.name;
-        return name.UTF8String;
+        // The name's UTF8String can expire when the autorelease pool drains.
+        return [device.name getCString:name maxLength:capacity encoding:NSUTF8StringEncoding];
     }
 }
 
