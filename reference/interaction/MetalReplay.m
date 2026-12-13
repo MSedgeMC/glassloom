@@ -81,7 +81,7 @@ static Quad lens(const float *p, int w, int h) {
 // Source rectangles are planned by GPUI's Rust geometry using the same uniforms.
 typedef struct {
     float lens[28];
-    uint32_t x, y, width, height;
+    uint32_t count, x, y, width, height;
 } ReplayPass;
 
 static id<MTLTexture> texture(int w, int h, BOOL snapshot) {
@@ -142,15 +142,22 @@ static BOOL encode(id<MTLCommandBuffer> commands, const ReplayPass *p, BOOL labe
     [draw setRenderPipelineState:pipeline];
     const float vertices[] = {0,0, 1,0, 0,1, 0,1, 1,0, 1,1};
     Size_DevicePixels size = {(int)target.width, (int)target.height};
-    Quad quad = lens(p->lens, size.width, size.height);
     const float origin[] = {p->x, p->y};
     [draw setVertexBytes:vertices length:sizeof(vertices) atIndex:QuadInputIndex_Vertices];
     [draw setVertexBytes:&size length:sizeof(size) atIndex:QuadInputIndex_ViewportSize];
-    [draw setVertexBytes:&quad length:sizeof(quad) atIndex:QuadInputIndex_Quads];
-    [draw setFragmentBytes:&quad length:sizeof(quad) atIndex:QuadInputIndex_Quads];
     [draw setFragmentBytes:origin length:sizeof(origin) atIndex:0];
     [draw setFragmentTexture:backdrop atIndex:0];
-    [draw drawPrimitives:MTLPrimitiveTypeTriangle vertexStart:0 vertexCount:6];
+    // setBytes is limited to 4 KiB. Keep larger runs in the same render pass.
+    Quad quads[16];
+    for (uint32_t start = 0; start < p->count; start += 16) {
+        uint32_t count = MIN(16u, p->count - start);
+        for (uint32_t i = 0; i < count; ++i) {
+            quads[i] = lens(p[start+i].lens, size.width, size.height);
+        }
+        [draw setVertexBytes:quads length:count*sizeof(Quad) atIndex:QuadInputIndex_Quads];
+        [draw setFragmentBytes:quads length:count*sizeof(Quad) atIndex:QuadInputIndex_Quads];
+        [draw drawPrimitives:MTLPrimitiveTypeTriangle vertexStart:0 vertexCount:6 instanceCount:count];
+    }
     if (labels) overlay(draw, p->lens, last);
     [draw endEncoding];
     return YES;
@@ -165,8 +172,11 @@ double render_replay(int w, int h, void *pixels, const ReplayPass *passes, int c
         MTLRegion region = MTLRegionMake2D(0, 0, w, h);
         [target replaceRegion:region mipmapLevel:0 withBytes:pixels bytesPerRow:w*4];
         id<MTLCommandBuffer> commands = [queue commandBuffer];
-        for (int i = 0; i < count; ++i) {
-            if (!encode(commands, &passes[i], labels, i + 1 == count)) return -1;
+        for (int i = 0; i < count; ) {
+            uint32_t n = passes[i].count;
+            if (!n || n > count - i || (labels && n != 1)) return -1;
+            if (!encode(commands, &passes[i], labels, i + n == count)) return -1;
+            i += n;
         }
         [commands commit];
         [commands waitUntilCompleted];

@@ -42,6 +42,9 @@ class Metal:
         self.planner = ctypes.CDLL(str(planner))
         self.planner.plan_region.argtypes = [ctypes.c_uint32, ctypes.c_uint32, ctypes.c_void_p, ctypes.c_void_p]
         self.planner.plan_region.restype = None
+        self.planner.plan_passes.argtypes = [ctypes.c_uint32, ctypes.c_uint32, ctypes.c_void_p,
+                                             ctypes.c_size_t, ctypes.c_void_p]
+        self.planner.plan_passes.restype = None
         name = ctypes.create_string_buffer(256)
         if not self.api.prepare_replay(shader, name, len(name)):
             raise RuntimeError("Unable to start the Metal glass pipeline")
@@ -49,27 +52,47 @@ class Metal:
 
     def render(self, source, cy, strength, **settings):
         lens = lens_parameters(source.width, cy, strength, **settings)
-        return self.draw(source, [lens], True)[0]
+        return self.draw(source, [lens])[0]
 
-    def draw(self, source, lenses, cropped, *, labels=False):
+    def schedule(self, w, h, lenses, mode, labels):
+        # The overlaid symbols represent non-glass GPUI primitives. Split
+        # the input at those boundaries before asking Rust to plan a pass.
+        if labels:
+            for i, lens in enumerate(lenses):
+                for _, count, *region in self.schedule(w, h, [lens], mode, False):
+                    yield i, count, *region
+        elif mode == "planned":
+            rows = ((ctypes.c_uint32 * 6) * len(lenses))()
+            self.planner.plan_passes(w, h, b"".join(lenses), len(lenses), rows)
+            yield from rows
+        else:
+            assert mode in ("full", "cropped")
+            for i, lens in enumerate(lenses):
+                region = (ctypes.c_uint32 * 4)(0, 0, w, h)
+                if mode == "cropped":
+                    self.planner.plan_region(w, h, lens, region)
+                yield i, 1, *region
+
+    def draw(self, source, lenses, mode="planned", *, labels=False):
         w, h = source.size
         assert source.mode == "RGBA" and max(w, h) >= 16
         bgra = bytearray(source.tobytes("raw", "BGRA"))
         pixels = (ctypes.c_uint8 * len(bgra)).from_buffer(bgra)
         commands = []
-        copied = 0
-        for lens in lenses:
-            region = (ctypes.c_uint32 * 4)(0, 0, w, h)
-            if cropped:
-                self.planner.plan_region(w, h, lens, region)
-            x, y, width, height = region
+        copied = passes = pending = 0
+        for i, count, x, y, width, height in self.schedule(w, h, lenses, mode, labels):
             assert 0 < x+width <= w and 0 < y+height <= h
-            copied += width*height
-            commands.append(lens + bytes(region))
+            if not pending:
+                pending = count
+                copied += width*height
+                passes += 1
+            pending -= 1
+            commands.append(lenses[i] + bytes((ctypes.c_uint32 * 5)(count, x, y, width, height)))
+        assert pending == 0 and len(commands) == len(lenses)
         elapsed = self.api.render_replay(w, h, pixels, b"".join(commands), len(lenses), labels)
         if elapsed < 0:
             raise RuntimeError("Metal readback failed")
-        return np.frombuffer(bgra, np.uint8).reshape(h, w, 4)[:, :, 2::-1], copied, elapsed
+        return np.frombuffer(bgra, np.uint8).reshape(h, w, 4)[:, :, 2::-1], copied, passes, elapsed
 
 
 def travel(metal, theme, output):
@@ -83,7 +106,7 @@ def travel(metal, theme, output):
                   for side in (-1, 1)}
         views = []
         for order in ((-1,), (1,), (-1, 1), (1, -1)):
-            pixels, _, _ = metal.draw(panel, [lenses[i] for i in order], True, labels=True)
+            pixels = metal.draw(panel, [lenses[i] for i in order], labels=True)[0]
             views.append(pixels[316:484, 120:520])
         return np.stack(views)
 
@@ -94,30 +117,39 @@ def travel(metal, theme, output):
 
 
 def compare_regions(metal, output):
-    # Repeat the same paint order, replacing only the snapshot rectangle.
-    # Changing the texture size can round a linear sample differently.
     report = {}
+    batches = {}
+
     def run(label, source, lenses, repeats=1):
-        times = {"full": [], "cropped": []}
+        # Warm up once, then balance which of the two cropped paths runs
+        # first. The full-frame reference always draws in input order.
+        full, pixels, _, _ = metal.draw(source, lenses, "full")
+        visible = (full != np.asarray(source)[:, :, :3]).any(-1).sum()
+        assert visible > 500, label
+        times = {"cropped": [], "planned": []}
         for trial in range(repeats):
-            frames = {}
-            for small in ([False, True] if trial % 2 == 0 else [True, False]):
-                frame, pixels, elapsed = metal.draw(source, lenses, small)
-                frames[small] = frame
-                times["cropped" if small else "full"].append(round(elapsed, 4))
-            if trial == 0:
-                full = source.width * source.height * len(lenses)
-                visible = (frames[False] != np.asarray(source)[:, :, :3]).any(-1)
-                assert visible.sum() > 500, label
-                error = np.abs(frames[True].astype(np.int16) - frames[False])
-                stats = dict(lenses=len(lenses), full_pixels=full, copied_pixels=pixels,
-                             max_error=int(error.max()), mean_error=round(float(error.sum() / (3*visible.sum())), 5))
-                print(label, stats, flush=True)
-                report[label] = stats
+            for mode in (times if trial % 2 == 0 else reversed(times)):
+                frame, copied, passes, elapsed = metal.draw(source, lenses, mode)
+                if trial:
+                    times[mode].append(round(elapsed, 4))
+                    continue
+                error = np.abs(frame.astype(np.int16) - full)
+                stats = dict(lenses=len(lenses), full_pixels=pixels, copied_pixels=copied, passes=passes,
+                             max_error=int(error.max()), mean_error=round(float(error.sum() / (3*visible)), 5))
+                print(label, mode, stats, flush=True)
                 assert stats["max_error"] <= 4 and stats["mean_error"] < .1, label
+                if mode == "cropped":
+                    report[label] = stats
+                    previous = frame
+                else:
+                    batches[label] = stats
+                    delta = np.abs(frame.astype(np.int16) - previous)
+                    stats["previous_max_error"] = int(delta.max())
+                    stats["previous_mean_error"] = round(float(delta.sum() / (3*visible)), 5)
+                    assert stats["previous_max_error"] <= 4 and stats["previous_mean_error"] < .1, label
+                    assert copied <= report[label]["copied_pixels"], label
         if repeats > 1:
-            # Leave the first pair out to warm the pipelines in both cases.
-            report[label]["gpu_ms"] = {k: v[1:] for k, v in times.items()}
+            batches[label]["gpu_ms"] = times
 
     with Image.open(ROOT/"reference/groups/coffee.png") as image:
         art = image.convert("RGBA")
@@ -129,7 +161,8 @@ def compare_regions(metal, output):
                          cx=w/2 + (i%cols-(cols-1)/2)*112, dark=False,
                          scale=2, continuous=(48, 48, 24)) for i in range(count)]
             label = f"{w}x{h}-{count}"
-            run(label, source, lenses, repeats=7)
+            run(label, source, lenses, repeats=13)
+            assert batches[label]["passes"] == cols, label
             assert report[label]["copied_pixels"] < report[label]["full_pixels"] / 3
     for w, h in [(960, 720), (959, 720), (960, 719), (959, 719)]:
         source = art.resize((w, h))
@@ -143,6 +176,18 @@ def compare_regions(metal, output):
             lens_parameters(w, h-12, 1., cx=w-76, dark=False, scale=1.5, inactive=True),
         ]
         run(f"mixed-{w}x{h}", source, lenses)
+    # Strong edges across fractional, clipped and shadowed controls.
+    # The last row must see earlier layers even after the first two batch.
+    y, x = np.indices((1080, 960), dtype=np.int32)
+    stripes = np.where(((x + 2*y) // 15) % 2, 255, 0).astype(np.uint8)
+    source = Image.fromarray(np.stack([stripes, 255-stripes, np.roll(stripes, 13, 1)], -1)).convert("RGBA")
+    circles = [lens_parameters(960, cy, .5, cx=cx, dark=True, scale=2, continuous=(48, 48, 24))
+               for cy in (23.25, 191.25, 359.25) for cx in (240.5, 352.5, 464.5)]
+    group = lens_parameters(960, 275, .5, cx=347, dark=False, scale=2, group=(2, 8, 32), group_shadow=1.)
+    for name, lenses in [("over", [*circles, group]), ("under", [group, *circles])]:
+        run("striped-" + name, source, lenses)
+        assert 1 < batches["striped-" + name]["passes"] < len(lenses)
+    (output/"batches.json").write_text(json.dumps(batches, indent=2) + "\n")
     (output/"regions.json").write_text(json.dumps(report, indent=2) + "\n")
 
 
