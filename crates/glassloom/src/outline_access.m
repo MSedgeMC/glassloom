@@ -20,8 +20,9 @@ typedef bool (*OutlineFetch)(void *, void *, NSUInteger, NSUInteger, bool);
 @property(nonatomic) void *context;
 @property(nonatomic) OutlineAction action;
 @property(nonatomic) OutlineFetch fetch;
-// AppKit clients may hold a row across a scroll. Only the painted views
-// belong to the view hierarchy. Released offscreen rows need no peer.
+// The AX server only holds a weak reference on behalf of a remote process.
+// Keep recently returned elements alive independently of the view hierarchy.
+@property(nonatomic, strong) NSMutableOrderedSet<GlassOutlineNode *> *recent;
 @property(nonatomic, strong) NSMapTable<NSNumber *, GlassOutlineNode *> *byIndex;
 @property(nonatomic) NSInteger count;
 @property(nonatomic) BOOL active;
@@ -125,6 +126,22 @@ typedef bool (*OutlineFetch)(void *, void *, NSUInteger, NSUInteger, bool);
 - (BOOL)isAccessibilityElement { return !self.hidden; }
 - (BOOL)isAccessibilityEnabled { return self.isAccessibilityElement && self.action != NULL; }
 - (NSString *)accessibilityRole { return NSAccessibilityOutlineRole; }
+// Keep a small working set across individual row requests. A client
+// requesting a larger page needs the entire page to survive the reply.
+- (NSArray *)remember:(NSArray<GlassOutlineNode *> *)page {
+    const NSUInteger capacity = 128;
+    if (page.count >= capacity) {
+        self.recent = [NSMutableOrderedSet orderedSetWithArray:page];
+    } else {
+        for (GlassOutlineNode *node in page) {
+            [self.recent removeObject:node];
+            [self.recent addObject:node];
+        }
+        if (self.recent.count > capacity)
+            [self.recent removeObjectsInRange:NSMakeRange(0, self.recent.count - capacity)];
+    }
+    return page;
+}
 // A range query should never materialize the rest of a large outline.
 - (NSArray *)rowsFrom:(NSUInteger)start limit:(NSUInteger)limit {
     if (!self.fetch || start >= (NSUInteger)self.count) return @[];
@@ -140,7 +157,7 @@ typedef bool (*OutlineFetch)(void *, void *, NSUInteger, NSUInteger, bool);
         }
         [result addObject:node];
     }
-    return result;
+    return [self remember:result];
 }
 - (NSArray *)accessibilityRows { return [self rowsFrom:0 limit:self.count]; }
 #pragma clang diagnostic push
@@ -154,7 +171,7 @@ typedef bool (*OutlineFetch)(void *, void *, NSUInteger, NSUInteger, bool);
     return [super accessibilityArrayAttributeValues:name index:index maxCount:count];
 }
 #pragma clang diagnostic pop
-- (NSArray *)accessibilityVisibleRows { return self.rows; }
+- (NSArray *)accessibilityVisibleRows { return [self remember:self.rows]; }
 - (NSArray *)accessibilityColumns { return self.columns; }
 - (NSInteger)accessibilityRowCount { return self.count; }
 - (NSInteger)accessibilityColumnCount { return self.columns.count; }
@@ -173,6 +190,7 @@ typedef bool (*OutlineFetch)(void *, void *, NSUInteger, NSUInteger, bool);
 
 void *glass_outline_new(void *host, void *context, OutlineAction action, OutlineFetch fetch) {
     GlassOutline *outline = [[GlassOutline alloc] initWithFrame:NSZeroRect];
+    outline.recent = [NSMutableOrderedSet orderedSet];
     outline.context = context;
     outline.action = action;
     outline.fetch = fetch;
@@ -283,6 +301,7 @@ void glass_outline_update(void *ptr, const uint8_t *name, NSUInteger length, NSR
                 [byIndex setObject:gone forKey:@(gone.record.index)];
             } else {
                 gone.outline = nil;
+                if (kind == Row) [tree.recent removeObject:gone];
             }
         }
     }
