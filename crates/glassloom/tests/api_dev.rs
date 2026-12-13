@@ -65,6 +65,7 @@ fn share_panel_style_with_a_custom_preview() {
     element(
         GlassMenu::new("preview", "Layers")
             .surface(panel)
+            .opaque_trigger_backdrop(glassloom::gpui::rgb(0x252830))
             .item("Layers", |_, _| {}),
     );
     let _: fn(GlassMenuSurface, &Window, &App) -> Div = GlassMenuSurface::element;

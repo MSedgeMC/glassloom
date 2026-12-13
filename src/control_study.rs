@@ -252,7 +252,20 @@ impl Render for Specimen {
                 let card = self
                     .textures
                     .card(std::path::Path::new("."), scene, dark, cx);
-                host = host.child(div().absolute().left(px(52.)).top(px(103.)).child(card));
+                let surface = glassloom::GlassMenuSurface::default();
+                let menu = if surface.is_opaque(window) {
+                    menu.opaque_backdrop(self.textures.panel_color(&card))
+                        .opaque_trigger_backdrop(backdrop)
+                } else {
+                    menu
+                };
+                host = host.child(
+                    div()
+                        .absolute()
+                        .left(px(52.))
+                        .top(px(103.))
+                        .child(card.element()),
+                );
                 menu
             } else {
                 menu.opaque_backdrop(backdrop)

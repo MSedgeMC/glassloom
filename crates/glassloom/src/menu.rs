@@ -221,6 +221,7 @@ pub struct GlassMenu {
     focus: Option<FocusHandle>,
     disabled: bool,
     surface: GlassMenuSurface,
+    trigger_backdrop: Option<gpui::Rgba>,
     accent: Option<Hsla>,
     preview_delay: Option<Duration>,
     popup: Option<(Entity<State>, gpui::Point<gpui::Pixels>)>,
@@ -235,6 +236,7 @@ impl GlassMenu {
             focus: None,
             disabled: false,
             surface: GlassMenuSurface::default(),
+            trigger_backdrop: None,
             accent: None,
             preview_delay: Some(Duration::from_millis(200)),
             popup: None,
@@ -320,6 +322,14 @@ impl GlassMenu {
     /// panels. This never enables sampling or forces opacity.
     pub fn opaque_backdrop(mut self, color: gpui::Rgba) -> Self {
         self.surface = self.surface.opaque_backdrop(color);
+        self
+    }
+
+    /// Override just the host color of the solid trigger, for example when
+    /// it sits in a toolbar above a panel with a different backdrop hint.
+    /// This takes precedence over the shared hint regardless of builder order.
+    pub fn opaque_trigger_backdrop(mut self, color: gpui::Rgba) -> Self {
+        self.trigger_backdrop = Some(color);
         self
     }
 
@@ -422,7 +432,7 @@ impl RenderOnce for GlassMenu {
         let [tint, foreground] = if opaque {
             crate::GlassProfiles::current(cx).opaque_menu_trigger_colors(
                 window.appearance(),
-                self.surface.backdrop,
+                self.trigger_backdrop.or(self.surface.backdrop),
                 tracking.open,
             )
         } else {

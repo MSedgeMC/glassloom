@@ -34,7 +34,9 @@ impl GlassMenuSurface {
         self
     }
 
-    /// Optional uniform host color for solid panels. Omit this over textures.
+    /// Host color for solid panels. For a known texture, a representative
+    /// sRGB color from the app's source artwork can approximate its tint.
+    /// Omit the hint if the host is unknown.
     pub fn opaque_backdrop(mut self, color: gpui::Rgba) -> Self {
         self.backdrop = Some(color);
         self
