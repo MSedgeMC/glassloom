@@ -314,6 +314,9 @@ override ordinary_surface: bool = false;
     let spread = frost * (1.0 + 0.5 * group_weight);
     var color = vec3f(0);
     var energy = 0.0;
+    // @general-only
+    var chroma_luma = vec3f(0.0);
+    // @end-general
     for (var y = -1; y <= 1; y++) {
         for (var x = -1; x <= 1; x++) {
             let weight = select(1., 2., x == 0) * select(1., 2., y == 0) / 16.;
@@ -324,6 +327,7 @@ override ordinary_surface: bool = false;
             if group {
                 let chroma = tap - dot(tap, vec3f(1.0 / 3.0));
                 energy += weight * dot(chroma, chroma);
+                chroma_luma += weight * chroma * dot(tap, vec3f(0.2126, 0.7152, 0.0722));
             }
             // @end-general
         }
@@ -386,6 +390,11 @@ override ordinary_surface: bool = false;
         let neutral = (1.0 - smoothstep(0.04, 0.16, range)) * smoothstep(0.10, 0.22, abs(tone - 0.5));
         var detail_lod = 0.5 + group_weight * neutral * (log2(max(material.scale, 1.0)) - 0.25);
         // @general-only
+        // Filter the interior over at least one logical point. Keep the
+        // calibrated detail ray and independent edge filter on the outer rim.
+        let group_face = group_weight * smoothstep(2.0, 3.0, -distance / material.scale);
+        let point_lod = log2(max(material.scale, 1.0));
+        detail_lod = mix(detail_lod, max(detail_lod, point_lod), group_face);
         if group_weight > 0.0 && material.group_filter > 0.0 && material.bend > 0.0 {
             // Broaden the existing detail sample only where the edge ray varies rapidly.
             let edge = 1.0 - smoothstep(0.3, 2.0, -distance / material.scale);
@@ -557,6 +566,13 @@ override ordinary_surface: bool = false;
             let isolated = uniform_hue * (1.0 - neutral) * smoothstep(0.007, 0.055, dot(delta_chroma, delta_chroma));
             let polarity = 0.54 * smoothstep(0.08, 0.32, d - w) - 0.27 * smoothstep(0.08, 0.32, w - d);
             regular = saturate(regular + select(1.0, -1.0, material.dark > 0.5) * isolated * polarity * (contrast - 0.68 * (d - w)));
+            // A bright and a dark patch can average to grey. Recover the
+            // chroma of the brighter patch in Aqua and the darker one in Dark
+            // Aqua from the covariance of the same nine blur samples.
+            let covariance = chroma_luma - mean_chroma * w;
+            let muted = uniform_hue * (1.0 - smoothstep(0.06, 0.26, range));
+            let tint = select(4.0, -6.0, material.dark > 0.5) * muted * covariance;
+            regular = saturate(regular + group_face * clamp(tint, vec3f(-0.08), vec3f(0.08)));
             // Reflect the surrounding field into the first point of the rim.
             // Subtract the inward sample so a uniform backdrop stays unchanged.
             if group_weight > 0.0 && rim.inset < 1.1 && material.bend > 0.0 && rim.highlight > 0.0 {
