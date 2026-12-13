@@ -81,12 +81,12 @@ pub fn run(dir: PathBuf, dark: bool, focus: bool) {
                     .timer(Duration::from_millis(300))
                     .await;
                 let name = parts[0];
-                if name == "cancel" {
+                if name == "cancel" || name.starts_with("press-") {
                     // Keep the first presentation as well as the settled
-                    // frame. Do not repeat the key or force a redraw.
+                    // frame. Do not repeat the input or force a redraw.
                     let early = handle
                         .update(cx, |_, w, _| {
-                            crate::mac::capture(w, &dir.join("cancel-early.png"))
+                            crate::mac::capture(w, &dir.join(format!("{name}-early.png")))
                         })
                         .unwrap();
                     assert!(early.await.unwrap());

@@ -110,12 +110,20 @@ def replay(folder, dark, reference, expected_scale=None):
     before, opened, after = (image.astype(int) for image in changes)
     changed = [int((abs(image - before) > 30).sum()) for image in (opened, after)]
     assert changed[0] > 150 * scale**2 and changed[1] <= 10 * scale**2, (folder, changed)
-    # The centered status is drawn by the consumer's callback. Disabled
-    # Copy must leave Pin intact, then Share must update it.
+    # Compare every transition in the callback's status area. Disabled
+    # Copy must leave Pin intact. A frame lag at Pin can otherwise look
+    # like a spurious Copy action in the following capture.
     status = np.s_[round(91*scale):round(138*scale), round(250*scale):round(390*scale)]
-    pin, copy, share = [pixels(folder / f"press-{name}.png", scale, dark)[status]
-                        for name in ("pin", "copy", "share")]
-    assert np.array_equal(pin, copy) and np.count_nonzero(copy != share) >= 15 * scale**2, folder
+    previous = None
+    for name in ("previous", "next", "pin", "copy", "share", "add"):
+        frame = pixels(folder / f"press-{name}.png", scale, dark)[status]
+        if previous is not None:
+            delta = np.count_nonzero(frame != previous)
+            assert (delta == 0 if name == "copy" else delta >= 15 * scale**2), (folder, name, delta)
+        early = folder / f"press-{name}-early.png"
+        if early.exists() and not np.array_equal(frame, pixels(early, scale, dark)[status]):
+            print("Early status differs from the settled frame", early)
+        previous = frame
     return dict(scale=scale, actions=actions, compact_menu_changed_pixels=changed,
                 max_delta_pt=max(row["max_delta_pt"] for row in frames), frames=frames)
 
