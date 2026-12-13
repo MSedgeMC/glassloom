@@ -1150,7 +1150,7 @@ At 520 pt the two Down presses and Return invoked Add. At 360 pt Down, Right, Do
 
 The [SwiftUI reference](../evidence/interaction/adaptive-toolbar/swiftui/results.json) and the [Mac replay](../evidence/interaction/adaptive-toolbar/mac/results.json) used macOS 26.7.3 at 1× with Reduce Motion and Reduce Transparency enabled. Maximum horizontal icon center differences were 2 pt on Mac, 2 pt on [Windows](../evidence/interaction/adaptive-toolbar/windows/results.json) and 2.33 pt on [Linux](../evidence/interaction/adaptive-toolbar/linux/results.json). We measured the visible ink, including the double chevron, inside each button. All twelve desktop runs matched the action sequence. Escape also cleared the menu at 200 pt.
 
-These are partial results for icon placement, grouped overflow and input. The measurements leave live window drag, exact collapse thresholds, screen reader announcements, menu sizing, material contrast and motion open. The study covers automatic macOS toolbar overflow. It does not exercise a custom SwiftUI `ToolbarOverflowMenu` declaration. See the [recording notes](../evidence/interaction/adaptive-toolbar/README.md) for the raw files and replay commands.
+These are partial results for icon placement, grouped overflow and input. The measurements leave live window drag, screen reader announcements, menu sizing, material contrast and motion open. The study covers automatic macOS toolbar overflow. It does not exercise a custom SwiftUI `ToolbarOverflowMenu` declaration. See the [recording notes](../evidence/interaction/adaptive-toolbar/README.md) for the raw files and replay commands.
 
 #### Focus during toolbar resizing
 
@@ -1158,9 +1158,26 @@ A 34-step keyboard replay changed pane width, reordered hidden commands, moved f
 
 Two regressions needed different checks. Removing Share [lost keyboard focus](../evidence/interaction/adaptive-toolbar/focus/before/removal/tree.json) and prevented the next key from reaching the example. The shared button traversal now moves focus to Add. At 400 pt the [old submenu](../evidence/interaction/adaptive-toolbar/focus/before/overlap/mac/same-items.png) covered the parent while still exposing the correct focused command. Scheduling another frame after layout moves the [child panel](../evidence/interaction/adaptive-toolbar/focus/mac/light/focus/same-items.png) to the free side and keeps Share highlighted.
 
-An external accessibility client asked [SwiftUI](../evidence/interaction/adaptive-toolbar/focus/swiftui/results.json) to focus Next and Share. With Keyboard Navigation off, both requests succeeded in both appearances. Hiding the focused control moved accessibility focus to the window. It stayed there on expansion. Glassloom keeps the keyboard route through More and restores the selected command on expansion. The two experiments use different input paths. Repeat the native comparison with Keyboard Navigation enabled and check screen reader announcements before deciding how to handle this difference.
+An external accessibility client asked [SwiftUI](../evidence/interaction/adaptive-toolbar/focus/swiftui/results.json) to focus Next and Share. With Keyboard Navigation off, both requests succeeded in both appearances. Hiding the focused control moved accessibility focus to the window. It stayed there on expansion. Glassloom keeps the keyboard route through More and restores the selected command on expansion. The two experiments use different input paths. The [window resize study](#toolbar-resize-thresholds) repeats the reference with Keyboard Navigation on and tests a host-controlled focus destination.
 
 One of 16 early Linux samples showed the first popup in AT-SPI before it appeared on screen. The settled sample matched without new input. A separate Mac Escape capture still showed the menu once. Both samples on the repeat showed dismissal. See the [recordings and protocol](../evidence/interaction/adaptive-toolbar/focus/README.md) for the earlier failures and the display settings.
+
+#### Toolbar resize thresholds
+
+The twelve original widths missed a state where only Add moved into More. We stepped a SwiftUI Places window from 552 down to 350 pt and back in 1 pt increments. AppKit reported the same groups in light and dark appearances. At 540 pt the previous direction matters. Add is inline while shrinking and still hidden while expanding.
+
+| Inline commands | Shrinking from 552 pt | Expanding from 350 pt |
+| --- | --- | --- |
+| All six | 537–552 | 549–552 |
+| Previous, Next, Pin, Copy, Share | 529–536 | 529–548 |
+| Previous, Next | 388–528 | 388–528 |
+| None | 350–387 | 350–387 |
+
+The [earlier X11 run](../evidence/interaction/adaptive-toolbar/resize/before/resize.log) differed from SwiftUI at 96 of 810 sampled widths across two focus targets. Glassloom now reserves less space next to More and waits for 12 extra points before returning the last group. With the same 232 pt leading budget, all 810 painted command lists on each of macOS, Windows, X11 and Wayland matched the native reference. The default keyboard route through More also preserved Next or Share throughout each sweep. The [results](../evidence/interaction/adaptive-toolbar/resize/results.json) isolate the focus route from the command list.
+
+With Keyboard Navigation enabled, the [external AX client](../evidence/interaction/adaptive-toolbar/resize/swiftui/light/focus/tree.json) again found that SwiftUI moved focus to the window when the focused command disappeared. We supplied a persistent window root via `.focus_on_collapse(&root)` and replayed eight corresponding states on each desktop. Glassloom focused the requested button, then the root on collapse, and kept the root focused through expansion. These 32 checks observed GPUI focus handles. External screen reader announcements remain open.
+
+The [recording protocol](../evidence/interaction/adaptive-toolbar/resize/README.md) covers programmatic client size changes at 1×. Testing other title budgets, custom spacers, physical edge dragging and transition timing still requires separate comparisons.
 
 #### Shared toolbar capsule
 

@@ -1078,17 +1078,32 @@ fn tools(
 }
 ```
 
-Use a bounded parent at least 36 pt wide. The bar is 52 pt high. The last constructor argument reserves space for the leading content, which can shrink further once only More remains. Use unique command IDs across all groups. Each group shares one glass capsule. The toolbar's `.strength(...)` and `.opaque(true)` apply to the capsules, trigger and menu panels together.
+Use a bounded parent at least one button diameter wide. By default the buttons are 36 pt wide and the bar is 52 pt high. The last constructor argument reserves space for the leading content, which can shrink further once only More remains. Use unique command IDs across all groups. Each group shares one glass capsule. The toolbar's `.strength(...)` and `.opaque(true)` apply to the capsules, trigger and menu panels together.
+
+Use `GlassToolbarMetrics` to tune layout separately from the glass material. The same dimensions control which groups fit, the painted capsules, the button targets and More. This example makes a 48 pt bar with 32 pt buttons. Import `GlassToolbarMetrics` from `glassloom` and apply the settings with `.metrics(metrics)` on the adaptive toolbar.
+
+```rust
+let metrics = GlassToolbarMetrics {
+    diameter: px(32.),
+    action_gap: px(6.),
+    restore_margin: px(8.),
+    ..Default::default()
+};
+```
+
+`group_gap` and `flexible_gap` set the default group separation and minimum flexible space. `overflow_gap` and `flexible_overflow_gap` apply next to More. A fixed spacer still controls the gap between its inline groups. After the first collapse, the toolbar waits for an extra 12 pt before hiding More. This keeps the final command from switching back and forth near the boundary. Set `restore_margin` to zero for immediate restoration. The [resize measurements](research.md#toolbar-resize-thresholds) show both directions.
 
 Higher priorities stay inline longer. For ties the last group moves first. A single command moves directly into More. Multiple commands move together into a submenu named after their labels. Use `.overflow_label(...)` on a group to localize its submenu title, or on the toolbar to name More. Changing the order of hidden commands dismisses the menu. A resize that keeps the same hidden commands preserves the selection and repositions the submenu.
 
 Give an action a stable host handle with `.track_focus(&next_focus)` when the application needs to focus that button programmatically. Use the handle while the button is inline. When the focused command moves into overflow, More receives focus. Expanding the toolbar restores the selected command by ID, including a different command chosen with the arrow keys. Moving focus outside the toolbar cancels that return. Removing a focused inline action uses the shared button traversal policy.
 
+Use `.track_overflow_focus(&more_focus)` with a stable handle to observe or focus More while it is visible. To leave focus in the window when the command disappears, supply `.focus_on_collapse(&window_root)`. Attach the handle to a persistent ancestor with `.track_focus(&window_root)`. A root created with `cx.focus_handle().tab_stop(false)` can receive shortcuts without joining Tab traversal. Widening the window leaves focus there. If the supplied target is unavailable at collapse, the toolbar uses More.
+
 Try `-- --focus-study` with the example below. Press F5, Space, Right and Down to select Next in the submenu. Press F6 to widen the pane, then Space to invoke Next inline. See [the focus comparison](research.md#focus-during-toolbar-resizing) for the macOS accessibility difference.
 
 `GlassToolbarSpacer::Fixed(px(16.))` reserves a specific gap before the next group. Flexible spacers share extra space. Use `.trailing()` to keep primary actions together at the right edge. A flexible space before a collapsed trailing group can still expand up to More.
 
-Resize the [Places example](https://github.com/cloakyard/glassloom/blob/dev/crates/glassloom/examples/adaptive_toolbar/scene.rs) and try the same action in both locations. Add `-- --study` to expose the fixed pane widths used in the [desktop comparison](research.md#adaptive-toolbar-commands).
+Resize the [Places example](https://github.com/cloakyard/glassloom/blob/dev/crates/glassloom/examples/adaptive_toolbar/scene.rs) and try the same action in both locations. Add `-- --study` for the fixed pane widths used in the [desktop comparison](research.md#adaptive-toolbar-commands). Add `-- --resize-study` to resize the example window automatically, print each sampled toolbar and exit. Use a desktop that permits the window to request its client size at 1× scale.
 
 ```sh
 # macOS
