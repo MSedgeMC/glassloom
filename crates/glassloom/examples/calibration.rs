@@ -6,6 +6,8 @@ mod atlas;
 mod layer_pair;
 #[path = "calibration/layers.rs"]
 mod layers;
+#[path = "calibration/menu_texture.rs"]
+mod menu_texture;
 #[path = "calibration/menus.rs"]
 mod menus;
 #[path = "calibration/motion.rs"]
@@ -350,26 +352,12 @@ impl Workbench {
     }
 
     fn inspector(&self, dark: bool, cx: &Context<Self>) -> impl IntoElement {
-        let mut list = div()
-            .id(if self.study == Study::Menus {
-                "menu-parameters"
-            } else {
-                "parameters"
-            })
-            .flex_1()
-            .min_h_0()
-            .overflow_y_scroll();
-        let parameters = if self.study == Study::Menus {
-            &[
-                GlassParameter::MenuOpaqueTint,
-                GlassParameter::MenuOpaqueRim,
-                GlassParameter::MenuOpaqueClosed,
-                GlassParameter::MenuOpaqueOpen,
-                GlassParameter::MenuPanelRadius,
-            ][..]
+        let (id, parameters) = if self.study == Study::Menus {
+            self.menus.controls(dark)
         } else {
-            GlassParameter::ALL
+            ("parameters", GlassParameter::ALL)
         };
+        let mut list = div().id(id).flex_1().min_h_0().overflow_y_scroll();
         for &key in parameters {
             let (min, max) = key.range().into_inner();
             let light = self.profiles.light.value(key);
@@ -382,6 +370,7 @@ impl Workbench {
                     | GlassParameter::GroupShadow
                     | GlassParameter::MenuOpaqueClosed
                     | GlassParameter::MenuOpaqueOpen
+                    | GlassParameter::MenuShadowOpacity
             );
             let edited = value != GlassCalibration::default().value(key);
             let view = cx.weak_entity();
@@ -394,11 +383,11 @@ impl Workbench {
             let display = match key {
                 FrostScale | RefractionScale | GroupRefractionScale | RimWidthScale
                 | HighlightScale | HaloScale | Saturation | SliderGrowth | SwitchGrowth
-                | ThumbStretch => {
+                | ThumbStretch | MenuFrostScale | MenuRefractionScale | MenuSaturationScale => {
                     format!("{value:.3}×")
                 }
                 GroupEdgeFalloff | GroupEdgeFilter | GroupShadow | MenuOpaqueClosed
-                | MenuOpaqueOpen => {
+                | MenuOpaqueOpen | MenuShadowOpacity => {
                     format!("{:.0} / 255", value * 255.)
                 }
                 ButtonLightStrength | ButtonDarkStrength | MenuOpaqueTint | MenuOpaqueRim => {
@@ -670,6 +659,11 @@ impl Render for Workbench {
                             Playback(Track::Slider) => return,
                         };
                         return this.select_study(next, window, cx);
+                    }
+                    "v" if this.study == Menus => {
+                        this.menus.live = !this.menus.live;
+                        cx.notify();
+                        return;
                     }
                     "b" => Action::Compare,
                     "p" if playback => Action::Playback(Transport::Toggle),

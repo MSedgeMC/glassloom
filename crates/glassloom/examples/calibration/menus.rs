@@ -1,6 +1,6 @@
-//! Compare a real, interactive menu against macOS 26 at 1×.
+//! Compare solid menus against macOS 26 or tune live glass over textured hosts.
 use super::*;
-use glassloom::gpui::Rgba;
+use glassloom::{GlassMenuSurface, gpui::Rgba};
 
 const SAMPLES: [(&str, u32, usize); 6] = [
     ("Teal", 0x388fa3, 14),
@@ -18,6 +18,9 @@ struct Reference {
 
 #[derive(Default)]
 pub(super) struct Menus {
+    pub(super) live: bool,
+    textures: menu_texture::Textures,
+    scene: usize,
     sample: usize,
     last: Option<&'static str>,
     // Decode only the chosen pair. Changing the profile never changes the reference.
@@ -103,7 +106,42 @@ fn reading(title: &'static str, colors: [Rgba; 4]) -> Div {
 
 impl Menus {
     pub(super) fn next(&mut self) {
-        self.sample = (self.sample + 1) % SAMPLES.len();
+        if self.live {
+            self.scene = (self.scene + 1) % menu_texture::NAMES.len();
+        } else {
+            self.sample = (self.sample + 1) % SAMPLES.len();
+        }
+    }
+
+    pub(super) fn controls(&self, dark: bool) -> (&'static str, &'static [GlassParameter]) {
+        use GlassParameter::*;
+        if self.live {
+            const fn optics(brightness: GlassParameter) -> [GlassParameter; 6] {
+                [
+                    MenuFrostScale,
+                    MenuRefractionScale,
+                    MenuSaturationScale,
+                    brightness,
+                    MenuShadowOpacity,
+                    MenuPanelRadius,
+                ]
+            }
+            const LIGHT: [GlassParameter; 6] = optics(MenuLightBrightness);
+            const DARK: [GlassParameter; 6] = optics(MenuDarkBrightness);
+            ("menu-optics", if dark { &DARK } else { &LIGHT })
+        } else {
+            (
+                "menu-parameters",
+                &[
+                    MenuOpaqueTint,
+                    MenuOpaqueRim,
+                    MenuOpaqueClosed,
+                    MenuOpaqueOpen,
+                    MenuPanelRadius,
+                    MenuShadowOpacity,
+                ],
+            )
+        }
     }
 
     pub(super) fn render(
@@ -124,9 +162,15 @@ impl Menus {
             }
         };
         let backdrop = rgb(SAMPLES[self.sample].1);
+        let surface = if self.live {
+            GlassMenuSurface::default()
+        } else {
+            GlassMenuSurface::default()
+                .opaque(true)
+                .opaque_backdrop(backdrop)
+        };
         let live = GlassMenu::new("layers", "Layers")
-            .opaque(true)
-            .opaque_backdrop(backdrop)
+            .surface(surface)
             .item("Depth contours", choose("Depth contours"))
             .disabled_item("Currents")
             .submenu("Style", |m| {
@@ -143,6 +187,86 @@ impl Menus {
             .item("Soundings", choose("Soundings"))
             .separator()
             .item("Reset view", choose("Reset view"));
+        let view = cx.weak_entity();
+        let mode = GlassSegmentedPicker::new(
+            "menu-mode",
+            "Menu study",
+            ["Solid", "Textures"],
+            usize::from(self.live),
+            move |i, _, cx| {
+                let _ = view.update(cx, |this, cx| {
+                    this.menus.live = i == 1;
+                    cx.notify();
+                });
+            },
+        );
+        let column = column.child(mode);
+        let row = || div().flex().justify_between().items_center().flex_none();
+        let view = cx.weak_entity();
+        if self.live {
+            let palette = GlassSegmentedPicker::new(
+                "menu-texture",
+                "Backdrop",
+                menu_texture::NAMES,
+                self.scene,
+                move |i, _, cx| {
+                    let _ = view.update(cx, |this, cx| {
+                        this.menus.scene = i;
+                        cx.notify();
+                    });
+                },
+            );
+            // Match the 240 × 240 pt crop at (52,43) in the Mac fixture.
+            // The left panel stays visible and has no rows to obscure its optics.
+            let card = self.textures.card(Path::new(ROOT), self.scene, dark, cx);
+            let surface = if surface.is_opaque(window) {
+                surface.opaque_backdrop(self.textures.panel_color(&card))
+            } else {
+                surface
+            };
+            let live = live.surface(surface).opaque_trigger_backdrop(rgb(0x388fa3));
+            let host = |image| {
+                div()
+                    .relative()
+                    .w(px(240.))
+                    .h(px(240.))
+                    .bg(rgb(0x388fa3))
+                    .child(div().absolute().left_0().top(px(60.)).child(image))
+            };
+            let lens = surface
+                .element(window, cx)
+                .absolute()
+                .left(px(41.))
+                .top(px(62.))
+                .w(px(157.))
+                .h(px(165.));
+            let trigger = div().absolute().left(px(46.)).top(px(35.)).child(live);
+            let material = if surface.is_opaque(window) {
+                "Solid fallback   ·   Reduce Transparency"
+            } else if baseline {
+                "Regular glass   ·   Defaults"
+            } else {
+                "Regular glass   ·   Live profile"
+            };
+            return column
+                .child(palette)
+                .child(material)
+                .child(
+                    row()
+                        .child(div().w(px(240.)).child("Panel only"))
+                        .child(div().w(px(240.)).child("Interactive menu")),
+                )
+                .child(
+                    row()
+                        .child(host(card.clone().element()).child(lens))
+                        .child(host(card.element()).child(trigger)),
+                )
+                .child(self.last.map_or_else(
+                    || "Open Layers to compare the panel under real commands.".to_owned(),
+                    |item| format!("Last command   ·   {item}"),
+                ))
+                .child("T  Backdrop     B  Compare defaults     V  Solid menus");
+        }
         let view = cx.weak_entity();
         let palette = GlassSegmentedPicker::new(
             "menu-host",
@@ -164,9 +288,7 @@ impl Menus {
             Err(reason) => return column.child(reason.clone()),
         };
         let colors = profile_readings(GlassProfiles::current(cx), window.appearance(), backdrop);
-        let row = || div().flex().justify_between().items_center().flex_none();
         column
-            .child("Opaque menus   /   Reduce Transparency")
             .child(palette)
             .child(
                 row()
@@ -195,7 +317,7 @@ impl Menus {
                 || "Open Layers to compare the live panel.".to_owned(),
                 |item| format!("Last command   ·   {item}"),
             ))
-            .child("T  Next background     B  Compare defaults     U  Return to Surface")
+            .child("T  Background     B  Compare defaults     V  Textures")
     }
 }
 
