@@ -352,25 +352,53 @@ def check_finish():
 
 
 def check_contrast_finish():
-    # The original increased-contrast capture supplies the tonal backdrop.
-    # Use the later Metal run for the corrected high-contrast material.
+    # The recorded Metal pass predates the Clear rim and dark Regular fits.
+    # Compare those regions directly to SwiftUI. The rest must still match Metal.
     theme = "dark" if dark else "light"
     archive = root/"evidence/macos/contrast"
     metal = archive/"metal"/theme
-    source = Image.open(archive/"increased"/theme/"steps-backdrop.png").convert("RGBA")
+    native = archive/"increased"/theme
+    source = Image.open(native/"steps-backdrop.png").convert("RGBA")
     with Image.open(metal/"steps-gpui-clear.png") as clear:
         cy = center_y(np.asarray(source), np.asarray(clear.convert("RGB")))
     _, masks = capsule_masks(np.asarray(source), cy)
-    errors = []
     for style, amount in (("clear", 0.), ("regular", 0.5), ("frosted", 1.)):
         with Image.open(metal/f"steps-gpui-{style}.png") as target:
+            previous = np.asarray(target.convert("RGB"), dtype=float)
+        with Image.open(native/f"steps-swiftui-{style}.png") as target:
             reference = np.asarray(target.convert("RGB"), dtype=float)
-        normal = render(source, cy, amount, contrast=True)
+        current = render(source, cy, amount, contrast=True)
         tuned = render(source, cy, amount, contrast=True, finish=(0.5, 0., 2., 0.))
-        np.testing.assert_array_equal(tuned, normal)
-        errors.extend(abs(normal-reference)[mask].mean() for mask in masks.values())
-    assert max(errors) < 4, errors
-    print(f"{language} Increase Contrast unchanged, worst tonal region MAE vs Metal {max(errors):.2f}/255")
+        np.testing.assert_array_equal(tuned, current)
+        for region, mask in masks.items():
+            old = abs(previous-reference)[mask].mean()
+            new = abs(current-reference)[mask].mean()
+            if (style == "clear" and region == "rim") or (dark and style == "regular"):
+                assert new < 0.8 * old, (style, region, old, new)
+            else:
+                assert abs(current-previous)[mask].mean() < 4, (style, region)
+            print(f"{language} high contrast {style} {region} vs SwiftUI {new:.2f}/255 (earlier Metal {old:.2f})")
+    # The inactive curve is sampled before the active reflection. Check
+    # against the full-size native chart as well as the live window replay.
+    with Image.open(native/"backdrop.png") as image:
+        chart = image.convert("RGBA")
+    with Image.open(archive/"increased/inactive"/theme/"chart-swiftui-regular-inactive.png") as image:
+        inactive = np.asarray(image.convert("RGB"), dtype=float)
+    current = render(chart, cy, .5, contrast=True, inactive=True)
+    error = abs(current-inactive)[masks["interior"]].mean()
+    assert error < (1.8 if dark else 6), (theme, error)
+    print(f"{language} high contrast inactive Regular vs SwiftUI {error:.2f} interior / 255")
+    # Independent shifted chart. Keep refraction, the fitted color and the
+    # high-contrast highlight under test on a second textured background.
+    with Image.open(native/"backdrop-shifted.png") as image:
+        shifted = image.convert("RGBA")
+    for style, amount in (("clear", 0.), ("regular", 0.5)):
+        with Image.open(native/f"swiftui-{style}-shifted.png") as target:
+            reference = np.asarray(target.convert("RGB"), dtype=float)
+        error = abs(render(shifted, cy, amount, contrast=True) - reference)
+        face, rim = (error[masks[k]].mean() for k in ("interior", "rim"))
+        print(f"{language} high contrast shifted {style} vs SwiftUI {face:.2f} interior, {rim:.2f} rim / 255")
+        assert face < (2.5 if dark and style == "regular" else 5) and rim < 13, (style, face, rim)
 
 
 check_group_shadow()

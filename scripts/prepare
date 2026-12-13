@@ -29,6 +29,7 @@ apply_patches() {
         "$PWD/patches/gpui-0.2.2-glass-finish.patch" \
         "$PWD/patches/gpui-0.2.2-glass-group-edge.patch" \
         "$PWD/patches/gpui-0.2.2-glass-group-shadow.patch" \
+        "$PWD/patches/gpui-0.2.2-glass-contrast-optics.patch" \
         "$PWD/patches/gpui-0.2.2-windows-glass-bytecode.patch"
     cmp -s patches/glass.rs "$tree/src/glass.rs" || cp patches/glass.rs "$tree/src/glass.rs"
     for file in accessibility.rs liquid_glass.rs glass_d3d11.rs glass_shader.rs glass.hlsl; do

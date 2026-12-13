@@ -79,6 +79,16 @@ fn continuous_member(local: vec2f, half_size: vec2f, radius: f32, circular: vec3
     return vec3f(normal, dot(delta, n) * radius);
 }
 
+// SwiftUI Dark Regular at increased contrast compresses the gray ramp
+// independently of color detail. Focus changes the balance of the two samples.
+fn dark_contrast_regular(wide: vec3f, detail: vec3f, w: f32, d: f32, inactive: bool) -> vec3f {
+    let curve = 0.040 * d + 0.358 + (0.339 - 0.145 * w) * w;
+    if (inactive) {
+        return saturate(curve - 0.025 + 1.141 * (wide - w) + 0.083 * (detail - d));
+    }
+    return saturate(curve + 1.009 * (wide - w) + 0.236 * (detail - d));
+}
+
 // Increase Contrast retains its measured edge and color response.
 fn glass_saturation(color: vec3f) -> vec3f {
     if material.saturation == 1.0 || material.increased_contrast > 0.5 { return color; }
@@ -312,7 +322,11 @@ override ordinary_surface: bool = false;
         var frosted: vec3f;
         if material.dark > 0.5 {
             clear = 0.935 * color - 0.259 * w + 0.110;
-            regular = 0.074 * detail + 1.013 * color + 0.026 * d - (0.125 + 0.421 * w) * w + 0.090;
+            if (material.increased_contrast > 0.5) {
+                regular = dark_contrast_regular(color, detail, w, d, true);
+            } else {
+                regular = 0.074 * detail + 1.013 * color + 0.026 * d - (0.125 + 0.421 * w) * w + 0.090;
+            }
             frosted = 0.078 * detail + 0.712 * color - 0.018 * d - (0.358 + 0.160 * w) * w + 0.146;
         } else {
             clear = 0.888 * color - 0.246 * w + 0.292;
@@ -369,8 +383,12 @@ override ordinary_surface: bool = false;
         if material.dark > 0.5 {
             let wide_luma = dot(color, luma);
             let detail_luma = dot(detail, luma);
-            regular = saturate(0.217 * detail + 0.882 * color - 0.083 * detail_luma
-                               + 0.124 - (0.047 + 0.417 * wide_luma) * wide_luma);
+            if (material.increased_contrast > 0.5 && !minify) {
+                regular = dark_contrast_regular(color, detail, wide_luma, detail_luma, false);
+            } else {
+                regular = saturate(0.217 * detail + 0.882 * color - 0.083 * detail_luma
+                                   + 0.124 - (0.047 + 0.417 * wide_luma) * wide_luma);
+            }
             frosted = saturate(0.054 * detail + 0.745 * color - 0.006 * detail_luma
                                + 0.161 - (0.379 + 0.165 * wide_luma) * wide_luma);
             strength = mix(1.0, mix(0.249 - 0.034 * normal.y, 0.206 - 0.011 * normal.y, frosted_mix), regular_mix);
@@ -525,7 +543,16 @@ override ordinary_surface: bool = false;
     let face_color = color;
     color *= 1.0 - 0.06 * (1.0 - rim_weight) * (1.0 - facing) * rim.line;
     var lit = mix(color, vec3f(1), strength * facing * rim.light);
-    if clear_rim {
+    // Preserve the hue of the Clear reflection before the contrast transform.
+    // Fade back to the existing halo inside the outer two points.
+    if (material.increased_contrast > 0.5 && !minify && regular_mix < 1.0) {
+        let inset = max(-distance / material.scale, 0.0);
+        let crest = facing * saturate(2.0 * (1.05 - inset));
+        let halo = 0.25 * facing * facing * exp(-0.5 * inset);
+        let reflection = face_color + (0.02 + 0.40 * face_color) * crest + halo;
+        let weight = (1.0 - regular_mix) * saturate(2.0 * (1.75 - inset));
+        lit = mix(lit, reflection, weight);
+    } else if clear_rim {
         // The Clear crest follows the hue beneath it. Its broad halo peaks at mid-gray.
         let n = abs(normal.y);
         let n2 = n * n;
