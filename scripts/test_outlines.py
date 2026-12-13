@@ -1,0 +1,40 @@
+"""A visually correct table can still be unusable through AppKit."""
+import json
+from pathlib import Path
+import runpy
+from shutil import copytree
+from tempfile import TemporaryDirectory
+import unittest
+
+study = runpy.run_path(str(Path(__file__).with_name("verify-outlines.py")))
+
+
+class OutlineTests(unittest.TestCase):
+    def setUp(self):
+        tmp = TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        self.table = copytree(study["ROOT"] / "table/light/gpui", Path(tmp.name) / "gpui")
+        self.path = self.table / "outline.jsonl"
+        self.frames = {r["step"]: r for r in map(json.loads, self.path.read_text().splitlines())}
+
+    def reject(self, reason):
+        self.path.write_text("".join(json.dumps(r) + "\n" for r in self.frames.values()))
+        with self.assertRaisesRegex(AssertionError, reason):
+            study["table"](self.table, study["TABLE"]["ROOT"] / "mac/light/swiftui", False)
+
+    def test_sorted_row_must_keep_the_same_appkit_object(self):
+        cascade = next(r for r in self.frames["numeric"]["rows"] if r["name"] == "Cascade")
+        cascade["token"] = -1
+        self.reject("replaced during reorder")
+
+    def test_a_hidden_column_must_leave_the_cell_tree_too(self):
+        self.frames["hidden"]["rows"][0]["cells"].insert(1, "Folder")
+        self.reject("cell contents")
+
+    def test_menu_dismissal_must_restore_focus_even_when_selection_is_unchanged(self):
+        self.frames["command-dismiss"]["rows"][-1]["focused"] = False
+        self.reject("command-dismiss.*focus")
+
+    def test_a_row_must_not_extend_into_the_header_after_scrolling(self):
+        self.frames["last"]["rows"][0]["y"] -= 10
+        self.reject("last.*clip")
