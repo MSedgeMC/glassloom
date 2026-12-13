@@ -16,6 +16,7 @@ on:
       - 'ports/adaptive_toolbar.steps'
       - 'ports/windows/adaptive_toolbar.py'
       - 'src/toolbar_study.rs'
+      - 'scripts/verify-adaptive-toolbar.py'
 permissions:
   contents: read
 
@@ -143,3 +144,23 @@ jobs:
         with:
           name: windows-toolbar
           path: target/toolbar/
+
+  compare:
+    needs: [swiftui, mac, windows]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+          sparse-checkout: scripts
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333
+        with:
+          pattern: '*-toolbar'
+          path: target
+      - name: Compare painted icons, collapse, dismissal and action delivery
+        run: |
+          python3 -m venv "$RUNNER_TEMP/verify"
+          "$RUNNER_TEMP/verify/bin/python" -m pip install Pillow numpy
+          "$RUNNER_TEMP/verify/bin/python" scripts/verify-adaptive-toolbar.py \
+            --native target/swiftui-toolbar --mac target/mac-toolbar --windows target/windows-toolbar
