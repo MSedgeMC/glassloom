@@ -15,7 +15,7 @@ struct Example {
 }
 
 impl Render for Example {
-    fn render(&mut self, _: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
+    fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
         let view = cx.weak_entity();
         let choose = |name: &'static str| {
             let view = view.clone();
@@ -30,6 +30,11 @@ impl Render for Example {
         let text = format!("{} / {}", self.selection, self.actions);
         if std::env::var_os("GLASS_TRACE_FIXTURE").is_some() {
             println!("menu state {text}");
+            if self.tree.is_some() {
+                use glassloom::gpui::WindowAppearance::{Dark, VibrantDark};
+                let dark = matches!(window.appearance(), Dark | VibrantDark);
+                println!("menu appearance {}", if dark { "dark" } else { "light" });
+            }
         }
         let status = div().id("result").child(text.clone());
         #[cfg(gpui_accesskit)]

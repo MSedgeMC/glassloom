@@ -18,6 +18,22 @@ app.set_cache_mask(Atspi.Cache.NONE)
 steps = {}
 
 
+def wait_for_appearance():
+    # The portal can have the requested theme before GPUI receives it.
+    # Only gate the untimed resting capture. Never retry a command or test
+    # the expected trigger pixels to decide when a frame is ready.
+    expected = "menu appearance " + os.environ.get("GLASS_APPEARANCE", "light")
+    for attempt in range(20):
+        lines = (out/"window.log").read_text().splitlines()
+        latest = next((line for line in reversed(lines) if line.startswith("menu appearance ")), None)
+        if latest == expected:
+            return
+        if attempt == 0:
+            visible_snapshot(backend, geometry, out/"rest-before-appearance.png")
+        time.sleep(.1)
+    raise AssertionError(("menu appearance did not settle", expected, latest))
+
+
 def nodes():
     context = GLib.MainContext.default()
     while context.pending():
@@ -119,6 +135,7 @@ with fixture_pointer(backend, scale, geometry) as pointer:
     control("Layers")
     pointer("move", 20, 300)
     time.sleep(.85)
+    wait_for_appearance()
     record("rest", None, "None / 0", True)
     click("Layers")
     control("Style")
