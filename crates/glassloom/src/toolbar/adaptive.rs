@@ -340,6 +340,7 @@ pub struct GlassAdaptiveToolbar {
     trailing: bool,
     more: SharedString,
     overflow_focus: Option<FocusHandle>,
+    collapse_target: Option<FocusHandle>,
     strength: Option<f32>,
     opaque: bool,
 }
@@ -361,6 +362,7 @@ impl super::GlassToolbar {
             trailing: false,
             more: "More".into(),
             overflow_focus: None,
+            collapse_target: None,
             strength: None,
             opaque: false,
         }
@@ -421,6 +423,15 @@ impl GlassAdaptiveToolbar {
     /// Hosts can observe it or focus it directly while it is visible.
     pub fn track_overflow_focus(mut self, handle: &FocusHandle) -> Self {
         self.overflow_focus = Some(handle.clone());
+        self
+    }
+
+    /// Pass focus to a persistent host control when the focused command collapses.
+    /// A window root outside the tab order keeps shortcuts active without selecting
+    /// More. Expansion then leaves focus with the host. By default More takes focus
+    /// and returns it to the same command when it becomes visible again.
+    pub fn focus_on_collapse(mut self, handle: &FocusHandle) -> Self {
+        self.collapse_target = Some(handle.clone());
         self
     }
 
@@ -512,7 +523,7 @@ impl RenderOnce for Resolved {
             origin = Some(id.clone());
         }
         let state = focus.read(cx);
-        let mut move_to_menu = false;
+        let mut focused_command_collapsed = false;
         for (slot, show) in bar.slots.into_iter().zip(layout.visible) {
             let gap = slot.gap(bar.metrics);
             let flexible = slot.flexible();
@@ -552,7 +563,7 @@ impl RenderOnce for Resolved {
                         .is_some_and(|h| h.is_focused(window))
                     {
                         origin = Some(action.id.clone());
-                        move_to_menu = true;
+                        focused_command_collapsed = true;
                     }
                 }
                 commands = group.append(commands);
@@ -570,7 +581,7 @@ impl RenderOnce for Resolved {
                     .toolbar_trigger(bar.metrics.diameter, menu, commands),
             );
         }
-        if !move_to_menu {
+        if !focused_command_collapsed {
             // Actual removal is different from hiding in More. Reuse the
             // button traversal policy, including stops outside the toolbar.
             if let Some((_, handle)) = state
@@ -589,8 +600,13 @@ impl RenderOnce for Resolved {
             state.origin = origin;
             state.collapsed_at = layout.collapsed_at;
         });
-        if move_to_menu {
-            crate::focus::focus(&more, window, cx);
+        if focused_command_collapsed {
+            let target = bar
+                .collapse_target
+                .as_ref()
+                .filter(|handle| handle.is_rendered(window))
+                .unwrap_or(&more);
+            crate::focus::focus(target, window, cx);
         } else if return_to_row && let Some(target) = restore {
             crate::focus::focus(&target, window, cx);
         }
