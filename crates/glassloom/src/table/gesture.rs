@@ -208,10 +208,10 @@ impl RowDrag {
 
 impl View {
     pub(super) fn cancel_drag(&self, w: &mut Window, cx: &mut App) {
-        self.edit(w, cx, |live| match live.drag.take() {
-            Some(Drag::Column(grab)) => live.state.widths = grab.original,
-            Some(Drag::Row(grab)) => live.reader.set_vertical_offset(grab.origin),
-            _ => {}
+        self.edit(w, cx, |live| {
+            if let Some(grab) = live.interrupt_drag() {
+                live.state.widths = grab.original;
+            }
         });
         w.refresh();
     }
@@ -252,9 +252,6 @@ impl View {
                         request = g
                             .destination(pos, bounds, live.reader.vertical_offset())
                             .map(|(op, _)| op);
-                        if request.is_none() {
-                            live.reader.set_vertical_offset(g.origin);
-                        }
                     } else {
                         g.track(pos, bounds, Instant::now());
                     }
@@ -262,7 +259,11 @@ impl View {
                 _ => {}
             }
             if end {
-                live.drag = None;
+                if request.is_some() {
+                    live.drag = None;
+                } else {
+                    live.interrupt_drag();
+                }
             }
             request
         });

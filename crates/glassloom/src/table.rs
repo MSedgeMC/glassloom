@@ -143,6 +143,17 @@ struct Interaction {
 }
 
 impl Interaction {
+    // The scroll preview belongs to the drag. Only an explicit cancellation
+    // can also ask the host to undo a column resize.
+    fn interrupt_drag(&mut self) -> Option<Resize> {
+        match self.drag.take() {
+            Some(Drag::Column(grab)) => return Some(grab),
+            Some(Drag::Row(grab)) => self.reader.set_vertical_offset(grab.origin),
+            _ => {}
+        }
+        None
+    }
+
     fn reveal(&self, index: usize, body: Pixels) {
         let top = self.reader.vertical_offset();
         let y = px(index as f32 * ROW);
@@ -294,8 +305,11 @@ impl RenderOnce for GlassTable {
                 .focus
                 .unwrap_or_else(|| cx.focus_handle())
                 .tab_stop(true);
-            cx.on_blur(&focus, w, |live: &mut Interaction, _, _| {
-                live.drag = None;
+            cx.on_blur(&focus, w, |live: &mut Interaction, w, _| {
+                if live.drag.is_some() {
+                    live.interrupt_drag();
+                    w.refresh();
+                }
             })
             .detach();
             Interaction {
@@ -317,20 +331,14 @@ impl RenderOnce for GlassTable {
                 live.reveal(index, body);
             }
             live.active_at = None;
-            if live
-                .drag
-                .as_ref()
-                .is_some_and(|drag| !drag.valid(&self.data, &ids, &slots, on_move.is_some()))
+            if live.drag.as_ref().is_some_and(|drag| {
+                !w.is_window_active() || !drag.valid(&self.data, &ids, &slots, on_move.is_some())
+            }) {
+                live.interrupt_drag();
+            } else if let Some(Drag::Row(grab)) = &mut live.drag
+                && grab.advance(&live.reader, body, std::time::Instant::now())
             {
-                live.drag = None;
-            }
-            if let Some(Drag::Row(grab)) = &mut live.drag {
-                if !w.is_window_active() {
-                    live.reader.set_vertical_offset(grab.origin);
-                    live.drag = None;
-                } else if grab.advance(&live.reader, body, std::time::Instant::now()) {
-                    w.request_animation_frame();
-                }
+                w.request_animation_frame();
             }
             (live.focus.clone(), live.reader.clone())
         });
