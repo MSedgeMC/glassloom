@@ -4,13 +4,13 @@ import argparse
 import csv
 from io import BytesIO
 import json
-import struct
 import subprocess
 import tempfile
 
 import numpy as np
 from PIL import Image, ImageCms, ImageDraw
 import wgpu
+from glass_replay import button_scene, button_tile, lens_parameters, toolbar_tiles
 from ordered_scene import check_ordered_scene
 from scroll_metrics import Recording, COMMANDS, registration
 from toolbar_metrics import recorded_frames, LAYOUTS, face_mask, lane, layer_masks, line_mask, rim_samples, specimen
@@ -78,43 +78,9 @@ def read_rgb(name):
         return np.asarray(source.convert("RGB")).astype(float)
 
 
-def encode_glass(commands, texture, output, cy, strength, *, cx=None, load_op="clear", clip=None,
-                 scale=None, inactive=False, brightness=0., group=None, vertical=False, diameters=None,
-                 group_refraction_scale=1., group_edge=(0., 0.), group_shadow=0.,
-                 switch=False, button=False, button_size=(100, 36), continuous=None,
-                 finish=(1., 1., 1., 1.), contrast=increased_contrast, renderer=pipeline):
-    w = output.width
-    scale = w / 700 if scale is None else scale
-    frost = np.interp(strength, [0, 0.5, 1], [18., 12., 32.] if inactive else [0.45, 8.0, 30.0])
-    half_width, radius, offset, spacing, members = 124, 38, 0, 0, 1
-    if button:
-        half_width, radius = button_size[0]/2, button_size[1]/2
-    if switch:
-        half_width, radius = 26, 16
-    if group:
-        members, gap, spacing = group
-        if diameters:
-            first, second = gap if isinstance(gap, tuple) else (gap, gap)
-            half_width = (sum(diameters) + first + second) / 2
-            radius, offset = max(diameters)/2, (first-second)/2
-        else:
-            radius = 22
-            offset = (members - 1) * (2*radius + gap) / 2
-            half_width = radius + offset
-    half_x, half_y = (radius, half_width) if vertical else (half_width, radius)
-    if continuous is not None:
-        width, height, radius = continuous
-        half_x, half_y, spacing = width/2, height/2, -1
-    sizes = [d*scale for d in (diameters or (0, 0, 0))]
-    if inactive:
-        bend = 0. if group or switch or button else min(45 / (1 + strength), 1.25 * min(half_x, half_y))
-    else:
-        bend = -5.25 if switch else 45 * (group_refraction_scale if members > 1 else 1.)
-    # GlassGroupEdge stores the three profile blends as normalized bytes.
-    edge = [int(np.float32(v)*np.float32(255.) + np.float32(.5))/255. for v in (*group_edge, group_shadow)]
-    parameters = struct.pack("28f", cx if cx is not None else w/2, cy, half_x*scale, half_y*scale, radius*scale, scale,
-                             bend*scale, frost*scale, strength, float(dark), float(inactive), float(contrast),
-                             brightness, offset*scale, spacing*scale, members, *sizes, float(vertical), float(button), *finish, *edge)
+def encode_glass(commands, texture, output, cy, strength, *, load_op="clear", clip=None,
+                 contrast=increased_contrast, renderer=pipeline, **material):
+    parameters = lens_parameters(output.width, cy, strength, dark=dark, contrast=contrast, **material)
     uniform = device.create_buffer_with_data(data=parameters, usage=wgpu.BufferUsage.UNIFORM)
     bindings = device.create_bind_group(layout=renderer.get_bind_group_layout(0), entries=[
         {"binding": 0, "resource": texture.create_view()},
@@ -173,20 +139,16 @@ def content_scores(**profile):
     r = np.hypot(abs(x+.5-160)-52, y+.5-64)
     face = (r < 40) & (r > 12)
     rim = (r >= 40) & (r < 46) & (abs(x+.5-160) > 52)
-    for scene, name in (("photo", "coffee"), ("text", "page-"+theme)):
-        with Image.open(root/"reference/groups"/(name+".png")) as image:
-            source = image.convert("RGBA")
+    for scene in ("photo", "text"):
         register = registration(scene, theme)
         record = Recording(base/scene/theme/"swiftui", theme, register)
         positions = np.r_[0, COMMANDS[record.steps-1]]
         errors = []
-        for offset in (0, 16, 32, 48, 64):
+        offsets = (0, 16, 32, 48, 64)
+        for offset, actual in zip(offsets, toolbar_tiles(render, scene, theme, offsets, **profile), strict=True):
             frame = np.flatnonzero(positions == offset)[0]
             rgb = Image.fromarray(record.images[np.r_[0, record.presented][frame]])
             native = np.asarray(ImageCms.profileToProfile(rgb, display, ImageCms.createProfile("sRGB")), dtype=float)
-            panel = Image.new("RGBA", (640, 640))
-            panel.paste(source, (20, 264-2*offset))
-            actual = render(panel, 400, .5, scale=2, group=(2, 8, 32), **profile)[336:464, 160:480]
             errors.append(actual-native)
         diff = np.asarray(errors)
         assert abs(diff[:, :, :32]).mean() < 2
@@ -580,25 +542,12 @@ if not increased_contrast:
         off, normal, doubled = responses
         assert off == 0 and normal > 15 and abs(doubled - 2*normal) <= 2, (density, responses)
 
-    # Match the Mac button and 2× backdrop. Preserve all four mip origins
-    # by trimming a multiple of 16 from the 720 × 680 source on each axis.
     from button_optics import LAST, SCROLL, compare
     from button_scroll_metrics import SIDE, X, Y, positions_for, reference, still
     shade = "dark" if dark else "light"
-
-    def button_frame(scene, offset, width=92):
-        image = scene.crop((384 + 2*offset, 384, 704 + 2*offset, 544))
-        frame = render(image, 80, .5 if dark else .35, cx=156, scale=2, button=True,
-                       button_size=(width, 28), stripe_mips=width == 96)
-        return frame[40:120, 44:268].astype(np.uint8)
-
-    def read_scene(name):
-        with Image.open(root / "reference/groups" / (name + ".png")) as im:
-            return im.convert("RGBA").resize((2*im.width, 2*im.height), Image.Resampling.BILINEAR)
-
     for scene, last in LAST.items():
-        source = read_scene(scene)
-        frames = np.stack([button_frame(source, i) for i in range(last + 1)])
+        source = button_scene(scene)
+        frames = np.stack([button_tile(render, source, i, dark) for i in range(last + 1)])
         compare(frames, shade, scene)
         if scene != "stripes":
             case = "wheel" if scene == "camera" else "brick"
@@ -621,11 +570,11 @@ if not increased_contrast:
         with Image.open(SCROLL/"reflection/linux"/shade/(desktop+"-2")/"scroll.png") as im:
             captures[desktop] = np.asarray(im).reshape(-1, 80, 224, 3)
 
-    chart = read_scene("stripes")
+    chart = button_scene("stripes")
     assert not np.ptp(np.asarray(chart), axis=0).any(), "Stripe mip replay requires identical rows"
     expected = reference("stripes")
     y, x = np.mgrid[-39.5:40, -111.5:112]
-    samples = {w: np.stack([button_frame(chart, i, w) for i in range(1, 49)]) for w in (92, 96)}
+    samples = {w: np.stack([button_tile(render, chart, i, dark, w) for i in range(1, 49)]) for w in (92, 96)}
     for platform, originals in captures.items():
         macos = platform == "Metal"
         width = 92 if macos else 96
