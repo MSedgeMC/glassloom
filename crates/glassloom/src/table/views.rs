@@ -158,12 +158,11 @@ impl View {
         count: usize,
         reader: &GlassScrollReader,
     ) -> Option<impl IntoElement + use<>> {
-        let rows = px(ROW * count as f32);
-        if rows <= self.body {
+        let limit = scroll_limit(count, self.body);
+        if limit == px(0.) {
             return None;
         }
-        let extent = rows + px(END);
-        let limit = extent - self.body;
+        let extent = self.body + limit;
         let track = self.body + px(TOP - 6.);
         if track <= px(24.) {
             return None;
@@ -455,13 +454,17 @@ impl View {
             view.select(id, e.modifiers, w, cx);
             if view.on_move.is_some() && e.modifiers == Modifiers::default() {
                 view.live.update(cx, |live, _| {
-                    live.drag = Some(Drag::Row(RowDrag {
-                        row: id,
-                        start: e.position.y,
-                        marker: None,
-                        data: view.data.clone(),
-                        ids: view.data.visible_rows(&live.state),
-                    }));
+                    let ids = view.data.visible_rows(&live.state);
+                    if ids.get(index) != Some(&id) || live.state.sort().is_some() {
+                        return;
+                    }
+                    live.drag = Some(Drag::Row(RowDrag::new(
+                        view.data.clone(),
+                        ids,
+                        index,
+                        e.position.y,
+                        live.reader.vertical_offset(),
+                    )));
                 });
             }
         })

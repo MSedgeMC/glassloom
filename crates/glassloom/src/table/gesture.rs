@@ -2,6 +2,7 @@
 //! a replacement snapshot or a newly sorted/expanded projection.
 use super::*;
 use gpui::{Bounds, fill};
+use std::time::Instant;
 
 pub(super) struct Resize {
     pub(super) original: std::collections::BTreeMap<SharedString, Pixels>,
@@ -27,9 +28,11 @@ impl ThumbDrag {
 pub(super) struct RowDrag {
     pub(super) data: GlassTableData,
     pub(super) ids: Rc<Vec<usize>>,
-    pub(super) row: usize,
+    source: std::ops::Range<usize>,
     pub(super) start: Pixels,
-    pub(super) marker: Option<Pixels>,
+    pub(super) origin: Pixels,
+    pub(super) pointer: Option<Point<Pixels>>,
+    edge: Option<(f32, Instant)>,
 }
 
 pub(super) enum Drag {
@@ -61,38 +64,140 @@ impl Drag {
 }
 
 impl RowDrag {
+    pub(super) fn new(
+        data: GlassTableData,
+        ids: Rc<Vec<usize>>,
+        index: usize,
+        start: Pixels,
+        origin: Pixels,
+    ) -> Self {
+        let end = Self::after_subtree(&data, &ids, index);
+        Self {
+            data,
+            ids,
+            source: index..end,
+            start,
+            origin,
+            pointer: None,
+            edge: None,
+        }
+    }
+
+    fn after_subtree(data: &GlassTableData, ids: &[usize], index: usize) -> usize {
+        let depth = data.item(ids[index]).depth;
+        let mut end = index + 1;
+        while end < ids.len() && data.item(ids[end]).depth > depth {
+            end += 1;
+        }
+        end
+    }
+
+    // Keep the scroll clock independent of OS pointer repeat. The edge bands
+    // stay inside the body, never under the column headers or scrollbar.
+    fn track(&mut self, pos: Point<Pixels>, bounds: Bounds<Pixels>, now: Instant) {
+        if self.pointer.is_none() && (pos.y - self.start).abs() < px(4.) {
+            return;
+        }
+        self.pointer = Some(pos);
+        self.edge = Self::local(pos, bounds).and_then(|y| {
+            let height = f32::from(bounds.size.height) - HEADER;
+            let band = ROW.min(height / 2.);
+            let distance = y.min(height - y);
+            if distance >= band {
+                return None;
+            }
+            let velocity = ROW * 16. * (1. - distance / band);
+            let velocity = if y < band { -velocity } else { velocity };
+            let last = self
+                .edge
+                .filter(|(v, _)| v.signum() == velocity.signum())
+                .map_or(now, |(_, t)| t);
+            Some((velocity, last))
+        });
+    }
+
+    fn local(pos: Point<Pixels>, bounds: Bounds<Pixels>) -> Option<f32> {
+        let local = pos - bounds.origin;
+        (bounds.contains(&pos)
+            && local.x >= px(LEFT)
+            && local.x < bounds.size.width - px(RIGHT)
+            && local.y >= px(HEADER)
+            && local.y < bounds.size.height)
+            .then(|| f32::from(local.y) - HEADER)
+    }
+
+    /// Apply elapsed motion before the scroll view chooses which rows to build.
+    /// Stop requesting frames once an endpoint has been presented.
+    pub(super) fn advance(
+        &mut self,
+        reader: &GlassScrollReader,
+        body: Pixels,
+        now: Instant,
+    ) -> bool {
+        let Some((speed, last)) = &mut self.edge else {
+            return false;
+        };
+        let limit = scroll_limit(self.ids.len(), body);
+        let dt = now.saturating_duration_since(*last).as_secs_f32().min(0.05);
+        *last = now;
+        let offset = (reader.vertical_offset() + px(*speed * dt)).clamp(px(0.), limit);
+        reader.set_vertical_offset(offset);
+        let more = if *speed > 0. {
+            offset < limit
+        } else {
+            offset > px(0.)
+        };
+        if !more {
+            self.edge = None;
+        }
+        more
+    }
+
     fn destination(
         &self,
         pos: Point<Pixels>,
         bounds: Bounds<Pixels>,
         offset: Pixels,
     ) -> Option<(GlassTableMove, Pixels)> {
-        if (pos.y - self.start).abs() < px(4.) || !bounds.contains(&pos) {
-            return None;
-        }
-        let local = pos - bounds.origin;
-        if local.x < px(LEFT) || local.x >= bounds.size.width - px(RIGHT) || local.y < px(HEADER) {
+        if self.pointer.is_none() && (pos.y - self.start).abs() < px(4.) {
             return None;
         }
         let origin = px(HEADER + TOP) - offset;
-        let y = f32::from(local.y - origin);
-        if y < 0. {
+        let y = Self::local(pos, bounds)? - TOP + f32::from(offset);
+        let extent = self.ids.len() as f32 * ROW;
+        if y < -TOP || y >= extent + END {
             return None;
         }
-        let i = (y / ROW).floor() as usize;
-        let target = *self.ids.get(i)?;
-        let after = y % ROW >= ROW / 2.;
-        let request = self.data.drop_at(self.row, target, after)?;
-        // A branch moves with all its children. The insertion line after
-        // an open branch belongs below the entire visible subtree.
-        let mut line = i;
-        if after {
-            let depth = self.data.item(target).depth;
-            line += 1;
-            while line < self.ids.len() && self.data.item(self.ids[line]).depth > depth {
-                line += 1;
-            }
+        // A hold at either limit can end inside the table's outer insets.
+        let i = ((y.max(0.) / ROW) as usize).min(self.ids.len().checked_sub(1)?);
+        let target = self.ids[i];
+        let after = y >= (i as f32 + 0.5) * ROW;
+        // The projection is in manual order and contains every sibling
+        // of a visible row. Resolve the gap directly from that projection,
+        // without searching the full sibling list on every animation frame.
+        let row = self.ids[self.source.start];
+        let parent = self.data.item(row).parent;
+        if self.data.item(target).parent != parent {
+            return None;
         }
+        let line = if after {
+            Self::after_subtree(&self.data, &self.ids, i)
+        } else {
+            i
+        };
+        if (self.source.start..=self.source.end).contains(&line) {
+            return None;
+        }
+        let before = self
+            .ids
+            .get(line)
+            .copied()
+            .filter(|id| self.data.item(*id).parent == parent);
+        let request = GlassTableMove {
+            row,
+            parent,
+            before,
+        };
         let marker = origin + px(ROW * line as f32);
         Some((
             request,
@@ -103,10 +208,10 @@ impl RowDrag {
 
 impl View {
     pub(super) fn cancel_drag(&self, w: &mut Window, cx: &mut App) {
-        self.edit(w, cx, |live| {
-            if let Some(Drag::Column(grab)) = live.drag.take() {
-                live.state.widths = grab.original;
-            }
+        self.edit(w, cx, |live| match live.drag.take() {
+            Some(Drag::Column(grab)) => live.state.widths = grab.original,
+            Some(Drag::Row(grab)) => live.reader.set_vertical_offset(grab.origin),
+            _ => {}
         });
         w.refresh();
     }
@@ -143,10 +248,15 @@ impl View {
             match &mut live.drag {
                 Some(Drag::Scroll(g)) => live.reader.set_vertical_offset(g.offset_at(pos.y)),
                 Some(Drag::Row(g)) => {
-                    let destination = g.destination(pos, bounds, live.reader.vertical_offset());
-                    g.marker = destination.map(|(_, line)| line);
                     if end {
-                        request = destination.map(|(op, _)| op);
+                        request = g
+                            .destination(pos, bounds, live.reader.vertical_offset())
+                            .map(|(op, _)| op);
+                        if request.is_none() {
+                            live.reader.set_vertical_offset(g.origin);
+                        }
+                    } else {
+                        g.track(pos, bounds, Instant::now());
                     }
                 }
                 _ => {}
@@ -167,11 +277,13 @@ impl View {
         canvas(
             |_, _, _| (),
             move |bounds, _, w, cx| {
-                if let Some(Drag::Row(RowDrag {
-                    marker: Some(y), ..
-                })) = &tracking.live.read(cx).drag
+                let live = tracking.live.read(cx);
+                if let Some(Drag::Row(grab)) = &live.drag
+                    && let Some(pos) = grab.pointer
+                    && let Some((_, y)) =
+                        grab.destination(pos, bounds, live.reader.vertical_offset())
                 {
-                    let at = bounds.origin + point(px(LEFT), *y - px(1.));
+                    let at = bounds.origin + point(px(LEFT), y - px(1.));
                     w.paint_quad(fill(
                         Bounds::new(at, size(bounds.size.width - px(LEFT + RIGHT), px(2.))),
                         rgb(0x007aff),

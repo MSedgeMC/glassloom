@@ -1,6 +1,6 @@
 use glassloom::{
     GlassDisclosureTableRow, GlassMenu, GlassSurface, GlassTable, GlassTableColumn, GlassTableData,
-    GlassTableRow, GlassTableState,
+    GlassTableMove, GlassTableMoveDirection, GlassTableRow, GlassTableState,
     gpui::{Context, FontWeight, Pixels, Point, Render, Window, div, prelude::*, px, rgb},
 };
 
@@ -78,22 +78,40 @@ impl Library {
         }
     }
 
+    fn reorder(&mut self, request: GlassTableMove, cx: &mut Context<Self>) {
+        if self.study {
+            println!(
+                "move {} {:?} {:?}",
+                request.row, request.parent, request.before
+            );
+        }
+        if self.data.move_row(request) {
+            self.state.select(Some(request.row));
+            cx.notify();
+        }
+    }
+
     fn actions(&mut self, row: usize, at: Point<Pixels>, w: &mut Window, cx: &mut Context<Self>) {
         let visible = self.state.column_visible("genre");
         let toggle = cx.weak_entity();
         let move_to_top = cx.weak_entity();
-        let menu = GlassMenu::new("release-menu", "Release actions")
-            .item(
-                if visible { "Hide Genre" } else { "Show Genre" },
-                move |_, cx| {
-                    let _ = toggle.update(cx, |view, cx| {
-                        view.menu = None;
-                        view.data.toggle_column(&mut view.state, "genre", px(560.));
-                        cx.notify();
-                    });
-                },
-            )
-            .item("Move to top", move |_, cx| {
+        let mut menu = GlassMenu::new("release-menu", "Release actions").item(
+            if visible { "Hide Genre" } else { "Show Genre" },
+            move |_, cx| {
+                let _ = toggle.update(cx, |view, cx| {
+                    view.menu = None;
+                    view.data.toggle_column(&mut view.state, "genre", px(560.));
+                    cx.notify();
+                });
+            },
+        );
+        let can_raise = self.state.sort().is_some()
+            || self
+                .data
+                .adjacent_move(&self.state, row, GlassTableMoveDirection::Up)
+                .is_some();
+        menu = if can_raise {
+            menu.item("Move to top", move |_, cx| {
                 let _ = move_to_top.update(cx, |view, cx| {
                     view.menu = None;
                     view.data.move_to_start(row);
@@ -101,7 +119,38 @@ impl Library {
                     view.state.select(Some(row));
                     cx.notify();
                 });
-            });
+            })
+        } else {
+            menu.disabled_item("Move to top")
+        };
+        if self.state.sort().is_none() {
+            for (label, direction) in [
+                ("Move up", GlassTableMoveDirection::Up),
+                ("Move down", GlassTableMoveDirection::Down),
+            ] {
+                let host = cx.weak_entity();
+                menu = if self
+                    .data
+                    .adjacent_move(&self.state, row, direction)
+                    .is_some()
+                {
+                    menu.item(label, move |_, cx| {
+                        let _ = host.update(cx, |view, cx| {
+                            view.menu = None;
+                            if let Some(request) =
+                                view.data.adjacent_move(&view.state, row, direction)
+                            {
+                                view.reorder(request, cx);
+                            } else {
+                                cx.notify();
+                            }
+                        });
+                    })
+                } else {
+                    menu.disabled_item(label)
+                };
+            }
+        }
         self.menu = Some(menu.open_at(at, w, cx));
         cx.notify();
     }
@@ -129,17 +178,7 @@ impl Render for Library {
             let _ = menu.update(cx, |view, cx| view.actions(row, at, w, cx));
         })
         .on_move(move |request, _, cx| {
-            let _ = reorder.update(cx, |view, cx| {
-                if view.study {
-                    println!(
-                        "move {} {:?} {:?}",
-                        request.row, request.parent, request.before
-                    );
-                }
-                if view.data.move_row(request) {
-                    cx.notify();
-                }
-            });
+            let _ = reorder.update(cx, |view, cx| view.reorder(request, cx));
         });
         if self.study {
             let (key, desc) = self.state.sort().unwrap_or(("manual", false));

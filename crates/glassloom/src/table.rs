@@ -13,8 +13,8 @@ use gpui::{
 };
 use model::Slot;
 pub use model::{
-    GlassDisclosureTableRow, GlassTableColumn, GlassTableData, GlassTableMove, GlassTableRow,
-    GlassTableState,
+    GlassDisclosureTableRow, GlassTableColumn, GlassTableData, GlassTableMove,
+    GlassTableMoveDirection, GlassTableRow, GlassTableState,
 };
 use std::rc::Rc;
 
@@ -24,6 +24,15 @@ const ROW: f32 = 24.;
 const LEFT: f32 = 10.;
 const RIGHT: f32 = 27.;
 const END: f32 = 10.;
+
+fn scroll_limit(count: usize, body: Pixels) -> Pixels {
+    let rows = px(ROW * count as f32);
+    if rows <= body {
+        px(0.)
+    } else {
+        rows + px(END) - body
+    }
+}
 
 type Change = Rc<dyn Fn(GlassTableState, &mut Window, &mut App)>;
 type MoveRow = Rc<dyn Fn(GlassTableMove, &mut Window, &mut App)>;
@@ -238,7 +247,12 @@ impl View {
             {
                 return;
             }
-            if let Some(request) = self.data.adjacent_move(id, key == "down") {
+            let direction = if key == "down" {
+                GlassTableMoveDirection::Down
+            } else {
+                GlassTableMoveDirection::Up
+            };
+            if let Some(request) = self.data.adjacent_move(&live.state, id, direction) {
                 self.live
                     .update(cx, |live, _| live.reveal_after_move = Some(id));
                 change(request, w, cx);
@@ -309,6 +323,14 @@ impl RenderOnce for GlassTable {
                 .is_some_and(|drag| !drag.valid(&self.data, &ids, &slots, on_move.is_some()))
             {
                 live.drag = None;
+            }
+            if let Some(Drag::Row(grab)) = &mut live.drag {
+                if !w.is_window_active() {
+                    live.reader.set_vertical_offset(grab.origin);
+                    live.drag = None;
+                } else if grab.advance(&live.reader, body, std::time::Instant::now()) {
+                    w.request_animation_frame();
+                }
             }
             (live.focus.clone(), live.reader.clone())
         });

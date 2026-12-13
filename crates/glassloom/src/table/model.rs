@@ -251,6 +251,13 @@ struct Projection {
 #[derive(Clone)]
 pub struct GlassTableData(Rc<Source>);
 
+/// Which adjacent sibling to pass when reordering one table row.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum GlassTableMoveDirection {
+    Up,
+    Down,
+}
+
 /// Insert one row (including its subtree) before a sibling. A missing
 /// `before` appends to the group, and a missing `parent` means the root.
 /// The request contains stable IDs, never viewport indices.
@@ -377,37 +384,33 @@ impl GlassTableData {
         (from != to).then_some((from, to))
     }
 
-    pub(super) fn adjacent_move(&self, row: usize, down: bool) -> Option<GlassTableMove> {
+    /// Build the same request as Alt-Up or Alt-Down for a host menu or button.
+    /// Sorted tables, unknown rows and moves beyond the sibling group return
+    /// None. Resolve the request again at activation if the data can change.
+    pub fn adjacent_move(
+        &self,
+        state: &GlassTableState,
+        row: usize,
+        direction: GlassTableMoveDirection,
+    ) -> Option<GlassTableMove> {
+        if state.sort().is_some() {
+            return None;
+        }
         let parent = self.0.items.get(&row)?.parent;
         let group = &self.0.groups[&parent];
         let index = group.iter().position(|&id| id == row)?;
-        let target = if down {
-            index + 1
-        } else {
-            index.checked_sub(1)?
+        let before = match direction {
+            GlassTableMoveDirection::Up => Some(group[index.checked_sub(1)?]),
+            GlassTableMoveDirection::Down if index + 1 < group.len() => {
+                group.get(index + 2).copied()
+            }
+            GlassTableMoveDirection::Down => return None,
         };
-        self.drop_at(row, *group.get(target)?, down)
-    }
-
-    pub(super) fn drop_at(&self, row: usize, target: usize, after: bool) -> Option<GlassTableMove> {
-        let parent = self.0.items.get(&row)?.parent;
-        if self.0.items.get(&target)?.parent != parent {
-            return None;
-        }
-        let group = &self.0.groups[&parent];
-        let before = if after {
-            let index = group.iter().position(|&id| id == target)?;
-            group.get(index + 1).copied()
-        } else {
-            Some(target)
-        };
-        let request = GlassTableMove {
+        Some(GlassTableMove {
             row,
             parent,
             before,
-        };
-        self.indices(request)?;
-        Some(request)
+        })
     }
 
     pub(super) fn same_snapshot(&self, other: &Self) -> bool {
