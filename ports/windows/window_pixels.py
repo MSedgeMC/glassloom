@@ -56,6 +56,10 @@ def missing_client_band(image):
     """Detect the untouched black scanlines seen during a DWM client readback."""
     w, h = image.size
     pixels = image.load()
-    # Even in dark appearance the library has a nonblack background.
-    return any(all(pixels[x, y] == (0, 0, 0) for x in range(8, w-8, 24))
-               for y in range(4, h-4, 8))
+    # A failed PrintWindow can leave just one complete row untouched,
+    # between two partially copied rows. Check every row, using one cheap
+    # probe before examining the full interior. Text and shadows can be black.
+    inset = min(8, w // 4)
+    return any(pixels[w // 2, y] == (0, 0, 0)
+               and image.crop((inset, y, w - inset, y + 1)).getbbox() is None
+               for y in range(h))
