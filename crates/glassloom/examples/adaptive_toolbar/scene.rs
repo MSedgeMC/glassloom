@@ -2,9 +2,12 @@ use glassloom::{
     GlassButton, GlassControlGroup, GlassToolbar, GlassToolbarAction, GlassToolbarSpacer,
     gpui::{
         App, Context, FocusHandle, FontWeight, KeyDownEvent, PathBuilder, Render, Window,
-        WindowAppearance, canvas, div, point, prelude::*, px, rgb, rgba,
+        WindowAppearance, canvas, div, point, prelude::*, px, rgb, rgba, size,
     },
 };
+
+#[path = "sweep.rs"]
+mod sweep;
 
 const WIDTHS: [usize; 11] = [640, 560, 540, 520, 440, 400, 360, 320, 280, 240, 200];
 
@@ -13,6 +16,7 @@ pub struct Places {
     pane: Option<usize>,
     last: &'static str,
     study: Option<FocusStudy>,
+    sweep: Option<sweep::Sweep>,
 }
 
 struct FocusStudy {
@@ -46,6 +50,9 @@ impl Places {
     }
 
     fn resize(&mut self, event: &KeyDownEvent, w: &mut Window, cx: &mut Context<Self>) {
+        if self.sweep.is_some() {
+            return;
+        }
         let Some(study) = &mut self.study else { return };
         match event.keystroke.key.as_str() {
             "f2" => focus(&study.next, w, cx),
@@ -70,6 +77,7 @@ impl Places {
             pane: study.then_some(WIDTHS[0]),
             last: "Places",
             study: None,
+            sweep: None,
         }
     }
 
@@ -80,12 +88,16 @@ impl Places {
         cx: &Context<Self>,
     ) -> GlassToolbarAction {
         let pane = self.pane;
+        let sweep = self.sweep.clone();
         let icon = canvas(
             |_, _, _| (),
             move |bounds, _, window, _| {
                 let c = bounds.center();
                 if let Some(width) = pane {
                     println!("icon {width} {label} {} {}", f32::from(c.x), f32::from(c.y));
+                }
+                if let Some(sweep) = sweep {
+                    sweep.icon(label, f32::from(c.x));
                 }
                 let mut path = PathBuilder::stroke(px(1.5));
                 for stroke in strokes {
@@ -193,6 +205,16 @@ impl Render for Places {
             .group(organize)
             .spacer(GlassToolbarSpacer::Fixed(px(16.)))
             .group(create);
+        let toolbar = if let Some(sweep) = &self.sweep {
+            let toolbar = toolbar.track_overflow_focus(&sweep.more);
+            if sweep.use_window_root() {
+                toolbar.focus_on_collapse(&self.root)
+            } else {
+                toolbar
+            }
+        } else {
+            toolbar
+        };
         let pane = div()
             .w_full()
             .when_some(self.pane, |el, w| el.w(px(w as f32)))
@@ -241,6 +263,9 @@ impl Render for Places {
                 );
             }
             view = view.child(row);
+        }
+        if let Some(sweep) = self.sweep.clone() {
+            view = view.child(sweep.finish_frame());
         }
         view.track_focus(&self.root)
             .capture_key_down(cx.listener(Self::resize))

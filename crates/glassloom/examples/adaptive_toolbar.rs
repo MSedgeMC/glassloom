@@ -21,7 +21,9 @@ fn main() {
             |window, cx| {
                 window.set_window_title("Adaptive toolbar");
                 cx.new(|cx| {
-                    if std::env::args().any(|arg| arg == "--focus-study") {
+                    if std::env::args().any(|arg| arg == "--resize-study") {
+                        scene::Places::resize_study(window, cx)
+                    } else if std::env::args().any(|arg| arg == "--focus-study") {
                         scene::Places::focus_study(window, cx)
                     } else {
                         scene::Places::new(cx, std::env::args().any(|arg| arg == "--study"))

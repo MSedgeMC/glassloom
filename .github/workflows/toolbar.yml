@@ -7,6 +7,9 @@ on:
       - '.github/workflows/toolbar.yml'
       - 'reference/interaction/AdaptiveToolbar*.swift'
       - 'scripts/verify-toolbar-focus.py'
+      - 'scripts/verify-toolbar-resize.py'
+      - 'scripts/keyboard-navigation.sh'
+      - 'reference/interaction/KeyboardNavigation.swift'
       - 'reference/interaction/ControlRecording.swift'
       - 'crates/glassloom/src/toolbar*.rs'
       - 'crates/glassloom/src/toolbar/**'
@@ -97,12 +100,14 @@ jobs:
         run: |
           ./scripts/prepare
           cargo build --locked -p glassloom-probe
+          cargo build --locked -p glassloom --example adaptive_toolbar
       - name: Replay the public example through the Mac window
         run: |
           set -eo pipefail
           root="$PWD/target/adaptive-toolbar"
           mkdir -p "$root"
           { sw_vers; xcodebuild -version; uname -m; git rev-parse HEAD; } > "$root/host.txt"
+          python3 scripts/verify-toolbar-resize.py --capture target/debug/examples/adaptive_toolbar "$root"
           for theme in light dark; do
             mkdir -p "$root/$theme"
             target/debug/glassloom-probe --capture-adaptive-toolbar "$root/$theme" "$theme" | tee "$root/$theme/app.log"
@@ -162,6 +167,8 @@ jobs:
             revision = $env:GITHUB_SHA
             run = "$env:GITHUB_SERVER_URL/$env:GITHUB_REPOSITORY/actions/runs/$env:GITHUB_RUN_ID"
           } | ConvertTo-Json | Set-Content target/toolbar/environment.json
+          python scripts/verify-toolbar-resize.py --capture target/debug/examples/adaptive_toolbar.exe target/toolbar
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           python ports/windows/adaptive_toolbar.py target/debug/examples/adaptive_toolbar.exe target/toolbar
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           python ports/windows/toolbar_focus.py target/debug/examples/adaptive_toolbar.exe target/toolbar
@@ -192,3 +199,5 @@ jobs:
             --native target/swiftui-toolbar --mac target/mac-toolbar --windows target/windows-toolbar
           "$RUNNER_TEMP/verify/bin/python" scripts/verify-toolbar-focus.py \
             --swiftui target/swiftui-toolbar --mac target/mac-toolbar --windows target/windows-toolbar
+          "$RUNNER_TEMP/verify/bin/python" scripts/verify-toolbar-resize.py \
+            --native target/swiftui-toolbar/keyboard --mac target/mac-toolbar --windows target/windows-toolbar
