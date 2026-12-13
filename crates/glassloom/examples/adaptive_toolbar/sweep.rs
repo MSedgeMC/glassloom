@@ -96,14 +96,17 @@ impl Sweep {
                 drop(state);
                 w.on_next_frame(move |w, cx| {
                     let mut state = self.state.borrow_mut();
+                    // A compositor can request another paint while the app
+                    // shuts down. Keep the last sample marked as recorded.
+                    if state.index + 1 == HOST + WINDOW_WIDTHS.len() {
+                        drop(state);
+                        cx.quit();
+                        return;
+                    }
                     state.pending = false;
                     state.index += 1;
                     let i = state.index;
                     drop(state);
-                    if i == HOST + WINDOW_WIDTHS.len() {
-                        cx.quit();
-                        return;
-                    }
                     if i == HOST {
                         focus(&self.next, w, cx);
                     } else if i == LENGTH || i == HOST + 4 {
