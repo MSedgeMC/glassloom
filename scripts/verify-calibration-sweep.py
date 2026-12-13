@@ -9,6 +9,8 @@ import runpy
 import numpy as np
 from PIL import Image
 
+from layer_metrics import check_shadow
+
 sweep = runpy.run_path(str(Path(__file__).with_name("verify-layer-sweep.py")))
 layers = sweep["layers"]
 STUDY = layers["STUDY"].parent / "sweep"
@@ -49,21 +51,6 @@ def frames(directory, theme, scene, srgb=None, capture=None, *, shadow=False):
             raise ValueError("Dark profile differs from full filter")
         return original, base
     return original, delta_frames(directory / f"{theme}-{scene}.webp", base, observed)
-
-
-def check_shadow(views, original, gap):
-    """An isolated group may only darken in the lower exterior of its contour."""
-    y, x = np.ogrid[:168, :400]
-    for index, side in enumerate((-1, 1)):
-        dx = abs(x + .5 - 200 - side * 72) - (44 + gap)
-        dy = y + .5 - 84 - side * 16
-        radius = np.hypot(dx, dy)
-        # The inward arcs may merge into a bridge. Bound the reach there by
-        # the bottom of the pair rather than the individual circle radii.
-        outside = (dy > 0) & (dy < 64) & (radius >= 44) & ((dx < 0) | (radius < 64))
-        delta = views[index].astype(int) - original[index]
-        if np.any(delta[~outside]) or delta.min() < -4 or delta.max() > 0 or not np.any(delta):
-            raise ValueError("Expected a soft shadow below each isolated group")
 
 
 def verify(directory, capture=None, *, shadow=False):

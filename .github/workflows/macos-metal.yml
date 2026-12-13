@@ -18,6 +18,9 @@ on:
       - 'scripts/scroll_metrics.py'
       - 'scripts/toolbar_metrics.py'
       - 'scripts/toolbar_motion.py'
+      - 'scripts/toolbar_layers.py'
+      - 'scripts/layer_metrics.py'
+      - 'reference/groups/field.csv'
       - 'reference/interaction/MetalReplay.m'
       - 'reference/interaction/MetalRegion.rs'
       - 'patches/metal_region.rs'
@@ -52,6 +55,8 @@ jobs:
             evidence/interaction/content/text
             evidence/interaction/content/photo
             evidence/interaction/content/layers
+            evidence/interaction/field/light/swiftui
+            evidence/interaction/field/dark/swiftui
       - uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: |

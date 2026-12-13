@@ -10,6 +10,8 @@ import runpy
 import numpy as np
 from PIL import Image, ImageCms
 
+from layer_metrics import shadow_error
+
 layers = runpy.run_path(str(Path(__file__).with_name("verify-calibration-layers.py")))
 ART = layers["ART"]
 SCENES = layers["SCENES"]
@@ -57,18 +59,6 @@ def bottom_band(tiles):
     delta = tiles[2, 144:156, 160:384].astype(float) - tiles[0, 144:156, 160:384]
     return dict(mae=layers["mae"](delta), mean=round(float(delta.mean()), 3),
                 peak=int(np.abs(delta).max()))
-
-
-def shadow_error(live, native, gap):
-    """Compare changes from the bare control on the outward lower arcs at 2×."""
-    y, x = np.ogrid[:168, :400]
-    dx, dy = abs(x + .5 - 272) - (44 + gap), y + .5 - 100
-    radius = np.hypot(dx, dy)
-    # Exclude the bridge, the inner face and the first point of edge coverage.
-    mask = (dx > 0) & (dy > 0) & (radius >= 46) & (radius < 64)
-    def delta(tiles):
-        return tiles[2][mask].astype(float) - tiles[0][mask]
-    return layers["mae"](delta(live) - delta(native))
 
 
 def grade(native, metal, paper, shift, gap):

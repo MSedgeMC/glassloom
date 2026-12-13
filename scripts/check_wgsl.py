@@ -13,7 +13,8 @@ import wgpu
 from glass_replay import button_scene, button_tile, lens_parameters, toolbar_tiles
 from ordered_scene import check_ordered_scene
 import toolbar_motion
-from toolbar_metrics import recorded_frames, LAYOUTS, face_mask, lane, layer_masks, line_mask, rim_samples, specimen
+from toolbar_layers import paint_pair, replay_layers
+from toolbar_metrics import recorded_frames, LAYOUTS, face_mask, lane, line_mask, rim_samples, specimen
 from fixture import STRENGTHS, capsule_masks, center_y, strength_crop, tile_position
 
 root = Path(__file__).resolve().parent.parent
@@ -729,45 +730,9 @@ def check_stripes():
 
 
 def check_layers():
-    # The foreground of the first pair must be in the second pair's snapshot.
-    def paint_pair(image, side):
-        cx, cy = 320+72*side, 400+16*side
-        pixels = render(image, cy, .5, cx=cx, scale=2, group=(2, 8, 32))
-        panel = Image.fromarray(pixels.astype(np.uint8)).convert("RGBA")
-        pen = ImageDraw.Draw(panel)
-        for sign in (-1, 1):
-            x = cx+52*sign
-            pen.rectangle((x-8, cy-4, x+7, cy+3), fill="white")
-            if sign == 1:
-                pen.rectangle((x-4, cy-8, x+3, cy+7), fill="white")
-        return panel
-
     theme = "dark" if dark else "light"
     fixtures = root/"reference/groups"
-    archive = root/"evidence/interaction/field"/theme/"swiftui/frames.webp"
-    with Image.open(archive) as sheet:
-        display = ImageCms.ImageCmsProfile(BytesIO(sheet.info["icc_profile"]))
-        srgb = ImageCms.profileToProfile(sheet, display, ImageCms.createProfile("sRGB"))
-        names = [row["name"] for row in csv.DictReader((fixtures/"field.csv").read_text().splitlines())]
-        frames = dict(zip(names, np.asarray(srgb, dtype=float).reshape(len(names), 168, 400, 3)))
-    crossing, overlap = layer_masks()
-    for scene in ("coffee", "chelsea", "rocket"):
-        source = Image.open(fixtures/(scene+".png")).convert("RGBA")
-        errors, correlations = [], []
-        for offset in (0, 32, 64):
-            key = f"{scene}-{offset:02}-"
-            panel = Image.new("RGBA", (640, 640))
-            panel.paste(source, (2*int(160-source.width/4), 2*int(232-source.height/4)-2*offset))
-            native, actual = [], []
-            for side, order in ((-1, "left-right"), (1, "right-left")):
-                result = paint_pair(paint_pair(panel, side), -side)
-                actual.append(np.asarray(result, dtype=float)[316:484, 120:520, :3])
-                native.append(frames[key+order])
-                errors.append(abs(actual[-1]-native[-1])[overlap].mean())
-            edges = [(a-b)[crossing].ravel() for a, b in (native, actual)]
-            correlations.append(np.corrcoef(*edges)[0, 1])
-        print(f"{language} layers ({scene}, sRGB): overlap {np.mean(errors):.3f} / 255, min rim correlation {min(correlations):.3f}")
-        assert np.mean(errors) < 17 and min(correlations) > .5, (errors, correlations)
+    replay_layers(theme, render)
 
     # Match the no-line control in each paint order before scoring the displaced
     # response. Compare the same screen-space RGB as the live Metal measurement.
@@ -785,7 +750,7 @@ def check_layers():
                 panel = Image.new("RGBA", (640, 640), paper)
                 if width:
                     panel.paste(ink, (320-width, 0, 320+width, 640))
-                painted = paint_pair(paint_pair(panel, side), -side)
+                painted = paint_pair(render, paint_pair(render, panel, side), -side)
                 tile = painted.crop((120, 316, 520, 484)).convert("RGB")
                 actual = np.asarray(ImageCms.applyTransform(tile, transform), dtype=float)
                 diff = (actual-frames[f"{scene}-{width:02}-{order}"])[mask]
