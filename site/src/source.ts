@@ -21,6 +21,8 @@ export const sources = [
   { path: "evidence/interaction/library-toolbar-motion/linux/dark/results.json", file: "toolbar-motion-linux-dark", label: "Dark toolbar press and reversal on X11 and Wayland" },
   { path: "evidence/interaction/forms/windows/light/results.json", file: "forms-windows", label: "Windows form columns, switch input and text measurements" },
   { path: "evidence/interaction/forms/windows/light/drag-width.json", file: "forms-windows-drag", label: "Held switch rim and released thumb on Windows and in SwiftUI" },
+  { path: "evidence/interaction/sidebar/speech/summary.json", file: "sidebar-orca", label: "Orca sidebar focus and announcements on X11 and Wayland" },
+  { path: "evidence/interaction/outlines/navigation/results.json", file: "outline-navigation", label: "Visible and offscreen AppKit rows in the table and sidebar" },
   { path: "evidence/interaction/sidebar/windows/light/results.json", file: "sidebar-windows", label: "Windows section headings, selection and disclosure" },
   { path: "evidence/interaction/sidebar/appearance-repeat/results.json", file: "sidebar-appearance-repeat", label: "SwiftUI and Glassloom sidebar background samples on a repeat Mac run" },
   { path: "evidence/interaction/sidebar/scroll/windows/light/results.json", file: "sidebar-scroll-windows", label: "Sidebar scrolling at a height of 192 points" },

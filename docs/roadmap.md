@@ -201,11 +201,11 @@ The [shape study](research.md#shape-outlines-and-glass) compares six filled shap
 
 ### Tables
 
-[Tables](research.md#table-selection-and-column-resizing) now cover selection, header resizing, hiding columns and moving nested rows on Mac, Windows, X11 and Wayland. Holding a row at either edge now scrolls the table. Windows UI Automation and Linux AT-SPI invoked sibling moves. Mac AppKit actions now sort columns, open row menus and move the selection. Compare native gesture timing, menu tracking and screen reader speech next. [Build a table](integration.md#build-a-table)
+[Tables](research.md#table-selection-and-column-resizing) now cover selection, header resizing, hiding columns and moving nested rows on Mac, Windows, X11 and Wayland. Holding a row at either edge now scrolls the table. Windows UI Automation and Linux AT-SPI invoked sibling moves. On Mac, AppKit can sort columns, open row menus and [reveal offscreen rows](research.md#appkit-navigation-outside-the-viewport) without moving the selection. Compare native gesture timing, menu tracking and screen reader speech next. [Build a table](integration.md#build-a-table)
 
 ### Sidebar lists
 
-[Selection and disclosure](research.md#sidebar-selection-and-disclosure) covers a single-selection list with two sections, stable row IDs, badges and nested folders. Clicks, arrow keys and three types of data edits matched the native sequence. Linux exposes working disclosure and selection actions but lacks the expanded flag. On Mac, the AppKit outline reports visible rows, focus and expansion. Windows UI Automation covers the full list and two shorter viewports. Compare speech, transition timing, multiple selection and pinned headers next.
+[Selection and disclosure](research.md#sidebar-selection-and-disclosure) covers a single-selection list with two sections, stable row IDs, badges and nested folders. Clicks, arrow keys and three types of data edits matched the native sequence. Linux exposes working disclosure and selection actions but lacks the expanded flag. The [Orca replay](research.md#sidebar-speech-across-a-scroll-boundary) found the right focus and selection at all 44 steps. X11 missed the Inbox announcement on the first Tab at both scales. On Mac, the AppKit outline reports the expanded order and supports offscreen actions. Windows UI Automation covers the full list and two shorter viewports. Compare speech, transition timing, multiple selection and pinned headers next.
 
 ### Scrolling and grids
 

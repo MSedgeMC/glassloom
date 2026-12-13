@@ -803,7 +803,7 @@ The [20 steps](../reference/interaction/sidebar.steps) replay pointer and arrow 
 
 The [Mac results](../evidence/interaction/sidebar/results.json) and Linux [light](../evidence/interaction/sidebar/linux/light/results.json) and [dark](../evidence/interaction/sidebar/linux/dark/results.json) results cover ten GPUI windows across two appearances, including X11 and Wayland at 1× and 2× on software Vulkan. The [grader](../scripts/verify-sidebar.py) checks each recorded selection, marker identity, 12 pt indentation step, header, visible chevron direction, selection band and count presence. It checks badge width by digit count and the trailing edge. It does not read individual digits. The row markers and highlights landed at the same positions. Badge ink ended within 0.5 pt on Mac and 1 pt on Linux. Header center differences reached 0.25 pt and 0.75 pt respectively.
 
-After each Linux replay, AT-SPI opened Design and selected Icons. Focus and selection followed the new row. The pinned AccessKit adapter reports the expanded flag as false even with Icons visible. The disclosure action therefore changes its name from Expand Design to Collapse Design. The missing state remains an accessibility gap. The Mac run does not test VoiceOver. Expansion timing, editing the selected item itself, multi-selection and non-sidebar uses of these SwiftUI APIs need separate comparisons.
+After each Linux pointer replay, AT-SPI opened Design and selected Icons. Focus and selection followed the new row. The pinned AccessKit adapter reports the expanded flag as false even with Icons visible. The disclosure action therefore changes its name from Expand Design to Collapse Design. The missing state remains an accessibility gap. The Mac run does not test VoiceOver. Expansion timing, renaming the selected item, multi-selection and non-sidebar uses of these SwiftUI APIs need separate comparisons.
 
 #### Keyboard scrolling between sections
 
@@ -826,6 +826,21 @@ All six sRGB samples now match SwiftUI exactly. Row positions and selection matc
 | Active selection | 0, 100, 225 | 0, 89, 209 |
 
 Use `./scripts/compare-sidebar --scroll` for both native scroll heights. On Windows the workflow builds the sidebar example with `windows-glass` and runs `ports/windows/layouts.py` for each viewport. Regrade all three archived sizes with `scripts/check-preview`.
+
+#### Sidebar speech across a scroll boundary
+
+With no pointer input, the [first X11 recording](https://github.com/cloakyard/glassloom/blob/dev/evidence/interaction/sidebar/speech/before/x11-1.json) left focus on the window for all eleven steps. The sidebar example now gives the window a focus handle at startup so the first Tab can enter the list. AccessKit only reports an active descendant when the control has focus.
+
+We replayed the keys in a 192 pt sidebar with Orca 48.1 and software rendering. At 1× and 2× on both X11 and Wayland, AT-SPI reported the expected focused and selected row at all 44 checkpoints. Orca requested the expected words and the monitor captured audible output at 42. All 40 steps after Tab passed, including scrolling to Archive, inserting Shared and returning to Inbox after deleting the selected row.
+
+| Session | Expected speech at 1× | At 2× | Opening events in order |
+| --- | --- | --- | --- |
+| X11 | 10/11 | 10/11 | Frame focus, selection, Inbox requested, Inbox focus |
+| Wayland | 11/11 | 11/11 | Selection, frame focus, Inbox focus |
+
+On X11, Orca requested Inbox before the first Tab. At Tab it requested only the key name. The live X11 comparison still fails on that omission. The [recordings](https://github.com/cloakyard/glassloom/tree/dev/evidence/interaction/sidebar/speech) include speech requests and lossless monitor audio. The check measures audio activity and the requested phrase separately.
+
+Run `./scripts/compare-linux --sidebar --orca x11` and `./scripts/compare-linux --sidebar --orca wayland` in separate sessions. Use `python3 scripts/verify-sidebar-speech.py --check-recorded --audio` to verify the archived [results](https://github.com/cloakyard/glassloom/blob/dev/evidence/interaction/sidebar/speech/summary.json), including the two misses.
 
 ### Table selection and column resizing
 
@@ -857,6 +872,12 @@ A second Mac pass substitutes 17 AppKit actions among the same 61 steps in each 
 The [outline comparison](https://github.com/cloakyard/glassloom/blob/dev/scripts/verify-outlines.py) reads the public NSAccessibility interface in the fixture process. It checks the visible rows against the captured pixels, the SwiftUI layout and host callbacks. It does not measure VoiceOver speech or external process navigation. Run `python3 scripts/verify-outlines.py --check-recorded` to regrade both controls. The [recordings](https://github.com/cloakyard/glassloom/tree/dev/evidence/interaction/outlines) retain the action target and the accessible hierarchy for every step.
 
 Run `python3 scripts/verify-table.py --check-recorded` to regrade the saved captures. For new Linux measurements run `./scripts/compare-table-linux` with Xvfb, xdotool, ImageMagick and AT-SPI available. For Wayland use `./scripts/compare-table-wayland` with Sway, grim, wtype, jq, Vulkan tools, GTK desktop portal, D-Bus and AT-SPI installed. Both runners start isolated sessions. The [desktop comparison workflow](https://github.com/cloakyard/glassloom/actions/workflows/table.yml) records both macOS implementations and the Windows example.
+
+#### AppKit navigation outside the viewport
+
+A [shorter viewport](https://github.com/cloakyard/glassloom/actions/runs/49154521536) puts the last row of each control out of reach of a pointer. The in-app client reads the expanded order three rows at a time. It asks AppKit to reveal a row without selecting it, then uses the original reference to press it. The probe also tries to press Icons after collapse and Shared after deletion. Neither stale action changes the selection.
+
+The [navigation recording](https://github.com/cloakyard/glassloom/tree/dev/evidence/interaction/outlines/navigation) covers 15 table states and 19 sidebar states in each appearance on macOS 26.7.3 at 1× with Reduce Transparency and Reduce Motion. Across 68 states and 52 actions we checked 496 visible and 214 offscreen rows against the host model. The comparison checks visible bounds and selections against the screenshots. Run `python3 scripts/verify-outline-navigation.py --check-recorded` to repeat it.
 
 ### Scrolling and grid placement
 
