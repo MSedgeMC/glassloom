@@ -2,7 +2,7 @@
 import json
 from pathlib import Path
 import runpy
-from shutil import copytree
+from shutil import copyfile, copytree
 from tempfile import TemporaryDirectory
 import unittest
 
@@ -38,6 +38,17 @@ class OutlineTests(unittest.TestCase):
     def test_a_row_must_not_extend_into_the_header_after_scrolling(self):
         self.frames["last"]["rows"][0]["y"] -= 10
         self.reject("last.*clip")
+
+    def test_a_late_correct_frame_cannot_conceal_the_first_stale_drop(self):
+        # Reuse the actual stale frame from the light Mac branch move.
+        # A later correct image must not conceal the earlier drop indicator.
+        conditions = json.loads((self.table / "conditions.json").read_text())
+        for step in ("edge-drop", "edge-return", "drag", "nested", "branch"):
+            conditions[step + "-idle.png"] = conditions[step + ".png"]
+            copyfile(self.table / (step + ".png"), self.table / (step + "-idle.png"))
+        copyfile(study["ROOT"] / "before/branch/branch.png", self.table / "branch.png")
+        with self.assertRaisesRegex(AssertionError, "branch.*row pixels changed after drop"):
+            study["TABLE"]["check_drop_frames"](self.table, conditions)
 
     def test_dragging_outside_the_viewport_preserves_logical_selection(self):
         # The highlight has left the viewport, but AXSelectedRows must
