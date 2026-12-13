@@ -11,7 +11,9 @@ REPO = Path(__file__).resolve().parents[1]
 ROOT = REPO / "evidence/interaction/table"
 STEPS = [line.split(":")[0] for line in (REPO / "reference/interaction/table.steps").read_text().splitlines()]
 EDITS = [line.split(":")[0] for line in (REPO / "ports/table_edits.steps").read_text().splitlines()]
-POPUP = {"context", "keyboard", "first", "reopen", "show", "move-menu", "move-first", "move-command"}
+COMMANDS = {"command-top", "command-middle", "command-bottom"}
+HOLD = {"edge-pending": 318, "edge-bottom": 318, "edge-top": 97}
+POPUP = COMMANDS | {"context", "keyboard", "first", "reopen", "show", "move-menu", "move-first", "move-command"}
 REVEALED = {"open", "nested", "cross-parent", "branch", "sorted", "blocked"}
 EXTRA = ["thumb-top", "thumb-bottom", "range", "unextend"]
 NAMES = [None, "Albums", "Cascade", "Dawn", "Fields", "Glass", "Harbor", "Moss", "North",
@@ -28,8 +30,10 @@ def read(folder, steps, file="states.json"):
 
 
 def order(name):
-    if name == "manual":
+    if name in {"manual", "command-top", "menu-up", "edge-pending", "edge-cancel", "edge-bottom", "edge-return"}:
         return [2, 1, *range(3, 14)]
+    if name in {"edge-drop", "command-bottom", "command-dismiss", "edge-top"}:
+        return [1, *range(3, 14), 2]
     if name in ("drag", "key-down", "outside", "cancel"):
         return [1, 3, 2, *range(4, 14)]
     if name == "open":
@@ -69,7 +73,7 @@ def pixels(folder, name, ref, scale, dark, selected):
     def accent(line):
         return (line[:, 0] < 45) & (line[:, 1] > 55) & (line[:, 2] > 160)
 
-    if name in POPUP:
+    if name in POPUP - COMMANDS:
         # Keyboard menus open at the center of the row. Secondary clicks
         # open at the pointer. Sample inside the padding of each command.
         x = 282 if name in {"keyboard", "first", "reopen", "show"} else 110
@@ -96,6 +100,16 @@ def pixels(folder, name, ref, scale, dark, selected):
         bounds = [round(max(92, center-6) * scale), round(min(328, center+6) * scale)]
         assert len(marker) and max(abs(marker[0]-bounds[0]), abs(marker[-1]+1-bounds[1])) <= 2, (
             folder, name, row, "marker", marker, bounds)
+    if name in HOLD:
+        # A held drag scrolls the selected row out of view. Only the two-point
+        # insertion line should be blue, from the leading to the trailing inset.
+        y = HOLD[name]
+        a, b = round((y-1)*scale), round((y+1)*scale)
+        expected_blue[a:b] = True
+        for x in (12, 270, 530):
+            ink = np.flatnonzero(accent(image[round(92*scale):, round(x*scale)])) + round(92*scale)
+            assert len(ink) and abs(len(ink)-(b-a)) <= 1 and max(abs(ink[0]-a), abs(ink[-1]+1-b)) <= 1, (
+                folder, name, "insertion line", x, ink)
     assert (blue[round(92*scale):] != expected_blue[round(92*scale):]).sum() <= 4, (folder, name, "highlight")
     knob = image[:, round(551 * scale), 0]
     thumb = np.flatnonzero((knob > 80) & (knob < 180) & (np.arange(height) >= 92*scale))
@@ -113,6 +127,10 @@ def accessibility(row, shown, selected, widths, scale, windows):
         headers[-1 if row["column"] == "tracks" else 0] += ", descending" if row["descending"] else ", ascending"
     if name in EDITS:
         expected = ["Show Genre" if len(widths) == 2 else "Hide Genre", "Move to top"]
+        if name in COMMANDS:
+            expected += ["Move up", "Move down"]
+            assert row["enabled"] == [True, name != "command-top", name != "command-top", name != "command-bottom"], (
+                name, "available commands", row["enabled"])
         assert row["menu"] == (expected if name in POPUP else []), (name, row["menu"])
     nodes = row["nodes"]
     if windows and name in POPUP and "role" not in row:
@@ -145,6 +163,13 @@ def verify_edits(folder, reference, backend, scale, dark):
     native_edits = ["selected", "hidden", "shown", "manual", "drag", "key-up", "key-down",
                     "open", "nested", "branch", "sorted"]
     native = {r["state"]: r for r in read(reference, native_edits, "edits.json")}
+    move_states = ["menu-down", "menu-up", "edge-drop", "edge-return"]
+    for frame in read(reference, move_states, "moves.json"):
+        expected = ["Move down"] if frame["state"] == "menu-down" else ["Move down", "Move up"]
+        assert frame["commands"] == expected, (reference, frame)
+        native[frame["state"]] = frame
+    commits = {"menu-down", "menu-up", "edge-drop", "edge-return", "drag", "key-up", "key-down", "nested", "branch"}
+    moves = 0
     layout = native["selected"]
     for row in read(folder, EDITS, "edits.json"):
         name = row["state"]
@@ -154,6 +179,12 @@ def verify_edits(folder, reference, backend, scale, dark):
             layout = native[name]
             assert layout["selection"] == selection and layout["rows"] == len(order(name)), name
             assert layout["active"] and layout["scale"] == 1 and ("Dark" in layout["appearance"]) == dark
+        if name in HOLD:
+            layout = native["edge-return" if name == "edge-top" else "edge-drop"]
+        elif name == "edge-cancel":
+            layout = native["manual"]
+        moves += name in commits
+        assert row["moves"] == moves, (folder, name, "move dispatch", row["moves"], moves)
         widths = np.diff([10, *layout["columns"]]).tolist()
         sort = "manual" if EDITS.index("manual") <= EDITS.index(name) <= EDITS.index("branch") else "title"
         assert row["selection"] == selection and row["ids"] == order(name), (folder, name, "identity")
@@ -165,9 +196,14 @@ def verify_edits(folder, reference, backend, scale, dark):
             assert reference_rows == shown and np.max(np.abs(np.subtract(thumb, reference_thumb))) <= 2, name
         if backend != "mac":
             accessibility(row, shown, [selection], widths, scale, backend == "windows")
-        frames[name] = dict(selection=selection, visible=shown, widths=widths, sort=sort)
+        frames[name] = dict(selection=selection, visible=shown, widths=widths, sort=sort,
+                            moves=moves, insertion=HOLD.get(name), thumb=thumb)
     commands = [line for line in (folder / "app.log").read_text().splitlines() if line.startswith("move ")]
     assert commands == [
+        "move 2 None Some(3)",  # menu down
+        "move 2 None Some(1)",  # menu up
+        "move 2 None None",  # held to bottom
+        "move 2 None Some(1)",  # held to top
         "move 2 None Some(4)",  # drag below Dawn
         "move 2 None Some(3)",  # Alt-Up
         "move 2 None Some(4)",  # Alt-Down

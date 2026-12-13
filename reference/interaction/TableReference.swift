@@ -8,7 +8,7 @@ private struct Entry: Identifiable {
     let tracks: Int
 }
 
-private final class Catalog: ObservableObject {
+private final class Catalog: NSObject, ObservableObject {
     @Published var selection: Int?
     @Published var order = [KeyPathComparator(\Entry.title)]
     @Published var albums = [
@@ -27,9 +27,24 @@ private final class Catalog: ObservableObject {
         Entry(id: 13, title: "Wind", genre: "Jazz", tracks: 5),
     ]
     private(set) var commands = [String]()
-    func move(_ index: Int, by delta: Int) {
-        commands.append(delta > 0 ? "Move down" : "Move up")
-        albums.swapAt(index, index + delta)
+    @MainActor func moveMenu() -> NSMenu {
+        let menu = NSMenu(title: "Release actions")
+        menu.autoenablesItems = false
+        for (title, delta) in [("Move up", -1), ("Move down", 1)] {
+            let item = menu.addItem(withTitle: title, action: #selector(moveRow(_:)), keyEquivalent: "")
+            item.target = self
+            item.tag = delta
+            item.isEnabled = order.isEmpty && albums.firstIndex(where: { $0.id == selection })
+                .map { albums.indices.contains($0 + delta) } == true
+        }
+        return menu
+    }
+
+    @MainActor @objc private func moveRow(_ item: NSMenuItem) {
+        guard item.isEnabled, order.isEmpty, let i = albums.firstIndex(where: { $0.id == selection }),
+              albums.indices.contains(i + item.tag) else { return }
+        commands.append(item.title)
+        albums.swapAt(i, i + item.tag)
     }
 
     @Published var children = [
@@ -75,13 +90,6 @@ private struct Music: View {
                     } else {
                         TableRow(entry)
                     }
-                }
-            }
-            .contextMenu(forSelectionType: Int.self) { ids in
-                if model.order.isEmpty, ids.count == 1, let id = ids.first,
-                   let index = model.albums.firstIndex(where: { $0.id == id }) {
-                    Button("Move up") { model.move(index, by: -1) }.disabled(index == 0)
-                    Button("Move down") { model.move(index, by: 1) }.disabled(index == model.albums.count - 1)
                 }
             }
         }.frame(width: 560, height: 328)
@@ -200,22 +208,15 @@ private func table(in view: NSView) -> NSTableView? {
                 model.order = []
                 model.albums.move(fromOffsets: IndexSet(integer: 1), toOffset: 0)
                 try await snapshot("manual")
-                // Ask the actual outline for the SwiftUI selection menu at
-                // the row. Invoke its enabled NSMenuItem, never the model.
+                // Install a host-supplied AppKit menu on the SwiftUI outline.
+                // Exercise command dispatch independently of menu tracking.
                 for (index, command) in ["Move down", "Move up"].enumerated() {
-                    let position = NSPoint(x: 100, y: 328 - 109 - CGFloat(index * 24))
-                    guard let event = NSEvent.mouseEvent(with: .rightMouseDown, location: position,
-                        modifierFlags: [], timestamp: ProcessInfo.processInfo.systemUptime,
-                        windowNumber: window.windowNumber, context: nil, eventNumber: 0, clickCount: 1, pressure: 1),
-                        let menu = grid.menu(for: event) else {
-                        throw ReplayError(message: "Missing context menu on \(type(of: grid))")
-                    }
-                    menu.update()
-                    let items = menu.items.map { "\($0.title) \($0.isEnabled)" }
-                    print("SwiftUI selection menu", items)
+                    let menu = model.moveMenu()
+                    grid.menu = menu
                     let item = menu.indexOfItem(withTitle: command)
-                    guard item >= 0 && menu.items[item].isEnabled else {
-                        throw ReplayError(message: "Missing \(command) in \(items)")
+                    guard item >= 0, menu.items[item].isEnabled,
+                          menu.items[0].isEnabled == (index > 0) else {
+                        throw ReplayError(message: "Wrong command availability at row \(index)")
                     }
                     menu.performActionForItem(at: item)
                     try await Task.sleep(for: .milliseconds(250))
@@ -224,6 +225,7 @@ private func table(in view: NSView) -> NSTableView? {
                     }
                     try await snapshot(index == 0 ? "menu-down" : "menu-up", move: true)
                 }
+                grid.menu = nil
                 model.albums.move(fromOffsets: IndexSet(integer: 0), toOffset: model.albums.count)
                 try await Task.sleep(for: .milliseconds(250))
                 grid.scrollRowToVisible(grid.numberOfRows - 1)

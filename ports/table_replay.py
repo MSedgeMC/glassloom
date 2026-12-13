@@ -25,7 +25,10 @@ def read_state(line):
 
 
 def record(out, history, name, *, edit=False, **details):
-    line = next(line for line in reversed((out / "app.log").read_text().splitlines()) if line.startswith("table "))
+    lines = (out / "app.log").read_text().splitlines()
+    line = next(line for line in reversed(lines) if line.startswith("table "))
+    if edit:
+        details["moves"] = sum(line.startswith("move ") for line in lines)
     history.append(dict(state=name, **read_state(line), **details))
     (out / ("edits.json" if edit else "states.json")).write_text(json.dumps(history, indent=2) + "\n")
 
@@ -35,13 +38,19 @@ if __name__ == "__main__":
     import sys
     folder = Path(sys.argv[1])
     current = None
+    sequence = [name for name, _ in steps()]
+    moves = 0
     frames = []
     for line in (folder / "app.log").read_text().splitlines():
         if line.startswith("table "):
             current = read_state(line)
+        elif line.startswith("move "):
+            moves += 1
         elif line.startswith("frame "):
-            frames.append(dict(state=line.split()[1], **current))
-    sequence = [name for name, _ in steps()]
+            frame = dict(state=line.split()[1], **current)
+            if len(frames) >= len(sequence):
+                frame["moves"] = moves
+            frames.append(frame)
     assert [r["state"] for r in frames] == sequence + [name for name, _ in steps(EDITS)]
     edits = frames[len(sequence):]
     frames = frames[:len(sequence)]

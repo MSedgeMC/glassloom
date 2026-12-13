@@ -3,6 +3,7 @@ import argparse
 from contextlib import nullcontext
 from pathlib import Path
 import sys
+import time
 
 import comtypes.client
 from appearance import dark_apps
@@ -21,7 +22,23 @@ def replay(exe, out):
         edits = []
         actions = dict(steps(EDITS))
         for name, args in [*steps(), *actions.items()]:
-            if len(args) == 1:
+            if args and args[0] == "invoke":
+                commands = root.FindAll(ui.TreeScope_Descendants, menus)
+                item = next(n for n in (commands.GetElement(i) for i in range(commands.Length))
+                            if n.CurrentName == args[1])
+                assert item.CurrentIsEnabled
+                pattern = item.GetCurrentPattern(ui.UIA_InvokePatternId)
+                pattern.QueryInterface(ui.IUIAutomationInvokePattern).Invoke()
+            elif args and args[0] == "hold":
+                x, y, u, v = map(int, args[1:])
+                pointer(hwnd, x, y, 2)
+                pointer(hwnd, u, v, 0)
+                time.sleep(1.1)
+            elif args and args[0] in ("release", "cancel-release"):
+                if args[0] == "cancel-release":
+                    key(hwnd, 0x1B)
+                pointer(hwnd, *map(int, args[1:]), 4)
+            elif len(args) == 1:
                 *mods, press = args[0].split("-")
                 code = {"left": 0x25, "right": 0x27, "up": 0x26, "down": 0x28, "f10": 0x79,
                         "escape": 0x1B, "enter": 0x0D, "home": 0x24}[press]
@@ -57,6 +74,9 @@ def replay(exe, out):
                 items = root.FindAll(ui.TreeScope_Descendants, menus)
                 labels = [items.GetElement(i).CurrentName for i in range(items.Length)]
                 details["menu"] = [label for label in labels if label != "System"]
+                if name.startswith("command-") and details["menu"]:
+                    details["enabled"] = [bool(items.GetElement(i).CurrentIsEnabled)
+                                          for i, label in enumerate(labels) if label != "System"]
                 # The popup can replace the UIA peer. Resolve Releases afresh
                 # before querying it and record whether it is still exposed.
                 table = root.FindFirst(ui.TreeScope_Descendants, condition)

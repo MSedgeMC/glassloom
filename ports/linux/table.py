@@ -4,7 +4,7 @@ import subprocess
 import sys
 import time
 
-from atspi_fixture import Atspi, descendants, eventually, example_application
+from atspi_fixture import Atspi, click_state, descendants, eventually, example_application
 from pointer_fixture import fixture_pointer, snapshot
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
@@ -48,7 +48,21 @@ def replay(pid, scale, window, out, backend, pointer):
     edits = []
     actions = dict(steps(EDITS))
     for name, args in [*steps(), *extra, *actions.items()]:
-        if len(args) == 1:
+        if args and args[0] == "invoke":
+            item = next(n for n in descendants(app) if n.get_role_name() == "menu item" and n.get_name() == args[1])
+            action = item.get_action_iface()
+            assert action.do_action(click_state(item)["actions"].index("click"))
+        elif args and args[0] == "hold":
+            x, y, u, v = map(int, args[1:])
+            pointer("move", x, y)
+            pointer("press")
+            pointer("move", u, v)
+            time.sleep(1.1)
+        elif args and args[0] in ("release", "cancel-release"):
+            if args[0] == "cancel-release":
+                key("escape")
+            pointer("release")
+        elif len(args) == 1:
             key(args[0])
         elif args:
             right = args[0] == "right-click"
@@ -81,8 +95,11 @@ def replay(pid, scale, window, out, backend, pointer):
 
             details["retained"] = [selected.get_name(), top(selected) - top(table)]
         if name in actions:
-            menu = [n.get_name() for n in descendants(app) if n.get_role_name() == "menu item"]
-            record(out, edits, name, edit=True, nodes=nodes, focus=focus, menu=menu)
+            items = [n for n in descendants(app) if n.get_role_name() == "menu item"]
+            if name.startswith("command-") and items:
+                details["enabled"] = [click_state(n)["enabled"] for n in items]
+            record(out, edits, name, edit=True, nodes=nodes, focus=focus,
+                   menu=[n.get_name() for n in items], **details)
         else:
             record(out, history, name, nodes=nodes, focus=focus, **details)
 
