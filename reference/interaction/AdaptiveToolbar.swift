@@ -34,21 +34,21 @@ struct AdaptiveToolbar: App {
                 .toolbar {
                     ToolbarItem(placement: .primaryAction) {
                         ControlGroup {
-                            Button("Previous", systemImage: "chevron.left") { actions.append("Previous") }
-                            Button("Next", systemImage: "chevron.right") { actions.append("Next") }
+                            Button(caption("Previous"), systemImage: "chevron.left") { actions.append("Previous") }
+                            Button(caption("Next"), systemImage: "chevron.right") { actions.append("Next") }
                         } label: { Label("Navigate", systemImage: "arrow.left.arrow.right") }
                     }
                     ToolbarSpacer(.flexible, placement: .primaryAction)
                     ToolbarItem(placement: .primaryAction) {
                         ControlGroup {
-                            Button("Pin", systemImage: "pin") { actions.append("Pin") }
-                            Button("Copy", systemImage: "doc.on.doc") { actions.append("Copy") }.disabled(true)
-                            Button("Share", systemImage: "square.and.arrow.up") { actions.append("Share") }
+                            Button(caption("Pin"), systemImage: "pin") { actions.append("Pin") }
+                            Button(caption("Copy"), systemImage: "doc.on.doc") { actions.append("Copy") }.disabled(true)
+                            Button(caption("Share"), systemImage: "square.and.arrow.up") { actions.append("Share") }
                         } label: { Label("Organize", systemImage: "folder") }
                     }
                     ToolbarSpacer(.fixed, placement: .primaryAction)
                     ToolbarItem(placement: .primaryAction) {
-                        Button("Add", systemImage: "plus") { actions.append("Add") }
+                        Button(caption("Add"), systemImage: "plus") { actions.append("Add") }
                     }
                 }
                 .onAppear {
@@ -74,6 +74,10 @@ struct AdaptiveToolbar: App {
             throw ReplayError(message: "Missing SwiftUI toolbar")
         }
         let folder = URL(fileURLWithPath: ProcessInfo.processInfo.environment["STUDY_DIR"]!)
+        if ProcessInfo.processInfo.environment["TOOLBAR_CAPTIONS"] != nil {
+            try await measureTitles(window, bar, folder)
+            return
+        }
         if ProcessInfo.processInfo.environment["TOOLBAR_SWEEP"] == "1" {
             guard NSApp.isFullKeyboardAccessEnabled else {
                 throw ReplayError(message: "Keyboard Navigation is off")

@@ -28,6 +28,32 @@ permissions:
   contents: read
 
 jobs:
+  titles:
+    runs-on: macos-26
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+          sparse-checkout: reference
+      - name: Record toolbar admission for short and long titles and captions
+        run: |
+          set -eo pipefail
+          root="$PWD/target/titles"
+          mkdir -p "$root"
+          { sw_vers; xcodebuild -version; uname -m; git rev-parse HEAD; } > "$root/host.txt"
+          xcrun swiftc reference/interaction/{ControlRecording,AdaptiveToolbar,AdaptiveToolbarTitles}.swift \
+            -target "$(uname -m)-apple-macos26.0" -o "$RUNNER_TEMP/titles"
+          for captions in en de; do
+            mkdir -p "$root/$captions"
+            TOOLBAR_CAPTIONS="$captions" STUDY_DIR="$root/$captions" "$RUNNER_TEMP/titles" -NSQuitAlwaysKeepsWindows NO
+          done
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        if: always()
+        with:
+          name: titles-toolbar
+          path: target/titles/
+
   swiftui:
     runs-on: macos-26
     timeout-minutes: 6
@@ -47,7 +73,7 @@ jobs:
           export TOOLBAR_AX_CLIENT="$RUNNER_TEMP/toolbar-ax"
           xcrun swiftc reference/interaction/AdaptiveToolbarAX.swift -o "$TOOLBAR_AX_CLIENT"
           xcrun swiftc \
-            reference/interaction/{ControlRecording,AdaptiveToolbar}.swift \
+            reference/interaction/{ControlRecording,AdaptiveToolbar,AdaptiveToolbarTitles}.swift \
             -target "$(uname -m)-apple-macos26.0" -o "$RUNNER_TEMP/native"
           for theme in light dark; do
             mkdir -p "$root/$theme"
