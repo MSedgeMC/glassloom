@@ -36,3 +36,19 @@ class TableReplayTests(unittest.TestCase):
         copyfile(self.folder / "reset.png", self.folder / "close-click.png")
         with self.assertRaisesRegex(AssertionError, "highlight"):
             self.verify()
+
+    def test_hiding_a_column_must_change_the_painted_dividers(self):
+        copyfile(self.folder / "selected.png", self.folder / "hidden.png")
+        with self.assertRaisesRegex(AssertionError, "hidden"):
+            self.verify()
+
+    def test_menu_navigation_must_paint_the_command_that_enter_will_invoke(self):
+        copyfile(self.folder / "move-first.png", self.folder / "move-command.png")
+        with self.assertRaisesRegex(AssertionError, "menu highlight"):
+            self.verify()
+
+    def test_rejected_moves_must_not_reach_the_host_even_if_the_order_is_unchanged(self):
+        with (self.folder / "app.log").open("a") as log:
+            log.write("move 14 Some(1) Some(2)\n")
+        with self.assertRaisesRegex(AssertionError, "move callbacks"):
+            self.verify()

@@ -52,7 +52,10 @@ impl Drag {
                     && g.slots.iter().zip(slots).all(|(a, b)| a.index == b.index)
             }
             Self::Scroll(_) => true,
-            Self::Row(g) => movable && g.data.same_snapshot(data) && Rc::ptr_eq(&g.ids, ids),
+            // Another view can replace the cached projection between frames.
+            // Rc equality keeps the fast path for an unchanged allocation and
+            // compares IDs when the same order was computed again.
+            Self::Row(g) => movable && g.data.same_snapshot(data) && &g.ids == ids,
         }
     }
 }

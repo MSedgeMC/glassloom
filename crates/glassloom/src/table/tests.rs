@@ -126,3 +126,29 @@ fn row_ids_cannot_alias_a_closed_branch() {
     let folder = GlassDisclosureTableRow::new(GlassTableRow::new(1), [GlassTableRow::new(2)]);
     GlassTableData::new([column("n")], [folder.into(), GlassTableRow::new(2)]);
 }
+
+#[test]
+fn a_second_view_cannot_cancel_a_drag_by_reading_the_same_snapshot() {
+    let row = GlassTableRow::new;
+    let folder = GlassDisclosureTableRow::new(row(1), [row(2)]);
+    let data = GlassTableData::new([column("n")], [folder.into(), row(3)]);
+    let state = GlassTableState::default();
+    let initial = data.visible_rows(&state);
+    let drag = Drag::Row(RowDrag {
+        data: data.clone(),
+        ids: initial.clone(),
+        row: 3,
+        start: px(80.),
+        marker: None,
+    });
+
+    let mut other = state.clone();
+    other.set_expanded(1, true);
+    let expanded = data.visible_rows(&other);
+    let restored = data.visible_rows(&state);
+    assert!(drag.valid(&data, &restored, &[], true));
+    assert!(!drag.valid(&data, &expanded, &[], true));
+    assert!(!drag.valid(&data, &restored, &[], false));
+    let replacement = GlassTableData::new([column("n")], [row(1), row(3)]);
+    assert!(!drag.valid(&replacement, &replacement.visible_rows(&state), &[], true));
+}

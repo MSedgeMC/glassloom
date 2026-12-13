@@ -65,8 +65,19 @@ def pixels(folder, name, ref, scale, dark, selected):
     rows = order(name)
     shown = []
     first = ref["firstCenter"]
-    line = image[:, round(500 * scale)]
-    blue = (line[:, 0] < 45) & (line[:, 1] > 55) & (line[:, 2] > 160)
+
+    def accent(line):
+        return (line[:, 0] < 45) & (line[:, 1] > 55) & (line[:, 2] > 160)
+
+    if name in POPUP:
+        # Keyboard menus open at the center of the row. Secondary clicks
+        # open at the pointer. Sample inside the padding of each command.
+        x = 282 if name in {"keyboard", "first", "reopen", "show"} else 110
+        active = accent(image[[round(y * scale) for y in (150, 174)], round(x * scale)])
+        assert active.tolist() == [name in {"first", "show", "move-first"}, name == "move-command"], (
+            folder, name, "menu highlight")
+
+    blue = accent(image[:, round(500 * scale)])
     expected_blue = np.zeros(height, dtype=bool)
     for index, row in enumerate(rows):
         center = first + index * ref["pitch"]
@@ -155,9 +166,14 @@ def verify_edits(folder, reference, backend, scale, dark):
         if backend != "mac":
             accessibility(row, shown, [selection], widths, scale, backend == "windows")
         frames[name] = dict(selection=selection, visible=shown, widths=widths, sort=sort)
-    commands = [int(line.split()[1]) for line in (folder / "app.log").read_text().splitlines()
-                if line.startswith("moved ")]
-    assert commands == [2, 2, 2, 14, 1], (folder, "move callbacks", commands)
+    commands = [line for line in (folder / "app.log").read_text().splitlines() if line.startswith("move ")]
+    assert commands == [
+        "move 2 None Some(4)",  # drag below Dawn
+        "move 2 None Some(3)",  # Alt-Up
+        "move 2 None Some(4)",  # Alt-Down
+        "move 14 Some(1) None",  # append below Echo inside Albums
+        "move 1 None Some(4)",  # move Albums with its children
+    ], (folder, "move callbacks", commands)
     return frames
 
 

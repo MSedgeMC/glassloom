@@ -103,3 +103,99 @@ fn linked_controls_share_decimal_steps_and_a_short_last_interval() {
     ));
     element(GlassGauge::new("gauge", "Current strength", range, value));
 }
+
+#[test]
+fn table_edits_share_cells_and_keep_moves_scoped_to_their_original_siblings() {
+    use glassloom::{
+        GlassDisclosureTableRow, GlassTableColumn, GlassTableData, GlassTableMove, GlassTableRow,
+        GlassTableState, gpui::px,
+    };
+    let row = GlassTableRow::new;
+    let folder = GlassDisclosureTableRow::new(
+        row(1),
+        [
+            row(2).custom("title", "Zulu", |_, _, _| -> glassloom::gpui::Div {
+                panic!("a data edit must not build a view")
+            }),
+            row(3).text("title", "Alpha"),
+        ],
+    );
+    let original = GlassTableData::new(
+        [GlassTableColumn::new("title", "Title", px(250.))],
+        [folder.into(), row(4)],
+    );
+    let mut state = GlassTableState::default();
+    state.select(Some(2));
+    state.set_expanded(1, true);
+    let previous = original.visible_rows(&state);
+    let mut edited = original.clone();
+    let request = GlassTableMove {
+        row: 2,
+        parent: Some(1),
+        before: None,
+    };
+    assert!(edited.move_row(request));
+    assert!(
+        !edited.move_row(request),
+        "a replayed append must be a no-op"
+    );
+    assert!(!edited.move_row(GlassTableMove {
+        before: Some(4),
+        ..request
+    }));
+    assert!(!edited.move_row(GlassTableMove {
+        parent: None,
+        ..request
+    }));
+    assert!(!edited.move_row(GlassTableMove { row: 99, ..request }));
+    assert!(edited.move_to_start(4));
+    assert_eq!(*edited.visible_rows(&state), [4, 1, 3, 2]);
+    assert_eq!(*previous, [1, 2, 3, 4]);
+    assert!(std::rc::Rc::ptr_eq(
+        &previous,
+        &original.visible_rows(&state)
+    ));
+    state.sort_by("title", true);
+    assert_eq!(*edited.visible_rows(&state), [4, 1, 2, 3]);
+    state.clear_sort();
+    assert_eq!(*edited.visible_rows(&state), [4, 1, 3, 2]);
+    assert_eq!(state.current(), Some(2));
+}
+
+#[test]
+fn table_column_limits_survive_hiding_restoring_and_refitting() {
+    use glassloom::{GlassTable, GlassTableColumn, GlassTableData, GlassTableState, gpui::px};
+    let data = GlassTableData::new(
+        [
+            GlassTableColumn::new("title", "Title", px(242.))
+                .min_width(px(154.))
+                .max_width(px(334.)),
+            GlassTableColumn::new("genre", "Genre", px(172.))
+                .min_width(px(114.))
+                .max_width(px(244.)),
+            GlassTableColumn::new("tracks", "Tracks", px(109.))
+                .min_width(px(84.))
+                .max_width(px(194.)),
+        ],
+        [],
+    );
+    let mut s = GlassTableState::default();
+    s.set_width("genre", px(161.));
+    let widths = |state: &GlassTableState, width| {
+        GlassTable::new("table", "Releases", &data, state, |_, _, _| {})
+            .size(px(width), px(264.))
+            .column_widths()
+    };
+    assert_eq!(widths(&s, 560.), [px(242.), px(161.), px(120.)]);
+    assert!(data.toggle_column(&mut s, "genre", px(560.)));
+    assert_eq!(widths(&s, 560.), [px(329.), px(194.)]);
+    assert!(data.toggle_column(&mut s, "genre", px(560.)));
+    assert_eq!(widths(&s, 560.), [px(248.), px(161.), px(114.)]);
+    assert_eq!(widths(&s, 1100.), [px(334.), px(244.), px(194.)]);
+    assert_eq!(widths(&s, 200.), [px(154.), px(114.), px(84.)]);
+    assert!(data.toggle_column(&mut s, "genre", px(560.)));
+    assert!(data.toggle_column(&mut s, "tracks", px(560.)));
+    assert!(!data.toggle_column(&mut s, "title", px(560.)));
+    assert!(!data.toggle_column(&mut s, "unknown", px(560.)));
+    assert_eq!(widths(&s, 560.), [px(334.)]);
+}

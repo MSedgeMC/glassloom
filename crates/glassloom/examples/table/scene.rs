@@ -130,10 +130,13 @@ impl Render for Library {
         })
         .on_move(move |request, _, cx| {
             let _ = reorder.update(cx, |view, cx| {
+                if view.study {
+                    println!(
+                        "move {} {:?} {:?}",
+                        request.row, request.parent, request.before
+                    );
+                }
                 if view.data.move_row(request) {
-                    if view.study {
-                        println!("moved {}", request.row);
-                    }
                     cx.notify();
                 }
             });
