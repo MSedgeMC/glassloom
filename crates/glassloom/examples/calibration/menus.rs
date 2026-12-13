@@ -13,24 +13,25 @@ const SAMPLES: [(&str, u32, usize); 6] = [
 
 struct Reference {
     image: GlassImage,
-    colors: [Rgba; 2],
+    colors: [Rgba; 4],
 }
 
 #[derive(Default)]
 pub(super) struct Menus {
     sample: usize,
     last: Option<&'static str>,
-    // Decode only the chosen frame. Changing the profile never changes the reference.
+    // Decode only the chosen pair. Changing the profile never changes the reference.
     loaded: Option<(bool, usize, Result<Reference, String>)>,
 }
 
-fn frame(dark: bool, sample: usize) -> Result<image::RgbaImage, String> {
+fn frame(dark: bool, sample: usize, open: bool) -> Result<image::RgbaImage, String> {
+    let state = if open { "open" } else { "closed" };
     let theme = if dark { "dark" } else { "light" };
     let (_, color, index) = SAMPLES[sample];
     let path = Path::new(ROOT)
         .join("evidence/interaction/menu/tones/macos/after/tones")
         .join(theme)
-        .join(format!("swiftui/open-{index:02}-{color:06x}.png"));
+        .join(format!("swiftui/{state}-{index:02}-{color:06x}.png"));
     let image = image::open(path).map_err(|_| "SwiftUI capture unavailable")?;
     if (image.width(), image.height()) != (640, 340) {
         return Err("Expected a 1× menu capture".into());
@@ -38,26 +39,47 @@ fn frame(dark: bool, sample: usize) -> Result<image::RgbaImage, String> {
     Ok(image.crop_imm(52, 38, 240, 240).into_rgba8())
 }
 
-fn load(dark: bool, sample: usize, cx: &mut App) -> Result<Reference, String> {
-    let crop = frame(dark, sample)?;
-    let colors = [139, 67].map(|y| {
-        let [r, g, b, _] = crop.get_pixel(122, y).0;
+fn readings(open: &image::RgbaImage, closed: &image::RgbaImage) -> [Rgba; 4] {
+    // Use the bare left inset of the trigger, clear of the text and arrow.
+    [
+        (open, 122, 139),
+        (open, 122, 67),
+        (closed, 52, 48),
+        (open, 52, 48),
+    ]
+    .map(|(frame, x, y)| {
+        let [r, g, b, _] = frame.get_pixel(x, y).0;
         rgb(u32::from_be_bytes([0, r, g, b]))
-    });
+    })
+}
+
+fn profile_readings(
+    profile: &GlassProfiles,
+    appearance: WindowAppearance,
+    backdrop: Rgba,
+) -> [Rgba; 4] {
+    let [face, rim] = profile.opaque_menu_colors(appearance, Some(backdrop));
+    let fill = |open| profile.opaque_menu_trigger_colors(appearance, Some(backdrop), open)[0];
+    [face, rim, fill(false), fill(true)]
+}
+
+fn load(dark: bool, sample: usize, cx: &mut App) -> Result<Reference, String> {
+    let crop = frame(dark, sample, true)?;
+    let colors = readings(&crop, &frame(dark, sample, false)?);
     let image =
         GlassImage::from_rgba8(240, 240, 1., crop.into_raw(), cx).ok_or("Invalid menu capture")?;
     Ok(Reference { image, colors })
 }
 
-fn reading(title: &'static str, colors: [Rgba; 2]) -> Div {
+fn reading(title: &'static str, colors: [Rgba; 4]) -> Div {
     div()
         .w(px(240.))
         .flex()
         .flex_col()
-        .gap(px(8.))
+        .gap(px(3.))
         .child(title)
         .children(
-            ["Face", "Rim"]
+            ["Face", "Rim", "Closed", "Open"]
                 .into_iter()
                 .zip(colors)
                 .map(|(name, color)| {
@@ -68,7 +90,7 @@ fn reading(title: &'static str, colors: [Rgba; 2]) -> Div {
                         .child(
                             div()
                                 .w(px(52.))
-                                .h(px(22.))
+                                .h(px(18.))
                                 .rounded(px(5.))
                                 .bg(color)
                                 .border_1()
@@ -141,8 +163,7 @@ impl Menus {
             Ok(capture) => capture,
             Err(reason) => return column.child(reason.clone()),
         };
-        let colors =
-            GlassProfiles::current(cx).opaque_menu_colors(window.appearance(), Some(backdrop));
+        let colors = profile_readings(GlassProfiles::current(cx), window.appearance(), backdrop);
         let row = || div().flex().justify_between().items_center().flex_none();
         column
             .child("Opaque menus   /   Reduce Transparency")
@@ -189,15 +210,24 @@ mod tests {
                 (false, WindowAppearance::Light),
                 (true, WindowAppearance::Dark),
             ] {
-                let image = frame(dark, index).unwrap();
+                let open = frame(dark, index, true).unwrap();
+                let closed = frame(dark, index, false).unwrap();
                 let [_, r, g, b] = host.to_be_bytes();
-                assert_eq!(image.get_pixel(5, 5).0, [r, g, b, 255]);
-                let [face, rim] =
-                    GlassProfiles::default().opaque_menu_colors(appearance, Some(rgb(*host)));
-                for (y, expected, tolerance) in [(139, face, 2), (67, rim, 4)] {
-                    let actual = image.get_pixel(122, y).0;
-                    for (a, b) in actual.into_iter().zip(u32::from(expected).to_be_bytes()) {
-                        assert!(a.abs_diff(b) <= tolerance, "{host:06x} {dark} {y} {a} {b}");
+                for image in [&open, &closed] {
+                    assert_eq!(image.get_pixel(5, 5).0, [r, g, b, 255]);
+                }
+                let expected = profile_readings(&GlassProfiles::default(), appearance, rgb(*host));
+                for ((actual, expected), tolerance) in readings(&open, &closed)
+                    .into_iter()
+                    .zip(expected)
+                    .zip([2, 4, 2, 2])
+                {
+                    for (a, b) in u32::from(actual)
+                        .to_be_bytes()
+                        .into_iter()
+                        .zip(u32::from(expected).to_be_bytes())
+                    {
+                        assert!(a.abs_diff(b) <= tolerance, "{host:06x} {dark} {a} {b}");
                     }
                 }
             }
