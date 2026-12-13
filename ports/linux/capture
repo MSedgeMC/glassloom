@@ -294,6 +294,34 @@ if [[ -n ${GLASS_PREFERENCES:-} ]]; then
         sample group-standard
         contrast high
         sample group-restored
+
+        # Compare the default continuous capsule without changing the
+        # circular fixture used for the historical before/after scores.
+        key g
+        key d
+        sample shaped-regular
+        key 5
+        sample shaped-frosted
+        key 1
+        sample shaped-clear
+        key d
+
+        # A zero inactive scale must leave active Clear alone and agree
+        # with opting out of refraction on the surface while inactive.
+        key i
+        sample tuned-clear
+        for state in unbent disabled rebound; do
+            focus_companion
+            await_focus false
+            sample "$state-clear"
+            focus_fixture
+            await_focus true
+            case "$state" in
+                unbent) key i; key u ;;
+                disabled) key u ;;
+            esac
+        done
+        sample reset-clear
     fi
     vulkaninfo --summary >"$out/vulkan.txt" 2>/dev/null
     exit 0

@@ -21,6 +21,9 @@ struct Fixture {
     marker: bool,
     labels: bool,
     groups: bool,
+    continuous: bool,
+    flat_inactive: bool,
+    flat: bool,
 }
 
 struct Lab {
@@ -56,7 +59,8 @@ impl Render for Lab {
                 let profile = glassloom::GlassCalibration::for_window(w, cx);
                 let center = b.center();
                 let lens = Bounds::new(center - point(px(124.), px(38.)), size(px(248.), px(76.)));
-                let surface = GlassSurface::at_strength(f32::from(state.percent) / 100., px(38.));
+                let strength = f32::from(state.percent) / 100.;
+                let surface = GlassSurface::at_strength(strength, px(38.));
                 if state.groups && !state.bare {
                     // All groups use the same material and the same live profile.
                     let mut paint = |glass: GlassSurface, x, y, width, height| {
@@ -91,11 +95,23 @@ impl Render for Lab {
                         132.,
                     );
                 } else if !state.bare {
+                    let mut calibration = *profile;
+                    if state.flat_inactive {
+                        calibration
+                            .set(glassloom::GlassParameter::InactiveRefractionScale, 0.)
+                            .unwrap();
+                    }
+                    let surface = if state.continuous {
+                        GlassSurface::default_shape_at_strength(strength)
+                    } else {
+                        surface
+                    }
+                    .refraction(!state.flat);
                     let mask = state.clipped.then(|| ContentMask {
                         bounds: Bounds::new(lens.origin, size(px(124.), lens.size.height)),
                     });
                     w.with_content_mask(mask, |w| {
-                        surface.paint_with_calibration(lens, w, profile);
+                        surface.paint_with_calibration(lens, w, &calibration);
                     });
                 }
                 if state.overlap {
@@ -179,6 +195,9 @@ impl Render for Lab {
                     }
                     "b" => state.bare = !state.bare,
                     "g" => state.groups = !state.groups,
+                    "d" => state.continuous = !state.continuous,
+                    "i" => state.flat_inactive = !state.flat_inactive,
+                    "u" => state.flat = !state.flat,
                     "t" => state.steps = !state.steps,
                     "l" => state.labels = !state.labels,
                     "r" => {
@@ -228,6 +247,9 @@ fn main() {
                             marker: false,
                             labels: true,
                             groups: false,
+                            continuous: false,
+                            flat_inactive: false,
+                            flat: false,
                         },
                     }
                 })

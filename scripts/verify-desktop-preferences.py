@@ -20,7 +20,9 @@ FOCUS = tuple(f"{state}-{name}" for name in ("clear", "frosted", "regular")
               for state in ("inactive", "standard", "repeated", "returned"))
 GROUPS = ("bare", "group", "group-edited", "group-inactive", "group-inactive-standard",
           "group-standard-edited", "group-standard", "group-restored")
-MATERIAL = (*ACTIVE, *FOCUS, *GROUPS)
+SHAPE = ("shaped-regular", "shaped-frosted", "shaped-clear")
+BEND = ("tuned-clear", "unbent-clear", "disabled-clear", "rebound-clear", "reset-clear")
+MATERIAL = (*ACTIVE, *FOCUS, *GROUPS, *SHAPE, *BEND)
 BASELINE = MAC.parents[1]/"interaction/desktop-preferences/baseline"
 DRAG = ("held", "contrast", "edited-high", "edited", "again", "still", "reverse", "returned",
         "resumed", "edited-restored", "restored", "released")
@@ -51,18 +53,20 @@ def collect(folder, scale, study, names):
 @lru_cache(None)
 def references(theme, scale):
     # Register at native resolution, then area-average the 2× specimen for 1×.
+    def registered(bare, frame):
+        cy = round(center_y(bare, frame))
+        crop = Image.fromarray(frame[cy-80:cy+80, 452:948].astype(np.uint8))
+        resized = crop.resize((248*scale, 80*scale), Image.Resampling.BOX)
+        return np.array(resized, dtype=np.int16)
+
     bare = read_rgb(MAC/"increased"/theme, "steps-backdrop")
-    targets = {}
-    for renderer, source, name in (("metal", "metal", "gpui"), ("swiftui", "increased", "swiftui")):
-        targets[renderer] = {}
-        for style in PRESETS:
-            frame = read_rgb(MAC/source/theme, f"steps-{name}-{style}")
-            cy = round(center_y(bare, frame))
-            crop = Image.fromarray(frame[cy-80:cy+80, 452:948].astype(np.uint8))
-            resized = crop.resize((248*scale, 80*scale), Image.Resampling.BOX)
-            targets[renderer][style] = np.array(resized, dtype=np.int16)
+    targets = {style: registered(bare, read_rgb(MAC/"increased"/theme, f"steps-swiftui-{style}"))
+               for style in PRESETS}
+    activation = MAC.parent/"activation"/theme
+    clear = registered(read_rgb(activation, "steps-backdrop-inactive"),
+                       read_rgb(activation, "steps-swiftui-clear-inactive"))
     _, masks = capsule_masks(np.empty((80*scale, 700*scale)), 40*scale)
-    return targets, {k: v[:, 226*scale:474*scale] for k, v in masks.items()}
+    return targets, clear, {k: v[:, 226*scale:474*scale] for k, v in masks.items()}
 
 
 def errors(actual, expected, masks):
@@ -71,7 +75,7 @@ def errors(actual, expected, masks):
 
 
 def inactive(frames, theme, scale):
-    # The only retained native inactive tonal steps are the lossless contact
+    # The high-contrast inactive steps survive in the lossless contact
     # sheet. Reproduce fixture.preset_sheet's crop and filter before grading.
     sheet = read_rgb(MAC/"metal/focus", theme)
     y, x = np.indices((82, 232)) + .5
@@ -89,7 +93,7 @@ def inactive(frames, theme, scale):
         previous = errors(metal, target, masks)
         if theme == "dark" and name == "regular":
             assert scores[name]["interior"] < previous["interior"] * .5, scores
-        assert scores[name]["interior"] < 7 and scores[name]["rim"] < 16, scores
+        assert scores[name]["interior"] < 5 and scores[name]["rim"] < 9, scores
     return scores
 
 
@@ -99,28 +103,39 @@ def material(frames, row, theme, scale):
     # preset and once with the edited groups. No wrong first draw is allowed.
     changes = [tuple(k) for k, _ in groupby(row["renders"])]
     assert changes == [("true", dark)] + [("false", dark), ("true", dark)] * 5, changes
-    for name, line in zip((*FOCUS, *GROUPS), row["focus"], strict=True):
-        active = name.startswith("returned-") if name in FOCUS else not name.startswith("group-inactive")
+    for name, line in zip((*FOCUS, *GROUPS, *SHAPE, *BEND), row["focus"], strict=True):
+        if name in FOCUS:
+            active = name.startswith("returned-")
+        else:
+            active = not name.startswith(("group-inactive", "unbent-", "disabled-", "rebound-"))
         strength = {"clear": 0, "frosted": 100}.get(name.split("-")[-1], 50)
         expected = f"{name} fixture strength={strength} active={str(active).lower()} scale={scale} "
         assert line == expected + f"bare={str(name == 'bare').lower()} dark={dark}", line
 
-    targets, masks = references(theme, scale)
+    targets, clear, masks = references(theme, scale)
     baseline = read_rgb(BASELINE, f"{theme}-{scale}-material")
     before = dict(zip(ACTIVE, np.split(baseline, len(ACTIVE))))
-    current = {k: frames[k][36*scale:116*scale, 6*scale:254*scale] for k in ACTIVE}
+    current = {k: frames[k][36*scale:116*scale, 6*scale:254*scale] for k in (*ACTIVE, *SHAPE, *BEND)}
     for k in ("standard", "edited", "frosted"):
         np.testing.assert_array_equal(before[k], current[k], err_msg=f"unexpected {k} change")
-    scores = {"inactive": inactive(frames, theme, scale), "active": {}, "before": {}}
-    for name, reference in targets["swiftui"].items():
+    # Clear keeps the same diffuse material in both modes. The standard
+    # activation study supplies an independent full-resolution reference.
+    unbent = errors(current["unbent-clear"], clear, masks)
+    restored = errors(current["rebound-clear"], clear, masks)
+    assert restored["rim"] < unbent["rim"] * .6 and restored["interior"] < unbent["interior"], (unbent, restored)
+    scores = {"inactive": inactive(frames, theme, scale), "active": {}, "before": {},
+              "continuous": {}, "inactive_clear": {"unbent": unbent, "restored": restored}}
+    for name, reference in targets.items():
         old = scores["before"][name] = errors(before[name], reference, masks)
         new = scores["active"][name] = errors(current[name], reference, masks)
+        shaped = scores["continuous"][name] = errors(current["shaped-"+name], reference, masks)
+        assert shaped["interior"] < 4 and shaped["rim"] < new["rim"], scores
         if name == "clear":
             assert new["rim"] < old["rim"] * .75 and new["interior"] <= old["interior"], scores
-        elif theme == "dark" and name == "regular":
+        elif name == "regular" and theme == "dark":
             assert new["interior"] < old["interior"] * .5 and new["rim"] < old["rim"], scores
-        else:
-            assert max(errors(current[name], targets["metal"][name], masks).values()) < 4, scores
+        elif name == "regular":
+            assert new["rim"] < old["rim"] * .85 and new["interior"] <= old["interior"], scores
     return scores
 
 
@@ -179,6 +194,9 @@ def grade(study, frames, row, theme, scale):
         different("group", "group-inactive")
         different("group-inactive", "group-inactive-standard")
         different("group-standard", "group-standard-edited")
+        same("clear", "tuned-clear", "reset-clear")
+        same("unbent-clear", "disabled-clear")
+        same("inactive-clear", "rebound-clear")
         group_geometry(frames, scale)
         return material(frames, row, theme, scale)
 
@@ -208,7 +226,7 @@ def verify(source, output, recorded):
         output.mkdir(parents=True, exist_ok=True)
     index = output/"results.json"
     rows = json.loads(index.read_text()) if recorded else {}
-    maxima = {"before": 0., "active": 0., "inactive": 0.}
+    maxima = {}
     for theme, backend, scale, study in product(("light", "dark"), ("x11", "wayland"), (1, 2), CROPS):
         key = f"{theme}/{backend}-{scale}/{study}"
         names = MATERIAL if study == "material" else DRAG
@@ -234,9 +252,17 @@ def verify(source, output, recorded):
                 assert row["errors"] == scores, key
             row["errors"] = scores
             for renderer, presets in scores.items():
-                maxima[renderer] = max(maxima[renderer], *(max(r.values()) for r in presets.values()))
-    if not recorded:
+                for style, regions in presets.items():
+                    key = style if renderer == "inactive_clear" else renderer
+                    maxima[key] = max(maxima.get(key, 0.), *regions.values())
+    # The showcase reads this order to crop each state by name.
+    layout = output/"frames.json"
+    order = dict(baseline=list(ACTIVE), material=list(MATERIAL), drag=list(DRAG))
+    if recorded:
+        assert json.loads(layout.read_text()) == order, layout
+    else:
         index.write_text(json.dumps(rows, indent=2)+"\n")
+        layout.write_text(json.dumps(order, indent=2)+"\n")
     print(f"{len(rows)} Linux preference windows passed. Worst regional RGB MAE vs SwiftUI out of 255", maxima)
 
 
