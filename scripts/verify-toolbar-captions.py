@@ -88,7 +88,9 @@ def selection(frame, scale):
     # Ignore colored glyph edges. Measure the contiguous blue fill itself.
     cols = np.flatnonzero(menu.sum(axis=0) > 12*scale)
     band = max(np.split(cols, np.flatnonzero(np.diff(cols) > 1) + 1), key=len)
-    rows = np.flatnonzero(menu[:, band].sum(axis=1) > 30*scale)
+    # A long row of subpixel-antialiased glyphs can contain more than
+    # 30 blue fragments, especially behind a translucent child panel.
+    rows = np.flatnonzero(menu[:, band].sum(axis=1) > max(30*scale, len(band)*0.48))
     assert len(rows) >= 19*scale
     return [round(float(n/scale), 1) for n in (band[0], band[-1]+1, (rows[0]+rows[-1]+1)/2+round(49*scale))]
 
@@ -170,6 +172,11 @@ def main():
     if not paths:
         before = {step: selection(pixels(ROOT / f"before/{step}.png"), 1) for step in ("tools", "share")}
         assert before["share"][1] > before["tools"][0], before
+        for platform in platforms:
+            frame = pixels(ROOT / f"before/{platform}.png")[-280:]
+            span = title_bounds(frame, 1, 310)
+            assert span and span[1] > 290, (platform, span)
+            before[platform] = span
         results["before"] = before
         summary = ROOT / "results.json"
         if args.record:
