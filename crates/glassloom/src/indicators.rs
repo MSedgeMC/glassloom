@@ -201,6 +201,9 @@ impl Indicator {
                 el.aria_min_numeric_value(scale.min)
                     .aria_max_numeric_value(scale.max)
                     .aria_numeric_value(value)
+                    .when_some(scale.step_size(), |el, step| {
+                        el.aria_numeric_value_step(step)
+                    })
             });
         #[cfg(target_os = "windows")]
         let control = {

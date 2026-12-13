@@ -373,7 +373,12 @@ impl RenderOnce for GlassSlider {
             .w_full()
             .min_w(px(32.))
             .h(px(26.))
-            .child(face);
+            .child(face)
+            .when(disabled, |el| {
+                // Do not let a click on an unavailable input move keyboard focus
+                // to the nearest focusable ancestor.
+                el.on_mouse_down(MouseButton::Left, |_, w, _| w.prevent_default())
+            });
         #[cfg(target_os = "windows")]
         let control = {
             use crate::windows_access::{NumericRange, Role};

@@ -303,7 +303,12 @@ impl RenderOnce for GlassStepper {
             .flex_none()
             .w(px(20.))
             .h(px(24.))
-            .child(face);
+            .child(face)
+            .when(disabled, |el| {
+                // Do not let a click on an unavailable input move keyboard focus
+                // to the nearest focusable ancestor.
+                el.on_mouse_down(MouseButton::Left, |_, w, _| w.prevent_default())
+            });
         #[cfg(target_os = "windows")]
         let control = {
             use crate::windows_access::{NumericRange, Role};
