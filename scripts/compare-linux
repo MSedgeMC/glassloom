@@ -35,6 +35,7 @@ installed=0
 menu=0
 menu_timing=0
 menu_tree=0
+menu_appearance=0
 menu_opaque=0
 sheet=0
 nested=0
@@ -165,6 +166,7 @@ elif [ "${1:-}" = --indicators ]; then
     shift
     case "${1:-}" in
         --activity) indicator_test=activity; shift ;;
+        --system-motion) indicator_test=system-motion; shift ;;
         --timed) indicator_test=timed; shift ;;
     esac
 elif [ "${1:-}" = --checkbox ]; then
@@ -225,7 +227,11 @@ elif [ "${1:-}" = --menu ]; then
     menu=1
     shift
     if [ "${1:-}" = --first-open ]; then menu_timing=1; shift; fi
-    if [ "${1:-}" = --tree ]; then
+    if [ "${1:-}" = --appearance ]; then
+        menu_appearance=1
+        menu_tree=1
+        shift
+    elif [ "${1:-}" = --tree ]; then
         menu_tree=1
         shift
         if [ "${1:-}" = --opaque ]; then menu_opaque=1; shift; fi
@@ -382,6 +388,30 @@ if [ "$example" = glass_preparation ]; then
         done
     done
     "${PYTHON:-python3}" scripts/verify-glass-preparation.py "$out" "$appearance" $preparation_flag
+    exit 0
+fi
+if [ "$menu_appearance" = 1 ]; then
+    for surface in live opaque; do
+        if [ "$surface" = opaque ]; then menu_opaque=1; fi
+        for scenario in light dark late absent; do
+            appearance=dark
+            portal=ready
+            case "$scenario" in
+                light) appearance=light ;;
+                late|absent) portal=$scenario ;;
+            esac
+            for backend in x11 wayland; do
+                for scale in 1 2; do
+                    dir="$out/$surface/$scenario/$backend-$scale"
+                    side=right
+                    if [ "$scale" = 2 ]; then side=left; fi
+                    run_window -e GLASS_MENU_TREE="$side" -e GLASS_MENU_OPAQUE="$menu_opaque" \
+                        -e GLASS_MENU_APPEARANCE="$portal" -e GLASS_CLEAR_TIMING=1
+                done
+            done
+        done
+    done
+    "${PYTHON:-python3}" scripts/verify-menu-appearance.py "$out"
     exit 0
 fi
 if [ "$menu_tree" = 1 ]; then

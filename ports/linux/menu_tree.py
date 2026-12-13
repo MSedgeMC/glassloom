@@ -151,6 +151,9 @@ with fixture_pointer(backend, scale, geometry) as pointer:
     record("preview", "Fine", "None / 0", True)
     key("Right")
     record("grandchild", "Fine", "None / 0", True)
+    if os.environ.get("GLASS_MENU_APPEARANCE"):
+        print(json.dumps(steps))
+        sys.exit(0)
     key("Escape")
     record("back", "Weight", "None / 0", True)
     key("Left")

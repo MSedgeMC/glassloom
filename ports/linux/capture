@@ -40,8 +40,9 @@ appearance=${GLASS_APPEARANCE:-light}
 mkdir -p "$out"
 export XDG_RUNTIME_DIR
 XDG_RUNTIME_DIR=$(mktemp -d)
-display_pid= manager_pid= app_pid= companion_pid=
+display_pid= manager_pid= app_pid= companion_pid= portal_pid=
 cleanup() {
+    if [[ -n $portal_pid ]]; then kill -CONT "$portal_pid" 2>/dev/null || true; fi
     for pid in "$companion_pid" "$app_pid" "$manager_pid" "$display_pid"; do
         if [[ -n $pid ]]; then kill "$pid" 2>/dev/null || true; fi
     done
@@ -160,6 +161,17 @@ if [[ ${GLASS_LIBRARY:-0} == 1 || ${GLASS_SCROLL_GLASS:-0} == 1 || ${GLASS_SHAPE
 else
     set_appearance light
 fi
+if [[ ${GLASS_INDICATOR_TEST:-} == system-motion ]]; then
+    gsettings set org.gnome.desktop.interface enable-animations false
+    for _ in {1..60}; do
+        value=$(gdbus call --session --dest org.freedesktop.portal.Desktop \
+            --object-path /org/freedesktop/portal/desktop --method org.freedesktop.portal.Settings.ReadOne \
+            org.gnome.desktop.interface enable-animations)
+        [[ $value == '(<false>,)' ]] && break
+        sleep .1
+    done
+    [[ $value == '(<false>,)' ]]
+fi
 options=()
 if [[ ${GLASS_MENU_OPAQUE:-0} == 1 ]]; then options+=(--opaque); fi
 if [[ ${GLASS_LIBRARY_SETTINGS:-0} == orca ]]; then
@@ -182,6 +194,17 @@ if [[ ${GLASS_SWITCH_LIFT:-0} == 1 || ${GLASS_MENU_TIMING:-0} == 1 ]]; then
         companion_pid=$!
     fi
 fi
+case ${GLASS_MENU_APPEARANCE:-} in
+    late)
+        # Only stop the settings service in this isolated dbus-run-session.
+        portal_pid=$(gdbus call --session --dest org.freedesktop.DBus \
+            --object-path /org/freedesktop/DBus --method org.freedesktop.DBus.GetConnectionUnixProcessID \
+            org.freedesktop.portal.Desktop | grep -oE '[0-9]+,' | tr -d ',')
+        [[ $portal_pid =~ ^[1-9][0-9]+$ ]]
+        kill -STOP "$portal_pid"
+        ;;
+    absent) export DBUS_SESSION_BUS_ADDRESS="unix:path=$XDG_RUNTIME_DIR/missing" ;;
+esac
 GLASS_TRACE_FIXTURE=1 RUST_LOG=info "$binary" "${options[@]}" >"$out/window.log" 2>&1 &
 app_pid=$!
 for _ in {1..200}; do
@@ -195,6 +218,44 @@ for _ in {1..200}; do
     sleep .1
 done
 focus_fixture
+if [[ -n ${GLASS_MENU_APPEARANCE:-} ]]; then
+    checkpoint() {
+        sleep .6
+        kill -0 "$app_pid"
+        capture "$1"
+        # Keep the entire sequence, including any wrong renders before settling.
+        awk '/^menu appearance / {print $3}' "$out/window.log" >"$out/$1.trace"
+        test -s "$out/$1.trace"
+    }
+    if [[ $backend == x11 ]]; then geometry="$wid"; else geometry=$(rect); fi
+    # Allow the compositor to map the client. Only a completely black buffer
+    # can be skipped. The render log starts before the first mapping.
+    PYTHONPATH=/study/ports/linux python3 - "$backend" "$geometry" "$out/mapped.png" <<'PYTHON'
+import sys
+from pointer_fixture import visible_snapshot
+visible_snapshot(*sys.argv[1:])
+PYTHON
+    checkpoint initial
+    case $GLASS_MENU_APPEARANCE in
+        late)
+            kill -CONT "$portal_pid"
+            portal_pid=
+            checkpoint recovered
+            ;;
+        absent) vulkaninfo --summary >"$out/vulkan.txt" 2>/dev/null; exit 0 ;;
+    esac
+    # Keep three levels open on Fine while the desktop changes twice.
+    python3 /study/ports/linux/menu_tree.py "$app_pid" "$backend" "$geometry" "$out" >"$out/tree.json"
+    checkpoint opened
+    if [[ $appearance == dark ]]; then set_appearance light; else set_appearance dark; fi
+    checkpoint changed
+    set_appearance "$appearance"
+    checkpoint restored
+    key Return
+    checkpoint selected
+    vulkaninfo --summary >"$out/vulkan.txt" 2>/dev/null
+    exit 0
+fi
 if [[ -n ${GLASS_MENU_TREE:-} ]]; then
     if [[ $backend == x11 ]]; then geometry="$wid"; else geometry=$(rect); fi
     python3 /study/ports/linux/menu_tree.py "$app_pid" "$backend" "$geometry" "$out" >"$out/tree.json"
