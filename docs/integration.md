@@ -193,6 +193,21 @@ python3 scripts/verify-windows-progress-groups.py dark --capture target/windows-
 
 Use `--check-recorded` in place of `--capture target/windows-study` to regrade the archived Windows runs. The indicator comparison converts native captures through their embedded display profile to sRGB and matches the 2× Mac grid to the 96 DPI Windows grid. Window readbacks provide the Windows motion samples. The grouped control check measures the visible bridge separately from the buttons that receive clicks and drags. [Progress and capacity](research.md#windows-progress-and-capacity) · [Grouped toolbar input](research.md#windows-grouped-toolbar-input)
 
+### Replay Windows layout and range controls
+
+Use a Windows test desktop in Light mode at 100% display scaling. Start in the prepared checkout with Git Bash. The [replay](../ports/windows/components.py) moves the real pointer, sends keys and temporarily changes app appearance. Leave the foreground windows unobstructed until it restores the original appearance.
+
+```sh
+python -m pip install Pillow numpy comtypes==1.4.14
+cargo build --locked -p glassloom --features windows-glass --example collections --example adaptive --example paths --example splits --example stepper --example slider
+python ports/windows/components.py target/debug/examples target/components
+python scripts/verify-windows-components.py --capture target/components
+```
+
+Use `python3 scripts/verify-windows-components.py --check-recorded` on any desktop with Pillow and NumPy to regrade the [archived results](research.md#windows-layout-and-range-controls). Add `--study splits` to isolate one example. The [workflow](../.github/workflows/windows-components.yml) also saves the desktop and compiler versions.
+
+The stepper, slider and both dividers expose numeric values, limits, orientation and small changes through UI Automation. Use `RangeValue.SetValue` for an absolute change. Read the value back after the redraw because the control can snap or clamp it. The Windows dividers expose a writable slider with the role description `splitter`. Its orientation is the direction of travel. For example, the divider between columns moves horizontally.
+
 ## Put glass behind content
 
 Add the surface as the first child of a sized, positioned container. Paint something with visible detail behind the container. Later children stay sharp and receive input according to the host control’s normal GPUI behavior.

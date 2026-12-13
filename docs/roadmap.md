@@ -3,7 +3,7 @@
 <!-- progress:start -->
 **[SwiftUI component parity](components.md)** · 0 of 134 verified on all three platforms. 77 partial and 57 planned.
 
-402 of 402 component–platform pairs still need verification (100.0% pending). 215 have evidence (53.5%), including 0 verified. 187 have no recorded comparison.
+402 of 402 component–platform pairs still need verification (100.0% pending). 231 have evidence (57.5%), including 0 verified. 171 have no recorded comparison.
 
 **1.0 must-haves** · 0 of 45 components verified on all three platforms. 135/135 pairs have evidence (100.0%). 135 pairs still need verification.
 
@@ -147,7 +147,7 @@ Use real release-build footage, label any slow motion and include captions and a
 
 ### Sliders and pickers
 
-SwiftUI button, picker and slider fixtures run on Mac and iPhone simulator. The [public slider](research.md#desktop-glass-slider) stayed within 1 pt of the SwiftUI thumb width in five Mac snapshots. Mean width error over nine motion phases fell to 0.37 pt in Aqua and 0.40 pt in Dark Aqua. The stepped example passed Mac accessibility actions and Linux keyboard, AT-SPI, reversal, Escape and outside release checks. All 16 Linux drags showed stretch and recoil on software Vulkan. After the [slider redraw fix](research.md#slider-position-after-a-reversal), all 20 Mac recordings ended centered at 19 pt. In a separate [continuous tracking comparison](research.md#continuous-slider-travel), smoothing brought mean position error from 4.33 to 3.18 pt with early redraw enabled. The [stepped comparison](research.md#stepped-slider-travel) reduced mean thumb position error from 4.70 to 2.92 pt while preserving the full value sequence. [Linux frame tags](research.md#linux-slider-input-and-readback) located older X11 captures after the target paint. The earlier late Wayland step remains open. Fast turns, hardware timing, Windows and touch behavior remain open. The desktop glass button has measured press, cancellation, keyboard and accessibility behavior on macOS. The GPUI segmented picker now matches the sampled Mac drag, reversal, release and keyboard selection. Its radio group has live macOS, X11 and Wayland checks.
+SwiftUI button, picker and slider fixtures run on Mac and iPhone simulator. The [public slider](research.md#desktop-glass-slider) stayed within 1 pt of the SwiftUI thumb width in five Mac snapshots. Mean width error over nine motion phases fell to 0.37 pt in Aqua and 0.40 pt in Dark Aqua. The stepped example passed Mac accessibility actions and Linux keyboard, AT-SPI, reversal, Escape and outside release checks. All 16 Linux drags showed stretch and recoil on software Vulkan. After the [slider redraw fix](research.md#slider-position-after-a-reversal), all 20 Mac recordings ended centered at 19 pt. In a separate [continuous tracking comparison](research.md#continuous-slider-travel), smoothing brought mean position error from 4.33 to 3.18 pt with early redraw enabled. The [stepped comparison](research.md#stepped-slider-travel) reduced mean thumb position error from 4.70 to 2.92 pt while preserving the full value sequence. [Linux frame tags](research.md#linux-slider-input-and-readback) located older X11 captures after the target paint. The earlier late Wayland step remains open. The [Windows range study](research.md#windows-layout-and-range-controls) checks UI Automation, keyboard steps and the painted track. Fast turns, hardware timing, Windows pointer tracking and touch behavior remain open. The desktop glass button has measured press, cancellation, keyboard and accessibility behavior on macOS. The GPUI segmented picker now matches the sampled Mac drag, reversal, release and keyboard selection. Its radio group has live macOS, X11 and Wayland checks.
 
 ### Toolbar geometry
 
@@ -163,7 +163,7 @@ On solid colors, [toolbar rim error](research.md#toolbar-rim-and-highlights) fel
 
 ### Steppers
 
-The [desktop stepper](research.md#desktop-stepper) matched SwiftUI’s value and callback count in 14 states in both appearances. X11 and Wayland passed pointer, keyboard and AT-SPI checks at 1× and 2× on software Vulkan. The Mac accessibility client operated both the parent and its two arrow buttons. Check spoken values, focus recovery and a Windows window next.
+The [desktop stepper](research.md#desktop-stepper) matched SwiftUI’s value and callback count in 14 states in both appearances. X11 and Wayland passed pointer, keyboard and AT-SPI checks at 1× and 2× on software Vulkan. The Mac accessibility client operated both the parent and its two arrow buttons. The [Windows replay](research.md#windows-layout-and-range-controls) checks 14 reported values, pointer repeat, cancellation, keyboard changes and dimming at both limits. Check spoken values, disabled input and focus recovery next.
 
 ### Switches and menus
 
@@ -193,7 +193,7 @@ Decorative bitmaps now have SwiftUI comparisons for asset density, sizing, crop 
 
 ### Vector drawing and nested corners
 
-[Nested corners and vector paths](research.md#nested-corners-and-vector-paths) covers uniform padding, nearest-parent geometry, both fill rules, curve hits, clipped translations and drawing order. Test uneven margins, transformed contours, arbitrary masks, stroke caps and joins, accessibility and native Windows before verification.
+[Nested corners and vector paths](research.md#nested-corners-and-vector-paths) covers uniform padding, nearest-parent geometry, both fill rules, curve hits, clipped translations and drawing order. At 96 DPI the [Windows replay](research.md#windows-layout-and-range-controls) matched 32 pointer checks per appearance and improved the minimum red stroke overlap from 90.54% to 92.14%. Test uneven margins, transformed contours, arbitrary masks, stroke caps and joins, accessibility and larger windows using the four-sample fallback.
 
 ### Shape geometry
 
@@ -205,7 +205,7 @@ The [shape study](research.md#shape-outlines-and-glass) compares six filled shap
 
 ### Scrolling and grids
 
-[Scrolling and grid placement](research.md#scrolling-and-grid-placement) covers fixed-size lazy stacks and grids on both axes, index jumps, clipped cells, explicit rows and a two-column span. The Mac and Linux runs matched all 200 pointer targets. Mac also matched a 48 pt wheel step and reversal. [Wheel input behind glass](research.md#wheel-input-behind-glass) adds eager variable-size content, 40 Mac direction checks and settled Linux wheel steps through all three materials. [Nested wheel routing](research.md#nested-wheel-routing) matches all 54 precise SwiftUI positions for both vertical and horizontal pages in light and dark. Linux matched 432 precise Wayland positions and 136 discrete X11 positions. Open work includes phased trackpad handoff, input-to-display latency, momentum, variable-size lazy collections, adaptive tracks, focus and accessibility across recycled cells, and Windows runtime comparison.
+[Scrolling and grid placement](research.md#scrolling-and-grid-placement) covers fixed-size lazy stacks and grids on both axes, index jumps, clipped cells, explicit rows and a two-column span. The Mac and Linux runs matched all 200 pointer targets. [Windows](research.md#windows-layout-and-range-controls) matched another 40 and restored the original grid in both appearances. Mac also matched a 48 pt wheel step and reversal. [Wheel input behind glass](research.md#wheel-input-behind-glass) adds eager variable-size content, 40 Mac direction checks and settled Linux wheel steps through all three materials. [Nested wheel routing](research.md#nested-wheel-routing) matches all 54 precise SwiftUI positions for both vertical and horizontal pages in light and dark. Linux matched 432 precise Wayland positions and 136 discrete X11 positions. Open work includes phased trackpad handoff, input-to-display latency, momentum, variable-size lazy collections, adaptive tracks, focus and accessibility across recycled cells, and Windows wheel behavior.
 
 ### Single-line fields
 
@@ -229,11 +229,11 @@ The [column form study](research.md#settings-forms) covers shared labels, nested
 
 ### Adaptive layout
 
-The [adaptive layout study](research.md#adaptive-layout-and-coordinates) covers exact fits, one-point reductions, overflow, pointer routing and three coordinate spaces on Mac and software Linux. Next compare flexible content, focus after replacement, safe areas, transforms and native Windows.
+The [adaptive layout study](research.md#adaptive-layout-and-coordinates) covers exact fits, one-point reductions, overflow, pointer routing and three coordinate spaces. Snapping half pixels to even device coordinates removed a one-pixel drift on [Windows](research.md#windows-layout-and-range-controls) and kept the X11 and Wayland measurements exact. Next compare flexible content, focus after replacement, safe areas, transforms and fractional display scales.
 
 ### Resizable panes
 
-The [split view study](research.md#resizable-split-views) covers both axes, off-center grabs, missed drags, reversals and all four minimums on Mac and software Linux. Linux also covers keyboard input and AT-SPI resizing. Compare live drag timing, parent resize, nested panes, persisted positions, Mac accessibility and native Windows before verification.
+The [split view study](research.md#resizable-split-views) covers both axes, off-center grabs, missed drags, reversals and all four minimums on Mac and software Linux. Linux and [Windows](research.md#windows-layout-and-range-controls) also cover keyboard input and external resizing through AT-SPI and UI Automation. Compare live drag timing, parent resize, nested panes, persisted positions, Mac accessibility and spoken feedback before verification.
 
 ### Sheets
 
