@@ -16,6 +16,9 @@ on:
       - 'src/table_study.rs'
       - 'scripts/verify-table.py'
       - 'ports/windows/table.py'
+      - 'ports/windows/desktop.py'
+      - 'crates/glassloom/src/collection.rs'
+      - 'evidence/interaction/table/mac/*/swiftui/**'
       - 'ports/table_replay.py'
 
 permissions:
@@ -76,6 +79,11 @@ jobs:
             target/debug/glassloom-probe --capture-table "$out" "$theme" > "$out/app.log"
             python3 ports/table_replay.py "$out"
           done
+      - name: Compare Mac pixels and state with SwiftUI
+        run: |
+          python3 -m venv "$RUNNER_TEMP/verify"
+          "$RUNNER_TEMP/verify/bin/python" -m pip install Pillow numpy
+          "$RUNNER_TEMP/verify/bin/python" scripts/verify-table.py --mac target/table
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
         if: always()
         with:
@@ -104,6 +112,7 @@ jobs:
             /scripts/
             /src/
             /reference/interaction/table.steps
+            /evidence/interaction/table/mac/*/swiftui/
       - uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9
         with:
           path: |
@@ -130,6 +139,8 @@ jobs:
             run = "$env:GITHUB_SERVER_URL/$env:GITHUB_REPOSITORY/actions/runs/$env:GITHUB_RUN_ID"
           } | ConvertTo-Json | Set-Content target/table/environment.json
           python ports/windows/table.py target/debug/examples/table.exe target/table
+      - name: Compare Windows pixels and UI Automation with the recorded reference
+        run: python scripts/verify-table.py --windows target/table
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
         if: always()
         with:
