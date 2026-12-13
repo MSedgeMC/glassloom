@@ -99,11 +99,14 @@ impl Lens {
         ];
         // At 1080p the final mip halves 135 rows to 67. Copy that axis
         // intact for exact UVs, but only nearby rows can feed a lookup.
-        // Allow three level-4 texels for downsampling and linear filtering.
+        // Allow three texels for downsampling and linear filtering at the
+        // coarsest sampled level. A 1x Regular lens stops at level 3, since
+        // the area taps use log2(frost) and its detail sample uses LOD 0.5.
         if inward {
+            let block = if self.frost <= 8. { 8 } else { ALIGN };
             for i in 0..2 {
-                if viewport[i] >= 256 && viewport[i] % ALIGN == ALIGN / 2 {
-                    let reach = pad + 3. * ALIGN as f32;
+                if viewport[i] >= 16 * block && viewport[i] % block == block / 2 {
+                    let reach = pad + 3. * block as f32;
                     read[i] = self.bounds[i] - reach;
                     read[i + 2] = self.bounds[i] + self.bounds[i + 2] + reach;
                 }

@@ -153,13 +153,13 @@ def compare_regions(metal, output):
 
     with Image.open(ROOT/"reference/groups/coffee.png") as image:
         art = image.convert("RGBA")
-    for w, h in [(1920, 1080), (3840, 2160)]:
+    for w, h, scale in [(960, 540, 1), (1920, 1080, 2), (3840, 2160, 2)]:
         source = art.resize((w, h), Image.Resampling.BILINEAR)
         for count in (1, 8, 24):
             cols, rows = min(8, count), max(1, count//8)
-            lenses = [lens_parameters(w, h/2 + (i//cols-(rows-1)/2)*168, .5,
-                         cx=w/2 + (i%cols-(cols-1)/2)*112, dark=False,
-                         scale=2, continuous=(48, 48, 24)) for i in range(count)]
+            lenses = [lens_parameters(w, h/2 + (i//cols-(rows-1)/2)*84*scale, .5,
+                         cx=w/2 + (i%cols-(cols-1)/2)*56*scale, dark=False,
+                         scale=scale, continuous=(48, 48, 24)) for i in range(count)]
             label = f"{w}x{h}-{count}"
             run(label, source, lenses, repeats=13)
             assert batches[label]["passes"] == cols, label
