@@ -70,18 +70,21 @@ struct AdaptiveToolbar: App {
             try await Task.sleep(for: .milliseconds(420))
             let capture = try await ControlRecording(windowID: window.windowNumber, scale: window.backingScaleFactor)
             try await capture.capture(to: folder.appendingPathComponent("frame-\(step).png"))
-            if width == 520 {
+            if [520, 440, 360].contains(width) {
+                let sequence = width == 520
+                    ? [("\u{f701}", 125), ("\u{f701}", 125)]
+                    : [("\u{f701}", 125), ("\u{f703}", 124), ("\u{f701}", 125)]
                 // Keep sending events while AppKit is in menu tracking mode.
                 DispatchQueue.global().asyncAfter(deadline: .now() + 0.35) {
-                    for (character, code) in [("\u{f701}", 125), ("\u{f701}", 125), ("\r", 36), ("\u{1b}", 53)] {
+                    for (character, code) in sequence + [("\r", 36), ("\u{1b}", 53)] {
                         capture.key(true, character, UInt16(code))
                         capture.key(false, character, UInt16(code))
                         Thread.sleep(forTimeInterval: 0.14)
                     }
                 }
-                capture.mouse(.leftMouseDown, 494, 26)
-                capture.mouse(.leftMouseUp, 494, 26)
-                try await Task.sleep(for: .milliseconds(1100))
+                capture.mouse(.leftMouseDown, CGFloat(width - 26), 26)
+                capture.mouse(.leftMouseUp, CGFloat(width - 26), 26)
+                try await Task.sleep(for: .milliseconds(1400))
             } else if width == 640 && step > 0 {
                 for x: CGFloat in [376, 421, 473, 518, 562, 614] {
                     capture.mouse(.leftMouseDown, x, 26)
