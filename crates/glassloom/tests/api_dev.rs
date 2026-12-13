@@ -51,3 +51,22 @@ fn menu_accessories_follow_the_same_saved_appearance_profile() {
         );
     }
 }
+
+#[test]
+fn share_panel_style_with_a_custom_preview() {
+    use glassloom::{
+        GlassMenuSurface,
+        gpui::{App, Div, Window},
+    };
+    let panel = GlassMenuSurface::default()
+        .strength(0.42)
+        .opaque_backdrop(glassloom::gpui::rgb(0x388fa3))
+        .opaque(false);
+    element(
+        GlassMenu::new("preview", "Layers")
+            .surface(panel)
+            .item("Layers", |_, _| {}),
+    );
+    let _: fn(GlassMenuSurface, &Window, &App) -> Div = GlassMenuSurface::element;
+    let _: fn(GlassMenuSurface, &Window) -> bool = GlassMenuSurface::is_opaque;
+}

@@ -8,8 +8,7 @@ pub(super) struct Panels {
     pub position: Option<Point<Pixels>>,
     pub dark: bool,
     pub opaque: bool,
-    pub backdrop: Option<gpui::Rgba>,
-    pub strength: f32,
+    pub surface: GlassMenuSurface,
     pub accent: Hsla,
 }
 
@@ -58,14 +57,7 @@ impl Panels {
     ) -> Vec<gpui::Div> {
         let mut panels = Vec::with_capacity(tracking.path.len() + 1);
         let state = &self.state;
-        let (dark, opaque, strength, accent) = (self.dark, self.opaque, self.strength, self.accent);
-        let backdrop = self.backdrop;
-        let profile = crate::GlassCalibration::for_window(window, cx);
-        let radius = px(profile.value(crate::GlassParameter::MenuPanelRadius));
-        let shadow = gpui::Rgba {
-            a: profile.value(crate::GlassParameter::MenuShadowOpacity),
-            ..rgba(0)
-        };
+        let (dark, opaque, accent) = (self.dark, self.opaque, self.accent);
         // Enabled text, disabled text and separators over the panel face.
         let [foreground, disabled, divider] = match (opaque, dark) {
             (true, true) => [216, 63, 36],
@@ -142,48 +134,23 @@ impl Panels {
                 below
             })
             .max(px(1.));
-            let panel = div()
+            let panel = self
+                .surface
+                .panel(window, cx, move |w| {
+                    if let Some((list, i, bounds, offset, row)) = anchor
+                        && (list.bounds() != bounds
+                            || list.offset() != offset
+                            || list.bounds_for_item(i) != row)
+                    {
+                        w.refresh();
+                    }
+                })
                 .id(("menu-panel", depth))
-                .relative()
                 .flex()
                 .flex_col()
                 .occlude()
-                .rounded(radius)
                 .w(panel_width)
                 .max_h(max_height)
-                .shadow(vec![BoxShadow {
-                    color: shadow.into(),
-                    offset: point(px(0.), px(9.)),
-                    blur_radius: px(20.),
-                    spread_radius: px(0.),
-                    #[cfg(gpui_accesskit)]
-                    inset: false,
-                }])
-                .child(
-                    canvas(
-                        |_, _, _| (),
-                        move |bounds, _, w, cx| {
-                            if let Some((list, i, bounds, offset, row)) = anchor
-                                && (list.bounds() != bounds
-                                    || list.offset() != offset
-                                    || list.bounds_for_item(i) != row)
-                            {
-                                w.refresh();
-                            }
-                            GlassSurface::at_strength(strength, radius)
-                                .opaque(opaque)
-                                .paint_lens(
-                                    bounds,
-                                    crate::Lens::Menu { backdrop },
-                                    w,
-                                    crate::GlassCalibration::for_window(w, cx),
-                                );
-                        },
-                    )
-                    .absolute()
-                    .inset_0()
-                    .size_full(),
-                )
                 .when(depth == 0, |el| {
                     el.on_mouse_up_out(MouseButton::Left, move |event, _, cx| {
                         // All panels participate in a single drag, even when a

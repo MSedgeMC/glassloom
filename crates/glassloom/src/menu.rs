@@ -2,19 +2,21 @@
 mod aim;
 mod model;
 mod panel;
-use crate::{GlassSurface, button::PressAction};
+mod surface;
+use crate::button::PressAction;
 #[cfg(gpui_accesskit)]
 use gpui::Anchor;
 #[cfg(not(gpui_accesskit))]
 use gpui::Corner as Anchor;
 use gpui::{
-    App, BoxShadow, Context, ElementId, Entity, FocusHandle, Hsla, KeyDownEvent, MouseButton,
-    PathBuilder, ScrollHandle, SharedString, Window, WindowAppearance, anchored, canvas, deferred,
-    div, point, prelude::*, px, rgba,
+    App, Context, ElementId, Entity, FocusHandle, Hsla, KeyDownEvent, MouseButton, PathBuilder,
+    ScrollHandle, SharedString, Window, WindowAppearance, anchored, canvas, deferred, div, point,
+    prelude::*, px, rgba,
 };
 pub use model::GlassMenuItems;
 use model::{Command, Tracking};
 use std::{rc::Rc, time::Duration};
+pub use surface::GlassMenuSurface;
 
 #[cfg(target_os = "windows")]
 struct MenuIds {
@@ -218,9 +220,7 @@ pub struct GlassMenu {
     commands: GlassMenuItems,
     focus: Option<FocusHandle>,
     disabled: bool,
-    opaque: bool,
-    backdrop: Option<gpui::Rgba>,
-    strength: f32,
+    surface: GlassMenuSurface,
     accent: Option<Hsla>,
     preview_delay: Option<Duration>,
     popup: Option<(Entity<State>, gpui::Point<gpui::Pixels>)>,
@@ -234,9 +234,7 @@ impl GlassMenu {
             commands: GlassMenuItems::default(),
             focus: None,
             disabled: false,
-            opaque: false,
-            backdrop: None,
-            strength: 0.5,
+            surface: GlassMenuSurface::default(),
             accent: None,
             preview_delay: Some(Duration::from_millis(200)),
             popup: None,
@@ -306,8 +304,14 @@ impl GlassMenu {
         self.disabled = value;
         self
     }
+    /// Replace the panel style for the trigger, root and every submenu.
+    /// Subsequent calls to strength, opaque or opaque_backdrop edit that style.
+    pub fn surface(mut self, surface: GlassMenuSurface) -> Self {
+        self.surface = surface;
+        self
+    }
     pub fn opaque(mut self, value: bool) -> Self {
-        self.opaque = value;
+        self.surface = self.surface.opaque(value);
         self
     }
     /// Supply the uniform sRGB background behind the trigger and panels. Only consulted
@@ -315,12 +319,12 @@ impl GlassMenu {
     /// hint, passing a translucent color or an invalid channel gives neutral
     /// panels. This never enables sampling or forces opacity.
     pub fn opaque_backdrop(mut self, color: gpui::Rgba) -> Self {
-        self.backdrop = Some(color);
+        self.surface = self.surface.opaque_backdrop(color);
         self
     }
 
     pub fn strength(mut self, value: f32) -> Self {
-        self.strength = value;
+        self.surface = self.surface.strength(value);
         self
     }
     pub fn accent(mut self, value: impl Into<Hsla>) -> Self {
@@ -382,8 +386,8 @@ fn measure(window: &Window, s: &SharedString) -> gpui::Pixels {
 }
 
 impl RenderOnce for GlassMenu {
-    fn render(mut self, window: &mut Window, cx: &mut App) -> impl IntoElement {
-        self.opaque |= crate::reduced_transparency(window);
+    fn render(self, window: &mut Window, cx: &mut App) -> impl IntoElement {
+        let opaque = self.surface.is_opaque(window);
         let (state, position) = match self.popup {
             Some((ref state, point)) => (state.clone(), Some(point)),
             None => (
@@ -415,10 +419,10 @@ impl RenderOnce for GlassMenu {
         } else {
             measure(window, &self.label) + px(48.)
         };
-        let [tint, foreground] = if self.opaque {
+        let [tint, foreground] = if opaque {
             crate::GlassProfiles::current(cx).opaque_menu_trigger_colors(
                 window.appearance(),
-                self.backdrop,
+                self.surface.backdrop,
                 tracking.open,
             )
         } else {
@@ -452,7 +456,7 @@ impl RenderOnce for GlassMenu {
                         |_, _, _| (),
                         move |bounds, _, w, cx| {
                             #[cfg(all(target_os = "linux", gpui_accesskit))]
-                            if !disabled && !self.opaque && !tracking.open {
+                            if !disabled && !opaque && !tracking.open {
                                 w.prepare_glass(bounds, gpui::GlassPreparation::SURFACE);
                             }
                             if geometry.read(cx).trigger_y != bounds.top() {
@@ -564,11 +568,10 @@ impl RenderOnce for GlassMenu {
                 width,
                 position,
                 dark,
-                strength: self.strength,
-                opaque: self.opaque,
-                backdrop: self.backdrop,
+                surface: self.surface,
+                opaque,
                 accent: self.accent.unwrap_or_else(|| {
-                    rgba(match (self.opaque, dark) {
+                    rgba(match (opaque, dark) {
                         (true, false) => 0x0064e1ff,
                         (true, true) => 0x0052d2ff,
                         (false, _) => 0x007affff,
