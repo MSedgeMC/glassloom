@@ -6,13 +6,14 @@ on:
     branches: [dev]
     paths:
       - '.github/workflows/windows-ranges.yml'
+      - 'ports/linked_ranges.py'
       - 'ports/windows/components.py'
       - 'ports/windows/ranges.py'
       - 'ports/windows/desktop.py'
       - 'ports/windows/appearance.py'
       - 'ports/windows/window_pixels.py'
       - 'ports/windows/renderer/accessibility.rs'
-      - 'scripts/verify-windows-ranges.py'
+      - 'scripts/verify-ranges.py'
       - 'scripts/prepare'
       - 'patches/gpui-0.2.2-windows-*.patch'
       - 'crates/glassloom/Cargo.toml'
@@ -42,6 +43,7 @@ jobs:
             /crates/glassloom/
             /patches/
             /ports/windows/
+            /ports/linked_ranges.py
             /scripts/
             /src/
             /reference/interaction/adaptive.steps
@@ -71,6 +73,8 @@ jobs:
             run = "$env:GITHUB_SERVER_URL/$env:GITHUB_REPOSITORY/actions/runs/$env:GITHUB_RUN_ID"
           } | ConvertTo-Json | Set-Content target/ranges/environment.json
           python ports/windows/ranges.py target/debug/examples/ranges.exe target/ranges
+      - name: Compare UI Automation, callback history and rendered pixels
+        run: python scripts/verify-ranges.py --windows target/ranges
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
         if: always()
         with:

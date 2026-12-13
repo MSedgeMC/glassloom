@@ -1,0 +1,164 @@
+"""Compare linked control pixels, edit lifetimes and retained UIA or AT-SPI values."""
+import argparse
+import json
+from pathlib import Path
+
+import numpy as np
+
+from fixture import read_rgb
+
+ROOT = Path(__file__).resolve().parents[1] / "evidence/interaction/ranges"
+SLIDER, STEPPER, GAUGE = "Glass strength", "Fine adjustment", "Current strength"
+# Windows control type, orientation and hit area in points, Linux role.
+CONTROLS = {
+    SLIDER: (50015, 1, (280, 26), "slider"),
+    STEPPER: (50016, 2, (20, 24), "spin button"),
+    GAUGE: (50012, 0, (320, 16), "level bar"),
+}
+SCALES = (1.25, 1.5, 2, 1)
+# Expected value, keyboard target and unavailable control, independently of
+# the recorded pixels, callbacks, and accessible values.
+EDITS = {
+    "initial": (50, None, None),
+    "tab": (50, SLIDER, None),
+    "disabled-slider": (20, STEPPER, SLIDER),
+    "blocked-slider": (20, STEPPER, SLIDER),
+    "keyboard": (25, STEPPER, None),
+    "disabled-stepper": (30, SLIDER, STEPPER),
+    "stopped": (30, SLIDER, None),
+    "blocked-stepper": (30, SLIDER, STEPPER),
+    "linked": (50, SLIDER, None),
+    "escape": (80, SLIDER, None),
+}
+DRAG = {"middle": 50, "high": 80, "low": 20, "increment": 25, "restored": 50}
+NO_FRAME = {"tab", "keyboard", "stopped", "increment"}
+
+
+def geometry(scale):
+    return [round(n * scale) for n in (400, 260)]
+
+
+def pixels(folder, state, value, scale, disabled):
+    image = read_rgb(folder, state)
+    assert list(image.shape[1::-1]) == geometry(scale), (state, image.shape)
+    assert np.abs(image[8, 8] - (56, 143, 163)).max() <= 2, state
+    # The gauge fills 320 pt. The thumb travels 250 pt and grows from
+    # 19 to 27 pt wide while held. Measure each independently.
+    line = image[round(116 * scale)]
+    fill = np.flatnonzero(np.abs(line - (255, 182, 94)).max(axis=1) <= 2)
+    assert len(fill) and abs(fill[0] - 40 * scale) <= 1, (state, "gauge start")
+    gauge = int(fill[-1]) + 1
+    assert abs(gauge - (40 + 3.2 * value) * scale) <= 1, (state, "gauge", gauge)
+    track = image[round(77 * scale), :round(315 * scale)]
+    accent = np.flatnonzero((track[:, 0] < 30) & (track[:, 2] > 242))
+    end = int(accent[-1]) + 1 if len(accent) else None
+    if disabled == SLIDER:
+        assert end is None, (state, "slider still active")
+    else:
+        half = 13.5 if state.endswith("high") else 9.5
+        expected = (55 + 2.5 * value - half) * scale
+        assert end and abs(end - expected) <= 2, (state, "slider", end, expected)
+
+    # The orange stripe behind the material loses contrast as strength rises.
+    def patch(left, right):
+        return image[round(152 * scale):round(188 * scale),
+                     round(left * scale):round(right * scale)].mean(axis=(0, 1))
+
+    background = patch(102, 114)
+    contrast = float(np.abs(patch(85, 91) - background).mean())
+    return dict(gauge_end_px=gauge, slider_end_px=end, stripe_contrast=round(contrast, 2),
+                preview_red=round(float(background[0]), 2))
+
+
+def check_nodes(state, nodes, scale, expected, windows):
+    value, target, disabled = expected
+    assert nodes.keys() == CONTROLS.keys(), (state, nodes.keys())
+    for name, (kind, orientation, size, role) in CONTROLS.items():
+        row = nodes[name]
+        enabled = name != disabled
+        assert row["value"] == value and row["limits"] == [0, 100, 5], (state, name, row)
+        assert row["enabled"] == enabled and row["focused"] == (name == target), (state, name, row)
+        if windows:
+            assert row["read_only"] == (not enabled or name == GAUGE), (state, name, row)
+            assert (row["control_type"], row["orientation"]) == (kind, orientation), (state, name, row)
+            assert row["size"] == [int(d * scale + .5) for d in size], (state, name, row)
+        else:
+            assert row["role"] == role and row["sensitive"] == enabled, (state, name, row)
+            assert row["editable"] == (enabled and name == STEPPER), (state, name, row)
+            assert row["focusable"] == (enabled and name != GAUGE), (state, name, row)
+
+
+def verify(folder, *, x11_scale=None, dark=False):
+    windows = x11_scale is None
+    nodes = json.loads((folder / "ranges.json").read_text())
+    initial = x11_scale or 1
+    stages = {k: (initial, v) for k, v in EDITS.items()}
+    # Windows UIA can focus an enabled range when setting it. AT-SPI preserves
+    # keyboard focus on the slider. Disabled clicks must never steal focus.
+    if windows:
+        stages["linked"] = (1, (50, STEPPER, None))
+    events = [f"scale {initial}", "edit true", "slider 20", "edit false", "stepper 25",
+              "stepper 30", "stepper 50", "edit true", "slider 80", "edit false", "slider 50"]
+    cycles = {}
+    focus = SLIDER
+    for scale in SCALES if windows else [initial]:
+        prefix = f"{int(96 * scale)}-" if windows else ""
+        if windows:
+            events.append(f"scale {scale}")
+        events.extend(["edit true", "slider 80", "slider 20", "edit false", "stepper 25", "stepper 50"])
+        for state, value in DRAG.items():
+            if state == "high":
+                focus = SLIDER
+            elif state == "restored" and windows:
+                focus = STEPPER
+            stages[prefix + state] = (scale, (value, focus, None))
+        cycles[prefix] = scale
+    assert list(nodes) == list(stages), (folder, list(nodes))
+    frames = {}
+    for name, (scale, expected) in stages.items():
+        check_nodes(name, nodes[name], scale, expected, windows)
+        if name.split("-")[-1] in NO_FRAME:
+            continue
+        frames[name] = pixels(folder, name, expected[0], scale, expected[2])
+    log = (folder / "app.log").read_text().splitlines()
+    actual = [s for s in log if s.startswith(("scale ", "edit ", "slider ", "stepper "))]
+    assert actual == events, (folder, "callbacks", actual)
+    if windows:
+        rows = json.loads((folder / "observations.json").read_text())["states"]
+        assert [r["state"] for r in rows] == list(frames) and len({r["window"] for r in rows}) == 1
+        for r in rows:
+            assert r["title"] == "Glass ranges" and r["windows"] == 1 and r["dpi"] == 96, r
+            assert r["size"] == geometry(stages[r["state"]][0]), r
+    for prefix, scale in cycles.items():
+        middle, high, low, restored = [frames[prefix + s] for s in ("middle", "high", "low", "restored")]
+        assert low["stripe_contrast"] > middle["stripe_contrast"] + 8, (folder, scale, "clear")
+        assert middle["stripe_contrast"] > high["stripe_contrast"] + 20, (folder, scale, "frosted")
+        assert (high["preview_red"] < 100) == dark, (folder, scale, "appearance")
+        assert restored == middle, (folder, scale, "restore")
+    return dict(backend="UI Automation" if windows else "AT-SPI", scales=list(cycles.values()),
+                observations=len(nodes), edits=events.count("edit true"), frames=frames)
+
+
+if __name__ == "__main__":
+    parser = argparse.ArgumentParser(description=__doc__)
+    source = parser.add_mutually_exclusive_group(required=True)
+    source.add_argument("--check-recorded", action="store_true")
+    source.add_argument("--windows", type=Path)
+    source.add_argument("--x11", type=Path)
+    args = parser.parse_args()
+    runs = []
+    if args.windows or args.check_recorded:
+        runs.extend(((args.windows or ROOT / "windows") / theme, dict(dark=theme == "dark"))
+                    for theme in ("light", "dark"))
+    if args.x11 or args.check_recorded:
+        runs.extend(((args.x11 or ROOT / "x11") / str(scale), dict(x11_scale=scale))
+                    for scale in sorted(SCALES))
+    for folder, options in runs:
+        result = verify(folder, **options)
+        path = folder / "results.json"
+        if args.check_recorded:
+            assert json.loads(path.read_text()) == result, path
+        else:
+            path.write_text(json.dumps(result, indent=2) + "\n")
+        print(result["backend"], folder.name, result["observations"], "observations,",
+              len(result["frames"]), "frames,", result["edits"], "edits")
