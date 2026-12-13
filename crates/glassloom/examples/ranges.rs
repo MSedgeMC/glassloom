@@ -75,7 +75,7 @@ impl Render for Example {
         div()
             .track_focus(&self.root)
             .on_key_down(GlassButton::handle_tab)
-            .on_key_down(cx.listener(|host, event: &KeyDownEvent, _, cx| {
+            .on_key_down(cx.listener(|host, event: &KeyDownEvent, window, cx| {
                 if event.keystroke.modifiers != Default::default() {
                     return;
                 }
@@ -85,6 +85,13 @@ impl Render for Example {
                     #[cfg(target_os = "windows")]
                     key if host.study => return dpi::simulate(key),
                     _ => return,
+                }
+                if host.disable_slider && host.disable_stepper {
+                    // With no tab stops, keep the host shortcuts reachable.
+                    #[cfg(gpui_accesskit)]
+                    window.focus(&host.root, cx);
+                    #[cfg(not(gpui_accesskit))]
+                    window.focus(&host.root);
                 }
                 cx.notify();
             }))

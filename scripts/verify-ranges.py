@@ -19,19 +19,22 @@ SCALES = (1.25, 1.5, 2, 1)
 # Expected value, keyboard target and unavailable control, independently of
 # the recorded pixels, callbacks, and accessible values.
 EDITS = {
-    "initial": (50, None, None),
-    "tab": (50, SLIDER, None),
-    "disabled-slider": (20, STEPPER, SLIDER),
-    "blocked-slider": (20, STEPPER, SLIDER),
-    "keyboard": (25, STEPPER, None),
-    "disabled-stepper": (30, SLIDER, STEPPER),
-    "stopped": (30, SLIDER, None),
-    "blocked-stepper": (30, SLIDER, STEPPER),
-    "linked": (50, SLIDER, None),
-    "escape": (80, SLIDER, None),
+    "initial": (50, None, ()),
+    "tab": (50, SLIDER, ()),
+    "disabled-slider": (20, STEPPER, (SLIDER,)),
+    "blocked-slider": (20, STEPPER, (SLIDER,)),
+    "keyboard": (25, STEPPER, ()),
+    "disabled-stepper": (30, SLIDER, (STEPPER,)),
+    "stopped": (30, SLIDER, ()),
+    "blocked-stepper": (30, SLIDER, (STEPPER,)),
+    "linked": (50, SLIDER, ()),
+    "escape": (80, SLIDER, ()),
+    "all-disabled": (50, None, (SLIDER, STEPPER)),
+    "resumed-stepper": (55, STEPPER, (SLIDER,)),
+    "resumed-slider": (50, SLIDER, ()),
 }
 DRAG = {"middle": 50, "high": 80, "low": 20, "increment": 25, "restored": 50}
-NO_FRAME = {"tab", "keyboard", "stopped", "increment"}
+NO_FRAME = {"tab", "keyboard", "stopped", "resumed-stepper"}
 
 
 def geometry(scale):
@@ -52,7 +55,7 @@ def pixels(folder, state, value, scale, disabled):
     track = image[round(77 * scale), :round(315 * scale)]
     accent = np.flatnonzero((track[:, 0] < 30) & (track[:, 2] > 242))
     end = int(accent[-1]) + 1 if len(accent) else None
-    if disabled == SLIDER:
+    if SLIDER in disabled:
         assert end is None, (state, "slider still active")
     else:
         half = 13.5 if state.endswith("high") else 9.5
@@ -75,7 +78,7 @@ def check_nodes(state, nodes, scale, expected, windows):
     assert nodes.keys() == CONTROLS.keys(), (state, nodes.keys())
     for name, (kind, orientation, size, role) in CONTROLS.items():
         row = nodes[name]
-        enabled = name != disabled
+        enabled = name not in disabled
         assert row["value"] == value and row["limits"] == [0, 100, 5], (state, name, row)
         assert row["enabled"] == enabled and row["focused"] == (name == target), (state, name, row)
         if windows:
@@ -96,9 +99,10 @@ def verify(folder, *, x11_scale=None, dark=False):
     # Windows UIA can focus an enabled range when setting it. AT-SPI preserves
     # keyboard focus on the slider. Disabled clicks must never steal focus.
     if windows:
-        stages["linked"] = (1, (50, STEPPER, None))
+        stages["linked"] = (1, (50, STEPPER, ()))
     events = [f"scale {initial}", "edit true", "slider 20", "edit false", "stepper 25",
-              "stepper 30", "stepper 50", "edit true", "slider 80", "edit false", "slider 50"]
+              "stepper 30", "stepper 50", "edit true", "slider 80", "edit false", "slider 50",
+              "stepper 55", "slider 50"]
     cycles = {}
     focus = SLIDER
     for scale in SCALES if windows else [initial]:
@@ -111,13 +115,13 @@ def verify(folder, *, x11_scale=None, dark=False):
                 focus = SLIDER
             elif state == "restored" and windows:
                 focus = STEPPER
-            stages[prefix + state] = (scale, (value, focus, None))
+            stages[prefix + state] = (scale, (value, focus, ()))
         cycles[prefix] = scale
     assert list(nodes) == list(stages), (folder, list(nodes))
     frames = {}
     for name, (scale, expected) in stages.items():
         check_nodes(name, nodes[name], scale, expected, windows)
-        if name.split("-")[-1] in NO_FRAME:
+        if name in NO_FRAME or name.endswith("-increment"):
             continue
         frames[name] = pixels(folder, name, expected[0], scale, expected[2])
     log = (folder / "app.log").read_text().splitlines()

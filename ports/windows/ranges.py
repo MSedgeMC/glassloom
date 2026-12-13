@@ -44,7 +44,7 @@ def replay(exe, out):
                 time.sleep(.2)
 
         def press(name, settle=.12):
-            key(hwnd, {"Tab": 9, "Up": 0x26, "Escape": 0x1B, "d": ord("D"), "s": ord("S")}[name],
+            key(hwnd, {"Tab": 9, "Up": 0x26, "Down": 0x28, "Escape": 0x1B, "d": ord("D"), "s": ord("S")}[name],
                 settle=settle)
 
         def mouse(x, y, action):

@@ -55,6 +55,21 @@ def interruptions(key, pointer, record, write):
     write(SLIDER, 48)
     pointer(8, 8, "move")
 
+    # Removing the final tab stop must leave the host shortcuts reachable.
+    key("d")
+    key("s")
+    key("Tab")
+    key("Up")
+    record("all-disabled")
+    key("s")
+    key("Tab")
+    key("Up")
+    record("resumed-stepper", False)
+    key("d")
+    key("Tab")
+    key("Down")
+    record("resumed-slider")
+
 
 def reverse_drag(pointer, record, write):
     record("middle")
