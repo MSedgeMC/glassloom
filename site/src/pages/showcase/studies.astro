@@ -33,6 +33,7 @@ import InputPairs from "../../components/InputPairs.astro";
 import AdaptiveRedraws from "../../components/AdaptiveRedraws.astro";
 import WheelPulses from "../../components/WheelPulses.astro";
 import ScrollRestart from "../../components/ScrollRestart.astro";
+import LayerTravel from "../../components/LayerTravel.astro";
 import ToolbarReflection from "../../components/ToolbarReflection.astro";
 import ButtonReflection from "../../components/ButtonReflection.astro";
 import ButtonPacing from "../../components/ButtonPacing.astro";
@@ -343,6 +344,7 @@ const measurements = [{
             <a href="#toolbar-groups">Grouped controls</a>
             <a href="#windows-toolbar">Windows toolbar overlap</a>
             <a href="#toolbar-reflection">Toolbar reflections</a>
+            <a href="#layer-travel">Color through two layers</a>
             <a href="#toolbar-refraction">Refraction</a>
             <a href="#press-and-drag">Touch and pointer</a>
           </nav>
@@ -944,6 +946,7 @@ const measurements = [{
           })}
         </section>
         <ToolbarReflection />
+        <LayerTravel />
         <section id="toolbar-rim" tabindex="-1" class="measurement-study">
           <h2>Light along the rim</h2>
           {appearances.map(({ appearance, label }) => {

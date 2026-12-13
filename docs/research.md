@@ -1545,6 +1545,31 @@ The [first experiment](../evidence/linux/calibration/group-reflection/stripes.js
 
 The [Linux software Vulkan run](../evidence/linux/calibration/group-reflection/regions/summary.json) matched all 372 offscreen comparisons, including 36 with custom finishes. The Mac used an Apple paravirtual GPU. Neither run measures presentation on physical hardware.
 
+### Color through overlapping toolbars
+
+When the front toolbar sampled the glass behind it, warm highlights on a launch tower faded toward gray. The SwiftUI overlap retained more of the bright colors in Aqua and more of the dark colors in Dark Aqua. Increasing blur alone made the light result worse.
+
+The [Metal](../patches/gpui-0.2.2-glass-group-color.patch) and [portable](../shaders/glass.wgsl) shaders measure how brightness and color vary together across the nine existing blur samples. This lets the glass favor the brighter or darker colors of the backdrop without another texture read. The adjustment fades on vivid fields and where opposing colors meet. It is limited to 0.08 per channel. The interior also filters detail over at least one logical point. Both adjustments start 2 pt inside a Regular group and reach full strength at 3 pt. The outer rim of the isolated toolbar and all 966 standalone button samples stayed pixel-identical.
+
+We compared the [previous](../evidence/macos/metal-motion/reflection/layers.json) and [revised](../evidence/macos/metal-motion/color/layers.json) Metal renders against the same SwiftUI captures at 0, 32 and 64 pt. Each entry is mean absolute RGB error out of 255 inside the overlap, averaged over both paint orders. The green foreground square is excluded. The photos informed the tuning.
+
+| Background | Light before → after | Dark before → after |
+| --- | ---: | ---: |
+| Coffee | 5.776 → 5.710 | 6.298 → 6.215 |
+| Cat | 4.797 → 4.783 | 5.304 → 5.328 |
+| Launch | 13.810 → 9.568 | 11.747 → 8.003 |
+| All three | 8.128 → 6.687 | 7.783 → 6.516 |
+
+Launch improved at each position in both orders. On that photo the error in the *difference* between paint orders rose from 11.213 to 11.388 in light mode and 6.910 to 6.993 in dark mode. Across all three photos it fell from 9.318 to 9.245 and 6.890 to 6.771. On the [moving single toolbar](../evidence/macos/metal-motion/color/toolbar.json), face motion error over the coffee photo fell from 2.956 to 2.783 and 3.573 to 3.384. Text motion error rose from 2.395 to 2.403 and 3.343 to 3.348. The [peak stripe error](../evidence/macos/metal-motion/color/stripes.json) held at 2.373 pt.
+
+#### Both paint orders in motion
+
+The [Mac replay](https://github.com/cloakyard/glassloom/actions/runs/49081974746) used GPUI’s glass and solid quad shaders in a single Metal command buffer per view. Each scene moved by 2 pt per step through 33 positions. The gap inside each toolbar went from 8 pt to −8 pt, then to 32 pt and back to 8 pt. We rendered the launch tower, Camera and raster text in both appearances. At each position we drew the two isolated groups and both orders, with and without shadows.
+
+On the return trip we read each group back separately and painted its symbols on the CPU before drawing the next. All 1,584 views matched exactly. The [stored crossings](../evidence/macos/metal-motion/color/travel.json) show a mean change of 0.028–0.038 inside the overlap when enabling shadows. The largest change was seven channel levels over light text. The shadow remains opt-in. These are offscreen samples on an Apple paravirtual GPU. Only the three fixed photo positions have corresponding SwiftUI captures.
+
+The [portable replay](../scripts/check_wgsl.py) checks the 792 stacked views per shader against Metal, including the return-tested symbols and shadow settings. On [Mesa software Vulkan](../evidence/linux/calibration/group-color/travel.txt) the largest mean pixel errors in any one view were 2.151 at the crossing and 2.584 inside the overlap for both WGSL and translated HLSL. The separate [Linux GPUI run](../evidence/linux/calibration/group-color/regions/summary.json) matched all 372 comparisons of rendering paths. Physical hardware and a matched display recording of the moving stack remain open.
+
 ### Brick redraw order on the display
 
 The [original dark Brick recording](../evidence/interaction/button/scroll/exposure/reordered/) contains 96 ordered wheel events, handler receipts and view updates. The window stream captured 93 distinct steps. At 1,130.453, 1,139.263 and 1,149.005 ms it showed steps 59, 58 and 59. Each entire 224 × 80 crop matched the same position on the outward leg byte for byte. That run recorded only the window, so the presentation order on Metal remains unknown for that incident.
@@ -3030,7 +3055,7 @@ The [Layers workbench](integration.md#compare-overlapping-toolbars) uses the [fi
 
 The [paired layer sweep](../evidence/linux/calibration/README.md#paired-layer-sweep) also checks the first 6 pt below the isolated right group. Across the nine original positions in each appearance, SwiftUI darkened this band more than Glassloom on either backend. This is a difference from each renderer’s own bare control. The [native capture sequence](../reference/groups/layer-sweep.csv) adds matching raster text, negative gaps and return positions for a follow-up on a 2× Mac.
 
-The [group shadow study](../evidence/linux/calibration/README.md#group-shadow) separates the outer arcs from the first point of edge coverage. On the same photos, the shadow-only profile reduced mean absolute error in the change from the bare backdrop from 0.427 to 0.128 out of 255 in both appearances. Isolated faces were unchanged. The two paint orders expose a tradeoff. The next group samples the earlier shadow, and overlap error rose slightly in both appearances. The [Metal replay](#reflections-on-grouped-controls) confirmed the tradeoff in dark mode. Keep the shadow opt-in pending a live comparison with moving groups.
+The [group shadow study](../evidence/linux/calibration/README.md#group-shadow) separates the outer arcs from the first point of edge coverage. On the same photos, the shadow-only profile reduced mean absolute error in the change from the bare backdrop from 0.427 to 0.128 out of 255 in both appearances. Isolated faces were unchanged. The two paint orders expose a tradeoff. The next group samples the earlier shadow, and overlap error rose slightly in both appearances. The [Metal replay](#reflections-on-grouped-controls) confirmed the tradeoff in dark mode. The [moving Metal sweep](#both-paint-orders-in-motion) checks for bleed into the second toolbar. Keep the shadow opt-in pending a live SwiftUI comparison.
 
 ### Live type and layered glass
 

@@ -665,6 +665,41 @@ async function checkToolbarReflection(page) {
   assert.equal(await adjacent.inputValue(), saved);
 }
 
+async function checkLayerTravel(page) {
+  const study = page.locator("#layer-travel");
+  const slider = study.locator("#layer-offset");
+  const choose = (name, value) => study.locator('[name="layer-' + name + '"][value="' + value + '"]').check();
+  const links = await study.locator("figure:visible a").evaluateAll(nodes => nodes.map(a => a.href));
+  const [before, after, sweeps] = await Promise.all(links.slice(0, 3).map(async url => (await page.request.get(url)).json()));
+  for (const theme of ["dark", "light"]) {
+    await page.locator("input[name=appearance][value=" + theme + "]").check();
+    const path = "macos/metal-motion/color/" + theme + "/";
+    const frames = await checkMotionStrip(study.locator(".comparisons:visible"), path + "compare.webp");
+    for (const [shift, front] of [[0, "Left"], [64, "Right"], [32, "Left"]]) {
+      await choose("shift", shift);
+      await choose("front", front);
+      const row = shift / 16 + Number(front === "Left");
+      assert.deepEqual(await sourceCrops(frames, ".lens"), [0, 1, 2].map(i => [i * 160, row * 144, 160]));
+      const key = front.toLowerCase() + "_front";
+      assert.deepEqual(await study.locator(".score strong:visible").allTextContents(),
+        [before, after].map(scores => scores[theme].rocket[shift].default[key].toFixed(2)));
+    }
+    for (const scene of ["camera", "text", "rocket"]) {
+      await choose("scene", scene);
+      const motion = await checkMotionStrip(study.locator("[data-layer]:visible"), path + scene + "-travel.webp");
+      const last = sweeps[theme][scene].positions - 1;
+      for (const [key, row] of [["Home", 0], ["End", last], ["ArrowLeft", last - 1]]) {
+        await slider.press(key);
+        assert.equal(await study.locator("output").innerText(), (row * 2) + " pt");
+        assert.deepEqual(await sourceCrops(motion, ".lens"), [0, 160].map(x => [x, row * 144, 160]));
+      }
+    }
+  }
+  await study.locator("button").click();
+  await page.waitForFunction(() => document.querySelector("#layer-offset").value === "64"
+    && document.querySelector("#layer-travel button").textContent === "Play");
+}
+
 async function checkMetalSnapshots(page) {
   const study = page.locator("#metal-snapshots");
   const links = await study.locator("a").evaluateAll(items => items.map(a => a.href));
@@ -878,6 +913,7 @@ async function checkCaptures(page) {
   await checkWindowsContrast(page);
   await checkButtonReflection(page);
   await checkToolbarReflection(page);
+  await checkLayerTravel(page);
   await checkMetalSnapshots(page);
   const regions = page.locator("#linux-regions");
   const [raw, repeat] = await Promise.all(["direct-samples", "direct-repeat"].map(async file =>

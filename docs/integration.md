@@ -2255,6 +2255,14 @@ Adjust **Group refraction scale** or set `GlassParameter::GroupRefractionScale` 
 
 Tune a shared toolbar separately with **Group highlight scale** and **Group rim width scale**. The first multiplies `highlight.scale` and controls the directional crest, including color reflected from beyond the rim. The second multiplies `rim.width.scale` and controls how far that reflection extends inward. The combined values stay within 0–2 and 0.25–2 respectively. Both multipliers default to 1, including when reading older profiles. The edits affect active groups. Standalone buttons and other controls keep their shared finish.
 
+To tune [color through overlapping groups](research.md#color-through-overlapping-toolbars), choose **Layers** and adjust the three group multipliers below. They affect active groups and default to 1. The product with the shared setting stays within 0 to 2. Loading an older profile keeps its shared values.
+
+| Workbench control | Profile key | Rust parameter | Effect |
+| --- | --- | --- | --- |
+| Group frost scale | `group.frost.scale` | `GroupFrostScale` | Scales the blur radius from the material curve and `frost.scale`. |
+| Group saturation scale | `group.saturation.scale` | `GroupSaturationScale` | Scales `saturation`. At zero the face loses its color. |
+| Group halo scale | `group.halo.scale` | `GroupHaloScale` | Scales `halo.scale` independently of the narrow highlight. |
+
 For example, these settings soften the highlight and broaden the rim in dark windows. Load them in the workbench or use `GlassParameter::GroupHighlightScale` and `GlassParameter::GroupRimWidthScale` on `profiles.dark`.
 
 ```text
@@ -2397,6 +2405,10 @@ Compare `shadow.json` with `toolbar.json` to see the effect of setting `GlassPar
 Inspect `layers.json` for the two isolated pairs and both paint orders, with and without the shadow. The host draws the first pair’s symbols before the next pair samples the scene. The `stripes.json` report measures displacement, rim color and motion in four layouts along both axes.
 
 On any supported host, run `python3 scripts/verify-button-reflection.py` to regrade the earlier Metal and Windows captures and verify the Linux motion recordings. Run `python3 scripts/verify-toolbar-reflection.py` to reconstruct and regrade the [group reflection comparison](research.md#reflections-on-grouped-controls), including every crop in the viewer. The archive keeps the previous Metal samples and lossless per-channel XOR differences for the revised shader.
+
+The [overlapping toolbar replay](research.md#both-paint-orders-in-motion) draws the glass, symbols and foreground mark in one GPU submission per view. Read `travel.json` to inspect the change at the crossing as the gap varies. The top half of each `*-travel.webp` contains the 33 positions in both orders. The lower half stores the differences needed to recover the shadow pass with a bitwise XOR.
+
+Run `python3 scripts/verify-layer-color.py` to regrade the Metal captures against SwiftUI and check the moving crossings. The [portable shader commands](#measure-moving-button-exposure) also check the same crossings against Metal. Use `--hlsl` to include the generated Windows shader.
 
 ## Measure frame times
 

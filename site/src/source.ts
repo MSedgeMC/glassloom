@@ -388,6 +388,8 @@ export const sources = [
   { path: "evidence/macos/metal-motion/results.json", file: "metal-reflection", label: "Moving button reflections on Metal" },
   { path: "evidence/macos/metal-motion/reflection/toolbar.json", file: "group-reflection", label: "Moving text and photographs with the outer reflection" },
   { path: "evidence/macos/metal-motion/layers.json", file: "group-layers-before", label: "Overlapping groups before the outer reflection" },
+  { path: "evidence/macos/metal-motion/color/layers.json", file: "layer-color", label: "Color through stacked toolbars on Metal" },
+  { path: "evidence/macos/metal-motion/color/travel.json", file: "layer-travel", label: "Moving toolbars in both paint orders on Metal" },
   { path: "evidence/macos/metal-motion/reflection/layers.json", file: "group-layers", label: "Overlapping groups with the outer reflection" },
   { path: "evidence/macos/metal-motion/reflection/shadow.json", file: "group-shadow-motion", label: "Moving shadow with the outer reflection" },
   { path: "evidence/macos/metal-motion/toolbar.json", file: "metal-toolbar-motion", label: "Metal toolbars over moving text and photographs" },
