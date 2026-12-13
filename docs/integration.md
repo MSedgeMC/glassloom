@@ -1046,6 +1046,55 @@ The [SwiftUI comparison](research.md#prominent-glass-button) covers the standard
 
 On a 2× Mac with Keyboard Navigation off, use `./scripts/compare-button --prominent` for input and `./scripts/compare-button --prominent --tones` for the four backdrops. For focused replays, append `--keyboard-navigation` to the single-button command or run `./scripts/compare-button --prominent --sizes --keyboard-navigation`. This option temporarily changes the desktop setting and restores it on exit. On Linux, run `./scripts/compare-linux --button-prominent` and repeat with `GLASS_APPEARANCE=dark`.
 
+## Adapt a toolbar to available width
+
+On the development branch, use `GlassToolbar::adaptive` to keep commands reachable as a pane narrows. Define each command once with a stable ID, a label, an icon and an action. The icon appears in the row. The label supplies its accessible name and its text in the More menu.
+
+```rust
+use glassloom::{
+    GlassAdaptiveToolbar, GlassControlGroup, GlassToolbar, GlassToolbarAction,
+    GlassToolbarSpacer, gpui::{App, Window, div, px},
+};
+
+fn tools(
+    can_go_back: bool,
+    back: impl Fn(&mut Window, &mut App) + 'static,
+    next: impl Fn(&mut Window, &mut App) + 'static,
+    add: impl Fn(&mut Window, &mut App) + 'static,
+) -> GlassAdaptiveToolbar {
+    let navigation = GlassControlGroup::new("navigation")
+        .priority(1)
+        .action(GlassToolbarAction::new("back", "Previous", "‹", back)
+            .disabled(!can_go_back))
+        .action(GlassToolbarAction::new("next", "Next", "›", next));
+    let create = GlassControlGroup::new("create")
+        .action(GlassToolbarAction::new("new", "Add", "+", add));
+
+    GlassToolbar::adaptive("tools", div().truncate().child("Places"), px(120.))
+        .group(navigation)
+        .spacer(GlassToolbarSpacer::Flexible)
+        .group(create)
+        .strength(0.5)
+}
+```
+
+Use a bounded parent at least 36 pt wide. The bar is 52 pt high. The last constructor argument reserves space for the leading content, which can shrink further once only More remains. Use unique command IDs across all groups. Each group shares one glass capsule. The toolbar's `.strength(...)` and `.opaque(true)` apply to the capsules, trigger and menu panels together.
+
+Higher priorities stay inline longer. For ties the last group moves first. A single command moves directly into More. Multiple commands move together into a submenu named after their labels. Use `.overflow_label(...)` on a group to localize its submenu title, or on the toolbar to name More. Changing the command order while the menu is open dismisses the old selection.
+
+`GlassToolbarSpacer::Fixed(px(16.))` reserves a specific gap before the next group. Flexible spacers share extra space. Use `.trailing()` to keep primary actions together at the right edge. A flexible space before a collapsed trailing group can still expand up to More.
+
+Resize the [Places example](https://github.com/cloakyard/glassloom/blob/dev/crates/glassloom/examples/adaptive_toolbar/scene.rs) and try the same action in both locations. Add `-- --study` to expose the fixed pane widths used in the [desktop comparison](research.md#adaptive-toolbar-commands).
+
+```sh
+# macOS
+cargo run --locked -p glassloom --example adaptive_toolbar
+# Linux
+cargo run --locked --manifest-path ports/linux/Cargo.toml --example adaptive_toolbar
+# Windows
+cargo run --locked -p glassloom --features windows-glass --example adaptive_toolbar
+```
+
 ## Group two toolbar buttons
 
 For equal circular buttons, [`GlassToolbarGroup`](../crates/glassloom/src/toolbar_group.rs) lays out the controls and paints one shared surface behind them. Give the group a stable ID and each button its own ID and accessible name. The group computes its size from the diameter, button count and gaps.

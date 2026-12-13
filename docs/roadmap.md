@@ -1,9 +1,9 @@
 ## Where the project stands
 
 <!-- progress:start -->
-**[SwiftUI component parity](components.md)** · 0 of 134 verified on all three platforms. 81 partial and 53 planned.
+**[SwiftUI component parity](components.md)** · 0 of 134 verified on all three platforms. 84 partial and 50 planned.
 
-402 of 402 component–platform pairs still need verification (100.0% pending). 243 have evidence (60.4%), including 0 verified. 159 have no recorded comparison.
+402 of 402 component–platform pairs still need verification (100.0% pending). 252 have evidence (62.7%), including 0 verified. 150 have no recorded comparison.
 
 **1.0 must-haves** · 0 of 45 components verified on all three platforms. 135/135 pairs have evidence (100.0%). 135 pairs still need verification.
 
@@ -152,6 +152,8 @@ SwiftUI button, picker and slider fixtures run on Mac and iPhone simulator. The 
 ### Toolbar geometry
 
 Rows, columns and mixed-size circle trios share one backdrop on Metal and Linux wgpu. Both joins matched SwiftUI within 2 pt in the settled Mac sweeps. In six comparisons, mean absolute timing error after a reversal fell from 15.8 to 9.7 ms. Both apps skipped travel with animation disabled locally and with macOS Reduce Motion enabled. Across 9,216 cross-sections the mean join width error fell from 1.62 to 0.13 pt. With [independent gaps and partial overlaps](research.md#uneven-gaps-and-overlapping-buttons), both axes matched SwiftUI on 12 clicks and three drags.
+
+The [adaptive toolbar comparison](research.md#adaptive-toolbar-commands) now covers automatic group collapse and restoration, fixed and flexible spaces, keyboard access to hidden commands and disabled items on all three desktops. Check focus during live resizing, menu size and screen reader announcements next.
 
 ### Toolbar optics
 

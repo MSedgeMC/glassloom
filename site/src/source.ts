@@ -1,4 +1,7 @@
 export const sources = [
+  { path: "evidence/interaction/adaptive-toolbar/mac/results.json", file: "adaptive-toolbar-mac", label: "Adaptive toolbar placement and command delivery on Mac" },
+  { path: "evidence/interaction/adaptive-toolbar/windows/results.json", file: "adaptive-toolbar-windows", label: "Adaptive toolbar placement and command delivery on Windows" },
+  { path: "evidence/interaction/adaptive-toolbar/linux/results.json", file: "adaptive-toolbar-linux", label: "Adaptive toolbar placement and command delivery on Linux" },
   { path: "evidence/interaction/atspi/controls.json", file: "linux-control-states", label: "Linux toolbar, button and menu accessibility states" },
   { path: "evidence/interaction/atspi/speech.json", file: "library-cache", label: "AT-SPI cache signals and Orca speech before and after updating AccessKit" },
   { path: "evidence/installation/upstream-0.3.0/results.json", file: "gpui-03-compatibility", label: "Glassloom renderer compatibility with standalone GPUI 0.3" },

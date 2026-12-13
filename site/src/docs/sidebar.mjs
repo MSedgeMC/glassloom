@@ -19,6 +19,7 @@ export const groups = [
   ["Controls", [
     ["add-a-glass-button", "Buttons"], ["add-links-and-labels", "Links and labels"],
     ["choose-a-default-action", "Default actions"], ["emphasize-an-action", "Prominent actions"],
+    ["adapt-a-toolbar-to-available-width", "Adaptive toolbars"],
     ["group-two-toolbar-buttons", "Grouped toolbars"], ["add-a-segmented-picker", "Segmented pickers"],
     ["add-a-checkbox", "Checkboxes"], ["add-a-toggle-button", "Toggle buttons"],
     ["add-a-glass-switch", "Switches"], ["add-a-glass-slider", "Sliders"],

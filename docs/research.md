@@ -1136,6 +1136,22 @@ X11 and Wayland on software Vulkan reproduced the outward rim shift at both scal
 
 In dark appearance the held rim had no distinct trough at 1×. The recorder waited for a complete late sample at each pointer position. The longest gap between Windows samples was 283 ms in light appearance and 141 ms in dark. The Windows and Linux figures are window readbacks. Display presentation timing, touch input, trackpad pressure, reduced motion and larger toolbar groups need separate comparisons. [Light Linux frames](../evidence/interaction/library-toolbar-motion/linux/light/results.json) · [Dark Linux frames](../evidence/interaction/library-toolbar-motion/linux/dark/results.json) · [Windows frames](../evidence/interaction/library-toolbar-motion/windows/results.json)
 
+#### Adaptive toolbar commands
+
+We resized a SwiftUI window with two `ControlGroup` items, flexible and fixed `ToolbarSpacer` items and a standalone Add button. The [recording](../reference/interaction/AdaptiveToolbar.swift) reads the installed toolbar's visible items and records the menu tree when AppKit sends an action. The [Rust example](../crates/glassloom/examples/adaptive_toolbar/scene.rs) reserves 232 pt for leading content and resizes a pane inside a fixed window. This lets the same input reach all twelve samples on tiling desktops. The results describe these widths and this title budget.
+
+| Sampled width in points | Inline actions | More menu |
+| --- | --- | --- |
+| 640, 560, 540 and back to 640 | Previous, Next, Pin, Copy, Share, Add | Hidden |
+| 520, 440, 400 | Previous, Next | Pin / Copy / Share submenu, Add |
+| 360, 320, 280, 240, 200 | None | Previous / Next submenu, Pin / Copy / Share submenu, Add |
+
+At 520 pt the two Down presses and Return invoked Add. At 360 pt Down, Right, Down and Return opened the second group, skipped disabled Copy and invoked Share. After expanding, six clicks delivered Previous, Next, Pin, Share and Add exactly once each. The [first Windows replay](../evidence/interaction/adaptive-toolbar/before/windows/share.png) picked Next from the wrong submenu. A repeated mouse move at the same location cleared the initial highlight. Ignoring that duplicate preserved the selection in both appearances.
+
+The [SwiftUI reference](../evidence/interaction/adaptive-toolbar/swiftui/results.json) and the [Mac replay](../evidence/interaction/adaptive-toolbar/mac/results.json) used macOS 26.7.3 at 1× with Reduce Motion and Reduce Transparency enabled. Maximum horizontal icon center differences were 2 pt on Mac, 2 pt on [Windows](../evidence/interaction/adaptive-toolbar/windows/results.json) and 2.33 pt on [Linux](../evidence/interaction/adaptive-toolbar/linux/results.json). We measured the visible ink, including the double chevron, inside each button. All twelve desktop runs matched the action sequence. Escape also cleared the menu at 200 pt.
+
+These are partial results for icon placement, grouped overflow and input. The measurements leave live window drag, exact collapse thresholds, focus across an open-menu resize, screen reader announcements, menu sizing, material contrast and motion open. The study covers automatic macOS toolbar overflow. It does not exercise a custom SwiftUI `ToolbarOverflowMenu` declaration. See the [recording notes](../evidence/interaction/adaptive-toolbar/README.md) for the raw files and replay commands.
+
 #### Shared toolbar capsule
 
 A macOS window toolbar draws Previous and Next inside one continuous outline. We measured the join separately from the individual button highlight. The library example now uses a 36 pt thick capsule behind two 34 pt buttons with a 5.5 pt gap. The SwiftUI AX centers were 40.5 pt apart and the Glassloom centers were 39.5 pt apart. Independent hit areas preserve cancellation and re-entry. An ordinary group of circular glass surfaces still uses its blending distance.

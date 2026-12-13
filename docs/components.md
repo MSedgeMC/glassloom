@@ -2,15 +2,15 @@
 
 <!-- Generated from swiftui-components.json by scripts/progress.py --write. -->
 
-**0 of 134 verified on all three platforms. 81 partial and 53 planned.**
+**0 of 134 verified on all three platforms. 84 partial and 50 planned.**
 
-402 of 402 component–platform pairs still need verification (100.0% pending). 243 have evidence (60.4%), including 0 verified. 159 have no recorded comparison.
+402 of 402 component–platform pairs still need verification (100.0% pending). 252 have evidence (62.7%), including 0 verified. 150 have no recorded comparison.
 
 | Platform | Verified | Partial | Planned | Still to verify |
 | --- | ---: | ---: | ---: | ---: |
-| macOS | 0 | 81 | 53 | 134 |
-| Linux | 0 | 81 | 53 | 134 |
-| Windows | 0 | 81 | 53 | 134 |
+| macOS | 0 | 84 | 50 | 134 |
+| Linux | 0 | 84 | 50 | 134 |
+| Windows | 0 | 84 | 50 | 134 |
 
 Each target needs a separate check on each desktop OS. Partial results stay open. These counts measure verification coverage. The time needed varies by control and platform.
 
@@ -29,7 +29,7 @@ Must have covers the desktop workflows required for 1.0. Good to have can ship a
 | Priority | Components | Verified on all three | Pairs with evidence | Pairs still open |
 | --- | ---: | ---: | ---: | ---: |
 | Must have | 45 | 0 | 135/135 | 135 |
-| Good to have | 53 | 0 | 90/159 | 159 |
+| Good to have | 53 | 0 | 99/159 | 159 |
 | Post-1.0 | 36 | 0 | 18/108 | 108 |
 
 ## Glass and grouping
@@ -39,7 +39,7 @@ Must have covers the desktop workflows required for 1.0. Good to have can ship a
 | [`glassEffect`](https://developer.apple.com/documentation/swiftui/applying-liquid-glass-to-custom-views) | Must have | `GlassSurface` | [Partial](../evidence/macos/contrast/metal/results.json) | [Partial](../evidence/linux/windows/results.json) | [Partial](../evidence/windows/warp/summary.json) | Compare clear, regular, tinted and interactive glass across shapes, appearances and accessibility settings. |
 | [`GlassEffectContainer`](https://developer.apple.com/documentation/swiftui/applying-liquid-glass-to-custom-views) | Must have | `GlassSurface` | [Partial](../evidence/interaction/toolbar-group/pair/results.json) | [Partial](../evidence/interaction/toolbar-group/linux/light/results.json) | [Partial](../evidence/interaction/groups/windows/light/results.json) | GlassToolbarGroup covers circular actions. Compare arbitrary members, identity, union, morphing and interrupted separation. |
 | [`Material`](https://developer.apple.com/documentation/swiftui/drawing-and-graphics) | Good to have | — | Planned | Planned | Planned | Compare the five translucent thicknesses, vibrancy and opaque fallbacks separately from Liquid Glass. |
-| [`ControlGroup`](https://developer.apple.com/documentation/swiftui/view-groupings) | Good to have | — | Planned | Planned | Planned | Check grouped controls, compact menus, palettes, navigation and individual activation. |
+| [`ControlGroup`](https://developer.apple.com/documentation/swiftui/view-groupings) | Good to have | `GlassControlGroup` | [Partial](../evidence/interaction/adaptive-toolbar/mac/results.json) | [Partial](../evidence/interaction/adaptive-toolbar/linux/results.json) | [Partial](../evidence/interaction/adaptive-toolbar/windows/results.json) | Icon groups and overflow submenus preserve independent actions. Compare compact styles outside toolbars, palettes and focus. |
 | [`GroupBox`](https://developer.apple.com/documentation/swiftui/view-groupings) | Good to have | `GlassGroupBox` | [Partial](../evidence/interaction/forms/results.json) | [Partial](../evidence/interaction/forms/linux/light/results.json) | [Partial](../evidence/interaction/forms/windows/light/results.json) | Compare unlabeled boxes, alternate materials, focus order and accessibility groups. |
 | [`Form`](https://developer.apple.com/documentation/swiftui/view-groupings) | Must have | `GlassForm` | [Partial](../evidence/interaction/forms/results.json) | [Partial](../evidence/interaction/forms/linux/light/results.json) | [Partial](../evidence/interaction/forms/windows/light/results.json) | Check grouped and sectioned styles, wrapping, scrolling and assistive navigation. |
 | [`LabeledContent`](https://developer.apple.com/documentation/swiftui/view-groupings) | Good to have | `GlassLabeledContent` | [Partial](../evidence/interaction/forms/results.json) | [Partial](../evidence/interaction/forms/linux/light/results.json) | [Partial](../evidence/interaction/forms/windows/light/results.json) | Check long labels, subtitles, editable values, baselines and accessible associations. |
@@ -121,10 +121,10 @@ Must have covers the desktop workflows required for 1.0. Good to have can ship a
 | --- | --- | --- | --- | --- | --- | --- |
 | [`ToolbarItem`](https://developer.apple.com/documentation/swiftui/toolbars) | Must have | `GlassToolbar` | [Partial](../evidence/interaction/library/results.json) | [Partial](../evidence/interaction/library/linux/light/results.json) | [Partial](../evidence/interaction/library/windows/light/results.json) | Compare additional placements, overflow priority, customization and keyboard activation. |
 | [`ToolbarItemGroup`](https://developer.apple.com/documentation/swiftui/toolbars) | Must have | `GlassToolbarGroup` | [Partial](../evidence/interaction/library-toolbar-capsule/results.json) | [Partial](../evidence/interaction/library-toolbar-capsule/linux-contour.json) | [Partial](../evidence/interaction/library-toolbar-capsule/windows-contour.json) | The navigation pair has outline, rim, face and Mac click-boundary measurements. Compare reduced motion, adaptive collapse, semantic grouping and access to overflowed actions. |
-| [`ToolbarSpacer`](https://developer.apple.com/documentation/swiftui/toolbars) | Good to have | — | Planned | Planned | Planned | Check fixed and flexible space and separation of glass groups. |
+| [`ToolbarSpacer`](https://developer.apple.com/documentation/swiftui/toolbars) | Good to have | `GlassToolbarSpacer` | [Partial](../evidence/interaction/adaptive-toolbar/mac/results.json) | [Partial](../evidence/interaction/adaptive-toolbar/linux/results.json) | [Partial](../evidence/interaction/adaptive-toolbar/windows/results.json) | Fixed and flexible gaps have twelve desktop width samples. Compare additional placements, live resizing and transition timing. |
 | [`toolbar`](https://developer.apple.com/documentation/swiftui/toolbars) | Must have | `GlassToolbar` | [Partial](../evidence/interaction/library/results.json) | [Partial](../evidence/interaction/library/linux/light/results.json) | [Partial](../evidence/interaction/library/windows/light/results.json) | Compare native toolbar structure, dragging, background visibility, customization and overflow. |
 | [`ToolbarTitleMenu`](https://developer.apple.com/documentation/swiftui/toolbars) | Post-1.0 | — | Planned | Planned | Planned | Compare title activation, menu alignment and dismissal. |
-| [`ToolbarOverflowMenu`](https://developer.apple.com/documentation/swiftui/toolbars) | Good to have | — | Planned | Planned | Planned | Match overflow ordering, sizing and action delivery. |
+| [`ToolbarOverflowMenu`](https://developer.apple.com/documentation/swiftui/toolbars) | Good to have | `GlassAdaptiveToolbar, GlassMenu` | [Partial](../evidence/interaction/adaptive-toolbar/mac/results.json) | [Partial](../evidence/interaction/adaptive-toolbar/linux/results.json) | [Partial](../evidence/interaction/adaptive-toolbar/windows/results.json) | Automatic toolbar overflow has menu ordering and action receipts. Compare custom content, sizing, focus and announcements. |
 | [`DefaultToolbarItem`](https://developer.apple.com/documentation/swiftui/toolbars) | Post-1.0 | — | Planned | Planned | Planned | Check placement, removal and replacement of system-provided items. |
 | [`safeAreaBar`](https://developer.apple.com/documentation/swiftui/layout-adjustments) | Good to have | — | Planned | Planned | Planned | Compare content insets, edge backgrounds and scroll overlap. |
 | [`scrollEdgeEffectStyle`](https://developer.apple.com/documentation/swiftui/scroll-views) | Good to have | — | Planned | Planned | Planned | Match soft, hard and hidden edge treatments as content moves under chrome. |
