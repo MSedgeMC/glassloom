@@ -13,13 +13,17 @@ static id<MTLTexture> target, backdrop;
 
 const char *prepare_replay(const char *source) {
     @autoreleasepool {
-        device = MTLCreateSystemDefaultDevice();
-        if (!device) return NULL;
+        device = MTLCreateSystemDefaultDevice() ?: MTLCopyAllDevices().firstObject;
+        if (!device) {
+            fprintf(stderr, "No Metal device available to the readback process\n");
+            return NULL;
+        }
+        fprintf(stderr, "Compiling GPUI shaders on %s\n", device.name.UTF8String);
         NSError *error = nil;
         id<MTLLibrary> library = [device newLibraryWithSource:[NSString stringWithUTF8String:source]
                                                     options:nil error:&error];
         if (!library) {
-            NSLog(@"%@", error);
+            fprintf(stderr, "%s\n", error.description.UTF8String);
             return NULL;
         }
         MTLRenderPipelineDescriptor *desc = [MTLRenderPipelineDescriptor new];
@@ -34,7 +38,7 @@ const char *prepare_replay(const char *source) {
         pipeline = [device newRenderPipelineStateWithDescriptor:desc error:&error];
         queue = [device newCommandQueue];
         if (!pipeline || !queue) {
-            NSLog(@"%@", error);
+            fprintf(stderr, "%s\n", error.description.UTF8String);
             return NULL;
         }
         static NSString *name;

@@ -9,10 +9,10 @@ ART = Path(__file__).resolve().parents[1] / "reference/groups"
 
 
 def lens_parameters(w, cy, strength, *, dark, cx=None,
-                       scale=None, inactive=False, brightness=0., group=None, vertical=False, diameters=None,
+                    scale=None, inactive=False, brightness=0., group=None, vertical=False, diameters=None,
                     group_refraction_scale=1., group_edge=(0., 0.), group_shadow=0.,
                     switch=False, button=False, button_size=(100, 36), continuous=None,
-                 finish=(1., 1., 1., 1.), contrast=False):
+                    finish=(1., 1., 1., 1.), contrast=False):
     scale = w / 700 if scale is None else scale
     frost = np.interp(strength, [0, 0.5, 1], [18., 12., 32.] if inactive else [0.45, 8.0, 30.0])
     half_width, radius, offset, spacing, members = 124, 38, 0, 0, 1
