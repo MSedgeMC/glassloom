@@ -1,0 +1,47 @@
+name: Desktop table comparison
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [dev]
+    paths:
+      - '.github/workflows/table.yml'
+      - 'reference/interaction/TableReference.swift'
+      - 'reference/interaction/ControlRecording.swift'
+      - 'reference/interaction/table.steps'
+      - 'crates/glassloom/src/table*'
+      - 'crates/glassloom/src/table/**'
+      - 'crates/glassloom/examples/table*'
+      - 'crates/glassloom/examples/table/**'
+      - 'src/table_study.rs'
+      - 'scripts/verify-table.py'
+      - 'ports/windows/table.py'
+
+permissions:
+  contents: read
+
+jobs:
+  native:
+    runs-on: macos-26
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+          sparse-checkout: reference/interaction
+      - name: Record SwiftUI table input and column geometry
+        run: |
+          mkdir -p target/table
+          { sw_vers; xcodebuild -version; uname -m; git rev-parse HEAD; } > target/table/host.txt
+          xcrun swiftc reference/interaction/{ControlRecording,TableReference}.swift \
+            -target "$(uname -m)-apple-macos26.0" -o "$RUNNER_TEMP/native"
+          for theme in light dark; do
+            out="$PWD/target/table/$theme/swiftui"
+            mkdir -p "$out"
+            "$RUNNER_TEMP/native" "$out" "$theme" reference/interaction/table.steps
+          done
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        if: always()
+        with:
+          name: native-table
+          path: target/table/
