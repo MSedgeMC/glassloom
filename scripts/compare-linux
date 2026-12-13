@@ -80,6 +80,15 @@ elif [ "${1:-}" = --shape-motion ] || [ "${1:-}" = --shapes ]; then
 elif [ "${1:-}" = --sidebar ]; then
     example=sidebar
     shift
+    if [ "${1:-}" = --orca ]; then
+        library_settings=orca; shift
+        isolated_keymap=0; fixed_keymap=0; orca_client=sidebar; orca_button=0; orca_delivery=0
+        case "${1:-}" in
+            x11) orca_backend=x11; shift ;;
+            wayland) orca_backend=wayland; fixed_keymap=1; shift ;;
+            *) echo 'Expected --sidebar --orca x11 or --sidebar --orca wayland' >&2; exit 2 ;;
+        esac
+    fi
 elif [ "${1:-}" = --collections ]; then
     example=collections
     shift
@@ -374,7 +383,9 @@ if [ "$library_settings" = orca ]; then
         if [ "$route" = gtk ]; then client=gtk; fi
         for scale in 1 2; do
             dir="$out/${route:+$route/}$backend-$scale"
-            run_window -e GLASS_LIBRARY=1 -e GLASS_LIBRARY_SETTINGS=orca -e GLASS_ORCA_ISOLATED_KEYMAP="$isolated_keymap" \
+            fixture=GLASS_LIBRARY
+            if [ "$client" = sidebar ]; then fixture=GLASS_SIDEBAR; fi
+            run_window -e "$fixture=1" -e GLASS_LIBRARY_SETTINGS=orca -e GLASS_ORCA_ISOLATED_KEYMAP="$isolated_keymap" \
                 -e GLASS_ORCA_FIXED_KEYMAP="$fixed_keymap" -e GLASS_ORCA_CLIENT="$client" \
                 -e GLASS_ORCA_BUTTON="$orca_button" -e GLASS_ORCA_DELIVERY="$route" || status=$?
         done

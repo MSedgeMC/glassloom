@@ -1,5 +1,5 @@
 //! Keep a single evdev keyboard and its full US map on the headless Sway seat.
-//! Only the gestures in the Place Library speech fixture are supported.
+//! Only the gestures in the library and sidebar speech fixtures are supported.
 use rustix::fs::{MemfdFlags, memfd_create};
 use std::{
     fs::File,
@@ -78,6 +78,11 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
             "p" => (25, false),
             "Tab" => (15, false),
             "Down" => (108, false),
+            "Up" => (103, false),
+            "Right" => (106, false),
+            "Left" => (105, false),
+            "i" => (23, false),
+            "d" => (32, false),
             "ctrl+f" => (33, true),
             "ctrl+comma" => (51, true),
             "ctrl+w" => (17, true),

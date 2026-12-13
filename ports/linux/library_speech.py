@@ -1,4 +1,4 @@
-"""Replay the library with Orca and record the disposable desktop's audio output."""
+"""Replay the library or sidebar with Orca and record the disposable desktop's audio output."""
 from array import array
 from contextlib import ExitStack, contextmanager, nullcontext
 from datetime import datetime, timedelta
@@ -20,6 +20,22 @@ STEPS = [
     ("find", "ctrl+f", ("Find places entry", "p selected")),
     ("settings", "ctrl+comma", ("Library Settings", "Profile entry", "Home selected")),
 ]
+# A 192 pt sidebar fits six lines. Prepare each disclosure before
+# recording Down so the child's announcement has its own audio window.
+SIDEBAR_STEPS = [
+    ("inbox", "Tab", ("Inbox",)),
+    ("shared", "Up", ("Shared",)),
+    ("removed", "d", ("Inbox",)),
+    ("saved", "Down", ("Saved",)),
+    ("local", "Down", ("Local",)),
+    ("recent", "Down", ("Recent",)),
+    ("archive", "Down", ("Archive",)),
+    ("projects", "Down", ("Projects",)),
+    ("design", "Down", ("Design",)),
+    ("icons", "Down", ("Icons",)),
+    ("parent", "Left", ("Design",)),
+]
+PREPARE_SIDEBAR = {"shared": "i", "recent": "Right", "design": "Right", "icons": "Right"}
 RETURN_STEPS = [
     ("closed", "ctrl+w", ("Place Library frame",)),
     ("refind", "ctrl+f", ("Find places entry", "p selected")),
@@ -136,7 +152,7 @@ def reader_keys(display):
 
 
 def checkpoints(client, delivery=False):
-    steps = {"gtk": GTK_STEPS, "glassloom": STEPS}[client]
+    steps = {"gtk": GTK_STEPS, "glassloom": STEPS, "sidebar": SIDEBAR_STEPS}[client]
     return steps + RETURN_STEPS if delivery and client == "glassloom" else steps
 
 
@@ -158,7 +174,10 @@ def failures(report):
             problems.append("missing p")
         if state["active_audio_ms"] < 50:
             problems.append("insufficient audio")
-        target = dict(FOCUS[name], role="text") if client == "gtk" else FOCUS[name]
+        if client == "sidebar":
+            target = dict(role="tree item", name=expected[0])
+        else:
+            target = dict(FOCUS[name], role="text") if client == "gtk" else FOCUS[name]
         if state.get("focus") is None:
             problems.append("focus unavailable")
         elif state["focus"] != target:
@@ -214,6 +233,8 @@ def replay(backend, out, binary):
     button = os.environ.get("GLASS_ORCA_BUTTON") == "1"
     assert not button or client == "glassloom"
     command = [sys.executable, str(Path(__file__).with_name("orca_gtk.py"))] if client == "gtk" else [binary]
+    if client == "sidebar":
+        command.extend(["--study", "--height=192"])
     route = os.environ.get("GLASS_ORCA_DELIVERY")
     app_env = None
     debug = out / "orca.log"
@@ -253,7 +274,24 @@ def replay(backend, out, binary):
         eventually(lambda: debug.exists() and "SPEECH OUTPUT:" in debug.read_text(errors="replace"),
                    "Orca did not start speech")
         time.sleep(2)  # Let its startup announcement finish before recording the app.
+
+        def press(shortcut):
+            if keyboard:
+                keyboard(shortcut)
+            else:
+                key(backend, shortcut)
+
+        sidebar = {}
+        if client == "sidebar":
+            app = stack.enter_context(running(command, log))
+            application = example_application(app.pid)
+            application.set_cache_mask(Atspi.Cache.NONE)
+            time.sleep(3)
+            before_tab = focused_control(application, client)
         for name, shortcut, _ in checkpoints(client, bool(route)):
+            if client == "sidebar" and name in PREPARE_SIDEBAR:
+                press(PREPARE_SIDEBAR[name])
+                time.sleep(2)
             profile = orca_delivery.filter_headers(running) if route and name == "filter" else nullcontext()
             with profile as headers, (out / f"{name}.pcm").open("wb") as raw, running(
                 ["parec", f"--device={source}", "--raw", "--format=s16le", f"--rate={RATE}", "--channels=1"], raw
@@ -266,10 +304,7 @@ def replay(backend, out, binary):
                     if not control.get_action_iface().do_action(0):
                         raise RuntimeError("Open Settings action was refused")
                 elif shortcut:
-                    if keyboard:
-                        keyboard(shortcut)
-                    else:
-                        key(backend, shortcut)
+                    press(shortcut)
                 else:
                     app = stack.enter_context(running(command, log, app_env))
                     application = example_application(app.pid)
@@ -290,6 +325,14 @@ def replay(backend, out, binary):
                 if app.poll() is not None:
                     break
             focus[name] = focused_control(application, client)
+            if client == "sidebar":
+                sidebar[name] = []
+                for node in descendants(application):
+                    if node.get_role() != Atspi.Role.TREE_ITEM:
+                        continue
+                    box = node.get_component_iface().get_extents(Atspi.CoordType.WINDOW)
+                    sidebar[name].append(dict(name=node.get_name(), y=box.y, height=box.height,
+                        selected=node.get_state_set().contains(Atspi.StateType.SELECTED)))
             if interrupted:
                 break
 
@@ -318,6 +361,10 @@ def replay(backend, out, binary):
             audio.writeframes(data)
         raw.unlink()
         report["states"][name] = dict(phrases=phrases, active_audio_ms=active_audio_ms(data), focus=focus.get(name))
+    if client == "sidebar":
+        report["before_tab"] = before_tab
+        report["rows"] = sidebar
+        del report["settings_action"]
     report["failures"] = failures(report)
     (out / "results.json").write_text(json.dumps(report, indent=2) + "\n")
     assert not report["failures"], (report["failures"], interrupted)
