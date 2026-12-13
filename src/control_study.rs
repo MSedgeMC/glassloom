@@ -3,6 +3,8 @@
 mod grid;
 #[path = "../crates/glassloom/examples/indicators/scene.rs"]
 mod indicators;
+#[path = "../crates/glassloom/examples/calibration/menu_texture.rs"]
+mod menu_texture;
 #[path = "../crates/glassloom/examples/sheet/nested.rs"]
 mod nested;
 use glassloom::{
@@ -39,6 +41,8 @@ struct Specimen {
     sheet: Option<GlassSheet>,
     sheet_interrupts: bool,
     menu_tree: bool,
+    menu_scene: Option<usize>,
+    textures: menu_texture::Textures,
     nested: Option<gpui::Entity<nested::NestedSheet>>,
     grid: Option<gpui::Entity<grid::ButtonGrid>>,
     opaque_percent: Option<u8>,
@@ -87,7 +91,7 @@ impl Specimen {
 }
 
 impl Render for Specimen {
-    fn render(&mut self, _: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
+    fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
         let view = cx.weak_entity();
         if let Some(grid) = &self.grid {
             let root = div().size_full().child(grid.clone());
@@ -215,7 +219,6 @@ impl Render for Specimen {
             };
             let backdrop = rgb(self.control_tone.unwrap_or(0x388fa3));
             let menu = GlassMenu::new("layers", "Layers")
-                .opaque_backdrop(backdrop)
                 .track_focus(&self.focus)
                 .item("Depth contours", select(1))
                 .disabled_item("Currents");
@@ -240,7 +243,21 @@ impl Render for Specimen {
                 .item("Soundings", select(3))
                 .separator()
                 .item("Reset view", select(4));
-            return div().size_full().relative().bg(backdrop).child(
+            let mut host = div().size_full().relative().bg(backdrop);
+            let menu = if let Some(scene) = self.menu_scene {
+                let dark = matches!(
+                    window.appearance(),
+                    gpui::WindowAppearance::Dark | gpui::WindowAppearance::VibrantDark
+                );
+                let card = self
+                    .textures
+                    .card(std::path::Path::new("."), scene, dark, cx);
+                host = host.child(div().absolute().left(px(52.)).top(px(103.)).child(card));
+                menu
+            } else {
+                menu.opaque_backdrop(backdrop)
+            };
+            return host.child(
                 div()
                     .absolute()
                     .top(px(78.))
@@ -698,6 +715,11 @@ extern "C" fn command(context: *mut c_void, op: i32) -> i32 {
                     v.actions += i32::from(v.selection != 0);
                     v.selection = 0;
                 }
+                0x02000000..=0x02000003 if v.control == Control::Menu => {
+                    let scene = (op - 0x02000000) as usize;
+                    assert!(scene < menu_texture::NAMES.len());
+                    v.menu_scene = Some(scene);
+                }
                 0x01000000..=0x01ffffff if v.control == Control::Menu => {
                     v.control_tone = Some(op as u32 & 0xffffff);
                 }
@@ -767,6 +789,9 @@ pub fn run(directory: PathBuf, dark: bool, flag: &str) {
         control == Control::Menu && std::env::var("GLASS_MENU_SUBMENUS").as_deref() == Ok("1");
     std::fs::create_dir_all(&directory).unwrap();
     Application::new().run(move |cx: &mut App| {
+        if control == Control::Menu {
+            crate::probe_profile::install(cx);
+        }
         let width = if menu_tree { 640. } else { 360. };
         let bounds = Bounds::centered(None, size(px(width), px(340.)), cx);
         let handle = cx
@@ -779,6 +804,8 @@ pub fn run(directory: PathBuf, dark: bool, flag: &str) {
                 |_, cx| {
                     cx.new(|cx| Specimen {
                         menu_tree,
+                        menu_scene: None,
+                        textures: Default::default(),
                         focus: cx.focus_handle(),
                         actions: 0,
                         switch_renders: 0,

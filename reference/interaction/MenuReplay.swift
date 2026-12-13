@@ -78,7 +78,18 @@ private func recordMenu(windowID: Int, scale: CGFloat, directory: URL, command: 
     _ = await command(1)
     try await snap("rest")
     let tones = tree && ProcessInfo.processInfo.environment["GLASS_MENU_TONES"] == "1"
-    if tones {
+    let textures = tree && ProcessInfo.processInfo.environment["GLASS_MENU_TEXTURES"] == "1"
+    if textures {
+        let scenes = ["stripes", "shift", "coffee", "text", "return"]
+        for (index, name) in scenes.enumerated() {
+            _ = await command(0x02000000 + Int32(index % 4))
+            try await snap("closed-" + name)
+            try await click(142, 90)
+            try await snap("open-" + name)
+            key("\u{1b}", 53)
+            try await snap("dismiss-" + name)
+        }
+    } else if tones {
         // Use one window for the sweep, changing the background while the
         // menu is closed. Repeat the first swatch to catch stale updates.
         let palette: [Int32] = [
@@ -230,7 +241,9 @@ private func recordMenu(windowID: Int, scale: CGFloat, directory: URL, command: 
         "dark": await MainActor.run { NSApp.keyWindow?.effectiveAppearance.bestMatch(from: [.darkAqua,.aqua]) == .darkAqua },
         "reduceMotion": ws.accessibilityDisplayShouldReduceMotion, "increaseContrast": ws.accessibilityDisplayShouldIncreaseContrast,
         "reduceTransparency": ws.accessibilityDisplayShouldReduceTransparency]
-    if tones {
+    if textures {
+        receipt["sweep"] = "menu-textures"
+    } else if tones {
         receipt["sweep"] = "menu-tones"
         receipt["backdropRetries"] = backdropRetries
     } else if tree {

@@ -11,6 +11,9 @@ on:
       - 'scripts/compare-menu'
       - 'scripts/verify-menu-native-tree.py'
       - 'scripts/verify-menu-tones.py'
+      - 'scripts/verify-menu-textures.py'
+      - 'crates/glassloom/examples/calibration/menu_texture.rs'
+      - 'src/control_study.rs'
       - 'crates/glassloom/src/calibration.rs'
       - 'crates/glassloom/src/lib.rs'
       - 'crates/glassloom/src/menu.rs'
@@ -67,6 +70,16 @@ jobs:
             mkdir -p "$directory"
             "$RUNNER_TEMP/native" "$directory" "$theme"
           done
+      - name: Replay textured SwiftUI menu hosts
+        timeout-minutes: 2
+        env:
+          GLASS_MENU_TEXTURES: '1'
+        run: |
+          for theme in light dark; do
+            directory="$PWD/target/menu-study/textures/$theme/swiftui"
+            mkdir -p "$directory"
+            "$RUNNER_TEMP/native" "$directory" "$theme"
+          done
       - name: Isolate menu typeahead input in SwiftUI
         timeout-minutes: 2
         env:
@@ -118,6 +131,17 @@ jobs:
         run: |
           for theme in light dark; do
             directory="$PWD/target/menu-study/tones/$theme/gpui"
+            mkdir -p "$directory"
+            target/debug/glassloom-probe --capture-menu "$directory" "$theme"
+          done
+      - name: Replay textured GPUI menu hosts
+        if: steps.host.outputs.metal == 'true'
+        timeout-minutes: 2
+        env:
+          GLASS_MENU_TEXTURES: '1'
+        run: |
+          for theme in light dark; do
+            directory="$PWD/target/menu-study/textures/$theme/gpui"
             mkdir -p "$directory"
             target/debug/glassloom-probe --capture-menu "$directory" "$theme"
           done

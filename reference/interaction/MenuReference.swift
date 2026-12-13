@@ -3,6 +3,7 @@ import SwiftUI
 
 private final class Model: ObservableObject {
     @Published var backdrop = Color(red: 0.22, green: 0.56, blue: 0.64)
+    @Published var texture: (NSImage, CGFloat)?
     @Published var requestFocus = false
     var focused = false
     var selection = 0
@@ -22,6 +23,14 @@ private struct MenuSpecimen: View {
     var body: some View {
         ZStack {
             model.backdrop
+            if let (image, shift) = model.texture {
+                let bitmap = image.representations[0]
+                Image(nsImage: image).resizable().interpolation(.high)
+                    .frame(width: CGFloat(bitmap.pixelsWide)/2, height: CGFloat(bitmap.pixelsHigh)/2)
+                    .offset(x: -shift)
+                    .frame(width: 240, height: 180).clipped()
+                    .offset(x: -148, y: 23)
+            }
             Menu("Layers") {
                 Button("Depth contours") { model.select(1) }
                 Button("Currents") { model.select(2) }.disabled(true)
@@ -73,6 +82,10 @@ private final class FixtureWindow: NSWindow {
         app.activate(ignoringOtherApps: true)
         startMenuReplay(window: window, directory: URL(fileURLWithPath: CommandLine.arguments[1])) { op in
             switch op {
+            case 0x02000000...0x02000003:
+                let scene = Int(op - 0x02000000)
+                let file = ["stripes", "stripes", "coffee", "page-" + CommandLine.arguments[2]][scene]
+                model.texture = (NSImage(contentsOfFile: "reference/groups/\(file).png")!, scene == 1 ? 7 : 0)
             case 0x01000000...0x01ffffff:
                 let channel = { (shift: Int) in Double((op >> shift) & 255) / 255 }
                 model.backdrop = Color(.sRGB, red: channel(16), green: channel(8), blue: channel(0))
