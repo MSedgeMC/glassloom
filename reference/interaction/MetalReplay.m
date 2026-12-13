@@ -76,55 +76,73 @@ static Quad lens(const float *p, int w, int h) {
     return q;
 }
 
-// Each call is synchronous. CPU readback is intentionally outside the
-// presentation path, so this probe must never be used as a frame timer.
-int render_replay(int w, int h, void *pixels, const float *parameters) {
+// Source rectangles are planned by GPUI's Rust geometry using the same uniforms.
+typedef struct {
+    float lens[28];
+    uint32_t x, y, width, height;
+} ReplayPass;
+
+static id<MTLTexture> texture(int w, int h, BOOL snapshot) {
+    MTLTextureDescriptor *desc = [MTLTextureDescriptor
+        texture2DDescriptorWithPixelFormat:MTLPixelFormatBGRA8Unorm width:w height:h mipmapped:NO];
+    desc.storageMode = snapshot ? MTLStorageModePrivate : MTLStorageModeShared;
+    desc.usage = snapshot ? MTLTextureUsageShaderRead : MTLTextureUsageRenderTarget;
+    if (snapshot) desc.mipmapLevelCount = 5;
+    return [device newTextureWithDescriptor:desc];
+}
+
+static BOOL encode(id<MTLCommandBuffer> commands, const ReplayPass *p) {
+    if (backdrop.width != p->width || backdrop.height != p->height) {
+        backdrop = texture(p->width, p->height, YES);
+    }
+    if (!backdrop) return NO;
+    id<MTLBlitCommandEncoder> blit = [commands blitCommandEncoder];
+    [blit copyFromTexture:target sourceSlice:0 sourceLevel:0 sourceOrigin:MTLOriginMake(p->x, p->y, 0)
+               sourceSize:MTLSizeMake(p->width, p->height, 1) toTexture:backdrop destinationSlice:0
+         destinationLevel:0 destinationOrigin:MTLOriginMake(0, 0, 0)];
+    [blit generateMipmapsForTexture:backdrop];
+    [blit endEncoding];
+
+    MTLRenderPassDescriptor *pass = [MTLRenderPassDescriptor renderPassDescriptor];
+    pass.colorAttachments[0].texture = target;
+    pass.colorAttachments[0].loadAction = MTLLoadActionLoad;
+    pass.colorAttachments[0].storeAction = MTLStoreActionStore;
+    id<MTLRenderCommandEncoder> draw = [commands renderCommandEncoderWithDescriptor:pass];
+    [draw setRenderPipelineState:pipeline];
+    const float vertices[] = {0,0, 1,0, 0,1, 0,1, 1,0, 1,1};
+    Size_DevicePixels size = {(int)target.width, (int)target.height};
+    Quad quad = lens(p->lens, size.width, size.height);
+    const float origin[] = {p->x, p->y};
+    [draw setVertexBytes:vertices length:sizeof(vertices) atIndex:QuadInputIndex_Vertices];
+    [draw setVertexBytes:&size length:sizeof(size) atIndex:QuadInputIndex_ViewportSize];
+    [draw setVertexBytes:&quad length:sizeof(quad) atIndex:QuadInputIndex_Quads];
+    [draw setFragmentBytes:&quad length:sizeof(quad) atIndex:QuadInputIndex_Quads];
+    [draw setFragmentBytes:origin length:sizeof(origin) atIndex:0];
+    [draw setFragmentTexture:backdrop atIndex:0];
+    [draw drawPrimitives:MTLPrimitiveTypeTriangle vertexStart:0 vertexCount:6];
+    [draw endEncoding];
+    return YES;
+}
+
+// The GPU timestamps exclude CPU transfer and presentation. A virtual device
+// may not report them. In that case the comparison can still grade the pixels.
+double render_replay(int w, int h, void *pixels, const ReplayPass *passes, int count) {
     @autoreleasepool {
-        if (target.width != w || target.height != h) {
-            MTLTextureDescriptor *texture = [MTLTextureDescriptor
-                texture2DDescriptorWithPixelFormat:MTLPixelFormatBGRA8Unorm width:w height:h mipmapped:NO];
-            texture.storageMode = MTLStorageModeShared;
-            texture.usage = MTLTextureUsageRenderTarget;
-            target = [device newTextureWithDescriptor:texture];
-            texture.storageMode = MTLStorageModePrivate;
-            texture.usage = MTLTextureUsageShaderRead;
-            texture.mipmapLevelCount = 5;
-            backdrop = [device newTextureWithDescriptor:texture];
-        }
-        if (!target || !backdrop) return 0;
+        if (target.width != w || target.height != h) target = texture(w, h, NO);
+        if (!target) return -1;
         MTLRegion region = MTLRegionMake2D(0, 0, w, h);
         [target replaceRegion:region mipmapLevel:0 withBytes:pixels bytesPerRow:w*4];
         id<MTLCommandBuffer> commands = [queue commandBuffer];
-        id<MTLBlitCommandEncoder> blit = [commands blitCommandEncoder];
-        [blit copyFromTexture:target sourceSlice:0 sourceLevel:0 sourceOrigin:region.origin
-                    sourceSize:region.size toTexture:backdrop destinationSlice:0
-                    destinationLevel:0 destinationOrigin:region.origin];
-        [blit generateMipmapsForTexture:backdrop];
-        [blit endEncoding];
-
-        MTLRenderPassDescriptor *pass = [MTLRenderPassDescriptor renderPassDescriptor];
-        pass.colorAttachments[0].texture = target;
-        pass.colorAttachments[0].loadAction = MTLLoadActionLoad;
-        pass.colorAttachments[0].storeAction = MTLStoreActionStore;
-        id<MTLRenderCommandEncoder> draw = [commands renderCommandEncoderWithDescriptor:pass];
-        [draw setRenderPipelineState:pipeline];
-        const float vertices[] = {0,0, 1,0, 0,1, 0,1, 1,0, 1,1};
-        Size_DevicePixels size = {w, h};
-        Quad quad = lens(parameters, w, h);
-        [draw setVertexBytes:vertices length:sizeof(vertices) atIndex:QuadInputIndex_Vertices];
-        [draw setVertexBytes:&size length:sizeof(size) atIndex:QuadInputIndex_ViewportSize];
-        [draw setVertexBytes:&quad length:sizeof(quad) atIndex:QuadInputIndex_Quads];
-        [draw setFragmentBytes:&quad length:sizeof(quad) atIndex:QuadInputIndex_Quads];
-        [draw setFragmentTexture:backdrop atIndex:0];
-        [draw drawPrimitives:MTLPrimitiveTypeTriangle vertexStart:0 vertexCount:6];
-        [draw endEncoding];
+        for (int i = 0; i < count; ++i) {
+            if (!encode(commands, &passes[i])) return -1;
+        }
         [commands commit];
         [commands waitUntilCompleted];
         if (commands.status != MTLCommandBufferStatusCompleted) {
-            NSLog(@"%@", commands.error);
-            return 0;
+            fprintf(stderr, "%s\n", commands.error.description.UTF8String);
+            return -1;
         }
         [target getBytes:pixels bytesPerRow:w*4 fromRegion:region mipmapLevel:0];
-        return 1;
+        return (commands.GPUEndTime - commands.GPUStartTime) * 1000.;
     }
 }

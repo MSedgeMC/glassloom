@@ -32,8 +32,11 @@ apply_patches() {
         "$PWD/patches/gpui-0.2.2-glass-contrast-optics.patch" \
         "$PWD/patches/gpui-0.2.2-glass-aqua-reflection.patch" \
         "$PWD/patches/gpui-0.2.2-glass-button-reflection.patch" \
+        "$PWD/patches/gpui-0.2.2-glass-metal-region.patch" \
         "$PWD/patches/gpui-0.2.2-windows-glass-bytecode.patch"
     cmp -s patches/glass.rs "$tree/src/glass.rs" || cp patches/glass.rs "$tree/src/glass.rs"
+    target="$tree/src/platform/mac/glass_region.rs"
+    cmp -s patches/metal_region.rs "$target" || cp patches/metal_region.rs "$target"
     for file in accessibility.rs liquid_glass.rs glass_d3d11.rs glass_shader.rs glass.hlsl; do
         target="$tree/src/platform/windows/$file"
         cmp -s "ports/windows/renderer/$file" "$target" || cp "ports/windows/renderer/$file" "$target"
