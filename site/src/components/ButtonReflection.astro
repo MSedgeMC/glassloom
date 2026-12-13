@@ -1,4 +1,5 @@
 ---
+import BackdropTravel from "./BackdropTravel.astro";
 import metal from "../../../evidence/macos/metal-motion/results.json";
 import warp from "../../../evidence/interaction/button/scroll/reflection/warp/results.json";
 const files = import.meta.glob<string>("../../../evidence/interaction/button/scroll/reflection/*.webp",
@@ -19,11 +20,7 @@ const labels = ["Earlier Metal", "SwiftUI", "Current Metal", "Windows WARP"];
       </label>)}
     </div>
   </fieldset>
-  <div class="travel" hidden>
-    <button type="button">Play</button>
-    <input id="rim-offset" type="range" min="1" max="32" value="1" aria-label="Backdrop offset in points" />
-    <output for="rim-offset" aria-live="off">1 pt</output>
-  </div>
+  <BackdropTravel id="rim-offset" min={1} max={32} />
   <label class="magnify"><input type="checkbox" name="rim-zoom" /> Magnify the left edge 4×</label>
   {themes.map(theme => <figure class={"capture-" + theme}>
     {scenes.map(scene => {
@@ -54,52 +51,13 @@ const labels = ["Earlier Metal", "SwiftUI", "Current Metal", "Windows WARP"];
       <span class="study-links"><a href="/source/metal-reflection.txt">Metal measurements</a><a href="/source/button-reflection.txt">Windows measurements</a><a href="/guide/#measure-moving-button-exposure">Replay the study</a></span>
     </figcaption>
   </figure>)}
-  <script is:inline>
-    (() => {
-      const section = document.currentScript.closest("section");
-      const track = section.querySelector("#rim-offset");
-      const toggle = section.querySelector("button");
-      const offset = section.querySelector("output");
-      let timer;
-      function show(value) {
-        track.value = value;
-        section.style.setProperty("--step", track.valueAsNumber - 1);
-        offset.value = track.value + " pt";
-      }
-      function pause() {
-        clearInterval(timer);
-        timer = undefined;
-        toggle.textContent = "Play";
-      }
-      toggle.addEventListener("click", () => {
-        if (timer !== undefined) return pause();
-        if (track.value === track.max) show(track.min);
-        toggle.textContent = "Pause";
-        timer = setInterval(() => {
-          show(track.valueAsNumber + 1);
-          if (track.value === track.max) pause();
-        }, 150);
-      });
-      track.addEventListener("input", () => { pause(); show(track.value); });
-      document.addEventListener("visibilitychange", () => { if (document.hidden) pause(); });
-      show(track.value);
-      section.querySelector(".travel").hidden = false;
-    })();
-  </script>
 </section>
 <style>
   .air-segments { flex-wrap: wrap; }
-  .travel:not([hidden]), .magnify, .values { display: flex; gap: var(--air-space-12); align-items: center; }
+  .magnify, .values { display: flex; gap: var(--air-space-12); align-items: center; }
   .values { flex-wrap: wrap; margin-block-start: var(--air-space-12); }
   .magnify { min-block-size: 44px; }
-  .travel input { flex: 1; min-inline-size: 0; }
-  .travel output { min-inline-size: 5ch; text-align: end; }
-  .travel button {
-    color: var(--air-ink); background: transparent; font: inherit; font-weight: 500;
-    border: 1px solid var(--air-line, currentColor); cursor: pointer; border-radius: 10px;
-    min-inline-size: 6ch; padding: 0.3em 0.6em; min-block-size: 44px;
-  }
-  .travel, .values { font-variant-numeric: tabular-nums; }
+  .values { font-variant-numeric: tabular-nums; }
   .captures { display: grid; gap: var(--air-space-12); grid-template-columns: repeat(4, minmax(0, 1fr)); }
   .view { position: relative; aspect-ratio: 224 / 80; overflow: hidden; margin-block-start: var(--air-space-8); }
   .view img {

@@ -1515,6 +1515,36 @@ The [cropped run](https://github.com/cloakyard/glassloom/actions/runs/4907609854
 
 The second run reproduced every button and toolbar pixel from the cropped run. Enabling `group.shadow=1` on the isolated toolbar [reduced the lower shadow error](../evidence/macos/metal-motion/shadow.json) from 1.191 to 0.400 over light text and from 0.535 to 0.320 over dark text. Over the photo, both errors fell from about 0.54 to 0.263. Frame-to-frame shadow error improved in all four cases. The face and upper reflection stayed pixel-identical. The shadow remains opt-in because [overlapping groups](../evidence/linux/calibration/README.md#group-shadow) can pick up an earlier shadow.
 
+### Reflections on grouped controls
+
+The [earlier Metal shader](https://github.com/cloakyard/glassloom/actions/runs/49078827114) sampled the inside of a toolbar to color its rim. On the outside of a curve the error was often largest in the first half point. The difference followed the color beyond the curve, especially as a photograph moved behind the glass.
+
+The [revised shader](https://github.com/cloakyard/glassloom/actions/runs/49080368263) adds one filtered sample in the outward direction, up to 70% of the local circle radius. The displacement never exceeds the existing snapshot allowance. The reflection uses the difference between that sample and the refracted detail, so flat fills keep their existing color. It fades out 1.1 pt inside a standard rim. The same [portable calculation](../shaders/glass.wgsl) runs on Linux and generates the Windows shader. Both [group controls](integration.md#measure-group-refraction) compose with the shared profile.
+
+The table compares [earlier](../evidence/macos/metal-motion/toolbar.json) and [current](../evidence/macos/metal-motion/reflection/toolbar.json) Metal readbacks with the same SwiftUI positions. Values are mean absolute RGB errors out of 255. The upper arc excludes the join and symbols. Motion compares the changes at adjacent positions in both directions, 500 pairs in total.
+
+| Moving backdrop | Upper arc | Upper arc motion | Whole outer rim |
+| --- | ---: | ---: | ---: |
+| Light text | 4.797 → 4.668 | 3.469 → 3.294 | 8.401 → 8.256 |
+| Dark text | 11.981 → 9.022 | 6.631 → 5.585 | 8.515 → 6.715 |
+| Light photo | 13.192 → 11.103 | 3.799 → 3.475 | 10.153 → 9.349 |
+| Dark photo | 13.234 → 10.584 | 4.510 → 4.316 | 9.254 → 8.245 |
+
+All isolated face pixels and all 966 standalone button samples matched the previous shader. The four moving scenes informed the tuning. Independent moving content and a physical display run remain open. The [side-by-side viewer](../site/src/components/ToolbarReflection.astro) uses the first SwiftUI presentation at each of 65 positions, including the return when the outbound step was missing.
+
+We also rendered Coffee, Chelsea and Rocket at 0, 32 and 64 pt in both appearances. Each [before](../evidence/macos/metal-motion/layers.json) and [after](../evidence/macos/metal-motion/reflection/layers.json) run contains 144 crops. The host places the first pair’s symbols before the next glass draw and adds the center mark last. The order score compares the RGB change from swapping the layers at their crossing. A rear rim can also influence the foreground away from that crossing.
+
+| Default profile | Crossing error | Order error | Interior overlap error |
+| --- | ---: | ---: | ---: |
+| Light | 8.072 → 7.632 | 10.167 → 9.318 | 8.130 → 8.128 |
+| Dark | 8.040 → 7.454 | 7.445 → 6.890 | 7.781 → 7.783 |
+
+The new reflection reduced the error at crossings and when reversing the paint order. Inside the overlap, light error fell by 0.002 and dark error rose by 0.002. Enabling the separate shadow reduced lower arc error from 0.427 to 0.129 in each appearance. It raised dark overlap error from 7.783 to 7.795. The shadow remains opt-in.
+
+The [first experiment](../evidence/linux/calibration/group-reflection/stripes.json) reduced color error but created a second edge where opposing colors met. On WGSL the worst stripe displacement error against SwiftUI climbed from 2.375 to 3.875 pt. The revised shader measures color variance in the existing blur samples. As variance rises it softens the refracted color and reduces the reflection. The peak fell to 2.367 pt. Rim color and motion errors improved over the original shader for all 16 combinations of pattern, orientation and appearance. On [Metal](../evidence/macos/metal-motion/reflection/stripes.json) the peak measured 2.373 pt. The replay now checks mean error below 0.31 pt, mean error in the outer 2 pt below 0.8 pt and peak error below 3 pt.
+
+The [Linux software Vulkan run](../evidence/linux/calibration/group-reflection/regions/summary.json) matched all 372 offscreen comparisons, including 36 with custom finishes. The Mac used an Apple paravirtual GPU. Neither run measures presentation on physical hardware.
+
 ### Brick redraw order on the display
 
 The [original dark Brick recording](../evidence/interaction/button/scroll/exposure/reordered/) contains 96 ordered wheel events, handler receipts and view updates. The window stream captured 93 distinct steps. At 1,130.453, 1,139.263 and 1,149.005 ms it showed steps 59, 58 and 59. Each entire 224 × 80 crop matched the same position on the outward leg byte for byte. That run recorded only the window, so the presentation order on Metal remains unknown for that incident.
@@ -3000,7 +3030,7 @@ The [Layers workbench](integration.md#compare-overlapping-toolbars) uses the [fi
 
 The [paired layer sweep](../evidence/linux/calibration/README.md#paired-layer-sweep) also checks the first 6 pt below the isolated right group. Across the nine original positions in each appearance, SwiftUI darkened this band more than Glassloom on either backend. This is a difference from each renderer’s own bare control. The [native capture sequence](../reference/groups/layer-sweep.csv) adds matching raster text, negative gaps and return positions for a follow-up on a 2× Mac.
 
-The [group shadow study](../evidence/linux/calibration/README.md#group-shadow) separates the outer arcs from the first point of edge coverage. On the same photos, the shadow-only profile reduced mean absolute error in the change from the bare backdrop from 0.427 to 0.128 out of 255 in both appearances. Isolated faces were unchanged. The two paint orders expose a tradeoff. The next group samples the earlier shadow, and overlap error rose slightly in both appearances. The [isolated Metal replay](#replaying-the-metal-shader-on-moving-backdrops) also improved with the shadow. Keep the profile opt-in until the stacked comparison is repeated on a Mac.
+The [group shadow study](../evidence/linux/calibration/README.md#group-shadow) separates the outer arcs from the first point of edge coverage. On the same photos, the shadow-only profile reduced mean absolute error in the change from the bare backdrop from 0.427 to 0.128 out of 255 in both appearances. Isolated faces were unchanged. The two paint orders expose a tradeoff. The next group samples the earlier shadow, and overlap error rose slightly in both appearances. The [Metal replay](#reflections-on-grouped-controls) confirmed the tradeoff in dark mode. Keep the shadow opt-in pending a live comparison with moving groups.
 
 ### Live type and layered glass
 

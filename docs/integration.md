@@ -2253,6 +2253,18 @@ Press **G** or choose **Stripes** in the [workbench](#try-the-calibration-workbe
 
 Adjust **Group refraction scale** or set `GlassParameter::GroupRefractionScale` in your profile. A surface with two or more members multiplies `surface.refraction` by `refraction.scale` and `group.refraction.scale`. The group multiplier accepts 0 to 2 and defaults to 1, including in older profiles. Set it to zero to check the group without refraction. Single surfaces, standalone buttons, menus and lifted thumbs keep their previous values.
 
+Tune a shared toolbar separately with **Group highlight scale** and **Group rim width scale**. The first multiplies `highlight.scale` and controls the directional crest, including color reflected from beyond the rim. The second multiplies `rim.width.scale` and controls how far that reflection extends inward. The combined values stay within 0–2 and 0.25–2 respectively. Both multipliers default to 1, including when reading older profiles. The edits affect active groups. Standalone buttons and other controls keep their shared finish.
+
+For example, these settings soften the highlight and broaden the rim in dark windows. Load them in the workbench or use `GlassParameter::GroupHighlightScale` and `GlassParameter::GroupRimWidthScale` on `profiles.dark`.
+
+```text
+glassloom-calibration-v2
+dark.group.highlight.scale=0.75
+dark.group.rim.width.scale=1.25
+```
+
+Setting the group highlight to zero leaves the broad glow and the refracted face. Switching refraction off removes the outward color sample. The directional crest still responds to the highlight control. Increase Contrast keeps the system finish.
+
 For finer control, keep the group scale at 1 and try the [edge profile](https://github.com/cloakyard/glassloom/blob/dev/evidence/linux/calibration/group-edge/tuned.calibration). Pass a copy of the file as the workbench path and press **L**. **B** compares with the original rendering at the same position. The three group settings below range from 0 to 1 and default to 0. Older profiles inherit those defaults.
 
 | Parameter | Profile key | Effect at 1 |
@@ -2382,7 +2394,9 @@ The command builds the GPUI probe, checks the generated bindings and renders [mo
 
 Compare `shadow.json` with `toolbar.json` to see the effect of setting `GlassParameter::GroupShadow` to 1. The lossless `*-shadow.webp` files store the decrease in each RGB channel. Subtract them from the corresponding toolbar strips to recover the shaded frames.
 
-On any supported host, run `python3 scripts/verify-button-reflection.py` to reconstruct the shadow pass, regrade the archived Metal and Windows captures against SwiftUI and verify the Linux motion recordings.
+Inspect `layers.json` for the two isolated pairs and both paint orders, with and without the shadow. The host draws the first pair’s symbols before the next pair samples the scene. The `stripes.json` report measures displacement, rim color and motion in four layouts along both axes.
+
+On any supported host, run `python3 scripts/verify-button-reflection.py` to regrade the earlier Metal and Windows captures and verify the Linux motion recordings. Run `python3 scripts/verify-toolbar-reflection.py` to reconstruct and regrade the [group reflection comparison](research.md#reflections-on-grouped-controls), including every crop in the viewer. The archive keeps the previous Metal samples and lossless per-channel XOR differences for the revised shader.
 
 ## Measure frame times
 

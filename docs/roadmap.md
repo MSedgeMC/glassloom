@@ -255,7 +255,7 @@ The [split view study](research.md#resizable-split-views) covers both axes, off-
 
 ### Button optics
 
-The [revised button reflection](research.md#reflection-at-the-button-edge) passed the 1.50 stripe motion limit in all four comparisons with SwiftUI, covering 1,360 adjacent pairs per renderer. Worst run averages were 1.335 for WGSL, 1.332 for Windows D3D11 WARP and 1.338 for [native offscreen Metal](research.md#replaying-the-metal-shader-on-moving-backdrops). The moving toolbar also passed face and rim limits for text and photos. A fresh live Metal run with the button label and presentation timing remains open.
+The [revised button reflection](research.md#reflection-at-the-button-edge) passed the 1.50 stripe motion limit in all four comparisons with SwiftUI, covering 1,360 adjacent pairs per renderer. Worst run averages were 1.335 for WGSL, 1.332 for Windows D3D11 WARP and 1.338 for [native offscreen Metal](research.md#replaying-the-metal-shader-on-moving-backdrops). The [grouped reflection](research.md#reflections-on-grouped-controls) improved the upper arc and its motion over text and photos. The inspector can adjust a toolbar’s highlight and rim width separately. Check new backdrops and watch the interior of overlapping groups. A fresh live Metal run with the button label and presentation timing remains open.
 
 The earlier [paired window and display recordings](research.md#button-rim-motion-on-the-display) matched at the sides across 1,037 shared transitions. The two pixels just inside the rim contribute the largest error against SwiftUI. Side motion measured 1.578–1.969 against the 1.50 limit.
 

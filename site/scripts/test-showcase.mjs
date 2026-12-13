@@ -623,6 +623,48 @@ function sourceCrops(images, selector) {
   }), selector);
 }
 
+async function checkMotionStrip(view, path) {
+  const images = view.locator("img");
+  // Scroll the crop into view, since the entire strip never fits.
+  for (const img of await images.all()) await decodeCapture(img, img.locator(".."));
+  const sources = new Set(await images.evaluateAll(nodes => nodes.map(img => img.currentSrc)));
+  assert.equal(sources.size, 1);
+  const strip = await view.page().request.get([...sources][0]);
+  assert((await strip.body()).equals(await readFile(new URL("../../evidence/" + path, import.meta.url))), path);
+  return images;
+}
+
+async function checkToolbarReflection(page) {
+  const section = page.locator("#toolbar-reflection");
+  const slider = section.locator("input[type=range]");
+  const adjacent = page.locator("#rim-offset");
+  const saved = await adjacent.inputValue();
+  const links = await section.locator("figure:visible a").evaluateAll(items => items.map(a => a.href));
+  const runs = await Promise.all(links.slice(0, 2).map(async href => (await page.request.get(href)).json()));
+  for (const theme of ["dark", "light"]) {
+    await page.locator("input[name=appearance][value=" + theme + "]").check();
+    for (const scene of ["text", "photo"]) {
+      await section.locator("[name=group-scene][value=" + scene + "]").check();
+      const view = section.locator("[data-group-scene]:visible");
+      assert.deepEqual(await view.locator(".group-score strong").allTextContents(),
+        runs.flatMap(data => [data[theme][scene].highlight.toFixed(2), data[theme][scene].highlight_change.toFixed(2)]));
+      const images = await checkMotionStrip(view,
+        "macos/metal-motion/reflection/" + theme + "-" + scene + ".webp");
+      for (const [key, row, zoom] of [["Home", 0, false], ["End", 64, true], ["ArrowLeft", 63, false]]) {
+        await slider.press(key);
+        await section.locator("[name=group-zoom]").setChecked(zoom);
+        assert.equal(await section.locator("output").innerText(), row + " pt");
+        assert.deepEqual(await sourceCrops(images, ".group-view"), [0, 1, 2].map(i =>
+          [i * 240 + (zoom ? 144 : 0), row * 112 + (zoom ? 4 : 0), zoom ? 60 : 240]));
+      }
+    }
+  }
+  await section.locator("button").click();
+  await page.waitForFunction(() => document.querySelector("#group-offset").value === "64"
+    && document.querySelector("#toolbar-reflection button").textContent === "Play");
+  assert.equal(await adjacent.inputValue(), saved);
+}
+
 async function checkMetalSnapshots(page) {
   const study = page.locator("#metal-snapshots");
   const links = await study.locator("a").evaluateAll(items => items.map(a => a.href));
@@ -669,14 +711,8 @@ async function checkButtonReflection(page) {
       const scores = measurements.map(data => data[theme][scene][run]);
       assert.deepEqual(await view.locator(".values strong").allTextContents(),
         scores.flatMap(s => [s.side.toFixed(2), s.side_change.toFixed(2)]));
-      const images = view.locator("img");
-      // Scroll the visible viewport, since the entire 32-frame strip never fits.
-      for (const img of await images.all()) await decodeCapture(img, img.locator(".."));
-      const sources = new Set(await images.evaluateAll(nodes => nodes.map(img => img.currentSrc)));
-      assert.equal(sources.size, 1);
-      const strip = await page.request.get([...sources][0]);
-      const file = "../../evidence/interaction/button/scroll/reflection/" + theme + "-" + scene + ".webp";
-      assert((await strip.body()).equals(await readFile(new URL(file, import.meta.url))), file);
+      const images = await checkMotionStrip(view,
+        "interaction/button/scroll/reflection/" + theme + "-" + scene + ".webp");
       for (const [key, row, zoom] of [["Home", 0, 1], ["End", 31, 4], ["ArrowLeft", 30, 1]]) {
         await track.press(key);
         await section.locator("[name=rim-zoom]").setChecked(zoom === 4);
@@ -841,6 +877,7 @@ async function checkCaptures(page) {
   }
   await checkWindowsContrast(page);
   await checkButtonReflection(page);
+  await checkToolbarReflection(page);
   await checkMetalSnapshots(page);
   const regions = page.locator("#linux-regions");
   const [raw, repeat] = await Promise.all(["direct-samples", "direct-repeat"].map(async file =>
