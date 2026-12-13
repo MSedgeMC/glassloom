@@ -64,6 +64,9 @@ fn calibration_profiles_are_validated_and_portable() {
     for parameter in [
         GlassParameter::RefractionScale,
         GlassParameter::GroupRefractionScale,
+        GlassParameter::GroupFrostScale,
+        GlassParameter::GroupSaturationScale,
+        GlassParameter::GroupHaloScale,
         GlassParameter::GroupHighlightScale,
         GlassParameter::GroupRimWidthScale,
         GlassParameter::InactiveRefractionScale,

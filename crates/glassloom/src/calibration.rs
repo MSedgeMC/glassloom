@@ -38,6 +38,9 @@ parameters! {
     FrostScale: "frost.scale", 1., 0., 2.;
     RefractionScale: "refraction.scale", 1., 0., 2.;
     GroupRefractionScale: "group.refraction.scale", 1., 0., 2.;
+    GroupFrostScale: "group.frost.scale", 1., 0., 2.;
+    GroupSaturationScale: "group.saturation.scale", 1., 0., 2.;
+    GroupHaloScale: "group.halo.scale", 1., 0., 2.;
     GroupHighlightScale: "group.highlight.scale", 1., 0., 2.;
     GroupRimWidthScale: "group.rim.width.scale", 1., 0.25, 2.;
     GroupEdgeFalloff: "group.edge.falloff", 0., 0., 1.;
@@ -515,7 +518,7 @@ impl GlassCalibration {
         let active_group = matches!(lens, Lens::Group) && env.active;
         // Keep the renderer's existing finish bounds after composing edits.
         // The painted rim remains adjustable when the inward ray is disabled.
-        let group_finish = |shared: GlassParameter, local| {
+        let group_scale = |shared: GlassParameter, local| {
             let base = self.value(shared);
             if active_group {
                 let (min, max) = shared.range().into_inner();
@@ -544,15 +547,17 @@ impl GlassCalibration {
             _ => 1.,
         };
         Optics {
-            frost: frost * self.value(FrostScale) * menu_scale(MenuFrostScale),
+            frost: frost * group_scale(FrostScale, GroupFrostScale) * menu_scale(MenuFrostScale),
             bend: bend * menu_scale(MenuRefractionScale),
             group_edge,
             brightness: self.brightness(strength, lens, env),
             finish: gpui::GlassFinish {
-                rim_width: group_finish(RimWidthScale, GroupRimWidthScale),
-                highlight: group_finish(HighlightScale, GroupHighlightScale),
-                halo: self.value(HaloScale),
-                saturation: (self.value(Saturation) * menu_scale(MenuSaturationScale)).min(2.),
+                rim_width: group_scale(RimWidthScale, GroupRimWidthScale),
+                highlight: group_scale(HighlightScale, GroupHighlightScale),
+                halo: group_scale(HaloScale, GroupHaloScale),
+                saturation: (group_scale(Saturation, GroupSaturationScale)
+                    * menu_scale(MenuSaturationScale))
+                .min(2.),
             },
             button_rim: matches!(lens, Lens::Button { .. }),
         }
@@ -780,9 +785,15 @@ mod tests {
         let mut base = GlassCalibration::default();
         base.set(RimWidthScale, 0.5).unwrap();
         base.set(HighlightScale, 1.5).unwrap();
+        base.set(FrostScale, 0.75).unwrap();
+        base.set(Saturation, 1.25).unwrap();
+        base.set(HaloScale, 1.25).unwrap();
         let mut local = base;
         local.set(GroupRimWidthScale, 1.5).unwrap();
         local.set(GroupHighlightScale, 0.5).unwrap();
+        local.set(GroupFrostScale, 1.5).unwrap();
+        local.set(GroupSaturationScale, 0.5).unwrap();
+        local.set(GroupHaloScale, 0.).unwrap();
         for env in [
             ACTIVE,
             DARK,
@@ -794,6 +805,9 @@ mod tests {
             let mut expected = base.resolve(0.5, Lens::Group, env);
             expected.finish.rim_width = 0.75;
             expected.finish.highlight = 0.75;
+            expected.frost = 9.;
+            expected.finish.saturation = 0.625;
+            expected.finish.halo = 0.;
             assert_eq!(local.resolve(0.5, Lens::Group, env), expected);
             for lens in [
                 BUTTON,
@@ -811,7 +825,12 @@ mod tests {
         );
         local.set(GroupRimWidthScale, 0.25).unwrap();
         local.set(GroupHighlightScale, 2.).unwrap();
-        let finish = local.resolve(0.5, Lens::Group, DARK).finish;
+        local.set(GroupSaturationScale, 2.).unwrap();
+        local.set(GroupHaloScale, 2.).unwrap();
+        local.set(GroupFrostScale, 0.).unwrap();
+        let group = local.resolve(0.5, Lens::Group, DARK);
+        let finish = group.finish;
+        assert_eq!((finish.saturation, finish.halo, group.frost), (2., 2., 0.));
         assert_eq!((finish.rim_width, finish.highlight), (0.25, 2.));
         local.set(HighlightScale, 0.).unwrap();
         assert_eq!(local.resolve(0.5, Lens::Group, DARK).finish.highlight, 0.);

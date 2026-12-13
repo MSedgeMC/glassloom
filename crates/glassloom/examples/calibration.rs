@@ -385,6 +385,9 @@ impl Workbench {
                 | RefractionScale
                 | InactiveRefractionScale
                 | GroupRefractionScale
+                | GroupFrostScale
+                | GroupSaturationScale
+                | GroupHaloScale
                 | GroupHighlightScale
                 | GroupRimWidthScale
                 | RimWidthScale
