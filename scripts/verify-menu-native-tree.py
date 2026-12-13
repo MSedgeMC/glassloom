@@ -73,6 +73,16 @@ def load(path, theme, reduced=False, baseline=False):
         with Image.open(path/f"{name}.png") as image:
             assert image.width == 640*scale and image.height in (340*scale, 341*scale), (path, name, image.size)
             frames[name] = np.asarray(image.convert("RGB"), dtype=np.int16)[:340*scale]
+    retries = receipt.get("frameRetries", {})
+    for name, count in retries.items():
+        assert name in STOPS[1:] and count in (1, 2), (path, name, count)
+        prior = STOPS[STOPS.index(name)-1]
+        previous = (path/f"{prior}.png").read_bytes()
+        for attempt in range(1, count+1):
+            assert (path/f"{name}-unchanged-{attempt}.png").read_bytes() == previous, (path, name, attempt)
+        assert not np.array_equal(frames[prior], frames[name]), (path, "unchanged", name)
+    if retries:
+        print(path, "Repeated screenshots after input", retries)
     return receipt, frames
 
 

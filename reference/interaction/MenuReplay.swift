@@ -9,10 +9,29 @@ private func recordMenu(windowID: Int, scale: CGFloat, directory: URL, command: 
     var events = [[String: Any]]()
     let tree = ProcessInfo.processInfo.environment["GLASS_MENU_SUBMENUS"] == "1"
     var backdropRetries = [String: Int]()
-    func snap(_ name: String, backdrop: Int32? = nil) async throws {
+    var frameRetries = [String: Int]()
+    func snap(_ name: String, backdrop: Int32? = nil, after previous: String? = nil) async throws {
         try await Task.sleep(for: .milliseconds(tree ? 600 : 340))
         let destination = directory.appendingPathComponent(name+".png")
         try await recording.capture(to: destination)
+        if let previous {
+            // Each keyboard transition in the nested menu changes the picture.
+            // A hosted Mac can return the preceding PNG after the key event.
+            // Keep duplicates for diagnosis. Never send the key twice or
+            // choose which highlight to accept here.
+            let prior = try Data(contentsOf: directory.appendingPathComponent(previous+".png"))
+            for attempt in 1...2 {
+                let frame = try Data(contentsOf: destination)
+                if frame != prior { break }
+                try frame.write(to: directory.appendingPathComponent("\(name)-unchanged-\(attempt).png"))
+                frameRetries[name] = attempt
+                try await Task.sleep(for: .milliseconds(180))
+                try await recording.capture(to: destination)
+            }
+            if try Data(contentsOf: destination) == prior {
+                throw ReplayError(message: "No visible change from \(previous) to \(name)")
+            }
+        }
         if let backdrop {
             // A closed-window capture can still show the previous background
             // after the state update. Only inspect the bare host, never the
@@ -135,36 +154,36 @@ private func recordMenu(windowID: Int, scale: CGFloat, directory: URL, command: 
         // The trigger is centered at x=142 in the wider window. Use keyboard
         // input after each opening so menu widths can differ.
         try await click(142, 90)
-        try await snap("opened")
+        try await snap("opened", after: "rest")
         key("\u{f701}", 125)
-        try await snap("first")
+        try await snap("first", after: "opened")
         key("\u{f701}", 125)
-        try await snap("style")
+        try await snap("style", after: "first")
         key("\u{f703}", 124)
-        try await snap("child")
+        try await snap("child", after: "style")
         key("\u{f701}", 125)
-        try await snap("weight")
+        try await snap("weight", after: "child")
         key("\u{f703}", 124)
-        try await snap("grandchild")
+        try await snap("grandchild", after: "weight")
         key("\u{f702}", 123)
-        try await snap("back")
+        try await snap("back", after: "grandchild")
         key("\u{f703}", 124)
-        try await snap("again")
+        try await snap("again", after: "back")
         key("\u{f701}", 125)
-        try await snap("skip")
+        try await snap("skip", after: "again")
         key("\r", 36)
         // AppKit dispatches the command after the closing animation. The
         // original 340 ms sample can still see a fading menu on a hosted Mac.
         try await Task.sleep(for: .milliseconds(650))
-        try await snap("chosen")
+        try await snap("chosen", after: "skip")
         try await click(142, 90)
-        try await snap("reopen")
+        try await snap("reopen", after: "chosen")
         try typeKey(1)  // S on the US keyboard layout
         try await Task.sleep(for: .milliseconds(70))
         try typeKey(31) // O
-        try await snap("prefix")
+        try await snap("prefix", after: "reopen")
         key("\u{1b}", 53)
-        try await snap("cancel")
+        try await snap("cancel", after: "prefix")
     } else {
         try await click(180, 90)
         try await snap("opened")
@@ -247,6 +266,7 @@ private func recordMenu(windowID: Int, scale: CGFloat, directory: URL, command: 
         receipt["sweep"] = "menu-tones"
         receipt["backdropRetries"] = backdropRetries
     } else if tree {
+        receipt["frameRetries"] = frameRetries
         receipt["typing"] = ProcessInfo.processInfo.environment["GLASS_MENU_TYPING"] == "1" ? "diagnostic" : "quartz"
     }
     try JSONSerialization.data(withJSONObject: receipt, options: [.prettyPrinted, .sortedKeys])
