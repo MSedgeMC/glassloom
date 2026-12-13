@@ -41,7 +41,7 @@ for theme in light dark; do
     "$probe" --capture-menu "$run/$theme/gpui" "$theme"
 done
 if [ "$GLASS_MENU_TONES" = 1 ]; then
-    "${PYTHON:-python3}" scripts/verify-menu-tones.py "$run"
+    "${PYTHON:-python3}" scripts/verify-menu-tones.py "$run" --finish
 elif [ "$GLASS_MENU_SUBMENUS" = 1 ]; then
     "${PYTHON:-python3}" scripts/verify-menu-native-tree.py "$run" ${profile:+"$profile"}
 else

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Measure the solid menu face, two outer pixels and full rounded panel at 1×."""
+"""Measure solid menu panels and their closed and open controls at 1×."""
 import argparse
 import json
 from pathlib import Path
@@ -32,7 +32,7 @@ def require(condition, detail):
         raise ValueError(detail)
 
 
-def read(path, theme):
+def read(path, theme, triggers=None):
     receipt = json.loads((path/"events.json").read_text())
     for key, expected in dict(sweep="menu-tones", key=True, scale=1, dark=theme == "dark",
                               increaseContrast=False, keyboardNavigation=False,
@@ -54,6 +54,8 @@ def read(path, theme):
             frame = np.array(image.convert("RGB"), dtype=np.int16)
         expected = list(bytes.fromhex(STEPS[name]))
         require(abs(frame[180:200, 450:480]-expected).max() <= 1, f"{source} backdrop")
+        if triggers is not None and name not in ("rest", "finish"):
+            triggers.append(frame[78:102, 98:186].copy())
         panel = frame[105:270, 93:250]
         if not name.startswith("open-"):
             require(abs(panel-expected).max() <= 1, f"{source} stale panel")
@@ -69,21 +71,63 @@ def read(path, theme):
     return receipt["os"], panels[:-1], retries
 
 
-def compare(root, theme):
-    os, reference, swift_retries = read(root/theme/"swiftui", theme)
-    platform, actual, gpui_retries = read(root/theme/"gpui", theme)
+# Include the exterior corner pixels in this measurement. A clipped corner
+# must count even where the nominal rounded rectangle has zero coverage.
+DX = np.minimum(X, 157-X)
+DY = np.minimum(Y, 165-Y)
+CORNERS = (DX < 21) & (DY < 21) & (DEPTH < 3)
+INNER = (np.minimum(DX, DY) == 1.5) & (np.maximum(DX, DY) >= 21)
+
+
+def trigger_metrics(native, actual):
+    # Bare left inset above most of the panel's shadow. Also measure every
+    # pixel of the control so a missing label cannot win on a color match.
+    patch = np.s_[5:10, 4:9]
+    face = np.median(actual[patch], axis=(0, 1))
+    label = actual[4:20, 11:61]
+    arrow = actual[6:18, 69:81]
+
+    # A stray pixel or the edge of the shadow is not a glyph.
+    def ink_count(region):
+        return int((abs(region-face).max(axis=2) > 50).sum())
+
+    return dict(fill=round(float(abs(native[patch]-actual[patch]).mean()), 4),
+                control=round(float(abs(native-actual).mean()), 4),
+                label_pixels=ink_count(label), arrow_pixels=ink_count(arrow))
+
+
+def compare(root, theme, finish=False):
+    swift_triggers, gpui_triggers = ([], []) if finish else (None, None)
+    os, reference, swift_retries = read(root/theme/"swiftui", theme, swift_triggers)
+    platform, actual, gpui_retries = read(root/theme/"gpui", theme, gpui_triggers)
     require(platform == os, f"{theme} different operating systems")
     rows = {}
-    for color, a, b in zip(SWATCHES[:-1], reference, actual):
+    if finish:
+        for captures in (swift_triggers, gpui_triggers):
+            require(np.array_equal(captures[:2], captures[-2:]), f"{theme} trigger did not repeat")
+    for i, (color, a, b) in enumerate(zip(SWATCHES[:-1], reference, actual)):
         error = abs(a-b)
         rows[color] = dict(swiftui=a[FACE][0, 0].tolist(), gpui=b[FACE][0, 0].tolist(),
                            face=round(float(error[FACE].mean()), 4),
                            rim=round(float(error[RIM].mean()), 4),
                            panel=round(float(error[PANEL].mean()), 4))
 
+        if finish:
+            rows[color].update(corners=round(float(error[CORNERS].mean()), 4),
+                               inner=round(float(error[INNER].mean()), 4))
+            for j, state in enumerate(("closed", "open"), start=i*2):
+                rows[color][state] = trigger_metrics(swift_triggers[j], gpui_triggers[j])
+
     def summarize(colors):
-        return {key: round(float(np.mean([rows[color][key] for color in colors])), 3)
-                for key in ("face", "rim", "panel")}
+        keys = ["face", "rim", "panel"]
+        if finish:
+            keys += ["corners", "inner"]
+        summary = {k: round(float(np.mean([rows[c][k] for c in colors])), 3) for k in keys}
+        if finish:
+            for state in ("closed", "open"):
+                for key in ("fill", "control"):
+                    summary[f"{state}_{key}"] = round(float(np.mean([rows[c][state][key] for c in colors])), 3)
+        return summary
 
     return dict(os=os, retries=dict(swiftui=swift_retries, gpui=gpui_retries),
                 anchors=summarize(ANCHORS), validation=summarize(VALIDATION), colors=rows)
@@ -95,8 +139,17 @@ def check(result, theme):
     for color, row in result["colors"].items():
         require(max(abs(x-y) for x, y in zip(row["gpui"], row["swiftui"])) <= 2,
                 f"{theme} {color} face")
+        if "closed" in row:
+            for state in ("closed", "open"):
+                metrics = row[state]
+                require(metrics["fill"] <= 3, f"{theme} {color} {state} trigger fill")
+                for mark, minimum in (("label", 65), ("arrow", 10)):
+                    require(metrics[f"{mark}_pixels"] >= minimum, f"{theme} {color} {state} missing {mark}")
     for group in ("anchors", "validation"):
-        for key, limit in dict(face=1, rim=6, panel=10).items():
+        limits = dict(face=1, rim=6, panel=10)
+        if "corners" in result[group]:
+            limits.update(inner=1, corners=6.7, rim=3, closed_control=16, open_control=16)
+        for key, limit in limits.items():
             require(result[group][key] <= limit, f"{theme} {group} {key} exceeds {limit}")
 
 
@@ -105,8 +158,9 @@ if __name__ == "__main__":
     parser.add_argument("root", type=Path)
     parser.add_argument("--check-recorded", action="store_true")
     parser.add_argument("--baseline", action="store_true", help="measure the original uniform gray panels")
+    parser.add_argument("--finish", action="store_true", help="grade both trigger states, corners and inner rim")
     args = parser.parse_args()
-    report = {theme: compare(args.root, theme) for theme in ("light", "dark")}
+    report = {theme: compare(args.root, theme, args.finish) for theme in ("light", "dark")}
     path = args.root/"results.json"
     if args.check_recorded:
         require(json.loads(path.read_text()) == report, f"{path} changed")

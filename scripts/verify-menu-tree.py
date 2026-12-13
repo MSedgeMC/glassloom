@@ -125,7 +125,19 @@ def check_paint(frame, items, selected, name, scale, theme=None, focus=None, opa
             assert neutral.mean() > .35, ("ancestor paint", name, label)
 
 
-def grade(folder, desktop, theme, row, previews=False, opaque=False):
+def check_trigger(frame, x, scale, theme, opened):
+    # The open panel shadow slightly dims the lower part of the trigger.
+    face = frame[83*scale:88*scale, (x+4)*scale:(x+9)*scale].astype(np.int16)
+    expected = {
+        ("light", False): (52, 132, 151), ("light", True): (47, 119, 136),
+        ("dark", False): (71, 151, 170), ("dark", True): (89, 161, 178),
+    }[theme, opened]
+    assert abs(face-expected).max() <= 3, ("trigger fill", theme, opened)
+    label = frame[82*scale:98*scale, (x+11)*scale:(x+60)*scale].astype(np.int16)
+    assert abs(label-expected).max() > 80, ("missing trigger label", theme, opened)
+
+
+def grade(folder, desktop, theme, row, previews=False, opaque=False, solid_trigger=False):
     images = PREVIEW_IMAGES if previews else IMAGES
     scale = int(desktop[-1])
     trace = row["trace"]
@@ -146,10 +158,13 @@ def grade(folder, desktop, theme, row, previews=False, opaque=False):
     assert atlas.shape == (len(images)*340*scale, 640*scale, 3)
     frames = dict(zip(images, np.vsplit(atlas, len(images)), strict=True))
     assert [sha256(a.tobytes()).hexdigest() for a in frames.values()] == row["hashes"]
-    x = 526 if scale == 2 else 96
-    label = frames["rest"][78*scale:102*scale, x*scale:(x+91)*scale]
-    assert (label.max() > 230) == (theme == "dark"), "trigger appearance"
+    trigger_x = 526 if scale == 2 else 96
+    if not solid_trigger:
+        label = frames["rest"][78*scale:102*scale, trigger_x*scale:(trigger_x+91)*scale]
+        assert (label.max() > 230) == (theme == "dark"), "trigger appearance"
     for name, frame in frames.items():
+        if solid_trigger:
+            check_trigger(frame, trigger_x, scale, theme, bool(steps[name]["menus"]))
         items = steps[name]["items"]
         check_paint(frame, items, {label for label, item in items.items() if item["selected"]},
                     name, scale, theme if previews else None, PREVIEWS[name][1], opaque)
@@ -256,10 +271,13 @@ if __name__ == "__main__":
     parser.add_argument("--before-windows", type=Path, help="check against the closed first-frame regression")
     parser.add_argument("--previews", action="store_true", help="regrade the keyboard preview study")
     parser.add_argument("--opaque", action="store_true", help="Linux solid menu panels on teal")
+    parser.add_argument("--solid-trigger", action="store_true", help="verify the calibrated opaque trigger")
     group = parser.add_mutually_exclusive_group()
     group.add_argument("--check-recorded", action="store_true")
     group.add_argument("--output", type=Path)
     args = parser.parse_args()
+    if args.solid_trigger and not args.opaque:
+        parser.error("--solid-trigger requires --opaque")
     if args.opaque and (args.windows or args.before_windows):
         parser.error("--opaque requires a Linux capture")
     previews = args.previews or args.opaque or not (args.check_recorded or args.before_windows)
@@ -279,10 +297,11 @@ if __name__ == "__main__":
         raise SystemExit
     root = args.output or args.folder
     root.mkdir(exist_ok=True, parents=True)
+    solid_trigger = args.solid_trigger or (args.opaque and not args.check_recorded)
     for desktop in DESKTOPS:
         path = root/f"{desktop}.json"
         row = json.loads(path.read_text()) if args.check_recorded else collect(args.folder, root, desktop, PREVIEW_IMAGES, args.opaque)
-        early = grade(root, desktop, args.theme, row, previews, args.opaque)
+        early = grade(root, desktop, args.theme, row, previews, args.opaque, solid_trigger)
         if not args.check_recorded:
             path.write_text(json.dumps(row, ensure_ascii=False)+"\n")
         print(args.theme, desktop, len(row["steps"]), "menu states passed, earlier tree samples", early)
