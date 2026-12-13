@@ -57,3 +57,17 @@ class NavigationTests(unittest.TestCase):
         bottom["order"][-1]["token"] = bottom["rows"][-1]["token"] = -1
         with self.assertRaisesRegex(AssertionError, "Wind.*lost identity"):
             self.navigation["verify_frame"](folder, True, bottom, 0, 91, False, previous)
+
+
+class ExternalClientTests(unittest.TestCase):
+    client = runpy.run_path(str(Path(__file__).with_name("verify-outline-client.py")))
+
+    def test_a_returned_row_must_survive_the_next_call(self):
+        for control in ("sidebar", "table"):
+            with self.subTest(control=control), self.assertRaisesRegex(AssertionError, "outside.*expired reference"):
+                self.client["grade"](self.client["ROOT"] / "before", control)
+
+    def test_a_scroll_that_moves_the_pixels_can_still_report_failure_to_the_client(self):
+        for control in ("sidebar", "table"):
+            with self.subTest(control=control), self.assertRaisesRegex(AssertionError, "scroll.*AX error"):
+                self.client["grade"](self.client["ROOT"] / "scroll-error", control)
