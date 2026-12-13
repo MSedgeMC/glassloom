@@ -120,6 +120,8 @@ The [offscreen comparison](https://github.com/cloakyard/glassloom/actions/runs/4
 
 With 24 controls at 4K, the base copies fell from 199,065,600 to 3,538,944 pixels per command buffer. The largest channel difference was 1/255 across the six grids and four additional scenes with overlapping groups, shadows, fractional centers, clipped edges, a minifying switch lens and inactive glass. The 959 × 719 fallback kept both axes and matched exactly.
 
+A [second run](https://github.com/cloakyard/glassloom/actions/runs/49077013321) used the same shader and copied the same number of pixels in all ten scenes. With 24 controls the [median GPU times](../evidence/macos/metal-motion/repeat-regions.json) fell from 14.66 to 10.51 ms at 1080p and from 30.83 to 10.32 ms at 4K. The largest difference between full and cropped rendering was again 1/255.
+
 These short virtual GPU measurements exclude CPU readback, window scheduling and presentation. The end-to-end p95 targets still require another [physical display run](integration.md#measure-frame-times).
 
 ### Timing and missed intervals
@@ -1511,6 +1513,8 @@ The previous frame column compares each SwiftUI position with the preceding Meta
 
 The [cropped run](https://github.com/cloakyard/glassloom/actions/runs/49076098544) repeated the [button](../evidence/macos/metal-motion/results.json) and [toolbar](../evidence/macos/metal-motion/toolbar.json) comparisons. Every button pixel matched the full-copy build. The maximum toolbar difference was 2/255 over text and 1/255 over the photograph. Of the rounded scores, only light text rim motion changed, from 3.094 to 3.093.
 
+The second run reproduced every button and toolbar pixel from the cropped run. Enabling `group.shadow=1` on the isolated toolbar [reduced the lower shadow error](../evidence/macos/metal-motion/shadow.json) from 1.191 to 0.400 over light text and from 0.535 to 0.320 over dark text. Over the photo, both errors fell from about 0.54 to 0.263. Frame-to-frame shadow error improved in all four cases. The face and upper reflection stayed pixel-identical. The shadow remains opt-in because [overlapping groups](../evidence/linux/calibration/README.md#group-shadow) can pick up an earlier shadow.
+
 ### Brick redraw order on the display
 
 The [original dark Brick recording](../evidence/interaction/button/scroll/exposure/reordered/) contains 96 ordered wheel events, handler receipts and view updates. The window stream captured 93 distinct steps. At 1,130.453, 1,139.263 and 1,149.005 ms it showed steps 59, 58 and 59. Each entire 224 × 80 crop matched the same position on the outward leg byte for byte. That run recorded only the window, so the presentation order on Metal remains unknown for that incident.
@@ -2499,6 +2503,8 @@ The [keyboard preview study](../evidence/interaction/menu/tree/previews/README.m
 
 The [first paired test after those changes](../evidence/interaction/menu/tree/previews/macos/after/results.json) matched 13 of 14 checkpoints in each appearance. When typing “so”, the native menu highlighted Reset view. In an isolated comparison, Quartz-backed events highlighted Soundings. Using those events in both applications matched all [28 focus, action and geometry checks](../evidence/interaction/menu/tree/previews/macos/quartz/results.json). The desktop example also passed 176 checks on Linux and 14 on Windows. Repeat on a 2× Mac with transparency and Keyboard Navigation on. Repeated letters, unmatched prefixes, opening motion, spoken feedback and physical diagonal movement remain open.
 
+In a [later run](https://github.com/cloakyard/glassloom/actions/runs/49076098597) the first Down key produced a screenshot identical to the open menu in light mode. The recorder now retains each exact duplicate and waits 180 ms for another capture, up to twice, without sending another key. A persistent duplicate or an incorrect selection still fails the comparison. The [repeat](https://github.com/cloakyard/glassloom/actions/runs/49076859604) passed all 28 comparisons without retries. This check measures the settled result. It does not establish how long the highlight took to appear.
+
 #### Opaque menu colors
 
 On macOS 26.7.3 with Reduce Transparency, six backgrounds from black through white gave the same SwiftUI menu face in each appearance. Red, green and blue changed the face and edge independently. The [solid panel study](../evidence/interaction/menu/tones/README.md) uses those nine colors to set a neutral tone and a response to chroma. A host with a known uniform color supplies it to `GlassMenu::opaque_backdrop`. The shared renderer uses the current window profile for every panel without reading the backdrop.
@@ -2994,7 +3000,7 @@ The [Layers workbench](integration.md#compare-overlapping-toolbars) uses the [fi
 
 The [paired layer sweep](../evidence/linux/calibration/README.md#paired-layer-sweep) also checks the first 6 pt below the isolated right group. Across the nine original positions in each appearance, SwiftUI darkened this band more than Glassloom on either backend. This is a difference from each renderer’s own bare control. The [native capture sequence](../reference/groups/layer-sweep.csv) adds matching raster text, negative gaps and return positions for a follow-up on a 2× Mac.
 
-The [group shadow study](../evidence/linux/calibration/README.md#group-shadow) separates the outer arcs from the first point of edge coverage. On the same photos, the shadow-only profile reduced mean absolute error in the change from the bare backdrop from 0.427 to 0.128 out of 255 in both appearances. Isolated faces were unchanged. The two paint orders expose a tradeoff. The next group samples the earlier shadow, and overlap error rose slightly in both appearances. The profile remains opt-in pending fresh Mac comparisons.
+The [group shadow study](../evidence/linux/calibration/README.md#group-shadow) separates the outer arcs from the first point of edge coverage. On the same photos, the shadow-only profile reduced mean absolute error in the change from the bare backdrop from 0.427 to 0.128 out of 255 in both appearances. Isolated faces were unchanged. The two paint orders expose a tradeoff. The next group samples the earlier shadow, and overlap error rose slightly in both appearances. The [isolated Metal replay](#replaying-the-metal-shader-on-moving-backdrops) also improved with the shadow. Keep the profile opt-in until the stacked comparison is repeated on a Mac.
 
 ### Live type and layered glass
 

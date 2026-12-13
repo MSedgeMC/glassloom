@@ -2380,7 +2380,9 @@ The development renderer copies the area each lens can sample. The [Metal backdr
 
 The command builds the GPUI probe, checks the generated bindings and renders [moving button and toolbar backdrops](research.md#replaying-the-metal-shader-on-moving-backdrops) at 2×. Inspect `results.json` for button scores, `toolbar.json` for the face, rim, reflection and shadow, and `regions.json` for paired GPU timings and copy sizes. These GPU samples exclude presentation. Keep using the frame study below for latency and dropped updates.
 
-On any supported host, run `python3 scripts/verify-button-reflection.py` to regrade the archived Metal and Windows captures against SwiftUI and verify the Linux motion recordings.
+Compare `shadow.json` with `toolbar.json` to see the effect of setting `GlassParameter::GroupShadow` to 1. The lossless `*-shadow.webp` files store the decrease in each RGB channel. Subtract them from the corresponding toolbar strips to recover the shaded frames.
+
+On any supported host, run `python3 scripts/verify-button-reflection.py` to reconstruct the shadow pass, regrade the archived Metal and Windows captures against SwiftUI and verify the Linux motion recordings.
 
 ## Measure frame times
 

@@ -15,6 +15,25 @@ ROOT = SCROLL / "reflection"
 METAL = Path(__file__).resolve().parents[1] / "evidence/macos/metal-motion"
 
 
+def verify_region_repeat():
+    # The shadow deltas must come from the same shader as the base frames.
+    def read(name):
+        return json.loads((METAL / name).read_text())
+
+    assert read("environment.json")["shader_sha256"] == read("repeat-environment.json")["shader_sha256"]
+    first, repeat = read("regions.json"), read("repeat-regions.json")
+    assert first.keys() == repeat.keys()
+    for key, original in first.items():
+        other = repeat[key]
+        for field in ("lenses", "full_pixels", "copied_pixels"):
+            assert original[field] == other[field], (key, field)
+        for row in (original, other):
+            assert 0 < row["copied_pixels"] <= row["full_pixels"], key
+            if row["copied_pixels"] == row["full_pixels"]:
+                assert row["max_error"] == 0, key
+            assert row["max_error"] <= 4 and row["mean_error"] < .1, key
+
+
 def comparison(theme, scene):
     stripes = scene == "stripes"
     study = SCROLL / ("paired/stripes" if stripes else "exposure/photos") / theme
@@ -40,7 +59,8 @@ def main():
     parser.add_argument("--write-strips", action="store_true", help="Regenerate the lossless showcase strips")
     args = parser.parse_args()
     verify(METAL, check_recorded=True)
-    verify_toolbar(METAL, check_recorded=True)
+    verify_region_repeat()
+    verify_toolbar(METAL, check_recorded=True, with_shadow=True)
     verify(ROOT / "warp", check_recorded=True)
     linux = runpy.run_path(str(Path(__file__).with_name("verify-linux-scroll.py")))["verify"]
     for theme in ("light", "dark"):
@@ -53,7 +73,7 @@ def main():
                 Image.fromarray(pixels).save(path, lossless=True)
             with Image.open(path) as im:
                 np.testing.assert_array_equal(np.asarray(im), pixels, err_msg=str(path))
-    print("Verified Metal and WARP motion, Linux replays and 192 matched four-way comparisons")
+    print("Verified Metal region repeat, shadows, Metal and WARP motion, Linux replays and 192 matched four-way comparisons")
 
 
 if __name__ == "__main__":
