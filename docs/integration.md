@@ -1364,7 +1364,7 @@ cargo run --locked -p glassloom --features windows-glass --example menu
 cargo run --locked --manifest-path ports/linux/Cargo.toml --example menu
 ```
 
-When the menu opens over a uniform color, pass that same opaque sRGB value to `.opaque_backdrop()`. The root and all its submenus use the hint when Reduce Transparency is on or you choose `.opaque(true)`. The hint leaves live glass enabled under normal settings. Omit it over photos and gradients. Missing, translucent or invalid hints give a neutral panel. The solid path never samples pixels behind the window.
+When the menu opens over a uniform color, pass that same opaque sRGB value to `.opaque_backdrop()`. The trigger and every panel use the hint when Reduce Transparency is on or you choose `.opaque(true)`. The hint leaves live glass enabled under normal settings. Omit it over photos and gradients. Missing, translucent or invalid hints give a neutral panel and trigger. The enabled label and arrow use black or white ink chosen for contrast against the trigger fill. The solid path never samples pixels behind the window.
 
 ```rust
 use glassloom::{GlassMenu, gpui::{div, prelude::*, rgb}};
@@ -2109,14 +2109,27 @@ Start on a contour background. Set the halo to zero to isolate the highlight, th
 
 Compare the recorded SwiftUI capsule above the live Glassloom surface. Select a material, then press **T** to switch between contours and tonal steps. Drag a parameter or use its arrow keys for finer adjustments. Hold the sample button, open the menu and drag the slider and switch to check the control responses. Move focus to another window to see inactive frost. The recorded reference is an active 2× window. For visual checks use the same appearance at 2× with standard contrast and transparency.
 
-Select **Menus** or press **U** to [compare solid panels](../evidence/interaction/menu/tones/README.md). Choose one of six backgrounds or press **T** to cycle. The left image is the SwiftUI window at 1×. Open **Layers** on the right to inspect a real menu. Its face and rim swatches update as you edit. Press Escape before using workbench shortcuts. Material and variation selectors for the other studies are in the inspector.
+Select **Menus** or press **U** to [compare solid menus](../evidence/interaction/menu/finish/README.md). Choose one of six backgrounds or press **T** to cycle. The left image is the SwiftUI window at 1×. Open **Layers** on the right to inspect a real menu. The readings show the face, outer rim and both trigger fills even while the menu is closed. Use **B** to compare with defaults without discarding edits. Press Escape before using workbench shortcuts. Material and variation selectors for the other studies are in the inspector.
 
-| Parameter | Profile key | Effect from 0 to 1 |
-| --- | --- | --- |
-| `MenuOpaqueTint` | `menu.opaque.tint` | Increase the background color contribution from neutral to the measured response. |
-| `MenuOpaqueRim` | `menu.opaque.rim` | Move the edge from the face color to the measured highlight. |
+| Parameter | Profile key | Default | Effect |
+| --- | --- | --- | --- |
+| `MenuOpaqueTint` | `menu.opaque.tint` | 1 | Move the panel from neutral at 0 to its measured color response at 1. |
+| `MenuOpaqueRim` | `menu.opaque.rim` | 1 | Move both edges from the face color at 0 to the measured highlight at 1. |
+| `MenuOpaqueClosed` | `menu.opaque.closed` | 19/255 | Blend the resting trigger toward black in light mode or white in dark mode. |
+| `MenuOpaqueOpen` | `menu.opaque.open` | 42/255 | Set the blend while the menu is open. Both trigger settings accept 0 through 1. |
+| `MenuPanelRadius` | `menu.panel.radius` | 13 pt | Set a radius from 0 to 16 pt for solid and live panels and their shadows at every depth. |
 
-Both default to 1, including when loading an older profile. Use `GlassProfiles::current(cx).opaque_menu_colors(window.appearance(), Some(background))` to resolve the same `[face, rim]` pair for custom accessories. Live menus keep their separate brightness settings.
+Older profiles use the defaults for omitted settings. Enter fractions as decimals in the profile file. The four opaque settings leave live glass unchanged.
+
+To match a custom accessory, resolve colors from the same window profile. The foreground includes its alpha. Draw it over the returned fill.
+
+```rust
+let profiles = GlassProfiles::current(cx);
+let appearance = window.appearance();
+let [face, rim] = profiles.opaque_menu_colors(appearance, Some(background));
+let [fill, foreground] =
+    profiles.opaque_menu_trigger_colors(appearance, Some(background), is_open);
+```
 
 Under **Apply edits to**, select **Both** to change a parameter in both appearances, or **Light** or **Dark** to edit just the current appearance. The latter follows the window. A suffix on a parameter marks a value that differs across appearances. **R** resets all parameters in the selected scope.
 
