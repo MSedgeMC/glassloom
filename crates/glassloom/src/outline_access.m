@@ -10,13 +10,19 @@ typedef struct {
     bool selected, focused, branch, expanded, menu, sortable;
 } OutlineRecord;
 enum { Column = 1, Cell, Row, Heading };
-enum { Focus, SelectRow, SortColumn, ExpandRow, CollapseRow, ShowMenu };
+enum { Focus, SelectRow, SortColumn, ExpandRow, CollapseRow, ShowMenu, RevealRow };
 typedef void (*OutlineAction)(void *, uint8_t, NSUInteger, double, double);
+
+typedef bool (*OutlineFetch)(void *, void *, NSUInteger, NSUInteger, bool);
 
 @class GlassOutlineNode;
 @interface GlassOutline : NSView
 @property(nonatomic) void *context;
 @property(nonatomic) OutlineAction action;
+@property(nonatomic) OutlineFetch fetch;
+// AppKit clients may hold a row across a scroll. Only the painted views
+// belong to the view hierarchy. Released offscreen rows need no peer.
+@property(nonatomic, strong) NSMapTable<NSNumber *, GlassOutlineNode *> *byIndex;
 @property(nonatomic) NSInteger count;
 @property(nonatomic) BOOL active;
 @property(nonatomic, copy) NSArray<GlassOutlineNode *> *rows;
@@ -33,7 +39,15 @@ typedef void (*OutlineAction)(void *, uint8_t, NSUInteger, double, double);
 @implementation GlassOutlineNode
 - (BOOL)isFlipped { return YES; }
 - (NSView *)hitTest:(NSPoint)p { return nil; }
-- (BOOL)isAccessibilityElement { return self.outline && !self.outline.hidden && self.superview; }
+- (BOOL)isAccessibilityElement {
+    return self.outline && !self.outline.hidden && (_record.kind == Row || self.superview);
+}
+- (id)accessibilityParent {
+    return _record.kind == Row ? self.outline : [super accessibilityParent];
+}
+- (NSRect)accessibilityFrame {
+    return self.superview ? [super accessibilityFrame] : NSZeroRect;
+}
 - (BOOL)isAccessibilityEnabled { return self.isAccessibilityElement && self.outline.action != NULL; }
 - (NSString *)accessibilityRole {
     switch (_record.kind) {
@@ -50,7 +64,7 @@ typedef void (*OutlineAction)(void *, uint8_t, NSUInteger, double, double);
 - (BOOL)isAccessibilityDisclosed { return _record.expanded; }
 - (BOOL)isAccessibilityExpanded { return _record.expanded; }
 - (BOOL)isAccessibilitySelected { return _record.selected; }
-- (BOOL)isAccessibilityFocused { return self.outline.active && _record.focused; }
+- (BOOL)isAccessibilityFocused { return self.superview && self.outline.active && _record.focused; }
 - (BOOL)send:(uint8_t)event {
     GlassOutline *outline = self.outline;
     if (!self.isAccessibilityElement || !outline.action) return NO;
@@ -65,15 +79,32 @@ typedef void (*OutlineAction)(void *, uint8_t, NSUInteger, double, double);
 - (BOOL)accessibilityPerformShowMenu { return _record.menu && [self send:ShowMenu]; }
 - (void)setAccessibilityFocused:(BOOL)focused {
     if (focused && _record.kind == Row && !self.isAccessibilityFocused)
-        [self send:_record.selected ? Focus : SelectRow];
+        [self send:_record.selected && self.superview ? Focus : SelectRow];
 }
 - (void)setAccessibilitySelected:(BOOL)selected {
-    if (selected && _record.kind == Row && !_record.selected) [self send:SelectRow];
+    if (selected && _record.kind == Row && (!_record.selected || !self.superview)) [self send:SelectRow];
 }
 - (void)setAccessibilityDisclosed:(BOOL)value {
     if (_record.branch && value != _record.expanded) [self send:value ? ExpandRow : CollapseRow];
 }
 - (void)setAccessibilityExpanded:(BOOL)value { [self setAccessibilityDisclosed:value]; }
+// AppKit exposes AXScrollToVisible as an action name, without a
+// corresponding method on the modern NSAccessibility protocol.
+#pragma clang diagnostic push
+#pragma clang diagnostic ignored "-Wdeprecated-declarations"
+- (NSArray *)accessibilityActionNames {
+    NSArray *names = [super accessibilityActionNames] ?: @[];
+    if (_record.kind != Row || [names containsObject:NSAccessibilityScrollToVisibleAction]) return names;
+    return [names arrayByAddingObject:NSAccessibilityScrollToVisibleAction];
+}
+- (void)accessibilityPerformAction:(NSString *)action {
+    if (_record.kind == Row && [action isEqual:NSAccessibilityScrollToVisibleAction]) {
+        [self send:RevealRow];
+        return;
+    }
+    [super accessibilityPerformAction:action];
+}
+#pragma clang diagnostic pop
 - (BOOL)isAccessibilitySelectorAllowed:(SEL)selector {
     if (selector == @selector(accessibilityPerformPress)) return _record.kind == Row || _record.sortable;
     if (selector == @selector(accessibilityPerformShowMenu)) return _record.menu;
@@ -91,7 +122,35 @@ typedef void (*OutlineAction)(void *, uint8_t, NSUInteger, double, double);
 - (BOOL)isAccessibilityElement { return !self.hidden; }
 - (BOOL)isAccessibilityEnabled { return self.isAccessibilityElement && self.action != NULL; }
 - (NSString *)accessibilityRole { return NSAccessibilityOutlineRole; }
-- (NSArray *)accessibilityRows { return self.rows; }
+// A range query should never materialize the rest of a large outline.
+- (NSArray *)rowsFrom:(NSUInteger)start limit:(NSUInteger)limit {
+    if (!self.fetch || start >= (NSUInteger)self.count) return @[];
+    NSUInteger end = start + MIN(limit, (NSUInteger)self.count - start);
+    NSMutableArray *result = [NSMutableArray arrayWithCapacity:end - start];
+    for (NSUInteger i = start; i < end; i++) {
+        GlassOutlineNode *node = [self.byIndex objectForKey:@(i)];
+        if (!node) {
+            node = [[GlassOutlineNode alloc] initWithFrame:NSZeroRect];
+            if (!self.fetch(self.context, (__bridge void *)node, i, 0, false)) break;
+            node.outline = self;
+            [self.byIndex setObject:node forKey:@(i)];
+        }
+        [result addObject:node];
+    }
+    return result;
+}
+- (NSArray *)accessibilityRows { return [self rowsFrom:0 limit:self.count]; }
+#pragma clang diagnostic push
+#pragma clang diagnostic ignored "-Wdeprecated-declarations"
+- (NSUInteger)accessibilityArrayAttributeCount:(NSString *)name {
+    if ([name isEqual:NSAccessibilityRowsAttribute]) return self.count;
+    return [super accessibilityArrayAttributeCount:name];
+}
+- (NSArray *)accessibilityArrayAttributeValues:(NSString *)name index:(NSUInteger)index maxCount:(NSUInteger)count {
+    if ([name isEqual:NSAccessibilityRowsAttribute]) return [self rowsFrom:index limit:count];
+    return [super accessibilityArrayAttributeValues:name index:index maxCount:count];
+}
+#pragma clang diagnostic pop
 - (NSArray *)accessibilityVisibleRows { return self.rows; }
 - (NSArray *)accessibilityColumns { return self.columns; }
 - (NSInteger)accessibilityRowCount { return self.count; }
@@ -108,16 +167,26 @@ typedef void (*OutlineAction)(void *, uint8_t, NSUInteger, double, double);
 }
 @end
 
-void *glass_outline_new(void *host, void *context, OutlineAction action) {
+void *glass_outline_new(void *host, void *context, OutlineAction action, OutlineFetch fetch) {
     GlassOutline *outline = [[GlassOutline alloc] initWithFrame:NSZeroRect];
     outline.context = context;
     outline.action = action;
+    outline.fetch = fetch;
     [(__bridge NSView *)host addSubview:outline];
     return (__bridge_retained void *)outline;
 }
 
 static NSString *string(const uint8_t *text, NSUInteger length) {
     return [[NSString alloc] initWithBytes:text length:length encoding:NSUTF8StringEncoding];
+}
+
+void glass_outline_describe(void *ptr, const OutlineRecord *record) {
+    GlassOutlineNode *node = (__bridge GlassOutlineNode *)ptr;
+    NSString *text = string(record->text, record->length);
+    if (![node.text isEqual:text]) node.text = text;
+    OutlineRecord copy = *record;
+    copy.text = NULL;
+    node.record = copy;
 }
 
 // Index is the display position, never the identity of a row or column.
@@ -150,6 +219,8 @@ void glass_outline_update(void *ptr, const uint8_t *name, NSUInteger length, NSR
     NSMutableDictionary *old[5] = {nil, [NSMutableDictionary new], nil,
                                     [NSMutableDictionary new], [NSMutableDictionary new]};
     for (GlassOutlineNode *node in tree.subviews) old[node.record.kind][key(node.record)] = node;
+    for (GlassOutlineNode *node in tree.byIndex.objectEnumerator) old[Row][@(node.record.row)] = node;
+    NSMapTable *byIndex = [NSMapTable strongToWeakObjectsMapTable];
     NSMutableArray *children = [NSMutableArray array], *rows = [NSMutableArray array], *columns = [NSMutableArray array];
     NSMutableDictionary<NSNumber *, GlassOutlineNode *> *parents = [NSMutableDictionary dictionary];
     NSMutableDictionary *cells = [NSMutableDictionary dictionary];
@@ -174,10 +245,7 @@ void glass_outline_update(void *ptr, const uint8_t *name, NSUInteger length, NSR
             }
             if (!node) node = [[GlassOutlineNode alloc] initWithFrame:NSZeroRect];
             node.outline = tree;
-            NSString *text = string(item.text, item.length);
-            if (![node.text isEqual:text]) node.text = text;
-            item.text = NULL;
-            node.record = item;
+            glass_outline_describe((__bridge void *)node, &item);
             NSRect rect = NSOffsetRect(item.bounds, -NSMinX(parentBounds), -NSMinY(parentBounds));
             if (!NSEqualRects(rect, node.frame)) node.frame = rect;
             if (item.kind == Cell) {
@@ -186,6 +254,7 @@ void glass_outline_update(void *ptr, const uint8_t *name, NSUInteger length, NSR
                 [children addObject:node];
                 if (item.kind == Column) [columns addObject:node];
                 if (item.kind == Row) {
+                    [byIndex setObject:node forKey:@(item.index)];
                     [rows addObject:node];
                     parents[@(item.row)] = node;
                     cells[@(item.row)] = [NSMutableArray array];
@@ -202,12 +271,19 @@ void glass_outline_update(void *ptr, const uint8_t *name, NSUInteger length, NSR
     for (GlassOutlineNode *row in rows) install(row, cells[@(row.record.row)]);
     for (int kind = 1; kind <= Heading; kind++) {
         for (GlassOutlineNode *gone in old[kind].allValues) {
-            gone.outline = nil;
             for (GlassOutlineNode *cell in gone.subviews) cell.outline = nil;
+            if (kind == Row && tree.fetch(tree.context, (__bridge void *)gone,
+                                         gone.record.index, gone.record.row, true)) {
+                install(gone, @[]);
+                [byIndex setObject:gone forKey:@(gone.record.index)];
+            } else {
+                gone.outline = nil;
+            }
         }
     }
     BOOL changed = ![tree.subviews isEqualToArray:children] || tree.count != (NSInteger)count;
     tree.count = count;
+    tree.byIndex = byIndex;
     tree.rows = rows;
     tree.columns = columns;
     install(tree, children);
@@ -222,6 +298,7 @@ void glass_outline_update(void *ptr, const uint8_t *name, NSUInteger length, NSR
 void glass_outline_drop(void *ptr) {
     GlassOutline *tree = (__bridge_transfer GlassOutline *)ptr;
     tree.action = NULL;
+    tree.fetch = NULL;
     tree.context = NULL;
     tree.hidden = YES;
     [tree removeFromSuperview];

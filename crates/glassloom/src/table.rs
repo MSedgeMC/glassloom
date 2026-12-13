@@ -5,7 +5,7 @@ use gesture::{Drag, Resize, RowDrag, ThumbDrag};
 #[cfg(test)]
 mod tests;
 mod views;
-use crate::{GlassScrollAnchor, GlassScrollReader, GlassScrollView, focus};
+use crate::{GlassScrollReader, GlassScrollView, focus};
 use gpui::{
     App, CursorStyle, ElementId, Entity, FocusHandle, FontWeight, KeyDownEvent, Modifiers,
     MouseButton, MouseMoveEvent, MouseUpEvent, Pixels, Point, SharedString, Window,
@@ -155,13 +155,7 @@ impl Interaction {
     }
 
     fn reveal(&self, index: usize, body: Pixels) {
-        let top = self.reader.vertical_offset();
-        let y = px(index as f32 * ROW);
-        if y < top {
-            self.reader.scroll_to(index, GlassScrollAnchor::Start);
-        } else if y + px(ROW) > top + body {
-            self.reader.scroll_to(index, GlassScrollAnchor::End);
-        }
+        self.reader.reveal_row(index, px(ROW), body);
     }
 }
 
@@ -365,6 +359,8 @@ impl RenderOnce for GlassTable {
             node: crate::windows_access::node_id(self.id.clone(), w, cx),
         });
         let rows = view.clone();
+        #[cfg(all(target_os = "macos", not(gpui_accesskit)))]
+        let order = ids.clone();
         let keys = ids.clone();
         let scroll = GlassScrollView::vertical("body", &reader, body + px(TOP)).keyed_items(
             count,
@@ -417,15 +413,40 @@ impl RenderOnce for GlassTable {
         };
         #[cfg(all(target_os = "macos", not(gpui_accesskit)))]
         let table = {
-            use crate::outline_access::Request;
+            use crate::outline_access::{Request, Row, Rows};
+            let state = view.live.read(cx).state.clone();
+            let model = view.clone();
+            let ids = order.clone();
+            let rows = Rows::new(order, move |index| {
+                let id = ids[index];
+                let item = model.data.item(id);
+                Row {
+                    title: model.row_title(id),
+                    level: item.depth,
+                    selected: state.selection().contains(&id),
+                    focused: state.current() == Some(id),
+                    expanded: item.branch.then_some(state.is_expanded(id)),
+                }
+            });
             let target = view.clone();
             table.child(view.outline.publish(
                 self.label,
-                count,
+                rows,
                 view.active,
                 move |request, w, cx| match request {
                     Request::Focus => target.focus(w, cx),
-                    Request::Select(id) => target.select(id, Modifiers::default(), w, cx),
+                    Request::Reveal(id) | Request::Select(id) => {
+                        let live = target.live.read(cx);
+                        let ids = target.data.visible_rows(&live.state);
+                        let Some(index) = ids.iter().position(|&key| key == id) else {
+                            return;
+                        };
+                        live.reveal(index, target.body);
+                        w.refresh();
+                        if matches!(request, Request::Select(_)) {
+                            target.select(id, Modifiers::default(), w, cx);
+                        }
+                    }
                     Request::Disclose(id, open) => {
                         if target.live.read(cx).state.is_expanded(id) != open {
                             target.disclose(id, w, cx);

@@ -282,6 +282,15 @@ impl View {
         button
     }
 
+    pub(super) fn row_title(&self, id: usize) -> SharedString {
+        let item = self.data.item(id);
+        self.slots
+            .first()
+            .and_then(|slot| item.row.cells.get(&self.data.columns()[slot.index].key))
+            .map(|cell| cell.label.clone())
+            .unwrap_or_default()
+    }
+
     pub(super) fn row(
         self: &Rc<Self>,
         id: usize,
@@ -303,12 +312,7 @@ impl View {
             (_, true, _) => 0x292929,
             (_, false, _) => 0xf5f5f5,
         };
-        let title = self
-            .slots
-            .first()
-            .and_then(|slot| item.row.cells.get(&self.data.columns()[slot.index].key))
-            .map(|cell| cell.label.clone())
-            .unwrap_or_default();
+        let title = self.row_title(id);
         let mut row = div()
             .id(id)
             .relative()
@@ -455,12 +459,7 @@ impl View {
         #[cfg(all(target_os = "macos", not(gpui_accesskit)))]
         let row = row.child(self.outline.part(
             crate::outline_access::Part::Row {
-                id,
                 index,
-                level: item.depth,
-                selected,
-                focused: cursor,
-                expanded: branch.then_some(open),
                 menu: self.menu.is_some(),
             },
             title,

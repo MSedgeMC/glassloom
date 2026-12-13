@@ -1,5 +1,5 @@
 //! Single-selection sidebar lists with stable row IDs, disclosure and fixed-height virtualization.
-use crate::{GlassScrollAnchor, GlassScrollReader, GlassScrollView};
+use crate::{GlassScrollReader, GlassScrollView};
 use gpui::{
     App, ElementId, FocusHandle, FontWeight, Hsla, KeyDownEvent, MouseButton, PathBuilder, Pixels,
     SharedString, Window, WindowAppearance, canvas, div, point, prelude::*, px, rgb, size,
@@ -322,7 +322,13 @@ impl RenderOnce for GlassList {
             .filter_map(|(i, line)| line.id().is_none().then_some(i))
             .collect();
         #[cfg(all(target_os = "macos", not(gpui_accesskit)))]
-        let row_count = lines.len() - headings.len();
+        let indices = Rc::new(
+            lines
+                .iter()
+                .enumerate()
+                .filter_map(|(i, line)| line.id().map(|_| i))
+                .collect::<Vec<_>>(),
+        );
         let navigation = lines.clone();
         let state = Rc::new(self.state);
         let keys = state.clone();
@@ -469,12 +475,7 @@ impl RenderOnce for GlassList {
                 #[cfg(all(target_os = "macos", not(gpui_accesskit)))]
                 let mut line = line.child(outline.part(
                     crate::outline_access::Part::Row {
-                        id,
                         index: index - headings.partition_point(|&i| i < index),
-                        level: *depth,
-                        selected,
-                        focused: selected,
-                        expanded: branch.then_some(open),
                         menu: self.row_menu.is_some(),
                     },
                     row.label.clone(),
@@ -578,19 +579,51 @@ impl RenderOnce for GlassList {
             .when_some(label, |list, title| list.aria_label(title));
         #[cfg(all(target_os = "macos", not(gpui_accesskit)))]
         let list = {
-            use crate::outline_access::Request;
+            use crate::outline_access::{Request, Row, Rows};
+            let model = navigation.clone();
+            let state = keys.clone();
+            let ids = Rc::new(model.iter().filter_map(Line::id).collect());
+            let rows = Rows::new(ids, move |index| {
+                let Line::Row {
+                    row, depth, branch, ..
+                } = &model[indices[index]]
+                else {
+                    unreachable!()
+                };
+                let selected = state.selection == Some(row.id);
+                Row {
+                    title: row.label.clone(),
+                    level: *depth,
+                    selected,
+                    focused: selected,
+                    expanded: branch.then_some(state.is_expanded(row.id)),
+                }
+            });
+            let viewport = reader.clone();
+            let order = navigation.clone();
             let menu = keyboard_menu.clone();
             let change = key_change.clone();
             let current = keys.clone();
             list.child(peer.publish(
                 label.unwrap_or_default(),
-                row_count,
+                rows,
                 active,
                 move |request, w, cx| {
+                    if let Request::Reveal(id) | Request::Select(id) = request {
+                        let Some(index) = order.iter().position(|line| line.id() == Some(id))
+                        else {
+                            return;
+                        };
+                        viewport.reveal_row(index, px(ROW), height);
+                        w.refresh();
+                        if matches!(request, Request::Reveal(_)) {
+                            return;
+                        }
+                    }
                     crate::focus::focus(&focus, w, cx);
                     let mut next = (*current).clone();
                     match request {
-                        Request::Focus | Request::Sort(_) => return,
+                        Request::Focus | Request::Sort(_) | Request::Reveal(_) => return,
                         Request::Select(id) => next.selection = Some(id),
                         Request::Disclose(id, open) => next.set_expanded(id, open),
                         Request::Menu(id, at) => {
@@ -625,13 +658,7 @@ impl RenderOnce for GlassList {
             }
             let mut next = (*keys).clone();
             if let Some(index) = next.step(&navigation, &event.keystroke.key) {
-                let top = reader.vertical_offset();
-                let y = px(index as f32 * ROW);
-                if y < top {
-                    reader.scroll_to(index, GlassScrollAnchor::Start);
-                } else if y + px(ROW) > top + height {
-                    reader.scroll_to(index, GlassScrollAnchor::End);
-                }
+                reader.reveal_row(index, px(ROW), height);
                 w.prevent_default();
                 cx.stop_propagation();
                 key_change(next, w, cx);

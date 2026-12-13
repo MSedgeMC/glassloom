@@ -60,6 +60,17 @@ impl GlassScrollReader {
             .set_offset(point(self.handle.offset().x, -offset));
     }
 
+    /// Use the nearest edge for both keyboard and assistive navigation.
+    pub(crate) fn reveal_row(&self, index: usize, row: Pixels, viewport: Pixels) {
+        let top = self.vertical_offset();
+        let y = row * index as f32;
+        if y < top {
+            self.scroll_to(index, GlassScrollAnchor::Start);
+        } else if y + row > top + viewport {
+            self.scroll_to(index, GlassScrollAnchor::End);
+        }
+    }
+
     /// Request a jump on the next render. Notify the host after calling.
     /// The last request wins. Removed items clamp to the last available item.
     pub fn scroll_to(&self, index: usize, anchor: GlassScrollAnchor) {

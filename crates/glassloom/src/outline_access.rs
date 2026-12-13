@@ -6,11 +6,18 @@ use gpui::{
     prelude::*, px,
 };
 use raw_window_handle::{HasWindowHandle, RawWindowHandle};
-use std::{cell::RefCell, ffi::c_void, ptr::NonNull, rc::Rc};
+use std::{
+    cell::{OnceCell, RefCell},
+    collections::HashMap,
+    ffi::c_void,
+    ptr::NonNull,
+    rc::Rc,
+};
 
 pub(crate) enum Request {
     Focus,
     Select(usize),
+    Reveal(usize),
     Sort(usize),
     Disclose(usize, bool),
     Menu(usize, Point<Pixels>),
@@ -28,12 +35,7 @@ pub(crate) enum Part {
         index: usize,
     },
     Row {
-        id: usize,
         index: usize,
-        level: usize,
-        selected: bool,
-        focused: bool,
-        expanded: Option<bool>,
         menu: bool,
     },
     Heading(usize),
@@ -81,7 +83,7 @@ struct Record {
 }
 
 impl Part {
-    fn record(&self, label: &str, bounds: Bounds<Pixels>) -> Record {
+    fn record(&self, label: &str, bounds: Bounds<Pixels>, rows: &Rows) -> Record {
         let mut r = Record {
             bounds: bounds.into(),
             text: label.as_ptr(),
@@ -105,23 +107,8 @@ impl Part {
                 r.source = source;
                 r.index = index;
             }
-            Self::Row {
-                id,
-                index,
-                level,
-                selected,
-                focused,
-                expanded,
-                menu,
-            } => {
-                r.kind = 3;
-                r.row = id;
-                r.index = index;
-                r.level = level;
-                r.selected = selected;
-                r.focused = focused;
-                r.branch = expanded.is_some();
-                r.expanded = expanded.unwrap_or(false);
+            Self::Row { index, menu } => {
+                rows.describe(index, &mut r);
                 r.menu = menu;
             }
             Self::Heading(index) => {
@@ -133,10 +120,68 @@ impl Part {
     }
 }
 
+/// The virtual list and AppKit share the same projection. No cell builder
+/// or GPUI entity is entered from an AppKit query during layout.
+pub(crate) struct Row {
+    pub title: SharedString,
+    pub level: usize,
+    pub selected: bool,
+    pub focused: bool,
+    pub expanded: Option<bool>,
+}
+
+pub(crate) struct Rows {
+    ids: Rc<Vec<usize>>,
+    reverse: OnceCell<HashMap<usize, usize>>,
+    read: Box<dyn Fn(usize) -> Row>,
+}
+
+impl Rows {
+    pub fn new(ids: Rc<Vec<usize>>, read: impl Fn(usize) -> Row + 'static) -> Self {
+        Self {
+            ids,
+            reverse: OnceCell::new(),
+            read: Box::new(read),
+        }
+    }
+
+    // Most retained elements stay at their old index. Build a reverse
+    // index only when a client holds onto a row through a projection edit.
+    fn locate(&self, id: usize, hint: usize) -> Option<usize> {
+        if self.ids.get(hint) == Some(&id) {
+            return Some(hint);
+        }
+        self.reverse
+            .get_or_init(|| {
+                self.ids
+                    .iter()
+                    .enumerate()
+                    .map(|(index, &key)| (key, index))
+                    .collect()
+            })
+            .get(&id)
+            .copied()
+    }
+
+    fn describe(&self, index: usize, r: &mut Record) -> SharedString {
+        let row = (self.read)(index);
+        r.kind = 3;
+        r.row = self.ids[index];
+        r.index = index;
+        r.level = row.level;
+        r.selected = row.selected;
+        r.focused = row.focused;
+        r.branch = row.expanded.is_some();
+        r.expanded = row.expanded.unwrap_or(false);
+        row.title
+    }
+}
+
 type Handler = Rc<dyn Fn(Request, &mut Window, &mut App)>;
 struct Actions {
     window: AsyncWindowContext,
     handle: Handler,
+    rows: Rows,
 }
 
 unsafe extern "C" {
@@ -144,6 +189,7 @@ unsafe extern "C" {
         host: *mut c_void,
         context: *mut c_void,
         action: extern "C" fn(*mut c_void, u8, usize, f64, f64),
+        fetch: extern "C" fn(*mut c_void, *mut c_void, usize, usize, bool) -> bool,
     ) -> *mut c_void;
     fn glass_outline_update(
         view: *mut c_void,
@@ -155,7 +201,36 @@ unsafe extern "C" {
         records: *const Record,
         len_records: usize,
     );
+    fn glass_outline_describe(node: *mut c_void, record: *const Record);
     fn glass_outline_drop(view: *mut c_void);
+}
+
+// Called synchronously by AppKit on the main thread. The native copy
+// finishes before the temporary label and record go out of scope.
+extern "C" fn fetch(
+    context: *mut c_void,
+    node: *mut c_void,
+    index: usize,
+    id: usize,
+    retained: bool,
+) -> bool {
+    let rows = &unsafe { &*context.cast::<Actions>() }.rows;
+    let index = if retained {
+        let Some(i) = rows.locate(id, index) else {
+            return false;
+        };
+        i
+    } else if index < rows.ids.len() {
+        index
+    } else {
+        return false;
+    };
+    let mut record = Record::default();
+    let title = rows.describe(index, &mut record);
+    record.text = title.as_ptr();
+    record.len = title.len();
+    unsafe { glass_outline_describe(node, &record) };
+    true
 }
 
 extern "C" fn perform(context: *mut c_void, kind: u8, id: usize, x: f64, y: f64) {
@@ -165,6 +240,7 @@ extern "C" fn perform(context: *mut c_void, kind: u8, id: usize, x: f64, y: f64)
         2 => Request::Sort(id),
         3 | 4 => Request::Disclose(id, kind == 3),
         5 => Request::Menu(id, point(px(x as f32), px(y as f32))),
+        6 => Request::Reveal(id),
         _ => return,
     };
     // Selection can replace the entire table, including this peer.
@@ -179,19 +255,21 @@ struct Peer {
 }
 
 impl Peer {
-    fn new(w: &Window, cx: &App, handle: Handler) -> Option<Self> {
+    fn new(w: &Window, cx: &App, handle: Handler, rows: Rows) -> Option<Self> {
         let RawWindowHandle::AppKit(host) = HasWindowHandle::window_handle(w).ok()?.as_raw() else {
             return None;
         };
         let mut actions = Box::new(Actions {
             window: w.to_async(cx),
             handle,
+            rows,
         });
         let view = unsafe {
             glass_outline_new(
                 host.ns_view.as_ptr(),
                 (&mut *actions as *mut Actions).cast(),
                 perform,
+                fetch,
             )
         };
         Some(Self {
@@ -230,7 +308,7 @@ impl Outline {
     pub fn publish<F: Fn(Request, &mut Window, &mut App) + 'static>(
         &self,
         label: SharedString,
-        count: usize,
+        rows: Rows,
         focused: bool,
         action: F,
     ) -> impl IntoElement + use<F> {
@@ -239,17 +317,22 @@ impl Outline {
         canvas(
             |_, _, _| (),
             move |bounds, _, w, cx| {
+                let mut source = Some(rows);
                 let peer = w.use_keyed_state("outline-access", cx, |w, cx| {
-                    Peer::new(w, cx, handle.clone())
+                    Peer::new(w, cx, handle.clone(), source.take().unwrap())
                 });
                 let visible = bounds.intersect(&w.content_mask().bounds);
                 peer.update(cx, |peer, _| {
                     let Some(peer) = peer else { return };
                     peer.actions.handle = handle;
+                    if let Some(rows) = source {
+                        peer.actions.rows = rows;
+                    }
+                    let rows = &peer.actions.rows;
                     let items = parts.take();
                     let records: Vec<_> = items
                         .iter()
-                        .map(|(part, name, b)| part.record(name, *b))
+                        .map(|(part, name, b)| part.record(name, *b, rows))
                         .collect();
                     unsafe {
                         glass_outline_update(
@@ -257,7 +340,7 @@ impl Outline {
                             label.as_ptr(),
                             label.len(),
                             visible.into(),
-                            count,
+                            rows.ids.len(),
                             focused,
                             records.as_ptr(),
                             records.len(),
