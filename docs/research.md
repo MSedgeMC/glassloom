@@ -105,7 +105,7 @@ At 4K and a requested 120 Hz the shared rows used 64% less GPU time at p95. Both
 
 ### Metal backdrop copies
 
-GPUI used to copy the entire drawable and generate four smaller texture levels before each glass draw. The [region calculation](../patches/metal_region.rs) now starts with the full lens bounds, including any part clipped from the final draw. It adds space for refraction in either direction, filtering, shadow and the outer bilinear samples. It aligns the origin to 16 pixels to preserve all four mip levels. If a drawable dimension is not divisible by 16 the renderer keeps that whole axis. For example, a 1080p window keeps all 1,080 rows. A 4K window can trim both axes. The renderer keeps at most four reusable textures with a combined base area no larger than the drawable. It takes a fresh copy at each paint boundary so later lenses still see earlier draws.
+GPUI used to copy the entire drawable and generate four smaller texture levels before each glass draw. The [region calculation](../patches/metal_region.rs) now starts with the full lens bounds, including any part clipped from the final draw. It adds space for refraction in either direction, filtering, shadow and the outer bilinear samples. It aligns the origin to 16 pixels to preserve all four mip levels. If a drawable dimension is not divisible by 16 the renderer keeps that whole axis. For example, a 1080p window keeps all 1,080 rows. A 4K window can trim both axes. The renderer keeps at most four reusable textures with a combined base area no larger than the drawable. In the first version it took a fresh copy before every lens.
 
 The [offscreen comparison](https://github.com/cloakyard/glassloom/actions/runs/49076098544) ran on an Apple Paravirtual device with macOS 26.7.3. The probe drew independent 48 pt controls over a photograph using the same GPUI shader and quad layout in both passes. It changed only the snapshot area and texture origin. The table gives the median GPU command buffer time for six samples per method, alternating order after a warm-up pair. [Raw samples and pixel comparisons](../evidence/macos/metal-motion/regions.json)
 
@@ -123,6 +123,37 @@ With 24 controls at 4K, the base copies fell from 199,065,600 to 3,538,944 pixel
 A [second run](https://github.com/cloakyard/glassloom/actions/runs/49077013321) used the same shader and copied the same number of pixels in all ten scenes. With 24 controls the [median GPU times](../evidence/macos/metal-motion/repeat-regions.json) fell from 14.66 to 10.51 ms at 1080p and from 30.83 to 10.32 ms at 4K. The largest difference between full and cropped rendering was again 1/255.
 
 These short virtual GPU measurements exclude CPU readback, window scheduling and presentation. The end-to-end p95 targets still require another [physical display run](integration.md#measure-frame-times).
+
+### Sharing Metal backdrops
+
+The [Metal renderer](../patches/gpui-0.2.2-glass-metal-batches.patch) can draw several independent lenses from one snapshot. In a row of eight 48 pt controls, the gaps are only 8 pt. The next lens can sample a neighbor through its blur, so the renderer keeps their order. The 36 pt gaps between rows allow three controls in the same column to share a copy. For 24 controls that removes 16 copy, mipmap and render passes.
+
+The [planner](../patches/metal_region.rs) works inside runs of at most 32 consecutive glass quads in one GPUI batch. Before bringing a lens forward, it checks whether either lens can read the other’s pixels, including its exterior shadow, or whether both can write to the same pixel. It checks every earlier pending draw, including draws skipped for this pass. It joins two regions only if their bounding rectangle costs no more pixels than copying them separately. A label or other intervening paint ends the run.
+
+The narrower crop uses a property of active Regular capsules. The shader bends rays inward by at most one radius, so their centers stay inside the lens apart from edge coverage. The copy still includes the filter taps and room for bilinear sampling. Buttons with outward reflections, groups, negative bends, inactive surfaces and increased contrast retain the wider bound. At 1080p the entire vertical axis stays in the copy to preserve mip alignment, even when only a few rows can influence a lens.
+
+On an Apple Paravirtual device running macOS 26.7.3 the [first run](https://github.com/cloakyard/glassloom/actions/runs/49084518103) and [repeat](https://github.com/cloakyard/glassloom/actions/runs/49084837609) compared the prior per-lens crops and the new schedule in the same process. Each pair drew the same controls over the same photo. We excluded a warm-up pair and alternated order for 12 pairs. The table shows median GPU time in milliseconds. [First samples](../evidence/macos/metal-motion/batches/batches.json) · [Repeat samples](../evidence/macos/metal-motion/batches/repeat/batches.json)
+
+| Drawable | Lenses | Copies | Source pixels before → after | First run | Repeat |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| 1920 × 1080 | 1 | 1 | 414,720 → 207,360 | 1.84 → 1.73 | 1.55 → 1.60 |
+| 1920 × 1080 | 8 | 8 | 3,317,760 → 1,658,880 | 2.62 → 2.86 | 4.37 → 4.21 |
+| 1920 × 1080 | 24 | 8 | 9,953,280 → 1,658,880 | 6.09 → 3.02 | 9.73 → 3.99 |
+| 3840 × 2160 | 1 | 1 | 147,456 → 36,864 | 1.84 → 1.82 | 2.15 → 2.18 |
+| 3840 × 2160 | 8 | 8 | 1,179,648 → 294,912 | 2.53 → 2.43 | 4.42 → 4.80 |
+| 3840 × 2160 | 24 | 8 | 3,538,944 → 811,008 | 6.82 → 3.05 | 16.30 → 5.59 |
+
+With 24 controls, sharing cut the number of source pixels by 83.3% at 1080p and 77.1% at 4K. Both runs were faster at that count. With one or eight controls, the smaller copy alone gave mixed timing results. The virtual device varied between runs. These samples exclude the CPU, window system and display.
+
+The largest RGB difference against either ordered reference was 1/255. The checks included a toolbar casting a shadow over nine circles on stripes and the reverse order. Each used four copies for ten lenses. Both runs reproduced all 66,785,280 pixels in the 26 earlier button and toolbar motion images. The repeat added 1× coverage at 960 × 540. Its offscreen tests completed before a separate window check encountered the runner’s Reduce Transparency setting.
+
+#### Live window verification
+
+In the [follow-up run](https://github.com/cloakyard/glassloom/actions/runs/49085335340), GPUI counted the glass draws, backdrop copies and source pixels encoded for each successful command buffer. The [four window traces](../evidence/macos/metal-motion/batches/live/window.json) used 960 × 540 pixels at 1×, a scrolling photograph and 24 labeled buttons. Each recorded all 120 distinct updates after warming up. No window submitted a frame in the final second at rest.
+
+The virtual Mac had Reduce Transparency on. The opaque, independent and grouped Glassloom surfaces all took the solid path with zero glass draws and zero copies. A fourth window used explicit GPUI lenses behind the same labels. Its [renderer trace](../evidence/macos/metal-motion/batches/live/window-renderer.json) recorded **24 lenses, eight copies and 552,960 source pixels** on every measured submission, matching the offscreen plan. This verifies encoding on a live renderer. The regular component path with transparency enabled still needs a live run.
+
+The [third offscreen comparison](../evidence/macos/metal-motion/batches/live/batches.json) measured 5.14 → 2.45 ms at 1080p and 8.42 → 3.28 ms at 4K for 24 controls. It reproduced the same motion images. The VM returned no positive presentation timestamps. Keep the physical frame-time checks separate. [Reproduction instructions](integration.md#replay-the-metal-shader)
 
 ### Timing and missed intervals
 

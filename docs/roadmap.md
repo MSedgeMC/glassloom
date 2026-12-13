@@ -117,7 +117,7 @@ Each item counts once. Partial work stays pending until the stated check passes.
 
 - **Done** Stabilize the [0.1 Rust API](integration.md#api-compatibility) and install GPUI from clean macOS and Linux consumer projects.
 - **Done** Measure [end-to-end frame times](research.md#metal-frame-times) for 1, 8 and 24 controls at 1080p and 4K on Metal.
-- **Pending** Meet the Metal end-to-end p95 budgets of 16.7 ms at 60 Hz and 8.3 ms at 120 Hz while keeping idle submissions at zero. The [32 recorded runs](research.md#metal-frame-times) passed the idle check and missed both latency budgets. [Smaller Metal backdrop copies](research.md#metal-backdrop-copies) reduced GPU time on the virtual Mac. Retest end-to-end latency on a physical display.
+- **Pending** Meet the Metal end-to-end p95 budgets of 16.7 ms at 60 Hz and 8.3 ms at 120 Hz while keeping idle submissions at zero. The [32 recorded runs](research.md#metal-frame-times) passed the idle check and missed both latency budgets. [Smaller Metal backdrop copies](research.md#metal-backdrop-copies) reduced GPU time on the virtual Mac. [Sharing copies between independent lenses](research.md#sharing-metal-backdrops) reduced 24 copies to eight. Retest end-to-end latency on a physical display.
 - **Done** Publish a [support matrix](integration.md#platform-support) with reproducible visual, accessibility and performance checks.
 - **Done** Publish Glassloom to crates.io and verify [`cargo add glassloom`](integration.md#install-from-cratesio) in a clean app on each supported platform.
 
@@ -130,6 +130,8 @@ For the next release, reproduce the [checksummed archives](../release/0.1.0/READ
 ## Performance before release
 
 The [Mac release probe](research.md#metal-frame-times) showed no submissions during 32 idle checks. At 4K and a requested 120 Hz, sharing the backdrop across each row of eight buttons reduced GPU p95 from 6.52 to 2.35 ms for 24 controls. Update-to-screen p95 stayed near 40 ms. A [two-buffer trial](research.md#metal-buffering) reduced the delay for shared glass but slowed independent 4K surfaces in both launch orders. Keep three buffers as the default. Repeat the test on a physical 4K display and retain the latency targets for release. Hardware Linux and Windows timings remain open.
+
+The [Metal scheduler](research.md#sharing-metal-backdrops) keeps adjacent controls in order while sharing the backdrop across separated rows. With 24 independent controls at 4K, offscreen median GPU time fell from 6.82 to 3.05 ms and from 16.30 to 5.59 ms on repeat. Smaller layouts showed mixed results. The largest channel difference from ordered rendering was 1/255. The [live GPUI window](research.md#live-window-verification) confirmed eight copies in all 120 measured submissions with explicit lenses. Reduce Transparency kept the normal controls solid.
 
 The [Linux backdrop comparison](research.md#linux-backdrop-copies) matched 192 offscreen image pairs in each pass. For a panel and moving thumb at 1920 × 1080 the renderer copied 91.74% fewer pixels. The median time for the software Vulkan draw fell from 10.12 to 7.34 ms and from 10.38 to 7.37 ms on repeat. [Direct rendering](research.md#direct-linux-rendering) then removed a full-window copy on readable surfaces. In a separate 1080p comparison median draw time fell from 7.49 to 4.58 ms and from 7.25 to 4.40 ms on repeat. All 200 window captures matched the previous renderer. Physical GPU timing, compositor delay and the intermittent 2× slider delays remain open.
 

@@ -2392,13 +2392,24 @@ For a fresh comparison, use the [SwiftUI setup](#compare-a-change-against-swiftu
 
 ### Replay the Metal shader
 
-The development renderer copies the area each lens can sample. The [Metal backdrop study](research.md#metal-backdrop-copies) compares this path with full-window copies. To repeat it in a development checkout, use a Mac with Metal, Xcode and Rust, plus a Python environment with NumPy and Pillow. No display recording permission is needed.
+The development renderer shares backdrop copies between independent controls. The [Metal backdrop study](research.md#sharing-metal-backdrops) compares it with a separate crop for each lens and with full-window copies. To repeat it in a development checkout, use a Mac with Metal, Xcode and Rust, plus a Python environment with NumPy and Pillow. No display recording permission is needed.
 
 ```sh
 ./scripts/replay-metal target/metal-motion
 ```
 
-The command builds the GPUI probe, checks the generated bindings and renders [moving button and toolbar backdrops](research.md#replaying-the-metal-shader-on-moving-backdrops) at 2×. Inspect `results.json` for button scores, `toolbar.json` for the face, rim, reflection and shadow, and `regions.json` for paired GPU timings and copy sizes. These GPU samples exclude presentation. Keep using the frame study below for latency and dropped updates.
+The command builds the GPUI probe, checks the generated bindings and renders [moving button and toolbar backdrops](research.md#replaying-the-metal-shader-on-moving-backdrops) at 2×. Inspect `results.json` for button scores, `toolbar.json` for the face, rim, reflection and shadow, and `regions.json` for the earlier per-lens copies. The `batches.json` report records the new copy sizes, pass counts, paired GPU samples and pixel differences from both ordered references. These GPU samples exclude presentation. Keep using the frame study below for latency and dropped updates.
+
+To check the live renderer, leave the test window in front and Increase Contrast off. The probe respects the current Reduce Transparency setting for the component tests. Run these commands from the same checkout after the replay.
+
+```sh
+python3 scripts/metal-window.py target/metal-motion --capture "${CARGO_TARGET_DIR:-target}/debug/glassloom-probe"
+python3 scripts/metal-window.py target/metal-motion
+```
+
+The probe opens four 960 × 540 pt windows in turn. The first three show the same moving photo and 24 labeled controls with opaque backgrounds, independent glass or a shared group per row. With Reduce Transparency on, all three should record zero glass copies. The fourth window submits explicit GPUI lenses to exercise the renderer even on a virtual Mac that always requests a solid background. This fixture leaves the system setting and component policy unchanged.
+
+Each drawable records lens count, copies and source pixels. The check compares the GPUI lenses to the offscreen plan at the same backing scale and rejects submissions in the last second at rest. Use the [release build on a physical Mac](#measure-frame-times) for presentation timing.
 
 Compare `shadow.json` with `toolbar.json` to see the effect of setting `GlassParameter::GroupShadow` to 1. The lossless `*-shadow.webp` files store the decrease in each RGB channel. Subtract them from the corresponding toolbar strips to recover the shaded frames.
 
