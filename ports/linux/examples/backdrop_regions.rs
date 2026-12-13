@@ -418,6 +418,10 @@ impl Probe {
             // Exercise every standalone strength before switching to a group,
             // a button and an inactive panel on the same target.
             let fallback = !ordinary || i >= 27;
+            // Switch the same target to high contrast while the general
+            // pipeline takes over for grouped, button and inactive lenses.
+            panel.increased_contrast = (27..30).contains(&i);
+            thumb.increased_contrast = panel.increased_contrast;
             if calibrated {
                 let finish = gpui::GlassFinish {
                     rim_width: [0.5, 1.5][i % 2],

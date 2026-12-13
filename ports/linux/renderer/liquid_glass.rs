@@ -12,6 +12,20 @@ struct Region {
     bottom: u32,
 }
 
+// The keyline and exterior group shadow are absent on diffuse and
+// high-contrast glass. Copy and rasterize the same extent as Metal.
+fn paint_outset(lens: &GlassBackdrop) -> f32 {
+    if lens.inactive
+        || lens.increased_contrast
+        || !(lens.members > 1 || lens.button || lens.spacing < 0.)
+    {
+        return 0.;
+    }
+    lens.scale
+        .ceil()
+        .max(lens.group_edge.shadow_outset(lens.scale))
+}
+
 // Keep texture dimensions and sampling coordinates unchanged. Only update
 // the parts of each level that can contribute to this lens. The entire
 // lens matters even under a narrow clip: button contrast samples its center
@@ -34,8 +48,7 @@ fn backdrop_regions(
     };
     // The soft group shadow reads level zero outside the lens, including
     // when the caller disables both displacement and frost.
-    let pad = (1. + bend + (1.5 * lens.frost).max(4. * lens.scale))
-        .max(lens.group_edge.shadow_outset(lens.scale));
+    let pad = (1. + bend + (1.5 * lens.frost).max(4. * lens.scale)).max(paint_outset(lens));
     let mut regions = [Region::default(); MAX_LEVELS];
     let extent = |n: u32, level: usize| (n >> level).max(1u32);
     let axis = |lo: f32, hi: f32, n: u32| {
@@ -651,15 +664,7 @@ impl GlassTarget {
         regions: &[Region; MAX_LEVELS],
     ) {
         // Match the Metal raster extent while keeping the original lens and clip.
-        let paint = if (lens.members > 1 || lens.button || lens.spacing < 0.) && !lens.inactive {
-            let pad = lens
-                .scale
-                .ceil()
-                .max(lens.group_edge.shadow_outset(lens.scale));
-            lens.bounds.dilate(gpui::ScaledPixels(pad))
-        } else {
-            lens.bounds
-        };
+        let paint = lens.bounds.dilate(gpui::ScaledPixels(paint_outset(lens)));
         let rect = paint.intersect(&lens.content_mask.bounds);
         let x = rect.origin.x.0.floor().max(0.) as u32;
         let y = rect.origin.y.0.floor().max(0.) as u32;

@@ -84,6 +84,7 @@ impl GlassPass {
     fn draw_lens(&self, context: &ID3D11DeviceContext, resources: &DirectXResources, q: &Quad) {
         let paint = if (q.glass_members > 1 || q.glass_flags & 2 != 0 || q.glass_spacing < 0.)
             && q.glass_inactive == 0
+            && q.glass_increased_contrast == 0
         {
             let pad = q
                 .glass_scale
