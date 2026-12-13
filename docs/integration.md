@@ -96,6 +96,8 @@ The Linux port follows the XDG Settings portal’s `org.freedesktop.appearance c
 
 On desktops that expose the GTK portal’s `org.gnome.desktop.interface enable-animations` setting, disabling animations makes `cx.reduce_motion()` return `true`. Call `cx.set_reduce_motion(true)` to suppress decorative motion throughout your app. Calling it with `false` clears only the app request. A control’s `.reduce_motion(true)` still takes precedence. The renderer leaves the desktop setting alone.
 
+In the Linux glass lab press **D** to compare the continuous default shape with a circular-ended capsule. Press **I** to set the inactive refraction scale to zero, or **U** to turn off refraction for the surface. Press the same key again to restore the previous setting. These three shortcuts apply to the single surface. Press **G** to inspect the joined layouts.
+
 Run `./scripts/compare-linux --preferences` to [check focus changes, joined surfaces and live preferences during a drag](research.md#linux-desktop-contrast). Run `./scripts/compare-linux --menu --appearance` for the startup and live theme cases. Use `./scripts/compare-linux --indicators --system-motion` in both appearances to [check motion and accessibility](research.md#linux-desktop-motion).
 
 ## Check Clear reflections
@@ -2092,7 +2094,8 @@ Call `apply` at startup or in an event handler. A changed profile refreshes all 
 
 A custom canvas can pass `GlassCalibration::for_window(window, cx)` as the last argument to `surface.paint_with_calibration(bounds, window, profile)` or `thumb.paint_with_calibration(center, color, surface, reduced_motion, window, profile)`. Pass a local profile for an independent comparison. The original manual `paint` calls use the built-in defaults because they receive only a window.
 
-- Frost interpolates between Clear, Regular and Frosted, with separate stops for inactive windows. The global frost and refraction scales affect all lenses. The [group refraction scale](#measure-group-refraction) applies only to multi-member surfaces. Refraction stays off in inactive windows and on surfaces with `.refraction(false)`.
+- Frost interpolates between Clear, Regular and Frosted, with separate stops for inactive windows. The global frost and refraction scales affect all lenses. The [group refraction scale](#measure-group-refraction) applies only to multi-member surfaces. A standalone surface keeps a shorter edge ray as its inactive material gets stronger. At the default settings a large surface samples up to 45 pt inward on Clear, 30 pt on Regular and 22.5 pt on Frosted. The reach is capped at 62.5% of the shorter side. Inactive groups, buttons, menus and lifted thumbs keep refraction off.
+- Adjust **Inactive refraction scale** with `GlassParameter::InactiveRefractionScale` or the profile key `inactive.refraction.scale`. It multiplies the inactive surface displacement from 0× to 2× and defaults to 1× in older profiles. Set it to zero to restore the unbent diffuse treatment without changing active glass. Use `.refraction(false)` to opt out in both window states.
 - Surface refraction displaces the backdrop inward. Slider and switch refraction use positive magnitudes for the opposite direction on lift. Zero displacement also leaves the shader’s minifying path. Lengths are in logical points. Brightness is an additive channel offset divided by 255.
 - Growth and stretch change the drawn thumbs. Each control still owns its hit area, input, timing and motion preferences. Solid fills and paired label contrast retain their existing color rules.
 
@@ -2341,7 +2344,7 @@ Use this matrix to choose a preview backend. The archived checks cover the confi
 | --- | --- | --- | --- |
 | macOS Metal | Live glass, Clear, Regular and composed Frosted. SwiftUI comparisons on an M2 Max at 2×. | Pointer, keyboard and selected accessibility actions, including AXSlider. Screen reader announcements remain open. | [32 runs at 1080p and 4K](research.md#metal-frame-times). No idle submissions. All runs exceeded the p95 latency budget. |
 | Linux wgpu | Cargo selects the Linux renderer. X11 and Wayland on Mesa llvmpipe at 1× and 2× in light and dark. | Keyboard, AT-SPI actions and slider interruption checked. Physical input devices and screen readers still need testing. | Software Vulkan only. Hardware timing and fractional scaling remain open. |
-| Windows | Opaque by default. Opt-in D3D11 glass passed [18 WARP readbacks](https://github.com/cloakyard/glassloom/actions/runs/49066528910/job/150930043349#step:11:1) against SwiftUI, including high contrast and inactive windows. | The 96 DPI light Settings replay matched 13 SwiftUI states. Windows accessibility and physical GPU testing remain open. | Unmeasured. |
+| Windows | Opaque by default. Opt-in D3D11 glass passed [18 WARP readbacks](https://github.com/cloakyard/glassloom/actions/runs/49068128200) against SwiftUI, including high contrast and inactive windows. | The 96 DPI light Settings replay matched 13 SwiftUI states. Windows accessibility and physical GPU testing remain open. | Unmeasured. |
 
 To check the archived results on a clean checkout, use Python 3 with Pillow and NumPy. Run these commands from the repository root.
 

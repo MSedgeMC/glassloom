@@ -265,7 +265,7 @@ python3 scripts/verify-windows.py evidence/windows/offscreen --check-recorded
 
 #### Native Windows readback
 
-The [Windows runner](https://github.com/cloakyard/glassloom/actions/runs/48271945710) uploaded the original light and dark backdrops to a BGRA8 D3D11 target. WARP sampled the production pass’s mipmaps and returned the following differences from the original SwiftUI captures. The mask, geometry and scale match the Metal-hosted test above. The smallest interior error was Clear in both appearances. Regular had the largest dark rim difference. [Six crops, scores and runner environment](../evidence/windows/warp)
+The [Windows runner](https://github.com/cloakyard/glassloom/actions/runs/48271945710) uploaded the original light and dark backdrops to a BGRA8 D3D11 target. WARP sampled the production pass’s mipmaps and returned the following differences from the original SwiftUI captures. The mask, geometry and scale match the Metal-hosted test above. The smallest interior error was Clear in both appearances. Regular had the largest dark rim difference. [Readback archive](../evidence/windows/warp)
 
 | Treatment | Light interior | Light rim | Dark interior | Dark rim |
 | --- | ---: | ---: | ---: | ---: |
@@ -274,6 +274,17 @@ The [Windows runner](https://github.com/cloakyard/glassloom/actions/runs/4827194
 | Frosted | 3.83 | 11.24 | 3.14 | 8.38 |
 
 A [second Windows run](https://github.com/cloakyard/glassloom/actions/runs/48272422491) reproduced all six PNGs byte for byte. It also opened the GPUI surface example at 96 DPI, enlarged the 370 × 180 client area to 450 × 220 and restored it. The Clear capsule kept the warm stripe visible. Its opaque counterpart returned RGB (229, 233, 235) on both sides of the stripe. The builds differed at 15,481 pixels within the capsule bounds. In each build the pixels there stayed identical through both resizes. GPUI reported Microsoft Basic Render Driver 10.0.20348.5756 on Hyper-V. Physical GPU timing, fractional display scaling and device recovery remain open. [Captured windows, adapter and pixel measurements](../evidence/windows/surface)
+
+The [updated WARP run](https://github.com/cloakyard/glassloom/actions/runs/49068128200) reproduced the same six standard-contrast PNGs byte for byte and added twelve high-contrast readbacks at 2×. Active frames use the held-out steps. Inactive frames use the color chart, which also informed the fit. These are software D3D11 measurements. The [recorded scores](../evidence/windows/warp/summary.json) can be checked with `python3 scripts/verify-windows.py evidence/windows/warp --warp --contrast --check-recorded`.
+
+| High-contrast surface | Light interior | Light rim | Dark interior | Dark rim |
+| --- | ---: | ---: | ---: | ---: |
+| Active Clear | 3.55 | 8.19 | 3.55 | 8.19 |
+| Active Regular | 2.92 | 9.60 | 1.07 | 6.09 |
+| Active Frosted | 2.60 | 8.56 | 1.20 | 5.57 |
+| Inactive Clear | 1.58 | 3.52 | 1.75 | 2.86 |
+| Inactive Regular | 1.36 | 7.49 | 0.81 | 2.59 |
+| Inactive Frosted | 0.83 | 5.62 | 0.64 | 2.30 |
 
 ### Linux software Vulkan
 
@@ -405,7 +416,7 @@ Each Linux dark run starts with a light window, switches the real settings porta
 
 On macOS 27.2.1 build 26B131, a second titled AppKit window took keyboard focus while the probe app stayed active. The original fixture lost both key and main status. ScreenCaptureKit captured only that fixture before, during and after the transition. The same SwiftUI hosting view stayed mounted through each triplet. Each frame records AppKit key/main status, app activation, appearance, scale and accessibility settings.
 
-SwiftUI softened Clear sharply on losing focus and removed most of its bright edge. Regular and the Frosted composition also changed. The former GPUI treatment retained the edge and left the center of Regular and Frosted unchanged. The new material samples the unbent backdrop with blur radii of 18, 12 and 32 pt at the three anchors. The original chart and grayscale ramp supplied the color fit. The separate tonal steps below test that fit. [Fitting script](../scripts/fit-inactive.py) · [Previous measurements](../evidence/macos/activation/before/results.json)
+SwiftUI softened Clear sharply on losing focus and removed most of its bright edge. Regular and the Frosted composition also changed. The former GPUI treatment retained the edge and left the center of Regular and Frosted unchanged. The original activation fit sampled the unbent backdrop with blur radii of 18, 12 and 32 pt at the three anchors. The [current surface calibration](#linux-desktop-contrast) retains those radii and adds displacement. The original chart and grayscale ramp supplied the color fit. The separate tonal steps below test that fit. [Fitting script](../scripts/fit-inactive.py) · [Previous measurements](../evidence/macos/activation/before/results.json)
 
 | Inactive 2× tonal steps | Previous Metal interior MAE | Calibrated Metal interior MAE | Calibrated Metal outer 2 pt rim MAE |
 | --- | ---: | ---: | ---: |
@@ -463,11 +474,15 @@ The live comparison used 90 increased-contrast captures and 134 key-to-inactive 
 
 ### Linux desktop contrast
 
-The [desktop replay](../evidence/interaction/desktop-preferences/README.md) recorded 408 samples in 24 Mesa llvmpipe Vulkan windows. X11 and Wayland produced identical crops in light and dark at 1× and 2×. A second client took focus while the portal changed contrast. All three presets recovered their original pixels on refocus. The joined pair, unequal horizontal trio and vertical trio each responded to the profile, focus and contrast changes. The group checks cover geometry and state changes. Comparable high-contrast SwiftUI group images are still missing.
+The [desktop replay](../evidence/interaction/desktop-preferences/README.md) recorded 472 samples in 24 Mesa llvmpipe Vulkan windows. X11 and Wayland produced identical crops in light and dark at 1× and 2×. A second client took focus while the portal changed contrast. All three presets recovered their original pixels on refocus. The joined pair, unequal horizontal trio and vertical trio each responded to the profile, focus and contrast changes. The group checks cover geometry and state changes. Comparable high-contrast SwiftUI group images are still missing.
 
 At increased contrast, the [shared shader](../shaders/glass.wgsl) now preserves the color beneath the Clear crest. The correction fades out by 1.75 pt. We fitted the crest and halo to a 2× SwiftUI color chart. For dark Regular we fitted luminance separately from color detail on that chart and a gray ramp, using interior pixels more than 5 pt from the boundary. The inactive fit uses the same curve with a different offset and color weights from the inactive chart. The tonal steps and shifted chart were held out of the fit.
 
-On live tonal steps, the largest Clear rim error against SwiftUI fell from 15.98 to 8.09/255. Dark Regular’s worst interior error fell from 7.80 to 1.28/255. The largest remaining active error was 11.94/255 on the light Regular rim. On the shifted chart both WGSL and translated HLSL gave 1.78/255 for the dark Regular interior and 9.94/255 for the Clear rim on software OpenGL. The [Metal implementation](../patches/gpui-0.2.2-glass-contrast-optics.patch) uses the same coefficients. The recorded Metal frames predate this change.
+For light Regular we fitted the strength and color of the narrow crest and the broader reflection separately on the color chart and gray ramp. Both follow the underlying face tint. The reflection fades faster at the shoulders. The outer two points change, and the circular shape stays fixed. On software OpenGL the independent shifted chart gave 10.21/255 rim error for light Regular, down from 11.77. Both WGSL and translated HLSL produced the same scores. The [Metal crest](../patches/gpui-0.2.2-glass-aqua-reflection.patch) and [color fit](../patches/gpui-0.2.2-glass-contrast-optics.patch) use the same coefficients. The earlier Metal captures predate these changes.
+
+On live tonal steps, the largest Clear rim error against SwiftUI fell from 15.98 to 8.09/255. Dark Regular’s worst interior error fell from 7.80 to 1.28/255. The light Regular rim improved from 11.94 to 9.70/255 with circular ends. Changing just the outline to the default continuous capsule brought it to 6.19. The [comparison](../evidence/interaction/desktop-preferences/README.md) keeps both shapes so changes to the reflection can be evaluated separately.
+
+On the inactive SwiftUI color chart the orange road crosses the rim closer to its position inside the lens than on the bare backdrop. We swept the sample position along the normal and compared RGB errors by distance from the edge. The shared calibration now scales the edge displacement by `1 / (1 + strength)` on inactive standalone surfaces. It uses the existing ray and blur taps. The [profile control](integration.md#linux-desktop-preferences) can reduce this effect to zero. On the separate full-size inactive Clear tonal steps, the worst rim error fell from 14.35 to 6.95/255 across both appearances and scales. The reduced high-contrast contact sheets are graded separately.
 
 During each drag we edited saturation and rim width, switched contrast, disabled motion, reversed direction, restored motion and released outside the control. High contrast preserved the original measured finish. Standard contrast recovered the edits. The switch changed its binding once on release. The slider kept focus and reported 75, 30 and 75 through both its host callback and AT-SPI. The [software shader check](../scripts/check_wgsl.py) compares the specialized and full paths at both scales with contrast on and off.
 
