@@ -106,11 +106,14 @@ def encode_glass(commands, texture, output, cy, strength, *, cx=None, load_op="c
         width, height, radius = continuous
         half_x, half_y, spacing = width/2, height/2, -1
     sizes = [d*scale for d in (diameters or (0, 0, 0))]
-    bend = 45 * (group_refraction_scale if members > 1 else 1.)
+    if inactive:
+        bend = 0. if group or switch or button else min(45 / (1 + strength), 1.25 * min(half_x, half_y))
+    else:
+        bend = -5.25 if switch else 45 * (group_refraction_scale if members > 1 else 1.)
     # GlassGroupEdge stores the three profile blends as normalized bytes.
     edge = [int(np.float32(v)*np.float32(255.) + np.float32(.5))/255. for v in (*group_edge, group_shadow)]
     parameters = struct.pack("28f", cx if cx is not None else w/2, cy, half_x*scale, half_y*scale, radius*scale, scale,
-                             0. if inactive else (-5.25 if switch else bend)*scale, frost*scale, strength, float(dark), float(inactive), float(contrast),
+                             bend*scale, frost*scale, strength, float(dark), float(inactive), float(contrast),
                              brightness, offset*scale, spacing*scale, members, *sizes, float(vertical), float(button), *finish, *edge)
     uniform = device.create_buffer_with_data(data=parameters, usage=wgpu.BufferUsage.UNIFORM)
     bindings = device.create_bind_group(layout=renderer.get_bind_group_layout(0), entries=[
@@ -352,7 +355,7 @@ def check_finish():
 
 
 def check_contrast_finish():
-    # The recorded Metal pass predates the Clear rim and dark Regular fits.
+    # The recorded Metal pass predates the Clear and Regular refinements.
     # Compare those regions directly to SwiftUI. The rest must still match Metal.
     theme = "dark" if dark else "light"
     archive = root/"evidence/macos/contrast"
@@ -373,7 +376,9 @@ def check_contrast_finish():
         for region, mask in masks.items():
             old = abs(previous-reference)[mask].mean()
             new = abs(current-reference)[mask].mean()
-            if (style == "clear" and region == "rim") or (dark and style == "regular"):
+            if style == "regular" and region == "rim" and not dark:
+                assert new < 0.85 * old, (style, region, old, new)
+            elif (style == "clear" and region == "rim") or (dark and style == "regular"):
                 assert new < 0.8 * old, (style, region, old, new)
             else:
                 assert abs(current-previous)[mask].mean() < 4, (style, region)
@@ -382,12 +387,29 @@ def check_contrast_finish():
     # against the full-size native chart as well as the live window replay.
     with Image.open(native/"backdrop.png") as image:
         chart = image.convert("RGBA")
-    with Image.open(archive/"increased/inactive"/theme/"chart-swiftui-regular-inactive.png") as image:
-        inactive = np.asarray(image.convert("RGB"), dtype=float)
-    current = render(chart, cy, .5, contrast=True, inactive=True)
-    error = abs(current-inactive)[masks["interior"]].mean()
-    assert error < (1.8 if dark else 6), (theme, error)
-    print(f"{language} high contrast inactive Regular vs SwiftUI {error:.2f} interior / 255")
+    for style, amount in (("clear", 0.), ("regular", .5), ("frosted", 1.)):
+        with Image.open(archive/"increased/inactive"/theme/f"chart-swiftui-{style}-inactive.png") as image:
+            inactive = np.asarray(image.convert("RGB"), dtype=float)
+        current = render(chart, cy, amount, contrast=True, inactive=True)
+        delta = abs(current-inactive)
+        face, rim = (delta[masks[k]].mean() for k in ("interior", "rim"))
+        assert face < 2.5 and rim < (5 if style == "clear" else 9), (theme, style, face, rim)
+        print(f"{language} high contrast inactive {style} vs SwiftUI {face:.2f} interior, {rim:.2f} rim / 255")
+
+    # An independent native Clear window. Inactive Clear has the same
+    # diffuse treatment regardless of the desktop contrast setting.
+    activation = archive.parent/"activation"/theme
+    with Image.open(activation/"steps-backdrop-inactive.png") as image:
+        steps = image.convert("RGBA")
+    with Image.open(activation/"steps-swiftui-clear-inactive.png") as image:
+        target = np.asarray(image.convert("RGB"), dtype=float)
+    standard = render(steps, cy, 0., contrast=False, inactive=True)
+    np.testing.assert_array_equal(standard, render(steps, cy, 0., contrast=True, inactive=True))
+    delta = abs(standard-target)
+    face, rim = (delta[masks[k]].mean() for k in ("interior", "rim"))
+    assert face < 4.5 and rim < 7, (theme, face, rim)
+    print(f"{language} inactive Clear steps vs SwiftUI {face:.2f} interior, {rim:.2f} rim / 255")
+
     # Independent shifted chart. Keep refraction, the fitted color and the
     # high-contrast highlight under test on a second textured background.
     with Image.open(native/"backdrop-shifted.png") as image:
@@ -398,7 +420,7 @@ def check_contrast_finish():
         error = abs(render(shifted, cy, amount, contrast=True) - reference)
         face, rim = (error[masks[k]].mean() for k in ("interior", "rim"))
         print(f"{language} high contrast shifted {style} vs SwiftUI {face:.2f} interior, {rim:.2f} rim / 255")
-        assert face < (2.5 if dark and style == "regular" else 5) and rim < 13, (style, face, rim)
+        assert face < (2.5 if dark and style == "regular" else 5) and rim < 11, (style, face, rim)
 
 
 check_group_shadow()

@@ -346,7 +346,7 @@ override ordinary_surface: bool = false;
     }
     // @end-general
     let rim = glass_rim(distance);
-    let facing = pow(abs(normal.y), 2.4);
+    var facing = pow(abs(normal.y), 2.4);
     let regular_mix = saturate(2.0 * material.strength);
     let frosted_mix = saturate(2.0 * material.strength - 1.0);
     var strength = mix(1., 0.58 - 0.06 * normal.y, regular_mix);
@@ -567,6 +567,18 @@ override ordinary_surface: bool = false;
         coverage = saturate(0.5 - distance - shift * material.scale * (1.0 - regular_mix));
         let shadow = 0.57 * (1.0 - n) * (1.0 - n) * (1.0 - regular_mix);
         under = mix(original, vec4f(0, 0, 0, 1), shadow);
+    }
+    // In light high contrast the Regular reflection follows the face tint
+    // and fades quickly around the shoulders. Crossfade the outer two
+    // points, including the white highlight in active_finish.
+    if material.increased_contrast > 0.5 && material.dark < 0.5 && !minify {
+        let weight = regular_mix * (1.0 - frosted_mix) * saturate(4.0 * (2.0 - rim.inset));
+        let inset = max(rim.inset, 0.0);
+        let crest = (0.125 + 0.22 * face_color) * saturate(2.0 * (1.12 - inset));
+        let halo = (0.03 + 0.175 * face_color) * exp(-0.5 * inset);
+        let reflection = face_color + facing * facing * facing * (crest + halo);
+        lit = mix(lit, reflection, weight);
+        facing *= 1.0 - weight;
     }
     if rim_weight > 0.0 {
         // The narrow reflection preserves the underlying hue. Its halo is more directional.

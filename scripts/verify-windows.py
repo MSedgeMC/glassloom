@@ -55,7 +55,11 @@ def measure(directory, mode, warp=False, state="standard"):
             face_limit = 2
         assert diff[inside].mean() < face_limit, (mode, state, style, "interior", result[style])
         if state != "standard":
-            rim_limit = 11 if state == "increased" and style == "clear" else 15
+            # A missing inactive edge ray leaves an 11–12 level Clear
+            # error on the color chart even if the center looks correct.
+            rim_limit = 11 if style in ("clear", "regular") else 15
+            if state == "inactive" and style == "clear":
+                rim_limit = 6
             assert diff[rim].mean() < rim_limit, (mode, state, style, "rim", result[style])
     return result
 

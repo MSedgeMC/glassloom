@@ -358,7 +358,7 @@ fn warp_renders_swiftui_contrast_and_focus_fixtures() -> Result<()> {
                     76.,
                     76.,
                     2.,
-                    if inactive { 0. } else { 90. },
+                    if inactive { 90. / (1. + strength) } else { 90. },
                     2. * if inactive { diffuse_frost } else { frost },
                     strength,
                     if dark { 1. } else { 0. },
