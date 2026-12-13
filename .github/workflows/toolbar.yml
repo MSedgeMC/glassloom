@@ -26,12 +26,12 @@ jobs:
           mkdir -p "$root"
           { sw_vers; xcodebuild -version; uname -m; git rev-parse HEAD; } | tee "$root/host.txt"
           sdk="$(xcrun --show-sdk-path)/System/Library/Frameworks/SwiftUI.framework/Modules/SwiftUI.swiftmodule"
-          grep -E 'struct (ToolbarOverflowMenu|ToolbarSpacer)|extension SwiftUI.ToolbarOverflowMenu' "$sdk/arm64-apple-macos.swiftinterface" || true
+          grep -E 'struct (ToolbarOverflowMenu|ToolbarSpacer)|extension SwiftUI.ToolbarOverflowMenu' "$sdk"/*-apple-macos.swiftinterface | cut -c1-400 || true
           xcrun swiftc reference/interaction/{ControlRecording,AdaptiveToolbar}.swift \
             -target "$(uname -m)-apple-macos26.0" -o "$RUNNER_TEMP/native"
           for theme in light dark; do
             mkdir -p "$root/$theme"
-            "$RUNNER_TEMP/native" "$root/$theme" "$theme"
+            STUDY_THEME="$theme" STUDY_DIR="$root/$theme" "$RUNNER_TEMP/native" -NSQuitAlwaysKeepsWindows NO
           done
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
         if: always()

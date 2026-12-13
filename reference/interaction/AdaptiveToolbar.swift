@@ -8,9 +8,10 @@ struct AdaptiveToolbar: App {
     @State private var running = false
 
     init() {
-        alarm(36)
+        alarm(24)
+        NSLog("Starting SwiftUI toolbar")
         NSApplication.shared.setActivationPolicy(.regular)
-        NSApp.appearance = NSAppearance(named: CommandLine.arguments[2] == "dark" ? .darkAqua : .aqua)
+        NSApp.appearance = NSAppearance(named: ProcessInfo.processInfo.environment["STUDY_THEME"] == "dark" ? .darkAqua : .aqua)
     }
 
     var body: some Scene {
@@ -38,6 +39,7 @@ struct AdaptiveToolbar: App {
                     }
                 }
                 .onAppear {
+                    NSLog("Toolbar appeared")
                     if running { return }
                     running = true
                     NSApp.activate(ignoringOtherApps: true)
@@ -53,11 +55,12 @@ struct AdaptiveToolbar: App {
 
     @MainActor
     func run() async throws {
+        NSLog("Preparing measurement")
         try await Task.sleep(for: .milliseconds(650))
         guard let window = NSApp.keyWindow, let bar = window.toolbar else {
             throw ReplayError(message: "Missing SwiftUI toolbar")
         }
-        let folder = URL(fileURLWithPath: CommandLine.arguments[1])
+        let folder = URL(fileURLWithPath: ProcessInfo.processInfo.environment["STUDY_DIR"]!)
         var result = [[String: Any]]()
         for (step, width) in [640, 520, 440, 400, 360, 320, 280, 240, 200, 640].enumerated() {
             NSLog("Toolbar window at %d", width)
