@@ -201,13 +201,37 @@ async function checkComponents(page) {
   const status = page.locator("#component-status");
   await query.waitFor();
   const total = await rows.count();
-  assert(total > 130);
+  const catalog = JSON.parse(await readFile(new URL("../../docs/swiftui-components.json", import.meta.url)));
+  const items = catalog.flatMap(group => group.items);
+  const rendered = await rows.evaluateAll(nodes => nodes.map(row => ({
+    name: row.querySelector("dt a").textContent,
+    links: [...row.querySelectorAll(".component-evidence a")].map(a => [a.textContent.trim(), a.href]),
+  })));
+  assert.deepEqual(rendered.map(row => row.name), items.map(item => item.name));
+  // A working link can still serve a report for the wrong platform.
+  const reports = new Map();
+  for (const [index, item] of items.entries()) {
+    const platforms = ["macOS", "Linux", "Windows"].filter(name => item[name]);
+    const { links } = rendered[index];
+    assert.deepEqual(links.map(([label]) => label), platforms.map(p => p + " · " + item[p].status), item.name);
+    for (const [i, [label, url]] of links.entries()) {
+      const path = item[platforms[i]].evidence;
+      if (reports.has(url)) {
+        assert.equal(reports.get(url), path, item.name + " " + label);
+        continue;
+      }
+      const response = await page.request.get(url);
+      assert(response.ok(), url);
+      const expected = await readFile(new URL("../../" + path, import.meta.url));
+      assert((await response.body()).equals(expected), item.name + " " + label + " " + path);
+      reports.set(url, path);
+    }
+  }
   assert.equal(await count.innerText(), `${total} entries`);
   assert.equal(await page.locator("#component-clear").isVisible(), false);
   for (const name of ["Gauge", "ProgressView", "ViewThatFits", "GeometryReader", "Color", "Canvas", "Path"]) {
     await query.fill("Glass" + name);
     assert.equal(await rows.locator("dt a").innerText(), name);
-    assert.equal(await rows.locator(".component-evidence a").count(), ["Color", "Gauge", "ProgressView"].includes(name) ? 3 : 2);
   }
   for (const style of ["GlassCheckbox", "GlassSwitch", "GlassButton::toggle"]) {
     await query.fill(style);
@@ -215,15 +239,12 @@ async function checkComponents(page) {
   }
   await query.fill("glassstepper");
   assert.equal(await rows.locator("dt a").innerText(), "Stepper");
-  assert.equal(await rows.locator(".component-evidence a").count(), 2);
   await query.fill("glassslider");
-  assert.equal(await rows.locator(".component-evidence a").count(), 3);
   const trace = await rows.locator(".component-evidence a").nth(1).getAttribute("href");
   assert.equal(trace, "/source/slider-presentation.txt");
   const { totals } = await (await page.request.get(new URL(trace, origin).href)).json();
   assert.equal(totals.painted.first_capture.after.miss, 1);
   assert.equal(totals.presented.first_capture.before.hit, totals.presented.drags);
-  assert.equal(await rows.locator(".component-evidence a").last().getAttribute("href"), "/source/settings-access.txt");
   assert.equal(await count.innerText(), "1 entry");
   assert.equal(await rows.locator("dt a").innerText(), "Slider");
   await page.locator("#component-clear").click();
@@ -232,8 +253,6 @@ async function checkComponents(page) {
   await status.selectOption("Partial");
   const partial = await rows.count();
   assert(partial > 0 && (await page.locator("#coverage + p").innerText()).includes(`${partial} partial`));
-  const evidence = await rows.locator(".component-evidence a").evaluateAll(items => items.map(a => a.href));
-  for (const url of new Set(evidence)) assert((await page.request.head(url)).ok(), url);
   await query.fill("no-such-component");
   assert.equal(await rows.count(), 0);
   assert((await count.innerText()).includes("No matches"));
