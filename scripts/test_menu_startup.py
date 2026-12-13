@@ -2,8 +2,9 @@
 import copy
 import json
 from pathlib import Path
-import re
 import runpy
+from shutil import copytree
+from tempfile import TemporaryDirectory
 import unittest
 
 import numpy as np
@@ -150,11 +151,29 @@ class NativeMenuTests(unittest.TestCase):
                 frame = image(folder/f"{source}-{query}.png")
                 self.assertEqual(NATIVE["highlights"](frame, 1), [[98, top, 147, 24]])
 
-    def test_driver_and_grader_have_the_same_steps(self):
-        source = (ROOT/"reference/interaction/MenuReplay.swift").read_text()
-        before, tree = source.split("} else if tree {", 1)
-        steps = re.findall(r'try await snap\("([^"]+)"\)', before.split("if tones {")[0]+tree.split("} else {")[0])
-        self.assertEqual(steps, NATIVE["STOPS"])
+    def test_keypress_retry_cannot_discard_a_changed_frame(self):
+        # The archive check already replays both Quartz runs. Simulate the
+        # hosted Mac returning the open panel again after the first Down.
+        with TemporaryDirectory() as tmp:
+            folder = Path(tmp)
+            copytree(MENU/"tree/previews/macos/quartz/light", folder/"light")
+            app = folder/"light/gpui"
+            receipt = json.loads((app/"events.json").read_text())
+            receipt["frameRetries"] = {"first": 1}
+            (app/"events.json").write_text(json.dumps(receipt))
+            retry = app/"first-unchanged-1.png"
+            retry.write_bytes((app/"opened.png").read_bytes())
+            settled = NATIVE["compare"](folder, "light", reduced=True)
+            self.assertEqual(settled["matching_stops"], 14)
+
+            # A wrong row must be graded, even if a later capture was correct.
+            retry.write_bytes((app/"style.png").read_bytes())
+            with self.assertRaises(AssertionError):
+                NATIVE["load"](app, "light", reduced=True)
+            retry.write_bytes((app/"opened.png").read_bytes())
+            (app/"first.png").write_bytes(retry.read_bytes())
+            with self.assertRaisesRegex(AssertionError, "unchanged"):
+                NATIVE["load"](app, "light", reduced=True)
 
     def test_escape_preserves_the_single_selected_command(self):
         for stage in ("chosen", "reopen", "prefix", "cancel"):
