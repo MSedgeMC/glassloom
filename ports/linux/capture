@@ -203,7 +203,11 @@ if [[ -n ${GLASS_PREFERENCES:-} ]]; then
     python3 /study/ports/linux/preferences.py prepare
 fi
 options=()
-if [[ ${GLASS_TABLE:-0} == 1 || ${GLASS_ADAPTIVE_TOOLBAR:-0} == 1 ]]; then options+=(--study); fi
+if [[ ${GLASS_TOOLBAR_FOCUS:-0} == 1 ]]; then
+    options+=(--focus-study)
+elif [[ ${GLASS_TABLE:-0} == 1 || ${GLASS_ADAPTIVE_TOOLBAR:-0} == 1 ]]; then
+    options+=(--study)
+fi
 if [[ ${GLASS_MENU_OPAQUE:-0} == 1 ]]; then options+=(--opaque); fi
 if [[ ${GLASS_LIBRARY_SETTINGS:-0} == orca ]]; then
     python3 /study/ports/linux/library_speech.py "$backend" "$out" "$binary"
@@ -252,6 +256,7 @@ focus_fixture
 if [[ ${GLASS_TABLE:-0} == 1 || ${GLASS_ADAPTIVE_TOOLBAR:-0} == 1 ]]; then
     driver=table.py
     if [[ ${GLASS_ADAPTIVE_TOOLBAR:-0} == 1 ]]; then driver=adaptive_toolbar.py; fi
+    if [[ ${GLASS_TOOLBAR_FOCUS:-0} == 1 ]]; then driver=toolbar_focus.py; fi
     if [[ $backend == x11 ]]; then
         geometry="$wid"
     else
