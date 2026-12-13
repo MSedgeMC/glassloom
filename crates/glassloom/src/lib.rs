@@ -378,7 +378,9 @@ impl GlassSurface {
         })
     }
 
-    /// Toggle edge displacement in active windows. Inactive glass uses an unbent backdrop.
+    /// Enable or disable edge displacement in both active and inactive windows.
+    /// To adjust only the unfocused surface, tune
+    /// [`GlassParameter::InactiveRefractionScale`]. Inactive groups stay flat.
     pub fn refraction(mut self, enabled: bool) -> Self {
         self.refracts = enabled;
         self
@@ -435,14 +437,9 @@ impl GlassSurface {
             active: window.is_window_active(),
             dark,
             refracts: self.refracts,
+            short_side: f32::from(bounds.size.width.min(bounds.size.height)),
         };
         let optics = calibration.resolve(self.strength, lens, env);
-        // Keep the diffuse edge sample inside small surfaces. As with an
-        // active Clear capsule, limit its reach to 1.25 times the half-span.
-        let mut bend = px(optics.bend);
-        if !env.active {
-            bend = bend.min(bounds.size.width.min(bounds.size.height) * 0.625);
-        }
         if self.opaque
             || reduced
             || !window.try_paint_glass_surface(
@@ -450,7 +447,7 @@ impl GlassSurface {
                 gpui::GlassLens {
                     radius: geometry.radius,
                     frost: px(optics.frost),
-                    bend,
+                    bend: px(optics.bend),
                     strength: self.strength,
                     brightness: optics.brightness,
                     center_offset: geometry.offset,

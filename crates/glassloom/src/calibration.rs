@@ -390,6 +390,8 @@ pub(crate) struct Environment {
     pub active: bool,
     pub dark: bool,
     pub refracts: bool,
+    /// Shortest side of the resolved bounds in logical pixels.
+    pub short_side: f32,
 }
 
 pub(crate) struct Optics {
@@ -501,7 +503,12 @@ impl GlassCalibration {
             Lens::Group => self.value(SurfaceRefraction) * self.value(GroupRefractionScale),
             _ => self.value(SurfaceRefraction),
         };
-        let bend = bend * self.value(RefractionScale);
+        let mut bend = bend * self.value(RefractionScale);
+        if !env.active {
+            // Limit the diffuse sample to 1.25 half-spans, even after profile
+            // scaling. This keeps the edge ray inside a small surface.
+            bend = bend.min(env.short_side * 0.625);
+        }
         let mut group_edge = gpui::GlassGroupEdge::default();
         if matches!(lens, Lens::Group) && env.active {
             if bend > 0. {
@@ -581,6 +588,7 @@ mod tests {
         active: true,
         dark: false,
         refracts: true,
+        short_side: 76.,
     };
     const INACTIVE: Environment = Environment {
         active: false,
@@ -999,6 +1007,14 @@ mod tests {
                 bend
             );
         }
+        let small = Environment {
+            short_side: 32.,
+            ..INACTIVE
+        };
+        profile.set(RefractionScale, 2.).unwrap();
+        assert_eq!(profile.resolve(0., Lens::Surface, small).bend, 20.);
+        assert_eq!(profile.resolve(0., Lens::Surface, INACTIVE).bend, 47.5);
+        assert_eq!(profile.resolve(0., Lens::Surface, ACTIVE).bend, 90.);
         profile.set(SurfaceRefraction, 36.).unwrap();
         profile.set(RefractionScale, 0.5).unwrap();
         profile.set(InactiveRefractionScale, 1.25).unwrap();
