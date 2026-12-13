@@ -52,6 +52,7 @@ export function readingLinks(html) {
     .replaceAll('href="../scripts/install"', 'href="/source/install.txt"')
     .replaceAll('href="integration.md#api-compatibility"', 'href="/guide/#api-compatibility"')
     .replaceAll('href="integration.md#platform-support"', 'href="/guide/#platform-support"')
+    .replaceAll('href="research.md#windows-backdrop-copies"', 'href="/showcase/studies/#metal-snapshots"')
     .replaceAll('href="research.md#metal-backdrop-copies"', 'href="/showcase/studies/#metal-snapshots"')
     .replaceAll('href="research.md#sharing-metal-backdrops"', 'href="/showcase/studies/#metal-snapshots"')
     .replaceAll('href="research.md#live-window-verification"', 'href="/showcase/studies/#metal-window"')

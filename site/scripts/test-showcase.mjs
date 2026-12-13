@@ -702,16 +702,23 @@ async function checkLayerTravel(page) {
 
 async function checkMetalSnapshots(page) {
   const study = page.locator("#metal-snapshots");
-  const links = await study.locator("a").evaluateAll(items => items.map(a => a.href));
-  const live = (await (await page.request.get(links[5])).json()).renderer;
+  const measurements = async name => {
+    const link = study.locator(`a[href="/source/${name}.txt"]`);
+    return (await page.request.get(await link.evaluate(a => a.href))).json();
+  };
+  const { renderer: live } = await measurements("metal-window");
   const trace = await study.locator("#metal-window").innerText();
   assert(trace.includes(live.copies + " copies in each of " + live.submissions));
-  const guide = new URL(links[4]);
+  const guide = new URL(await study.locator('a[href^="/guide/"]').evaluate(a => a.href));
   assert((await (await page.request.get(guide.href)).text()).includes('id="' + guide.hash.slice(1) + '"'));
-  for (const [method, link] of [["plan", 2], ["crop", 0]]) {
-    const rows = await (await page.request.get(links[link])).json();
-    const repeat = await (await page.request.get(links[link+1])).json();
+  const crops = await measurements("metal-snapshots");
+  for (const [method, source] of [["plan", "metal-batches"], ["warp", "windows-snapshots"], ["crop", "metal-snapshots"]]) {
+    const rows = method === "crop" ? crops : await measurements(source);
+    const windows = method === "warp";
+    const repeat = windows ? null : await measurements(source + "-repeat");
     await study.locator(`[name=snapshot-path][value="${method}"]`).check();
+    assert.equal(await study.locator("#metal-window").isVisible(), !windows);
+    assert.equal(await study.locator('p[data-snapshot-path="warp"]').isVisible(), windows);
     const median = values => {
       const sorted = [...values].sort((a, b) => a-b);
       const mid = sorted.length / 2;
@@ -723,11 +730,13 @@ async function checkMetalSnapshots(page) {
         await study.locator(`[name=snapshot-count][value="${count}"]`).check();
         const sample = rows[size + "-" + count];
         const panel = study.locator("figure:visible");
-        const times = Object.values(sample.gpu_ms).map(median);
+        const times = windows
+          ? [sample.full_us, sample.planned_us].map(values => median(values) / 1000)
+          : Object.values(sample.gpu_ms).map(median);
         assert.deepEqual(await panel.locator(".sample strong").allTextContents(),
           times.map(t => t.toFixed(2) + " ms"));
-        if (method === "plan") {
-          assert.equal(await panel.locator(".columns span").count(), sample.passes);
+        if (method !== "crop") {
+          assert.equal(await panel.locator(".columns span").count(), windows ? sample.copies : sample.passes);
           assert.equal(await panel.locator(".columns i").count(), count);
         }
         const bars = await panel.locator(".track span").evaluateAll(spans =>
@@ -735,6 +744,10 @@ async function checkMetalSnapshots(page) {
         for (const [i, bar] of bars.entries()) assert(Math.abs(bar - times[i]/Math.max(...times)) < .01);
         const caption = await panel.locator("figcaption").innerText();
         assert(caption.includes(sample.copied_pixels.toLocaleString("en-US")));
+        const before = method === "plan" ? crops[size + "-" + count].copied_pixels : sample.full_pixels;
+        assert(caption.includes(((1 - sample.copied_pixels / before) * 100).toFixed(1) + "% fewer"));
+        assert(caption.includes(windows ? "elapsed time" : "GPU time"));
+        if (!repeat) continue;
         for (const values of Object.values(repeat[size + "-" + count].gpu_ms)) {
           assert(caption.includes(median(values).toFixed(2) + " ms"));
         }
