@@ -147,7 +147,9 @@ impl Panels {
                             || list.offset() != offset
                             || list.bounds_for_item(i) != row)
                     {
-                        w.refresh();
+                        // Paint runs after the new scroll bounds are available.
+                        // A synchronous refresh is ignored while drawing.
+                        w.request_animation_frame();
                     }
                 })
                 .id(("menu-panel", depth))
