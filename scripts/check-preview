@@ -125,6 +125,7 @@ done
 "$python" scripts/verify-button-exposure.py
 "$python" scripts/verify-button-reflection.py
 "$python" scripts/verify-toolbar-reflection.py
+"$python" scripts/verify-layer-color.py
 "$python" scripts/verify-button-presentation.py evidence/interaction/button/scroll/paired/brick --display --check-recorded
 for order in forward reverse; do
     "$python" scripts/verify-button-presentation.py "evidence/interaction/button/scroll/queued/$order" --display --queued --check-recorded
@@ -280,6 +281,7 @@ regions=evidence/performance/regions
 "$python" scripts/verify-windows-menu-startup.py evidence/interaction/menu/windows-startup --check-recorded
 "$python" scripts/verify-menu-handoff.py evidence/interaction/menu/handoff --check-recorded
 "$python" scripts/verify-regions.py evidence/linux/calibration/group-reflection/regions --direct --ordinary --finish --check-recorded
+"$python" scripts/verify-regions.py evidence/linux/calibration/group-color/regions --direct --ordinary --finish --check-recorded
 "$python" scripts/verify-regions.py evidence/interaction/menu/timing/regions --direct --ordinary --finish --check-recorded
 for run in first repeat; do
     "$python" scripts/verify-regions.py "$regions/$run" --check-recorded

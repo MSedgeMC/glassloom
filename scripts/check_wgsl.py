@@ -13,9 +13,10 @@ import wgpu
 from glass_replay import button_scene, button_tile, lens_parameters, toolbar_tiles
 from ordered_scene import check_ordered_scene
 import toolbar_motion
+import layer_travel
 from stripe_metrics import check_displacement, compare_scale
-from toolbar_layers import paint_pair, replay_layers
-from toolbar_metrics import recorded_frames, LAYOUTS, face_mask, lane, line_mask, rim_samples, specimen
+from toolbar_layers import capture as capture_layers, paint_pair, replay_layers
+from toolbar_metrics import recorded_frames, LAYOUTS, face_mask, lane, layer_masks, line_mask, rim_samples, specimen
 from fixture import STRENGTHS, capsule_masks, center_y, strength_crop, tile_position
 
 root = Path(__file__).resolve().parent.parent
@@ -729,10 +730,46 @@ def check_stripes():
     assert face < 10 and rim < 16, (face, rim)
 
 
+def check_layer_travel(theme):
+    # Compare the portable renderer with a single native Metal submission.
+    # The average over the full window would hide a stale rear layer.
+    study = root/"evidence/macos/metal-motion/color"/theme
+    for scene in layer_travel.SCENES:
+        expected = layer_travel.load(study/(scene+"-travel.webp")).astype(np.int16)
+        name = f"page-{theme}" if scene == "text" else scene
+        with Image.open(root/"reference/groups"/(name+".png")) as image:
+            source = image.convert("RGBA")
+        actual = np.empty_like(expected, dtype=np.uint8)
+        crossing, overlap = [], []
+        for i, (offset, gap) in enumerate(zip(layer_travel.OFFSETS, layer_travel.GAPS.tolist(), strict=True)):
+            for shadow in (0, 1):
+                views = capture_layers(render, source, offset, shadow, gap)
+                actual[i, shadow] = views[2:, 12:156, 120:280]
+            delta = np.abs(actual[i] - expected[i])
+            # Preserve both orders and profiles independently at each step.
+            for errors, mask in zip((crossing, overlap), layer_masks(gap), strict=True):
+                mask = mask[12:156, 120:280]
+                if mask.any():
+                    errors.append(delta[:, :, mask].mean(axis=(2, 3)))
+        metrics = layer_travel.measure(actual)
+        print(f"{language} vs Metal ({theme} {scene}): worst crossing {np.max(crossing):.3f}, "
+              f"overlap {np.max(overlap):.3f}, means {np.mean(crossing):.3f}/{np.mean(overlap):.3f}, "
+              f"shadow {metrics['shadow_change']:.3f}", flush=True)
+        # The portable mip chain rounds differently from Metal. Catch a
+        # changed draw order or stale sample even at a single gap.
+        for region in (crossing, overlap):
+            assert np.mean(region) < 2 and np.max(region) < 4, (theme, scene, np.max(region))
+        assert 0 < metrics["shadow_change"] < .1, (theme, scene, metrics)
+
+
 def check_layers():
     theme = "dark" if dark else "light"
     fixtures = root/"reference/groups"
-    replay_layers(theme, render)
+    layers = replay_layers(theme, render)
+    # The earlier color response reached 13.91 in light and 11.59 in dark.
+    launch = np.mean([row["default"]["overlap"] for row in layers["rocket"].values()])
+    assert launch < 10.5, (theme, launch)
+    check_layer_travel(theme)
 
     # Match the no-line control in each paint order before scoring the displaced
     # response. Compare the same screen-space RGB as the live Metal measurement.
