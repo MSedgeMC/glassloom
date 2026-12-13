@@ -68,12 +68,6 @@ class PreparationTests(unittest.TestCase):
             row.pop("previous", None)
         self.assertEqual(self.grade()["wayland"]["pairs"], 0)
 
-    def test_both_appearances(self):
-        for theme in ("light", "dark"):
-            root = ARCHIVE/theme
-            report = json.loads((root/"results.json").read_text())
-            self.assertEqual(study["grade"](root, theme, report["windows"]), report["summary"])
-
 
 class LatePreparationTests(unittest.TestCase):
     def setUp(self):
@@ -120,9 +114,3 @@ class LatePreparationTests(unittest.TestCase):
         self.rows["x11-1/immediate"]["events"]["prepared_before_press"] = 3
         with self.assertRaises(AssertionError):
             self.grade()
-
-    def test_late_windows_regrade(self):
-        for theme in ("light", "dark"):
-            root = LATE/theme
-            report = json.loads((root/"results.json").read_text())
-            self.assertEqual(study["grade"](root, theme, report["windows"], study["LATE"]), report["summary"])

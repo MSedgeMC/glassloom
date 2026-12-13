@@ -224,8 +224,8 @@ jobs:
           key: ${{ steps.cargo-cache.outputs.cache-primary-key }}
       - name: Install image tools
         run: python -m pip install Pillow numpy comtypes==1.4.14
-      - name: Verify calibration playback against macOS recordings
-        run: cargo test --locked -p glassloom --features windows-glass --example calibration --test calibration
+      - name: Test the root library and verify calibration against macOS recordings
+        run: cargo test --locked -p glassloom --features windows-glass --lib --example calibration --test calibration
       - name: Run native D3D11 WARP readback
         env:
           GLASSLOOM_WARP_OUTPUT: ${{ github.workspace }}/target/windows-study/warp

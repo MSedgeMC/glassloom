@@ -145,10 +145,6 @@ class HandoffTests(unittest.TestCase):
     def setUpClass(cls):
         cls.saved = json.loads((MENU/"handoff/results.json").read_text())
 
-    def test_observed_handoffs_are_separate_from_unchanged_schedules(self):
-        self.assertEqual(HANDOFF["grade"](self.saved["windows"]), self.saved["summary"])
-        self.assertLess(self.saved["summary"]["handoffs"]["pairs"], self.saved["summary"]["all_pairs"]["pairs"])
-
     def test_double_submission_cannot_be_a_handoff(self):
         data = copy.deepcopy(self.saved["windows"])
         row = next(p["adaptive"] for p in data["light"].values()

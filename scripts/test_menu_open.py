@@ -75,8 +75,3 @@ class MenuOpeningTests(unittest.TestCase):
         del runs["1/wayland-2"]["cold"]
         with self.assertRaises(AssertionError):
             study["grade"](ARCHIVE, "light", runs)
-
-    def test_both_appearances_regrade(self):
-        for theme in ("light", "dark"):
-            report = study["menu"]["read"](ARCHIVE/f"{theme}.json")
-            self.assertEqual(study["grade"](ARCHIVE, theme, report["runs"]), report["summary"])

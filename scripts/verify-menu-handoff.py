@@ -31,6 +31,7 @@ if __name__ == "__main__":
         saved = json.loads(path.read_text())
         summary = grade(saved["windows"])
         assert summary == saved["summary"]
+        assert summary["handoffs"]["pairs"] < summary["all_pairs"]["pairs"], "missing unchanged schedules"
     else:
         windows = {theme: TIMING["collect"](args.directory/theme, VARIANTS) for theme in ("light", "dark")}
         summary = grade(windows)

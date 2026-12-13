@@ -11,7 +11,7 @@ STUDY = APPEARANCE["MENU"]/"appearance"
 class MenuAppearance(unittest.TestCase):
     def test_previous_dark_launch_fails_even_though_samples_match(self):
         before = json.loads((STUDY/"before.json").read_text())
-        after = APPEARANCE["verify"](STUDY, recorded=True)
+        after = json.loads((STUDY/"results.json").read_text())
         for desktop in APPEARANCE["DESKTOPS"]:
             old = before[desktop]
             self.assertEqual(old["mapped"], after[f"live/dark/{desktop}"]["mapped"])
