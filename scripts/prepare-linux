@@ -39,7 +39,7 @@ install_payload() {
     python3 scripts/ordinary_shader.py shaders/glass.wgsl "$stage/ordinary.wgsl"
     install_file "$stage/ordinary.wgsl" "$1/crates/gpui_wgpu/src/ordinary.wgsl"
     install_file ports/linux/renderer/glass_presentation.rs "$1/crates/gpui_linux/src/glass_presentation.rs"
-    for src in ports/linux/renderer/copy.wgsl ports/linux/renderer/lifted.wgsl ports/linux/renderer/liquid_glass.rs shaders/glass.wgsl; do
+    for src in patches/glass_sampling.rs ports/linux/renderer/copy.wgsl ports/linux/renderer/lifted.wgsl ports/linux/renderer/liquid_glass.rs shaders/glass.wgsl; do
         install_file "$src" "$1/crates/gpui_wgpu/src/$(basename "$src")"
     done
 }

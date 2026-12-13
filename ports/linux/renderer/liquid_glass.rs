@@ -2,6 +2,10 @@
 use gpui::GlassBackdrop;
 use wgpu::{self as gpu, util::DeviceExt};
 
+mod sampling {
+    include!("glass_sampling.rs");
+}
+
 const MAX_LEVELS: usize = 5;
 
 #[derive(Clone, Copy, Default)]
@@ -26,29 +30,32 @@ fn paint_outset(lens: &GlassBackdrop) -> f32 {
         .max(lens.group_edge.shadow_outset(lens.scale))
 }
 
+fn full_regions(w: u32, h: u32) -> [Region; MAX_LEVELS] {
+    std::array::from_fn(|i| Region {
+        x: 0,
+        y: 0,
+        right: (w >> i).max(1),
+        bottom: (h >> i).max(1),
+    })
+}
+
 // Keep texture dimensions and sampling coordinates unchanged. Only update
 // the parts of each level that can contribute to this lens. The entire
 // lens matters even under a narrow clip: button contrast samples its center
 // and both arms. See the tap positions in glass.wgsl.
 fn backdrop_regions(
-    lens: &GlassBackdrop,
+    params: &[f32; 28],
     width: u32,
     height: u32,
     last: usize,
 ) -> [Region; MAX_LEVELS] {
-    // A normalized edge ray moves by at most |bend|. The minifying ray
-    // extends up to half a pixel beyond a half-size clamped to at least 1.
-    // Group edge falloff stays capped at unit reach. The detail filter
-    // changes only the mip level at that same coordinate.
-    // Group taps reach 1.5 * frost. Button contrast reaches 4 * scale.
-    let bend = if lens.bend < 0. {
-        -1.5 * lens.bend
-    } else {
-        lens.bend
-    };
-    // The soft group shadow reads level zero outside the lens, including
-    // when the caller disables both displacement and frost.
-    let pad = (1. + bend + (1.5 * lens.frost).max(4. * lens.scale)).max(paint_outset(lens));
+    let lens = sampling::Lens::from(params);
+    if lens.transposed_button() {
+        return full_regions(width, height);
+    }
+    let pad = lens.inward_padding().unwrap_or_else(|| {
+        sampling::general_padding(lens.scale, lens.bend, lens.frost, lens.edge())
+    });
     let mut regions = [Region::default(); MAX_LEVELS];
     let extent = |n: u32, level: usize| (n >> level).max(1u32);
     let axis = |lo: f32, hi: f32, n: u32| {
@@ -59,8 +66,9 @@ fn backdrop_regions(
         let b = ((f64::from(hi + pad) * scale).ceil() + 1.) as u32;
         (a.min(coarse), b.min(coarse))
     };
-    let (x, right) = axis(lens.bounds.left().0, lens.bounds.right().0, width);
-    let (y, bottom) = axis(lens.bounds.top().0, lens.bounds.bottom().0, height);
+    let [left, top, w, h] = lens.bounds;
+    let (x, right) = axis(left, left + w, width);
+    let (y, bottom) = axis(top, top + h, height);
     regions[last] = Region {
         x,
         y,
@@ -89,6 +97,42 @@ fn backdrop_regions(
         };
     }
     regions
+}
+
+fn material(lens: &GlassBackdrop) -> [f32; 28] {
+    let bounds = lens.bounds;
+    let half = [bounds.size.width.0 * 0.5, bounds.size.height.0 * 0.5];
+    let [falloff, filtering] = lens.group_edge.normalized();
+    [
+        bounds.origin.x.0 + half[0],
+        bounds.origin.y.0 + half[1],
+        half[0],
+        half[1],
+        lens.radius,
+        lens.scale,
+        lens.bend,
+        lens.frost,
+        lens.strength,
+        if lens.dark { 1. } else { 0. },
+        if lens.inactive { 1. } else { 0. },
+        f32::from(lens.increased_contrast),
+        lens.brightness,
+        lens.center_offset,
+        lens.spacing,
+        f32::from(lens.members),
+        lens.diameters[0],
+        lens.diameters[1],
+        lens.diameters[2],
+        f32::from(lens.vertical),
+        f32::from(lens.button),
+        lens.finish.rim_width,
+        lens.finish.highlight,
+        lens.finish.halo,
+        lens.finish.saturation,
+        falloff,
+        filtering,
+        lens.group_edge.shadow_strength(),
+    ]
 }
 
 type PipelineSlot = std::sync::Arc<std::sync::OnceLock<gpu::RenderPipeline>>;
@@ -646,13 +690,14 @@ impl GlassTarget {
         scene: &gpu::TextureView,
         lens: &GlassBackdrop,
     ) {
+        let params = material(lens);
         let regions = backdrop_regions(
-            lens,
+            &params,
             self.snapshot.width(),
             self.snapshot.height(),
             self.mips.len(),
         );
-        self.draw_regions(device, encoder, scene, lens, &regions);
+        self.draw_regions(device, encoder, scene, lens, &params, &regions);
     }
 
     fn draw_regions(
@@ -661,6 +706,7 @@ impl GlassTarget {
         encoder: &mut gpu::CommandEncoder,
         scene: &gpu::TextureView,
         lens: &GlassBackdrop,
+        params: &[f32; 28],
         regions: &[Region; MAX_LEVELS],
     ) {
         // Match the Metal raster extent while keeping the original lens and clip.
@@ -714,42 +760,9 @@ impl GlassTarget {
             pass.set_bind_group(0, source, &[]);
             pass.draw(0..3, 0..1);
         }
-        let bounds = lens.bounds;
-        let half = [bounds.size.width.0 * 0.5, bounds.size.height.0 * 0.5];
-        let [falloff, filtering] = lens.group_edge.normalized();
-        let params = [
-            bounds.origin.x.0 + half[0],
-            bounds.origin.y.0 + half[1],
-            half[0],
-            half[1],
-            lens.radius,
-            lens.scale,
-            lens.bend,
-            lens.frost,
-            lens.strength,
-            if lens.dark { 1. } else { 0. },
-            if lens.inactive { 1. } else { 0. },
-            f32::from(lens.increased_contrast),
-            lens.brightness,
-            lens.center_offset,
-            lens.spacing,
-            f32::from(lens.members),
-            lens.diameters[0],
-            lens.diameters[1],
-            lens.diameters[2],
-            f32::from(lens.vertical),
-            f32::from(lens.button),
-            lens.finish.rim_width,
-            lens.finish.highlight,
-            lens.finish.halo,
-            lens.finish.saturation,
-            falloff,
-            filtering,
-            lens.group_edge.shadow_strength(),
-        ];
         let buffer = device.create_buffer_init(&gpu::util::BufferInitDescriptor {
             label: Some("glass material"),
-            contents: bytemuck::cast_slice(&params),
+            contents: bytemuck::cast_slice(params),
             usage: gpu::BufferUsages::UNIFORM,
         });
         let standalone = standalone(lens);

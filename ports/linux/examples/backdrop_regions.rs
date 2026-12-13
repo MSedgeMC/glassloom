@@ -80,15 +80,6 @@ fn lens((w, h): Extent, x: f32, y: f32, scale: f32, strength: f32) -> GlassBackd
     }
 }
 
-fn full((w, h): Extent) -> [Region; MAX_LEVELS] {
-    std::array::from_fn(|i| Region {
-        x: 0,
-        y: 0,
-        right: (w >> i).max(1),
-        bottom: (h >> i).max(1),
-    })
-}
-
 fn pixels(regions: &[Region]) -> u64 {
     regions
         .iter()
@@ -192,7 +183,7 @@ impl Probe {
         panel.radius = 22. * scale;
         panel.bend = 45. * scale;
         let mut trials = Vec::new();
-        let entire = full(dims);
+        let entire = full_regions(w, h);
         for i in 0..36 {
             let offset = ((i % 12) as f32 - 5.5) * 10.;
             let thumb = lens(
@@ -229,7 +220,14 @@ impl Probe {
                 ));
                 for glass in [&thumb, &panel] {
                     if mode == 0 {
-                        target.draw_regions(&self.device, &mut encoder, scene, glass, &entire);
+                        target.draw_regions(
+                            &self.device,
+                            &mut encoder,
+                            scene,
+                            glass,
+                            &material(glass),
+                            &entire,
+                        );
                     } else {
                         target.draw(&self.device, &mut encoder, scene, glass);
                     }
@@ -239,8 +237,8 @@ impl Probe {
                 times[mode] = start.elapsed().as_micros() as u64;
             }
             if i >= 4 {
-                let regions =
-                    [&thumb, &panel].map(|g| backdrop_regions(g, w, h, fallback.mips.len()));
+                let regions = [&thumb, &panel]
+                    .map(|g| backdrop_regions(&material(g), w, h, fallback.mips.len()));
                 let boxes = regions.map(|levels| {
                     let r = levels[0];
                     [r.x, r.y, r.right - r.x, r.bottom - r.y]
@@ -389,6 +387,8 @@ impl Probe {
         let mut changed = 0;
         let mut comparisons = 0;
         let mut finish_comparisons = 0;
+        let mut inward = 0;
+        let mut transposed = 0;
         for i in 0..if ordinary { 30 } else { 16 } {
             let calibrated = (21..27).contains(&i);
             let scale = [1., 1.5, 2.][i % 3];
@@ -507,9 +507,41 @@ impl Probe {
             }
             self.finish(encoder);
             let mut previous = bytes;
-            for glass in [&thumb, &panel] {
+            // A third lens reads the freshly painted pair. Exercise both
+            // directions of the sampling bound at all three display scales.
+            let extra = if calibrated {
+                let mut capsule = lens(dims, x, y, scale, 0.5);
+                capsule.bend = 45. * scale;
+                capsule.bounds = rect(x - 35.25, y - 7.75, 92. * scale, 22. * scale);
+                capsule.finish = panel.finish;
+                capsule.dark = panel.dark;
+                if capsule.dark {
+                    capsule.content_mask.bounds = rect(x - 40., y - 12., 65., 54.);
+                }
+                let params = material(&capsule);
+                let levels = backdrop_regions(&params, w, h, bounded.mips.len());
+                assert!(pixels(&levels) < pixels(&full_regions(w, h)));
+                Some(capsule)
+            } else if ordinary && fallback {
+                let mut button = lens(dims, x, y, scale, 0.5);
+                button.vertical = true;
+                button.button = true;
+                button.bend = 6. * scale;
+                button.bounds = rect(w as f32 * 0.61, 4., 22. * scale, h as f32 - 8.);
+                Some(button)
+            } else {
+                None
+            };
+            for (index, glass) in [&thumb, &panel].into_iter().chain(extra.iter()).enumerate() {
                 let mut encoder = self.device.create_command_encoder(&Default::default());
-                reference.draw_regions(&self.device, &mut encoder, a, glass, &full(dims));
+                reference.draw_regions(
+                    &self.device,
+                    &mut encoder,
+                    a,
+                    glass,
+                    &material(glass),
+                    &full_regions(w, h),
+                );
                 bounded.draw(&self.device, &mut encoder, b, glass);
                 bounded.present(&mut encoder, &blit);
                 direct.draw(&self.device, &mut encoder, c, glass);
@@ -521,7 +553,14 @@ impl Probe {
                     let mismatches = expected.iter().zip(&actual).filter(|(x, y)| x != y).count();
                     assert_eq!(mismatches, 0, "{label} {dims:?} trial {i}, {glass:?}");
                 }
-                if calibrated {
+                if index == 2 {
+                    assert!(expected != previous, "invisible sampling check");
+                    if glass.vertical {
+                        transposed += 1;
+                    } else {
+                        inward += 1;
+                    }
+                } else if calibrated {
                     assert!(expected != previous, "invisible calibrated lens");
                     finish_comparisons += 1;
                 }
@@ -546,7 +585,8 @@ impl Probe {
         }
         assert!(changed > 0);
         json!({"size":dims,"comparisons":comparisons,"direct_comparisons":comparisons,
-            "finish_comparisons":finish_comparisons,"different_channels":0,"changed_images":changed})
+            "finish_comparisons":finish_comparisons,"inward":inward,"transposed":transposed,
+            "different_channels":0,"changed_images":changed})
     }
 }
 

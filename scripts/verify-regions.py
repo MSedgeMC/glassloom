@@ -68,17 +68,36 @@ def verify(data, require_direct=False):
     if "ordinary_checks" in data:
         checks = data["ordinary_checks"]
         calibrated = any("finish_comparisons" in row for row in checks)
-        extra = 12 if calibrated else 0
+        sampling = any("inward" in row or "transposed" in row for row in checks)
+        finishes = 12 if calibrated else 0
+        extra = finishes + (9 if sampling else 0)
         for row, size in zip(checks, CHECKS[-3:], strict=True):
-            assert row.get("finish_comparisons", 0) == extra
+            assert row.get("finish_comparisons", 0) == finishes
+            if sampling:
+                assert row["inward"] == 6 and row["transposed"] == 3
             assert row["size"] == size and row["comparisons"] == row["direct_comparisons"] == 48 + extra
             assert row["different_channels"] == 0 and max(1, extra) <= row["changed_images"] <= 48 + extra
+        if sampling:
+            report["sampling_comparisons"] = sum(row["inward"] + row["transposed"] for row in checks)
         if calibrated:
             report["finish_comparisons"] = sum(row["finish_comparisons"] for row in checks)
         report["ordinary_comparisons"] = sum(row["comparisons"] for row in checks)
     if direct:
         report["direct_comparisons"] = comparisons
     return report
+
+
+def compare_sampling(data):
+    # Compare the same motion, independently of CPU and GPU clock speeds.
+    previous = Path(__file__).resolve().parents[1] / "evidence/linux/calibration/group-color/regions/regions.json"
+    baseline = json.loads(previous.read_text())
+    for old, current in zip(baseline["timings"], data["timings"], strict=True):
+        assert old["size"] == current["size"] and old["scale"] == current["scale"]
+        for before, after in zip(old["trials"], current["trials"], strict=True):
+            assert before["offset_pt"] == after["offset_pt"]
+            assert before["boxes"][0] == after["boxes"][0], "Moving thumb changed"
+            assert before["copied"] > after["copied"], "Regular capsule lost its tighter bound"
+            assert before["downsampled"] > after["downsampled"], "Mip area did not shrink"
 
 
 if __name__ == "__main__":
@@ -88,10 +107,16 @@ if __name__ == "__main__":
     parser.add_argument("--direct", action="store_true")
     parser.add_argument("--ordinary", action="store_true", help="require the standalone-surface sweep")
     parser.add_argument("--finish", action="store_true", help="require the calibrated panels and thumbs")
+    parser.add_argument("--sampling", action="store_true", help="require clipped capsules and vertical buttons")
     args = parser.parse_args()
-    report = verify(json.loads((args.directory/"regions.json").read_text()), args.direct)
+    data = json.loads((args.directory/"regions.json").read_text())
+    report = verify(data, args.direct)
     if args.ordinary:
-        assert report.get("ordinary_comparisons") == 144 + report.get("finish_comparisons", 0), "Missing standalone surface sweep"
+        base = report.get("ordinary_comparisons", 0) - report.get("finish_comparisons", 0)
+        assert base - report.get("sampling_comparisons", 0) == 144, "Missing standalone surface sweep"
+    if args.sampling:
+        assert report.get("sampling_comparisons") == 27, "Missing capsule and vertical button sweep"
+        compare_sampling(data)
     if args.finish:
         assert report.get("finish_comparisons") == 36, "Missing custom finishes"
     path = args.directory/"summary.json"
