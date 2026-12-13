@@ -26,6 +26,7 @@ typedef bool (*OutlineFetch)(void *, void *, NSUInteger, NSUInteger, bool);
 @property(nonatomic, strong) NSMapTable<NSNumber *, GlassOutlineNode *> *byIndex;
 @property(nonatomic) NSInteger count;
 @property(nonatomic) BOOL active;
+@property(nonatomic, copy) NSArray<GlassOutlineNode *> *painted;
 @property(nonatomic, copy) NSArray<GlassOutlineNode *> *rows;
 // Pairs of (display index, stable ID). Moving a selected row or replacing
 // it at the same index can both require a selection notification.
@@ -50,7 +51,7 @@ typedef bool (*OutlineFetch)(void *, void *, NSUInteger, NSUInteger, bool);
     return _record.kind == Row ? self.outline : [super accessibilityParent];
 }
 - (NSRect)accessibilityFrame {
-    return self.superview ? [super accessibilityFrame] : NSZeroRect;
+    return self.superview && !NSIsEmptyRect(_record.bounds) ? [super accessibilityFrame] : NSZeroRect;
 }
 - (BOOL)isAccessibilityEnabled { return self.isAccessibilityElement && self.outline.action != NULL; }
 - (NSString *)accessibilityRole {
@@ -68,7 +69,7 @@ typedef bool (*OutlineFetch)(void *, void *, NSUInteger, NSUInteger, bool);
 - (BOOL)isAccessibilityDisclosed { return _record.expanded; }
 - (BOOL)isAccessibilityExpanded { return _record.expanded; }
 - (BOOL)isAccessibilitySelected { return _record.selected; }
-- (BOOL)isAccessibilityFocused { return self.superview && self.outline.active && _record.focused; }
+- (BOOL)isAccessibilityFocused { return !NSIsEmptyRect(_record.bounds) && self.outline.active && _record.focused; }
 - (BOOL)send:(uint8_t)event {
     GlassOutline *outline = self.outline;
     if (!self.isAccessibilityElement || !outline.action) return NO;
@@ -83,10 +84,10 @@ typedef bool (*OutlineFetch)(void *, void *, NSUInteger, NSUInteger, bool);
 - (BOOL)accessibilityPerformShowMenu { return _record.menu && [self send:ShowMenu]; }
 - (void)setAccessibilityFocused:(BOOL)focused {
     if (focused && _record.kind == Row && !self.isAccessibilityFocused)
-        [self send:_record.selected && self.superview ? Focus : SelectRow];
+        [self send:_record.selected && !NSIsEmptyRect(_record.bounds) ? Focus : SelectRow];
 }
 - (void)setAccessibilitySelected:(BOOL)selected {
-    if (selected && _record.kind == Row && (!_record.selected || !self.superview)) [self send:SelectRow];
+    if (selected && _record.kind == Row && (!_record.selected || NSIsEmptyRect(_record.bounds))) [self send:SelectRow];
 }
 - (void)setAccessibilityDisclosed:(BOOL)value {
     if (_record.branch && value != _record.expanded) [self send:value ? ExpandRow : CollapseRow];
@@ -103,7 +104,9 @@ typedef bool (*OutlineFetch)(void *, void *, NSUInteger, NSUInteger, bool);
 }
 - (void)accessibilityPerformAction:(NSString *)action {
     if (_record.kind == Row && [action isEqual:NSAccessibilityScrollToVisibleAction]) {
-        [self send:RevealRow];
+        // Finish the AX call before moving the target into the view hierarchy.
+        // A collapse before dispatch detaches the node and cancels the request.
+        dispatch_async(dispatch_get_main_queue(), ^{ [self send:RevealRow]; });
         return;
     }
     [super accessibilityPerformAction:action];
@@ -171,6 +174,7 @@ typedef bool (*OutlineFetch)(void *, void *, NSUInteger, NSUInteger, bool);
     return [super accessibilityArrayAttributeValues:name index:index maxCount:count];
 }
 #pragma clang diagnostic pop
+- (NSArray *)accessibilityChildren { return self.painted; }
 - (NSArray *)accessibilityVisibleRows { return [self remember:self.rows]; }
 - (NSArray *)accessibilityColumns { return self.columns; }
 - (NSInteger)accessibilityRowCount { return self.count; }
@@ -305,12 +309,22 @@ void glass_outline_update(void *ptr, const uint8_t *name, NSUInteger length, NSR
             }
         }
     }
-    BOOL changed = ![tree.subviews isEqualToArray:children] || tree.count != (NSInteger)count;
+    BOOL changed = ![tree.painted isEqualToArray:children] || tree.count != (NSInteger)count;
     tree.count = count;
     tree.selection = [NSData dataWithBytes:selected length:nSelected * sizeof(*selected)];
     tree.byIndex = byIndex;
     tree.rows = rows;
     tree.columns = columns;
+    tree.painted = children;
+    // Detaching an NSView from its window destroys the external AX handle
+    // even if the object itself is still retained. Keep recently queried
+    // rows attached with no geometry or cells while outside the viewport.
+    for (GlassOutlineNode *node in tree.recent) {
+        if (node.superview && NSIsEmptyRect(node.record.bounds)) {
+            if (!NSEqualRects(node.frame, NSZeroRect)) node.frame = NSZeroRect;
+            [children addObject:node];
+        }
+    }
     install(tree, children);
     if (changed) NSAccessibilityPostNotification(tree, NSAccessibilityLayoutChangedNotification);
     if (![selection isEqualToData:tree.selection])
