@@ -229,6 +229,23 @@ override ordinary_surface: bool = false;
             edge *= 1.0 - 0.44 * smoothstep(0.55, 0.88, dot(original.rgb, vec3f(0.2126, 0.7152, 0.0722))) * (1.0 - abs(normal.y));
         }
         var shadow = rim_weight * edge * saturate(0.5 + 0.55 * material.scale - distance);
+        // @general-only
+        if button && abs(normal.y) < 0.75 {
+            // A neutral keyline transmits the local one-point average. Convert
+            // that target back to shadow opacity over the sharp background.
+            let filtered = textureSampleLevel(backdrop, filtering, position.xy / uv_scale, log2(max(1.0, material.scale))).rgb;
+            let weights = vec3f(0.2126, 0.7152, 0.0722);
+            let level = dot(filtered, weights);
+            let raw = dot(original.rgb, weights);
+            let transmission = min(0.30 + 0.46 * level, select(1.0, 0.66 - 0.19 * level, material.dark > 0.5));
+            let shade = 1.0 - saturate(level * transmission / max(raw, 0.001));
+            let chroma = max(filtered.r, max(filtered.g, filtered.b)) - min(filtered.r, min(filtered.g, filtered.b));
+            let falloff = saturate(1.0 + (0.5 - distance) / (0.53 * material.scale));
+            let side = (1.0 - smoothstep(0.30, 0.75, abs(normal.y))) * (1.0 - smoothstep(0.02, 0.09, chroma));
+            let amount = smoothstep(0.0, 0.35, min(material.strength, 1.0 - material.strength));
+            shadow = mix(shadow, shade * falloff * (1.0 - 0.80 * abs(normal.y)), amount * side);
+        }
+        // @end-general
         if group_weight > 0.0 && material.group_shadow > 0.0 && distance > 0.0 {
             // The lower contour casts downwards even on vertical toolbars.
             // Leave the narrow keyline intact and fade out by 10 logical points.
@@ -468,9 +485,10 @@ override ordinary_surface: bool = false;
             let low = min(min(levels.x, levels.y), min(levels.z, min(dot(left, luma), dot(right, luma))));
             let high = max(max(levels.x, levels.y), max(levels.z, max(dot(left, luma), dot(right, luma))));
             let exposure = dot((a + b + c + left + right) * 0.2, luma);
+            let neutral_field = 1.0 - smoothstep(0.006, 0.045, max(chromatic, range));
             let bright = smoothstep(0.39, 0.47, exposure) * smoothstep(0.19, 0.27, low)
                        * smoothstep(0.54, 0.63, high) * smoothstep(0.055, 0.15, high - low)
-                       * (1.0 - smoothstep(0.006, 0.045, max(chromatic, range)));
+                       * neutral_field;
             let response = select(0.83 + tone * (-0.32 + 0.51 * tone) + 0.38 * (fine - tone),
                                   0.076 + tone * (1.35 + tone * (-1.176 + 0.386 * tone)) + 0.40 * (fine - tone),
                                   material.dark > 0.5);
@@ -484,8 +502,17 @@ override ordinary_surface: bool = false;
             let shoulder = smoothstep(0.13, 0.84, inset);
             let glint = select(0.815 - 0.12 * shoulder + (-0.07 + 0.25 * shoulder) * fine,
                                0.385 - 0.108 * shoulder + (0.205 + 0.18 * shoulder) * fine, material.dark > 0.5);
-            let reflectance = bright * abs(normal.x) * (1.0 - smoothstep(0.8, 1.9, inset));
+            // The highlight sees a broad patch outside the silhouette as well
+            // as the inward ray. Its exposure stays stable as narrow bars pass.
+            let field_light = smoothstep(0.18, 0.40, exposure) * smoothstep(0.095, 0.23, high - low) * neutral_field;
+            let reflectance = field_light * abs(normal.x) * (1.0 - smoothstep(0.8, 1.9, inset));
             regular = mix(regular, vec3f(glint), reflectance);
+            if reflectance > 0.0 && inset < 1.30 && material.bend > 0.0 {
+                let outward = min(material.bend, max(0.0, min(half_size.x, half_size.y) + 5.0 * distance));
+                let reflected = textureSampleLevel(backdrop, filtering, (position.xy + normal * outward) / uv_scale, broad).rgb;
+                let gain = select(0.43, 0.30, material.dark > 0.5) * saturate(1.0 - inset / 1.30);
+                regular += vec3f((dot(reflected, luma) - 0.43) * gain * reflectance * rim.highlight);
+            }
             coverage = saturate(coverage - 0.10 * regular_mix * (1.0 - frosted_mix)
                                 * reflectance * (1.0 - smoothstep(0.05, 0.35, inset)));
             coverage = saturate(coverage - 0.078 * regular_mix * (1.0 - frosted_mix)

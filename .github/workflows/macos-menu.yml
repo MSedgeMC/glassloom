@@ -11,6 +11,8 @@ on:
       - 'reference/groups/stripes.png'
       - 'reference/groups/coffee.png'
       - 'reference/groups/page-*.png'
+      - 'scripts/prepare'
+      - 'patches/gpui-0.2.2-glass-*.patch'
       - 'scripts/compare-menu'
       - 'scripts/verify-menu-native-tree.py'
       - 'scripts/verify-menu-tones.py'
