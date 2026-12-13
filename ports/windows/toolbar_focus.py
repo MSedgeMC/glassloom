@@ -1,0 +1,44 @@
+"""Read UI Automation after keyboard-triggered pane and command changes."""
+from contextlib import nullcontext
+import json
+from pathlib import Path
+import sys
+
+import comtypes.client
+from appearance import dark_apps
+from desktop import desktop
+
+keys = {"space": 0x20, "down": 0x28, "right": 0x27, **{f"f{i}": 0x6f + i for i in range(1, 10)}}
+steps = Path(__file__).parents[1] / "toolbar_focus.steps"
+ui = comtypes.client.GetModule("UIAutomationCore.dll")
+client = comtypes.client.CreateObject(ui.CUIAutomation, interface=ui.IUIAutomation)
+
+
+def controls(hwnd):
+    root = client.ElementFromHandle(hwnd)
+    # Limit the query to the example's own controls. Standard system buttons
+    # and the system menu belong to the nonclient frame.
+    rows = []
+    nodes = root.FindAll(ui.TreeScope_Descendants, client.CreateTrueCondition())
+    for i in range(nodes.Length):
+        node = nodes.GetElement(i)
+        role = {50000: "button", 50011: "menu item", 50009: "menu"}.get(node.CurrentControlType)
+        if role and node.CurrentName not in ("Close", "Minimize", "Maximize", "Restore", "System"):
+            rows.append(dict(label=node.CurrentName, role=role, enabled=bool(node.CurrentIsEnabled),
+                             focused=bool(node.CurrentHasKeyboardFocus)))
+    return rows
+
+
+for theme in ("light", "dark"):
+    out = Path(sys.argv[2]) / theme / "focus"
+    color = (36, 36, 38) if theme == "dark" else (255, 255, 255)
+    with dark_apps() if theme == "dark" else nullcontext():
+        with desktop(Path(sys.argv[1]), out, arguments=["--focus-study"]) as (capture, key, *_):
+            history = []
+            for line in steps.read_text().splitlines():
+                step, *args = line.split(":")
+                for press in args:
+                    key(hwnd, keys[press])
+                hwnd = capture(step, "Adaptive toolbar", 1, witness_pixels=[((8, 150), color)])
+                history.append(dict(step=step, controls=controls(hwnd)))
+                (out / "tree.json").write_text(json.dumps(history, indent=2) + "\n")

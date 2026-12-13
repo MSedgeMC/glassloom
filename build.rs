@@ -9,11 +9,14 @@ fn main() {
                 .flag("-fblocks")
                 .compile("frame_trace");
         }
+        println!("cargo:rerun-if-changed=reference/ToolbarProbe.h");
+        println!("cargo:rerun-if-changed=reference/ToolbarProbe.m");
         println!("cargo:rerun-if-changed=reference/OutlineProbe.m");
         println!("cargo:rerun-if-changed=reference/appkit.m");
         cc::Build::new()
             .file("reference/appkit.m")
             .file("reference/OutlineProbe.m")
+            .file("reference/ToolbarProbe.m")
             .flag("-fobjc-arc")
             .flag("-fblocks")
             .compile("appkit_probe");

@@ -139,5 +139,29 @@ struct AdaptiveToolbar: App {
         }
         try JSONSerialization.data(withJSONObject: menus.entries, options: [.prettyPrinted, .sortedKeys])
             .write(to: folder.appendingPathComponent("menus.json"))
+
+        // Ask the native AX controls for focus, then observe what actually
+        // survives resizing. Record the result even when AppKit refuses.
+        let focus = folder.appendingPathComponent("focus")
+        try FileManager.default.createDirectory(at: focus, withIntermediateDirectories: true)
+        let file = focus.appendingPathComponent("tree.json")
+        if FileManager.default.fileExists(atPath: file.path) { try FileManager.default.removeItem(at: file) }
+        for (name, width, request) in [("start", 640, "Next"), ("collapsed", 360, ""),
+            ("partial", 520, ""), ("wide", 640, ""), ("share", 640, "Share"),
+            ("moved", 520, ""), ("more-items", 360, ""), ("restored", 640, "")] {
+            var rect = window.frame
+            rect.size.width = CGFloat(width)
+            window.setFrame(rect, display: true)
+            try await Task.sleep(for: .milliseconds(280))
+            if !request.isEmpty {
+                probe_native_focus(window, request)
+                try await Task.sleep(for: .milliseconds(220))
+            }
+            guard probe_toolbar_record(Unmanaged.passUnretained(window).toOpaque(), focus.path, name) else {
+                throw ReplayError(message: "Cannot write toolbar accessibility tree")
+            }
+            let capture = try await ControlRecording(windowID: window.windowNumber, scale: window.backingScaleFactor)
+            try await capture.capture(to: focus.appendingPathComponent(name + ".png"))
+        }
     }
 }

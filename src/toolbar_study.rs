@@ -4,9 +4,30 @@ mod scene;
 use gpui::{
     App, Application, Bounds, Keystroke, WindowBounds, WindowOptions, prelude::*, px, size,
 };
-use std::{path::PathBuf, time::Duration};
+use std::{
+    ffi::{CString, c_char, c_void},
+    path::PathBuf,
+    time::Duration,
+};
 
-pub fn run(dir: PathBuf, dark: bool) {
+unsafe extern "C" {
+    fn probe_toolbar_record(
+        view: *mut c_void,
+        directory: *const c_char,
+        step: *const c_char,
+    ) -> bool;
+}
+
+pub fn run(dir: PathBuf, dark: bool, focus: bool) {
+    let steps = if focus {
+        let old = dir.join("tree.json");
+        if old.exists() {
+            std::fs::remove_file(old).unwrap();
+        }
+        include_str!("../ports/toolbar_focus.steps")
+    } else {
+        include_str!("../ports/adaptive_toolbar.steps")
+    };
     Application::new().run(move |cx: &mut App| {
         let bounds = Bounds::centered(None, size(px(640.), px(280.)), cx);
         let handle = cx
@@ -17,7 +38,13 @@ pub fn run(dir: PathBuf, dark: bool) {
                 },
                 |w, cx| {
                     crate::mac::set_capture_appearance(w, dark);
-                    cx.new(|cx| scene::Places::new(cx, true))
+                    cx.new(|cx| {
+                        if focus {
+                            scene::Places::focus_study(w, cx)
+                        } else {
+                            scene::Places::new(cx, true)
+                        }
+                    })
                 },
             )
             .unwrap();
@@ -26,7 +53,7 @@ pub fn run(dir: PathBuf, dark: bool) {
             cx.background_executor()
                 .timer(Duration::from_millis(500))
                 .await;
-            for line in include_str!("../ports/adaptive_toolbar.steps").lines() {
+            for line in steps.lines() {
                 let parts: Vec<_> = line.split(':').collect();
                 match &parts[..] {
                     [_] => {}
@@ -56,6 +83,17 @@ pub fn run(dir: PathBuf, dark: bool) {
                 let name = parts[0];
                 let capture = handle
                     .update(cx, |_, w, _| {
+                        if focus {
+                            let path = CString::new(dir.as_os_str().as_encoded_bytes()).unwrap();
+                            let step = CString::new(name).unwrap();
+                            assert!(unsafe {
+                                probe_toolbar_record(
+                                    crate::mac::host(w),
+                                    path.as_ptr(),
+                                    step.as_ptr(),
+                                )
+                            });
+                        }
                         crate::mac::capture(w, &dir.join(format!("{name}.png")))
                     })
                     .unwrap();

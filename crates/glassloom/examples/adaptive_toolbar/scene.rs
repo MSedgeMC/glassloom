@@ -1,8 +1,8 @@
 use glassloom::{
     GlassButton, GlassControlGroup, GlassToolbar, GlassToolbarAction, GlassToolbarSpacer,
     gpui::{
-        Context, FocusHandle, FontWeight, PathBuilder, Render, Window, WindowAppearance, canvas,
-        div, point, prelude::*, px, rgb, rgba,
+        App, Context, FocusHandle, FontWeight, KeyDownEvent, PathBuilder, Render, Window,
+        WindowAppearance, canvas, div, point, prelude::*, px, rgb, rgba,
     },
 };
 
@@ -12,14 +12,64 @@ pub struct Places {
     root: FocusHandle,
     pane: Option<usize>,
     last: &'static str,
+    study: Option<FocusStudy>,
+}
+
+struct FocusStudy {
+    next: FocusHandle,
+    share: FocusHandle,
+    outside: FocusHandle,
+    remove: bool,
+    reverse: bool,
+}
+
+fn focus(handle: &FocusHandle, w: &mut Window, _cx: &mut App) {
+    #[cfg(gpui_accesskit)]
+    w.focus(handle, _cx);
+    #[cfg(not(gpui_accesskit))]
+    w.focus(handle);
 }
 
 impl Places {
+    pub fn focus_study(w: &mut Window, cx: &mut Context<Self>) -> Self {
+        let next = cx.focus_handle();
+        focus(&next, w, cx);
+        let mut view = Self::new(cx, true);
+        view.study = Some(FocusStudy {
+            next,
+            share: cx.focus_handle(),
+            outside: cx.focus_handle(),
+            remove: false,
+            reverse: false,
+        });
+        view
+    }
+
+    fn resize(&mut self, event: &KeyDownEvent, w: &mut Window, cx: &mut Context<Self>) {
+        let Some(study) = &mut self.study else { return };
+        match event.keystroke.key.as_str() {
+            "f2" => focus(&study.next, w, cx),
+            "f3" => focus(&study.share, w, cx),
+            "f4" => focus(&study.outside, w, cx),
+            "f5" => self.pane = Some(360),
+            "f6" => self.pane = Some(520),
+            "f7" => self.pane = Some(640),
+            "f8" => self.pane = Some(400),
+            "f9" => study.remove = !study.remove,
+            "f1" => study.reverse = !study.reverse,
+            _ => return,
+        }
+        println!("resize {} {}", event.keystroke.key, self.pane.unwrap());
+        cx.stop_propagation();
+        cx.notify();
+    }
+
     pub fn new(cx: &mut Context<Self>, study: bool) -> Self {
         Self {
             root: cx.focus_handle().tab_stop(false),
             pane: study.then_some(WIDTHS[0]),
             last: "Places",
+            study: None,
         }
     }
 
@@ -55,7 +105,7 @@ impl Places {
         )
         .size(px(20.));
         let owner = cx.weak_entity();
-        GlassToolbarAction::new(label, label, icon, move |_, cx| {
+        let action = GlassToolbarAction::new(label, label, icon, move |_, cx| {
             let _ = owner.update(cx, |view, cx| {
                 if let Some(width) = view.pane {
                     println!("action {width} {label}");
@@ -63,7 +113,12 @@ impl Places {
                 view.last = label;
                 cx.notify();
             });
-        })
+        });
+        match (&self.study, label) {
+            (Some(study), "Next") => action.track_focus(&study.next),
+            (Some(study), "Share") => action.track_focus(&study.share),
+            _ => action,
+        }
     }
 }
 
@@ -76,48 +131,52 @@ impl Render for Places {
         let navigation = GlassControlGroup::new("navigation")
             .action(self.command("Previous", &[&[(3, -6), (-3, 0), (3, 6)]], cx))
             .action(self.command("Next", &[&[(-3, -6), (3, 0), (-3, 6)]], cx));
-        let organize = GlassControlGroup::new("organize")
-            .action(self.command(
-                "Pin",
+        let pin = self.command(
+            "Pin",
+            &[
                 &[
-                    &[
-                        (-5, -8),
-                        (5, -8),
-                        (3, -5),
-                        (3, -2),
-                        (6, 1),
-                        (6, 3),
-                        (-6, 3),
-                        (-6, 1),
-                        (-3, -2),
-                        (-3, -5),
-                        (-5, -8),
-                    ],
-                    &[(0, 3), (0, 8)],
+                    (-5, -8),
+                    (5, -8),
+                    (3, -5),
+                    (3, -2),
+                    (6, 1),
+                    (6, 3),
+                    (-6, 3),
+                    (-6, 1),
+                    (-3, -2),
+                    (-3, -5),
+                    (-5, -8),
+                ],
+                &[(0, 3), (0, 8)],
+            ],
+            cx,
+        );
+        let copy = self
+            .command(
+                "Copy",
+                &[
+                    &[(-7, 8), (-7, -4), (0, -4), (4, 0), (4, 8), (-7, 8)],
+                    &[(-3, -4), (-3, -8), (3, -8), (7, -4), (7, 4), (4, 4)],
+                    &[(0, -4), (0, 0), (4, 0)],
                 ],
                 cx,
-            ))
-            .action(
-                self.command(
-                    "Copy",
-                    &[
-                        &[(-7, 8), (-7, -4), (0, -4), (4, 0), (4, 8), (-7, 8)],
-                        &[(-3, -4), (-3, -8), (3, -8), (7, -4), (7, 4), (4, 4)],
-                        &[(0, -4), (0, 0), (4, 0)],
-                    ],
-                    cx,
-                )
-                .disabled(true),
             )
-            .action(self.command(
-                "Share",
-                &[
-                    &[(-3, -2), (-6, -2), (-6, 8), (6, 8), (6, -2), (3, -2)],
-                    &[(0, 3), (0, -8)],
-                    &[(-4, -4), (0, -8), (4, -4)],
-                ],
-                cx,
-            ));
+            .disabled(true);
+        let share = self.command(
+            "Share",
+            &[
+                &[(-3, -2), (-6, -2), (-6, 8), (6, 8), (6, -2), (3, -2)],
+                &[(0, 3), (0, -8)],
+                &[(-4, -4), (0, -8), (4, -4)],
+            ],
+            cx,
+        );
+        let organize = GlassControlGroup::new("organize");
+        let organize = match &self.study {
+            Some(study) if study.remove => organize.action(pin).action(copy),
+            Some(study) if study.reverse => organize.action(share).action(copy).action(pin),
+            _ => organize.action(pin).action(copy).action(share),
+        };
         let create = GlassControlGroup::new("create").action(self.command(
             "Add",
             &[&[(-6, 0), (6, 0)], &[(0, -6), (0, 6)]],
@@ -154,7 +213,11 @@ impl Render for Places {
                     .justify_center()
                     .child(self.last),
             );
-        if let Some(width) = self.pane {
+        if let Some(study) = &self.study {
+            view = view.child(div().flex().justify_center().child(
+                GlassButton::new("outside", "Library", |_, _| {}).track_focus(&study.outside),
+            ));
+        } else if let Some(width) = self.pane {
             // Drive a real layout change in a fixed client area, even on tiling desktops.
             let mut row = div().flex().justify_center().text_size(px(13.));
             for w in WIDTHS {
@@ -180,6 +243,7 @@ impl Render for Places {
             view = view.child(row);
         }
         view.track_focus(&self.root)
+            .capture_key_down(cx.listener(Self::resize))
             .on_key_down(GlassButton::handle_tab)
     }
 }

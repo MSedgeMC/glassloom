@@ -13,6 +13,9 @@ on:
       - 'crates/glassloom/src/menu/**'
       - 'crates/glassloom/examples/adaptive_toolbar*'
       - 'crates/glassloom/examples/adaptive_toolbar/**'
+      - 'ports/toolbar_focus.steps'
+      - 'ports/windows/toolbar_focus.py'
+      - 'reference/ToolbarProbe.*'
       - 'ports/adaptive_toolbar.steps'
       - 'ports/windows/adaptive_toolbar.py'
       - 'src/toolbar_study.rs'
@@ -28,14 +31,16 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
           persist-credentials: false
-          sparse-checkout: reference/interaction
+          sparse-checkout: reference
       - name: Record the native toolbar as the window shrinks and grows
         run: |
           set -eo pipefail
           root="$PWD/target/toolbar"
           mkdir -p "$root"
           { sw_vers; xcodebuild -version; uname -m; git rev-parse HEAD; } | tee "$root/host.txt"
-          xcrun swiftc reference/interaction/{ControlRecording,AdaptiveToolbar}.swift \
+          xcrun clang -fobjc-arc -c reference/ToolbarProbe.m -o "$RUNNER_TEMP/toolbar.o"
+          xcrun swiftc -import-objc-header reference/ToolbarProbe.h "$RUNNER_TEMP/toolbar.o" \
+            reference/interaction/{ControlRecording,AdaptiveToolbar}.swift \
             -target "$(uname -m)-apple-macos26.0" -o "$RUNNER_TEMP/native"
           for theme in light dark; do
             mkdir -p "$root/$theme"
@@ -85,6 +90,8 @@ jobs:
           for theme in light dark; do
             mkdir -p "$root/$theme"
             target/debug/glassloom-probe --capture-adaptive-toolbar "$root/$theme" "$theme" | tee "$root/$theme/app.log"
+            mkdir -p "$root/$theme/focus"
+            target/debug/glassloom-probe --capture-toolbar-focus "$root/$theme/focus" "$theme" | tee "$root/$theme/focus/app.log"
           done
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
         if: always()
@@ -111,6 +118,7 @@ jobs:
             /patches/
             /ports/windows/
             /ports/adaptive_toolbar.steps
+            /ports/toolbar_focus.steps
             /scripts/
             /src/
       - uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9
@@ -128,7 +136,7 @@ jobs:
       - name: Change pane width and invoke inline and overflow commands
         shell: pwsh
         run: |
-          python -m pip install Pillow numpy
+          python -m pip install Pillow numpy comtypes==1.4.14
           New-Item -ItemType Directory -Force target/toolbar | Out-Null
           $os = Get-CimInstance Win32_OperatingSystem
           @{
@@ -139,6 +147,8 @@ jobs:
             run = "$env:GITHUB_SERVER_URL/$env:GITHUB_REPOSITORY/actions/runs/$env:GITHUB_RUN_ID"
           } | ConvertTo-Json | Set-Content target/toolbar/environment.json
           python ports/windows/adaptive_toolbar.py target/debug/examples/adaptive_toolbar.exe target/toolbar
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          python ports/windows/toolbar_focus.py target/debug/examples/adaptive_toolbar.exe target/toolbar
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
         if: always()
         with:
