@@ -34,6 +34,46 @@ def verify_region_repeat():
             assert row["max_error"] <= 4 and row["mean_error"] < .1, key
 
 
+def verify_schedule():
+    # Both ordered references use the same shader and scene as the scheduled draw.
+    old = json.loads((METAL/"regions.json").read_text())
+    previous = {}
+    for name in ("batches", "batches/repeat"):
+        folder = METAL/name
+        controls = json.loads((folder/"regions.json").read_text())
+        draws = json.loads((folder/"batches.json").read_text())
+        assert controls.keys() == draws.keys()
+        assert old.keys() | {"striped-over", "striped-under"} <= draws.keys()
+        for key, row in draws.items():
+            base = controls[key]
+            assert row["lenses"] == base["lenses"] == base["passes"]
+            assert 0 < row["copied_pixels"] <= base["copied_pixels"] <= row["full_pixels"]
+            assert row["full_pixels"] == base["full_pixels"]
+            if key in old:
+                assert base["copied_pixels"] == old[key]["copied_pixels"]
+            if key in previous:
+                for field in ("lenses", "copied_pixels", "passes"):
+                    assert previous[key][field] == row[field], (key, field)
+            for candidate in (base, row):
+                assert candidate["max_error"] <= 4 and candidate["mean_error"] < .1
+            assert row["previous_max_error"] <= 4 and row["previous_mean_error"] < .1
+            if key.startswith("striped-"):
+                assert 1 < row["passes"] < row["lenses"]
+            elif key.startswith("mixed-"):
+                assert row["passes"] == row["lenses"]
+                assert row["previous_max_error"] == 0
+            else:
+                size, count = key.split("-")
+                w, h = map(int, size.split("x"))
+                assert row["full_pixels"] == w*h*int(count)
+                assert row["passes"] == min(8, int(count))
+                assert row["copied_pixels"] * 2 <= base["copied_pixels"]
+                for mode in ("cropped", "planned"):
+                    samples = row["gpu_ms"][mode]
+                    assert len(samples) == 12 and min(samples) > 0
+        previous = draws
+
+
 def comparison(theme, scene):
     stripes = scene == "stripes"
     study = SCROLL / ("paired/stripes" if stripes else "exposure/photos") / theme
@@ -60,6 +100,7 @@ def main():
     args = parser.parse_args()
     verify(METAL, check_recorded=True)
     verify_region_repeat()
+    verify_schedule()
     verify_toolbar(METAL, check_recorded=True, with_shadow=True)
     verify(ROOT / "warp", check_recorded=True)
     linux = runpy.run_path(str(Path(__file__).with_name("verify-linux-scroll.py")))["verify"]
