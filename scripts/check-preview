@@ -83,6 +83,10 @@ for receipt in unrestricted/light unrestricted/dark one-cpu/light one-cpu-repeat
 done
 "$python" scripts/verify-library.py --check-recorded
 "$python" -m unittest discover -s scripts -p test_library_speech.py
+finish=evidence/interaction/menu/finish
+"$python" scripts/verify-menu-tones.py "$finish/macos/tones" --finish --check-recorded
+"$python" scripts/verify-menu-native-tree.py "$finish/macos" --reduced --check-recorded
+"$python" -m unittest discover -s scripts -p test_menu_finish.py
 tones=evidence/interaction/menu/tones
 "$python" scripts/verify-menu-tones.py "$tones/macos/before/tones" --baseline --check-recorded
 "$python" scripts/verify-menu-tones.py "$tones/macos/after/tones" --check-recorded
@@ -94,6 +98,7 @@ menus=evidence/interaction/menu/tree/previews
 "$python" scripts/verify-menu-native-tree.py "$menus/macos/after" --reduced --check-recorded
 "$python" scripts/verify-menu-native-tree.py "$menus/macos/quartz" --reduced --check-recorded
 for theme in light dark; do
+    "$python" scripts/verify-menu-tree.py "$finish/linux/$theme" "$theme" --opaque --solid-trigger --check-recorded
     "$python" scripts/verify-menu-tree.py "$tones/linux/$theme" "$theme" --opaque --check-recorded
     "$python" scripts/verify-menu-tree.py "evidence/interaction/menu/tree/$theme" "$theme" --check-recorded
     "$python" scripts/verify-menu-tree.py "$menus/linux/$theme" "$theme" --previews --check-recorded
