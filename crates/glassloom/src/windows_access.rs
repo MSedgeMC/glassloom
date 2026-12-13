@@ -75,7 +75,16 @@ impl NumericRange {
         focus: &FocusHandle,
         set: F,
     ) -> impl IntoElement + use<F> {
-        let mut node = Node::new(self.role);
+        // AccessKit 0.21 maps Splitter to a read-only UIA Separator even
+        // when SetValue is present. Expose its movable axis as a writable
+        // range while retaining the divider's name and spoken role.
+        let mut node = if self.role == Role::Splitter {
+            let mut node = Node::new(Role::Slider);
+            node.set_role_description("splitter");
+            node
+        } else {
+            Node::new(self.role)
+        };
         node.set_label(label.to_string());
         node.set_orientation(self.orientation);
         node.set_min_numeric_value(self.min);

@@ -60,14 +60,14 @@ def measure(image, scale, theme, name):
     return extents
 
 
-def check_accessibility(tree, frames):
+def check_accessibility(tree, frames, role="separator"):
     assert tree.keys() == frames.keys()
     for name, sizes in {**POINTER, **EXTRA}.items():
         rows = tree[name]
         assert set(rows) == {"Column width", "Row height"}, name
         for i, label in enumerate(("Column width", "Row height")):
             row = rows[label]
-            assert row["role"] == "separator" and row["limits"] == ([88, 287, 8] if i == 0 else [48, 143, 8])
+            assert row["role"] == role and row["limits"] == ([88, 287, 8] if i == 0 else [48, 143, 8])
             assert abs(row["value"]-sizes[i]) < .02, (name, label, row)
             assert abs(row["value"]-frames[name][i]) <= .51, (name, label, row)
             focused = name not in ("initial", "miss", "miss-vertical") and (i == 0) == (name in COLUMNS)
@@ -75,8 +75,8 @@ def check_accessibility(tree, frames):
     return dict(checked_states=len(tree), keyboard_states=7, external_changes=2)
 
 
-def inspect(folder, scale, theme, metal=False, linux=False):
-    expected = {**POINTER, **EXTRA} if linux else POINTER
+def inspect(folder, scale, theme, metal=False, linux=False, extended=False):
+    expected = {**POINTER, **EXTRA} if linux or extended else POINTER
     frames = {}
     for name, positions in expected.items():
         with Image.open(folder/(name+".png")) as im:

@@ -38,7 +38,8 @@ apply_patches() {
         "$PWD/patches/gpui-0.2.2-glass-group-color.patch" \
         "$PWD/patches/gpui-0.2.2-glass-metal-batches.patch" \
         "$PWD/patches/gpui-0.2.2-metal-copy-trace.patch" \
-        "$PWD/patches/gpui-0.2.2-windows-glass-bytecode.patch"
+        "$PWD/patches/gpui-0.2.2-windows-glass-bytecode.patch" \
+        "$PWD/patches/gpui-0.2.2-windows-path-coverage.patch"
     cmp -s patches/glass.rs "$tree/src/glass.rs" || cp patches/glass.rs "$tree/src/glass.rs"
     for platform in mac windows; do
         for file in glass_region.rs glass_sampling.rs; do

@@ -284,9 +284,9 @@ impl RenderOnce for GlassSplitView {
             let range = NumericRange {
                 role: Role::Splitter,
                 orientation: if horizontal {
-                    Orientation::Vertical
-                } else {
                     Orientation::Horizontal
+                } else {
+                    Orientation::Vertical
                 },
                 min: f64::from(f32::from(limits.first)),
                 max: f64::from(f32::from(limits.constrain(s.span, s.span))),

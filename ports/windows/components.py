@@ -77,7 +77,7 @@ class Ranges:
             value = self.patterns[name]
             rect = node.CurrentBoundingRectangle
             rows[name] = dict(control_type=node.CurrentControlType, orientation=node.CurrentOrientation,
-                              size=[rect.right - rect.left, rect.bottom - rect.top],
+                              role=node.CurrentLocalizedControlType, size=[rect.right - rect.left, rect.bottom - rect.top],
                               focused=bool(node.CurrentHasKeyboardFocus), enabled=bool(node.CurrentIsEnabled),
                               read_only=bool(value.CurrentIsReadOnly), value=value.CurrentValue,
                               limits=[value.CurrentMinimum, value.CurrentMaximum, value.CurrentSmallChange])

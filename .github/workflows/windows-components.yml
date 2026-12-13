@@ -11,7 +11,16 @@ on:
       - 'ports/windows/appearance.py'
       - 'ports/windows/window_pixels.py'
       - 'ports/windows/renderer/accessibility.rs'
+      - 'scripts/verify-collections.py'
+      - 'scripts/verify-adaptive.py'
+      - 'scripts/verify-splits.py'
+      - 'scripts/verify-paths.py'
+      - 'scripts/verify-stepper.py'
+      - 'scripts/verify-windows-drawing.py'
       - 'scripts/verify-windows-components.py'
+      - 'scripts/prepare'
+      - 'patches/gpui-0.2.2-windows-*.patch'
+      - 'evidence/interaction/*/*/swiftui/**'
       - 'reference/interaction/adaptive.steps'
       - 'reference/interaction/splits.steps'
       - 'crates/glassloom/src/**'
@@ -52,6 +61,11 @@ jobs:
             /src/
             /reference/interaction/adaptive.steps
             /reference/interaction/splits.steps
+            /evidence/interaction/collections/*/swiftui/
+            /evidence/interaction/adaptive/*/swiftui/
+            /evidence/interaction/splits/*/swiftui/
+            /evidence/interaction/paths/*/swiftui/
+            /evidence/interaction/stepper/*/swiftui/
       - uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9
         with:
           path: |
@@ -67,7 +81,7 @@ jobs:
       - name: Replay layout, pointer, keyboard and UI Automation changes
         shell: pwsh
         run: |
-          python -m pip install Pillow comtypes==1.4.14
+          python -m pip install Pillow numpy comtypes==1.4.14
           New-Item -ItemType Directory -Force target/components | Out-Null
           $os = Get-CimInstance Win32_OperatingSystem
           @{
@@ -78,6 +92,8 @@ jobs:
             run = "$env:GITHUB_SERVER_URL/$env:GITHUB_REPOSITORY/actions/runs/$env:GITHUB_RUN_ID"
           } | ConvertTo-Json | Set-Content target/components/environment.json
           python ports/windows/components.py target/debug/examples target/components
+      - name: Compare live UI Automation values and pixels with recorded SwiftUI studies
+        run: python scripts/verify-windows-components.py --capture target/components
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
         if: always()
         with:
