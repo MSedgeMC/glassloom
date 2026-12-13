@@ -1,4 +1,8 @@
 //! A content toolbar with leading content and trailing actions.
+mod adaptive;
+pub use adaptive::{
+    GlassAdaptiveToolbar, GlassControlGroup, GlassToolbarAction, GlassToolbarSpacer,
+};
 use gpui::{AnyElement, App, ElementId, Window, div, prelude::*, px};
 
 /// Keeps the trailing items together as a resizable window changes width.

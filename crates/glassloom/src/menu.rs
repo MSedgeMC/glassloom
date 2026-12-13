@@ -47,6 +47,9 @@ struct State {
     #[cfg(target_os = "windows")]
     menu_ids: Vec<MenuIds>,
     trigger_y: gpui::Pixels,
+    // A resize can put a different command at a highlighted overflow index.
+    toolbar_actions: Vec<Option<ElementId>>,
+    first_enabled: Option<usize>,
     return_focus: Option<FocusHandle>,
 }
 
@@ -79,6 +82,8 @@ impl State {
             #[cfg(target_os = "windows")]
             menu_ids: vec![MenuIds::new()],
             trigger_y: px(0.),
+            toolbar_actions: Vec::new(),
+            first_enabled: None,
         }
     }
 
@@ -207,7 +212,11 @@ fn open(state: &Entity<State>, pressed: bool, w: &mut Window, cx: &mut App) {
         }
         crate::focus::focus(s.input(), w, cx);
         s.scrolls[0].scroll_to_item(0);
-        s.set(Tracking::opened(pressed), cx)
+        let mut tracking = Tracking::opened(pressed);
+        if !s.toolbar_actions.is_empty() {
+            tracking.active = s.first_enabled;
+        }
+        s.set(tracking, cx)
     });
 }
 
@@ -222,6 +231,7 @@ pub struct GlassMenu {
     disabled: bool,
     surface: GlassMenuSurface,
     trigger_backdrop: Option<gpui::Rgba>,
+    toolbar: Option<(gpui::Pixels, Vec<Option<ElementId>>)>,
     accent: Option<Hsla>,
     preview_delay: Option<Duration>,
     popup: Option<(Entity<State>, gpui::Point<gpui::Pixels>)>,
@@ -237,11 +247,23 @@ impl GlassMenu {
             disabled: false,
             surface: GlassMenuSurface::default(),
             trigger_backdrop: None,
+            toolbar: None,
             accent: None,
             preview_delay: Some(Duration::from_millis(200)),
             popup: None,
         }
     }
+    pub(crate) fn toolbar_trigger(
+        mut self,
+        diameter: gpui::Pixels,
+        ids: Vec<Option<ElementId>>,
+        commands: GlassMenuItems,
+    ) -> Self {
+        self.commands = commands;
+        self.toolbar = Some((diameter, ids));
+        self
+    }
+
     /// Present commands at a window-relative point. Keep the returned menu in the view
     /// and render it as an overlay. Escape or activation restores the previous focus.
     pub fn open_at(
@@ -380,6 +402,17 @@ fn peer(
     .size_full()
 }
 
+fn record_top(state: &Entity<State>, top: gpui::Pixels, cx: &mut App) {
+    if state.read(cx).trigger_y != top {
+        state.update(cx, |s, cx| {
+            s.trigger_y = top;
+            if s.tracking.open {
+                cx.notify();
+            }
+        });
+    }
+}
+
 fn measure(window: &Window, s: &SharedString) -> gpui::Pixels {
     let text = window.text_style();
     let line = s.lines().next().unwrap_or_default();
@@ -410,6 +443,16 @@ impl RenderOnce for GlassMenu {
         };
         let disabled = self.disabled || self.commands.items.is_empty();
         let items = self.commands.items;
+        let diameter = self.toolbar.map(|(diameter, ids)| {
+            if state.read(cx).toolbar_actions != ids && state.read(cx).tracking.open {
+                close(&state, window, cx);
+            }
+            state.update(cx, |s, _| {
+                s.toolbar_actions = ids;
+                s.first_enabled = items.iter().position(model::Item::enabled);
+            });
+            diameter
+        });
         if disabled || !state.read(cx).tracking.valid(&items) {
             dismiss(&state, cx);
         }
@@ -426,6 +469,8 @@ impl RenderOnce for GlassMenu {
         );
         let width = if position.is_some() {
             px(0.)
+        } else if let Some(diameter) = diameter {
+            diameter
         } else {
             measure(window, &self.label) + px(48.)
         };
@@ -447,6 +492,57 @@ impl RenderOnce for GlassMenu {
         let geometry = state.clone();
         let mut trigger = if position.is_some() {
             div().id(self.id).absolute().top_0().left_0().size_0()
+        } else if let Some(diameter) = diameter {
+            let radius = diameter * 0.5;
+            let (surface, ink) = crate::GlassSurface::at_strength(self.surface.strength, radius)
+                .opaque(opaque)
+                .with_adaptive_foreground(window);
+            div()
+                .id(self.id)
+                .relative()
+                .flex_none()
+                .size(diameter)
+                .child(surface)
+                .child(
+                    div()
+                        .absolute()
+                        .inset_0()
+                        .rounded(radius)
+                        .when(tracking.open, |el| {
+                            el.bg(rgba(if dark { 0xffffff33 } else { 0x00000022 }))
+                        }),
+                )
+                .child(
+                    canvas(
+                        |_, _, _| (),
+                        move |bounds, _, w, cx| {
+                            record_top(&geometry, bounds.top(), cx);
+                            let center = bounds.center();
+                            let mut path = PathBuilder::stroke(px(1.6));
+                            for x in [-6., 1.] {
+                                path.move_to(center + point(px(x), px(-6.)));
+                                path.line_to(center + point(px(x + 6.), px(0.)));
+                                path.line_to(center + point(px(x), px(6.)));
+                            }
+                            if let Ok(path) = path.build() {
+                                w.paint_path(path, ink);
+                            }
+                        },
+                    )
+                    .absolute()
+                    .inset_0()
+                    .size_full(),
+                )
+                .when(focused, |el| {
+                    el.child(
+                        div()
+                            .absolute()
+                            .inset(px(-3.))
+                            .border(px(3.))
+                            .border_color(rgba(0x2484ff82))
+                            .rounded(radius + px(3.)),
+                    )
+                })
         } else {
             div()
                 .id(self.id)
@@ -469,14 +565,7 @@ impl RenderOnce for GlassMenu {
                             if !disabled && !opaque && !tracking.open {
                                 w.prepare_glass(bounds, gpui::GlassPreparation::SURFACE);
                             }
-                            if geometry.read(cx).trigger_y != bounds.top() {
-                                geometry.update(cx, |s, cx| {
-                                    s.trigger_y = bounds.top();
-                                    if s.tracking.open {
-                                        cx.notify();
-                                    }
-                                });
-                            }
+                            record_top(&geometry, bounds.top(), cx);
                             let c = bounds.center();
                             let mut path = PathBuilder::stroke(px(1.6));
                             path.move_to(c + point(px(-3.4), px(-1.6)));
@@ -576,6 +665,7 @@ impl RenderOnce for GlassMenu {
             let panels = panel::Panels {
                 state: state.clone(),
                 width,
+                trigger_height: diameter.unwrap_or(px(24.)),
                 position,
                 dark,
                 surface: self.surface,

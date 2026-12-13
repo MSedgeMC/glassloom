@@ -99,7 +99,9 @@ use gpui::{Axis, Bounds, Canvas, IntoElement, Pixels, Styled, Window, canvas, fi
 pub use settings_window::GlassSettingsWindow;
 pub use slider::{GlassSliderThumb, GlassSliderThumbFrame};
 pub use switch::{GlassSwitch, GlassSwitchFrame, GlassSwitchMotion, GlassSwitchThumb};
-pub use toolbar::GlassToolbar;
+pub use toolbar::{
+    GlassAdaptiveToolbar, GlassControlGroup, GlassToolbar, GlassToolbarAction, GlassToolbarSpacer,
+};
 pub use toolbar_group::GlassToolbarGroup;
 pub use window_group::GlassWindowGroup;
 

@@ -8,7 +8,7 @@ use gpui::{App, BoxShadow, Div, Window, canvas, div, point, prelude::*, px, rgba
 pub struct GlassMenuSurface {
     pub(super) opaque: bool,
     pub(super) backdrop: Option<gpui::Rgba>,
-    strength: f32,
+    pub(super) strength: f32,
 }
 
 impl Default for GlassMenuSurface {

@@ -5,6 +5,7 @@ use gpui::{Bounds, Pixels, Point};
 pub(super) struct Panels {
     pub state: Entity<State>,
     pub width: Pixels,
+    pub trigger_height: Pixels,
     pub position: Option<Point<Pixels>>,
     pub dark: bool,
     pub opaque: bool,
@@ -123,7 +124,11 @@ impl Panels {
                     .sum::<f32>());
             let below = window.viewport_size().height
                 - top
-                - if position.is_some() { px(4.) } else { px(31.) };
+                - if position.is_some() {
+                    px(4.)
+                } else {
+                    self.trigger_height + px(7.)
+                };
             let above = top - px(7.);
             let flip = depth == 0 && height > below && above > below;
             let max_height = (if depth > 0 {
@@ -471,7 +476,14 @@ impl Panels {
                 .snap_to_window_with_margin(px(4.));
             let popup = match position {
                 Some(point) => popup.position(point),
-                None => popup.offset(point(px(-5.), if flip { px(-3.) } else { px(27.) })),
+                None => popup.offset(point(
+                    px(-5.),
+                    if flip {
+                        px(-3.)
+                    } else {
+                        self.trigger_height + px(3.)
+                    },
+                )),
             }
             .child(panel.child(list));
             panels.push(
