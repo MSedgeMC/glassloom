@@ -3,6 +3,7 @@ import report from "../../../evidence/macos/metal-motion/regions.json";
 import repeat from "../../../evidence/macos/metal-motion/repeat-regions.json";
 import batches from "../../../evidence/macos/metal-motion/batches/batches.json";
 import again from "../../../evidence/macos/metal-motion/batches/repeat/batches.json";
+import { renderer } from "../../../evidence/macos/metal-motion/batches/live/window.json";
 const sizes = [["1920x1080", "1080p"], ["3840x2160", "4K"]] as const;
 const counts = [1, 8, 24] as const;
 const median = (values: number[]) => {
@@ -66,7 +67,8 @@ const median = (values: number[]) => {
     });
   }))}
   <p>Apple Paravirtual device on macOS 26.7.3. These offscreen times exclude presentation and CPU readback. The frame study measures the full trip to the screen on a physical Mac.</p>
-  <p class="study-links"><a href="/source/metal-snapshots.txt">First crop</a><a href="/source/metal-snapshots-repeat.txt">Crop repeat</a><a href="/source/metal-batches.txt">Shared copies</a><a href="/source/metal-batches-repeat.txt">Sharing repeat</a><a href="/guide/#replay-the-metal-shader">Replay on a Mac</a></p>
+  <p id="metal-window" tabindex="-1"><strong>Live window check.</strong> At {renderer.width} × {renderer.height}, GPUI drew {renderer.lenses} explicit lenses with {renderer.copies} copies in each of {renderer.submissions} measured frames. Reduce Transparency kept the standard controls solid. All four windows stopped submitting frames at rest.</p>
+  <p class="study-links"><a href="/source/metal-snapshots.txt">First crop</a><a href="/source/metal-snapshots-repeat.txt">Crop repeat</a><a href="/source/metal-batches.txt">Shared copies</a><a href="/source/metal-batches-repeat.txt">Sharing repeat</a><a href="/guide/#replay-the-metal-shader">Replay on a Mac</a><a href="/source/metal-window.txt">Window counts</a></p>
 </section>
 <style>
   #metal-snapshots:has([name=snapshot-path][value="plan"]:checked) [data-snapshot-path="crop"],

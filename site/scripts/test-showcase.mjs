@@ -703,6 +703,9 @@ async function checkLayerTravel(page) {
 async function checkMetalSnapshots(page) {
   const study = page.locator("#metal-snapshots");
   const links = await study.locator("a").evaluateAll(items => items.map(a => a.href));
+  const live = (await (await page.request.get(links[5])).json()).renderer;
+  const trace = await study.locator("#metal-window").innerText();
+  assert(trace.includes(live.copies + " copies in each of " + live.submissions));
   const guide = new URL(links[4]);
   assert((await (await page.request.get(guide.href)).text()).includes('id="' + guide.hash.slice(1) + '"'));
   for (const [method, link] of [["plan", 2], ["crop", 0]]) {

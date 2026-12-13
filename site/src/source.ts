@@ -386,6 +386,7 @@ export const sources = [
   { path: "evidence/macos/metal-motion/repeat-regions.json", file: "metal-snapshots-repeat", label: "Second run of Metal backdrop timings" },
   { path: "evidence/macos/metal-motion/batches/batches.json", file: "metal-batches", label: "Independent and shared Metal backdrop samples" },
   { path: "evidence/macos/metal-motion/batches/repeat/batches.json", file: "metal-batches-repeat", label: "Repeat of Metal copy scheduling with 1× controls" },
+  { path: "evidence/macos/metal-motion/batches/live/window.json", file: "metal-window", label: "Live GPUI backdrop copies with Reduce Transparency enabled" },
   { path: "evidence/macos/metal-motion/shadow.json", file: "metal-toolbar-shadow", label: "Metal toolbar motion with the group shadow enabled" },
   { path: "evidence/macos/metal-motion/results.json", file: "metal-reflection", label: "Moving button reflections on Metal" },
   { path: "evidence/macos/metal-motion/reflection/toolbar.json", file: "group-reflection", label: "Moving text and photographs with the outer reflection" },
