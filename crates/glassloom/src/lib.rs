@@ -45,6 +45,8 @@ pub use frame::{GlassBuffering, request_glass_frame};
 mod label;
 pub use label::{GlassLabel, GlassLabelStyle, GlassText};
 mod list;
+#[cfg(all(target_os = "macos", not(gpui_accesskit)))]
+mod outline_access;
 mod table;
 pub use list::{GlassList, GlassListRow, GlassListSection, GlassListState};
 pub use table::{

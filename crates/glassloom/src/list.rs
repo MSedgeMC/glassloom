@@ -129,7 +129,7 @@ impl GlassListSection {
 }
 
 // Only a single section's heading describes the whole tree, even when filtered to no rows.
-#[cfg(any(gpui_accesskit, target_os = "windows", test))]
+#[cfg(any(gpui_accesskit, target_os = "windows", target_os = "macos", test))]
 fn tree_label(sections: &[GlassListSection]) -> Option<SharedString> {
     match sections {
         [section] if !section.title.trim().is_empty() => Some(section.title.clone()),
@@ -293,9 +293,21 @@ impl RenderOnce for GlassList {
         };
         #[cfg(target_os = "windows")]
         let tree_id = crate::windows_access::node_id(self.id.clone(), w, cx);
-        #[cfg(any(gpui_accesskit, target_os = "windows"))]
+        #[cfg(any(gpui_accesskit, target_os = "windows", target_os = "macos"))]
         let label = tree_label(&self.sections);
         let lines = Rc::new(outline(self.sections, &self.state));
+        #[cfg(all(target_os = "macos", not(gpui_accesskit)))]
+        let outline = crate::outline_access::Outline::default();
+        #[cfg(all(target_os = "macos", not(gpui_accesskit)))]
+        let peer = outline.clone();
+        #[cfg(all(target_os = "macos", not(gpui_accesskit)))]
+        let headings: Vec<_> = lines
+            .iter()
+            .enumerate()
+            .filter_map(|(i, line)| line.id().is_none().then_some(i))
+            .collect();
+        #[cfg(all(target_os = "macos", not(gpui_accesskit)))]
+        let row_count = lines.len() - headings.len();
         let navigation = lines.clone();
         let state = Rc::new(self.state);
         let keys = state.clone();
@@ -344,6 +356,10 @@ impl RenderOnce for GlassList {
                             |_, _, _| {},
                         ))
                     };
+                    #[cfg(all(target_os = "macos", not(gpui_accesskit)))]
+                    let header = header.relative().child(
+                        outline.part(crate::outline_access::Part::Heading(index), title.clone()),
+                    );
                     return header.into_any_element();
                 };
                 let id = row.id;
@@ -441,6 +457,19 @@ impl RenderOnce for GlassList {
                         });
                     line = line.child(disclosure);
                 }
+                #[cfg(all(target_os = "macos", not(gpui_accesskit)))]
+                let mut line = line.child(outline.part(
+                    crate::outline_access::Part::Row {
+                        id,
+                        index: index - headings.partition_point(|&i| i < index),
+                        level: *depth,
+                        selected,
+                        focused: selected,
+                        expanded: branch.then_some(open),
+                        menu: self.row_menu.is_some(),
+                    },
+                    row.label.clone(),
+                ));
                 let change = change.clone();
                 let state = state.clone();
                 let focus = row_focus.clone();
@@ -538,6 +567,36 @@ impl RenderOnce for GlassList {
         let list = list
             .role(gpui::Role::Tree)
             .when_some(label, |list, title| list.aria_label(title));
+        #[cfg(all(target_os = "macos", not(gpui_accesskit)))]
+        let list = {
+            use crate::outline_access::Request;
+            let menu = keyboard_menu.clone();
+            let change = key_change.clone();
+            let current = keys.clone();
+            list.child(peer.publish(
+                label.unwrap_or_default(),
+                row_count,
+                active,
+                move |request, w, cx| {
+                    crate::focus::focus(&focus, w, cx);
+                    let mut next = (*current).clone();
+                    match request {
+                        Request::Focus | Request::Sort(_) => return,
+                        Request::Select(id) => next.selection = Some(id),
+                        Request::Disclose(id, open) => next.set_expanded(id, open),
+                        Request::Menu(id, at) => {
+                            if let Some(menu) = &menu {
+                                menu(id, at, w, cx);
+                            }
+                            return;
+                        }
+                    }
+                    if next != *current {
+                        change(next, w, cx);
+                    }
+                },
+            ))
+        };
         list.on_key_down(move |event: &KeyDownEvent, w, cx| {
             if event.keystroke.key == "f10"
                 && event.keystroke.modifiers == gpui::Modifiers::shift()

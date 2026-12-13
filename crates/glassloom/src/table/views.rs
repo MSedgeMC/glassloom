@@ -72,7 +72,7 @@ impl View {
                     view.sort(&click_key, w, cx);
                 });
             }
-            #[cfg(any(gpui_accesskit, target_os = "windows"))]
+            #[cfg(any(gpui_accesskit, target_os = "windows", target_os = "macos"))]
             let label = match direction {
                 Some(true) => format!("{}, descending", column.title),
                 Some(false) => format!("{}, ascending", column.title),
@@ -112,6 +112,15 @@ impl View {
                     },
                 ))
             };
+            #[cfg(all(target_os = "macos", not(gpui_accesskit)))]
+            let cell = cell.child(self.outline.part(
+                crate::outline_access::Part::Column {
+                    source: slot.index,
+                    index: i,
+                    sortable: column.sortable,
+                },
+                label.into(),
+            ));
             header = header.child(cell);
         }
         // Install the handles after the headers so both sides of a separator
@@ -383,6 +392,15 @@ impl View {
                     .relative()
                     .child(control(None, Some(row_id), node, None, |_, _, _| {}))
             };
+            #[cfg(all(target_os = "macos", not(gpui_accesskit)))]
+            let el = el.child(self.outline.part(
+                crate::outline_access::Part::Cell {
+                    row: id,
+                    source: slot.index,
+                    index: i,
+                },
+                cell.map(|c| c.label.clone()).unwrap_or_default(),
+            ));
             row = row.child(el.child(content));
         }
         if let Some(menu) = &self.menu {
@@ -447,6 +465,19 @@ impl View {
                 },
             ))
         };
+        #[cfg(all(target_os = "macos", not(gpui_accesskit)))]
+        let row = row.child(self.outline.part(
+            crate::outline_access::Part::Row {
+                id,
+                index,
+                level: item.depth,
+                selected,
+                focused: cursor,
+                expanded: branch.then_some(open),
+                menu: self.menu.is_some(),
+            },
+            title,
+        ));
         let view = self.clone();
         row.on_mouse_down(MouseButton::Left, move |e, w, cx| {
             w.prevent_default();

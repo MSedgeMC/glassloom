@@ -176,6 +176,8 @@ struct View {
     slots: Rc<Vec<Slot>>,
     dark: bool,
     active: bool,
+    #[cfg(all(target_os = "macos", not(gpui_accesskit)))]
+    outline: crate::outline_access::Outline,
     #[cfg(target_os = "windows")]
     node: crate::windows_access::NodeId,
 }
@@ -357,6 +359,8 @@ impl RenderOnce for GlassTable {
             slots,
             dark,
             active: focus.is_focused(w) && w.is_window_active(),
+            #[cfg(all(target_os = "macos", not(gpui_accesskit)))]
+            outline: Default::default(),
             #[cfg(target_os = "windows")]
             node: crate::windows_access::node_id(self.id.clone(), w, cx),
         });
@@ -411,7 +415,38 @@ impl RenderOnce for GlassTable {
                 move |_, w, cx| focus::focus(&focus, w, cx),
             ))
         };
-        #[cfg(not(any(target_os = "windows", gpui_accesskit)))]
+        #[cfg(all(target_os = "macos", not(gpui_accesskit)))]
+        let table = {
+            use crate::outline_access::Request;
+            let target = view.clone();
+            table.child(view.outline.publish(
+                self.label,
+                count,
+                view.active,
+                move |request, w, cx| match request {
+                    Request::Focus => target.focus(w, cx),
+                    Request::Select(id) => target.select(id, Modifiers::default(), w, cx),
+                    Request::Disclose(id, open) => {
+                        if target.live.read(cx).state.is_expanded(id) != open {
+                            target.disclose(id, w, cx);
+                        }
+                    }
+                    Request::Sort(source) => {
+                        let column = &target.data.columns()[source];
+                        if column.sortable {
+                            target.sort(&column.key, w, cx);
+                        }
+                    }
+                    Request::Menu(id, at) => {
+                        if let Some(menu) = &target.menu {
+                            target.focus(w, cx);
+                            menu(id, at, w, cx);
+                        }
+                    }
+                },
+            ))
+        };
+        #[cfg(not(any(target_os = "windows", target_os = "macos", gpui_accesskit)))]
         let _ = self.label;
         table.on_key_down(move |e, w, cx| view.key(e, w, cx))
     }

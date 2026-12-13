@@ -1,6 +1,7 @@
 fn main() {
     println!("cargo:rustc-check-cfg=cfg(gpui_accesskit)");
     if std::env::var("CARGO_CFG_TARGET_OS").as_deref() == Ok("macos") {
+        println!("cargo:rerun-if-changed=src/outline_access.m");
         println!("cargo:rerun-if-changed=src/button_access.m");
         println!("cargo:rerun-if-changed=src/picker_access.m");
         println!("cargo:rerun-if-changed=src/frame.m");
@@ -12,6 +13,7 @@ fn main() {
             .file("src/toolbar_titlebar.m")
             .file("src/frame.m")
             .file("src/indicators.m")
+            .file("src/outline_access.m")
             .file("src/button_access.m")
             .file("src/picker_access.m")
             .flag("-fobjc-arc")
