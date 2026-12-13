@@ -38,7 +38,7 @@ static const bool ordinary_surface = false;
 
 Texture2D<float4> backdrop : register(t0);
 SamplerState filtering : register(s1);
-cbuffer GlassParameters : register(b2) { Material material; }
+cbuffer GlassParameters : register(b2) { Material material; float2 snapshot_origin; }
 
 struct FragmentInput_fragment {
     float4 position_1 : SV_Position;
@@ -190,6 +190,7 @@ float4 vertex(uint id : SV_VertexID) : SV_Position {
 float4 fragment(FragmentInput_fragment fragmentinput_fragment) : SV_Target0
 {
     float4 position = fragmentinput_fragment.position_1;
+    position.xy -= snapshot_origin;
     float2 member_half = (float2)0;
     float2 relative = (float2)0;
     float pitch = (float)0;

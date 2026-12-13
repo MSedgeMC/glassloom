@@ -84,6 +84,8 @@ def read_rgb(name):
 def encode_glass(commands, texture, output, cy, strength, *, load_op="clear", clip=None,
                  contrast=increased_contrast, renderer=pipeline, **material):
     parameters = lens_parameters(output.width, cy, strength, dark=dark, contrast=contrast, **material)
+    if args.hlsl:
+        parameters += bytes(16)  # full-size texture, zero snapshot origin and cbuffer padding
     uniform = device.create_buffer_with_data(data=parameters, usage=wgpu.BufferUsage.UNIFORM)
     bindings = device.create_bind_group(layout=renderer.get_bind_group_layout(0), entries=[
         {"binding": 0, "resource": texture.create_view()},
