@@ -1,0 +1,69 @@
+//! Play the same command and pane transitions as the Linux and Windows desktops.
+#[path = "../crates/glassloom/examples/adaptive_toolbar/scene.rs"]
+mod scene;
+use gpui::{
+    App, Application, Bounds, Keystroke, WindowBounds, WindowOptions, prelude::*, px, size,
+};
+use std::{path::PathBuf, time::Duration};
+
+pub fn run(dir: PathBuf, dark: bool) {
+    Application::new().run(move |cx: &mut App| {
+        let bounds = Bounds::centered(None, size(px(640.), px(280.)), cx);
+        let handle = cx
+            .open_window(
+                WindowOptions {
+                    window_bounds: Some(WindowBounds::Windowed(bounds)),
+                    ..Default::default()
+                },
+                |w, cx| {
+                    crate::mac::set_capture_appearance(w, dark);
+                    cx.new(|cx| scene::Places::new(cx, true))
+                },
+            )
+            .unwrap();
+        cx.activate(true);
+        cx.spawn(async move |cx| {
+            cx.background_executor()
+                .timer(Duration::from_millis(500))
+                .await;
+            for line in include_str!("../ports/adaptive_toolbar.steps").lines() {
+                let parts: Vec<_> = line.split(':').collect();
+                match &parts[..] {
+                    [_] => {}
+                    [_, key] => {
+                        gpui::AnyWindowHandle::from(handle)
+                            .update(cx, |_, w, app| {
+                                w.dispatch_keystroke(Keystroke::parse(key).unwrap(), app);
+                            })
+                            .unwrap();
+                    }
+                    [_, x, y] => {
+                        let at = gpui::point(px(x.parse().unwrap()), px(y.parse().unwrap()));
+                        for phase in [0, 2] {
+                            handle
+                                .update(cx, |_, w, _| crate::mac::strength_pointer(w, phase, at))
+                                .unwrap();
+                            cx.background_executor()
+                                .timer(Duration::from_millis(70))
+                                .await;
+                        }
+                    }
+                    _ => panic!("unexpected toolbar step"),
+                }
+                cx.background_executor()
+                    .timer(Duration::from_millis(300))
+                    .await;
+                let name = parts[0];
+                let capture = handle
+                    .update(cx, |_, w, _| {
+                        crate::mac::capture(w, &dir.join(format!("{name}.png")))
+                    })
+                    .unwrap();
+                assert!(capture.await.unwrap());
+                println!("frame {name}");
+            }
+            cx.update(|cx| cx.quit()).unwrap();
+        })
+        .detach();
+    });
+}

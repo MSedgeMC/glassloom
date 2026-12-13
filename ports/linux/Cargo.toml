@@ -52,6 +52,10 @@ name = "picker"
 path = "../../crates/glassloom/examples/picker.rs"
 
 [[example]]
+name = "adaptive_toolbar"
+path = "../../crates/glassloom/examples/adaptive_toolbar.rs"
+
+[[example]]
 name = "toolbar"
 path = "../../crates/glassloom/examples/toolbar.rs"
 

@@ -51,6 +51,8 @@ mod stack_study;
 mod still_study;
 #[cfg(target_os = "macos")]
 mod table_study;
+#[cfg(target_os = "macos")]
+mod toolbar_study;
 use chart::draw_chart;
 #[cfg(target_os = "macos")]
 mod mac;
@@ -388,6 +390,14 @@ fn main() {
         && matches!(appearance.as_str(), "light" | "dark")
     {
         sidebar_study::run(path.into(), appearance == "dark", flag.ends_with("-access"));
+        return;
+    }
+    #[cfg(target_os = "macos")]
+    if let [flag, path, appearance] = args.as_slice()
+        && flag == "--capture-adaptive-toolbar"
+        && matches!(appearance.as_str(), "light" | "dark")
+    {
+        toolbar_study::run(path.into(), appearance == "dark");
         return;
     }
     #[cfg(target_os = "macos")]

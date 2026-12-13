@@ -2,6 +2,19 @@ import SwiftUI
 
 // Inspect the actual NSToolbar that SwiftUI installs in the window. The
 // content has no minimum width other than the test's smallest window.
+@MainActor
+private final class MenuLog {
+    var entries = [[[String: Any]]]()
+    func record(_ menu: NSMenu) {
+        var root = menu
+        while let parent = root.supermenu { root = parent }
+        entries.append(root.items.map { item in
+            ["label": item.title, "enabled": item.isEnabled,
+             "children": item.submenu?.items.map { $0.title } ?? []] as [String: Any]
+        })
+    }
+}
+
 @main
 struct AdaptiveToolbar: App {
     @State private var actions = [String]()
@@ -61,12 +74,12 @@ struct AdaptiveToolbar: App {
             throw ReplayError(message: "Missing SwiftUI toolbar")
         }
         let folder = URL(fileURLWithPath: ProcessInfo.processInfo.environment["STUDY_DIR"]!)
+        let menus = MenuLog()
         let token = NotificationCenter.default.addObserver(forName: NSMenu.willSendActionNotification,
             object: nil, queue: .main) { notification in
             guard let menu = notification.object as? NSMenu else { return }
             MainActor.assumeIsolated {
-                NSLog("Overflow menu %@, parent %@, rows %@", menu.title, menu.supermenu?.title ?? "-",
-                      menu.items.map { "\($0.title) enabled=\($0.isEnabled) branch=\($0.hasSubmenu)" }.joined(separator: ", "))
+                menus.record(menu)
             }
         }
         defer { NotificationCenter.default.removeObserver(token) }
@@ -79,14 +92,9 @@ struct AdaptiveToolbar: App {
             try await Task.sleep(for: .milliseconds(420))
             let capture = try await ControlRecording(windowID: window.windowNumber, scale: window.backingScaleFactor)
             try await capture.capture(to: folder.appendingPathComponent("frame-\(step).png"))
-            if [520, 440, 400, 360, 320, 280].contains(width) {
+            if [520, 360].contains(width) {
                 let down = ("\u{f701}", 125)
-                let sequence: [(String, Int)]
-                switch width {
-                case 520, 360: sequence = [down, down]
-                case 440, 320: sequence = [down]
-                default: sequence = []
-                }
+                let sequence = width == 520 ? [down, down] : [down, ("\u{f703}", 124), down]
                 // Keep sending events while AppKit is in menu tracking mode.
                 DispatchQueue.global().asyncAfter(deadline: .now() + 0.35) {
                     for (character, code) in sequence + [("\r", 36), ("\u{1b}", 53)] {
@@ -129,5 +137,7 @@ struct AdaptiveToolbar: App {
             try JSONSerialization.data(withJSONObject: result, options: [.prettyPrinted, .sortedKeys])
                 .write(to: folder.appendingPathComponent("toolbar.json"))
         }
+        try JSONSerialization.data(withJSONObject: menus.entries, options: [.prettyPrinted, .sortedKeys])
+            .write(to: folder.appendingPathComponent("menus.json"))
     }
 }
