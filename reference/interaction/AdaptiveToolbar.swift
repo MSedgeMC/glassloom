@@ -62,17 +62,6 @@ struct AdaptiveToolbar: App {
         }
         let folder = URL(fileURLWithPath: ProcessInfo.processInfo.environment["STUDY_DIR"]!)
         var result = [[String: Any]]()
-        let token = NotificationCenter.default.addObserver(forName: NSMenu.didBeginTrackingNotification,
-            object: nil, queue: .main) { notification in
-            guard let menu = notification.object as? NSMenu else { return }
-            MainActor.assumeIsolated {
-                let rows = menu.items.map { ["title": $0.title, "enabled": $0.isEnabled, "separator": $0.isSeparatorItem] as [String: Any] }
-                if let data = try? JSONSerialization.data(withJSONObject: rows, options: [.prettyPrinted, .sortedKeys]) {
-                    try? data.write(to: folder.appendingPathComponent("overflow.json"))
-                }
-            }
-        }
-        defer { NotificationCenter.default.removeObserver(token) }
         for (step, width) in [640, 560, 540, 520, 440, 400, 360, 320, 280, 240, 200, 640].enumerated() {
             NSLog("Toolbar window at %d", width)
             var rect = window.frame
@@ -82,13 +71,17 @@ struct AdaptiveToolbar: App {
             let capture = try await ControlRecording(windowID: window.windowNumber, scale: window.backingScaleFactor)
             try await capture.capture(to: folder.appendingPathComponent("frame-\(step).png"))
             if width == 520 {
-                DispatchQueue.global().asyncAfter(deadline: .now() + 0.5) {
-                    capture.key(true, "\u{1b}", 53)
-                    capture.key(false, "\u{1b}", 53)
+                // Keep sending events while AppKit is in menu tracking mode.
+                DispatchQueue.global().asyncAfter(deadline: .now() + 0.35) {
+                    for (character, code) in [("\u{f701}", 125), ("\u{f701}", 125), ("\r", 36), ("\u{1b}", 53)] {
+                        capture.key(true, character, UInt16(code))
+                        capture.key(false, character, UInt16(code))
+                        Thread.sleep(forTimeInterval: 0.14)
+                    }
                 }
                 capture.mouse(.leftMouseDown, 494, 26)
                 capture.mouse(.leftMouseUp, 494, 26)
-                try await Task.sleep(for: .milliseconds(800))
+                try await Task.sleep(for: .milliseconds(1100))
             } else if width == 640 && step > 0 {
                 for x: CGFloat in [376, 421, 473, 518, 562, 614] {
                     capture.mouse(.leftMouseDown, x, 26)
