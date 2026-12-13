@@ -71,6 +71,10 @@ parameters! {
     MenuOpaqueClosed: "menu.opaque.closed", 19. / 255., 0., 1.;
     MenuOpaqueOpen: "menu.opaque.open", 42. / 255., 0., 1.;
     MenuPanelRadius: "menu.panel.radius", 13., 0., 16.;
+    MenuFrostScale: "menu.frost.scale", 1., 0., 2.;
+    MenuRefractionScale: "menu.refraction.scale", 1., 0., 2.;
+    MenuSaturationScale: "menu.saturation.scale", 1., 0., 2.;
+    MenuShadowOpacity: "menu.shadow.opacity", 41. / 255., 0., 1.;
 }
 
 use GlassParameter::*;
@@ -503,16 +507,22 @@ impl GlassCalibration {
                 group_edge = group_edge.with_shadow(self.value(GroupShadow));
             }
         }
+        // Scale the shared lens after the material curve. A menu-specific
+        // adjustment must never re-enable displacement on an inactive window.
+        let menu_scale = |key| match lens {
+            Lens::Menu { .. } => self.value(key),
+            _ => 1.,
+        };
         Optics {
-            frost: frost * self.value(FrostScale),
-            bend,
+            frost: frost * self.value(FrostScale) * menu_scale(MenuFrostScale),
+            bend: bend * menu_scale(MenuRefractionScale),
             group_edge,
             brightness: self.brightness(strength, lens, env),
             finish: gpui::GlassFinish {
                 rim_width: self.value(RimWidthScale),
                 highlight: self.value(HighlightScale),
                 halo: self.value(HaloScale),
-                saturation: self.value(Saturation),
+                saturation: (self.value(Saturation) * menu_scale(MenuSaturationScale)).min(2.),
             },
             button_rim: matches!(lens, Lens::Button { .. }),
         }
@@ -828,6 +838,74 @@ mod tests {
                 }
             }
         }
+    }
+
+    #[test]
+    fn menu_overrides_scale_the_shared_lens_without_changing_other_roles() {
+        let mut base = GlassCalibration::default();
+        base.set(RefractionScale, 0.8).unwrap();
+        base.set(FrostScale, 0.75).unwrap();
+        base.set(Saturation, 1.25).unwrap();
+        let mut edited = base;
+        edited.set(MenuRefractionScale, 0.25).unwrap();
+        edited.set(MenuFrostScale, 1.5).unwrap();
+        edited.set(MenuSaturationScale, 0.5).unwrap();
+        for env in [
+            ACTIVE,
+            DARK,
+            INACTIVE,
+            Environment {
+                refracts: false,
+                ..ACTIVE
+            },
+        ] {
+            for strength in [0., 0.2, 0.5, 0.8, 1.] {
+                let reference = base.resolve(strength, MENU, env);
+                let menu = edited.resolve(strength, MENU, env);
+                assert_eq!(menu.frost, reference.frost * 1.5);
+                assert_eq!(menu.bend, if env.active && env.refracts { 9. } else { 0. });
+                assert_eq!(menu.finish.saturation, 0.625);
+                assert_eq!(menu.brightness, reference.brightness);
+                for other in [
+                    Lens::Surface,
+                    Lens::Group,
+                    BUTTON,
+                    Lens::Slider { lift: 1. },
+                    Lens::Switch { lift: 1. },
+                ] {
+                    let a = base.resolve(strength, other, env);
+                    let b = edited.resolve(strength, other, env);
+                    assert_eq!((a.frost, a.bend, a.finish), (b.frost, b.bend, b.finish));
+                }
+            }
+        }
+        edited.set(MenuSaturationScale, 2.).unwrap();
+        assert_eq!(edited.resolve(0.5, MENU, ACTIVE).finish.saturation, 2.);
+    }
+
+    #[test]
+    fn saved_menu_defaults_preserve_legacy_optics_and_shadow() {
+        let mut p: GlassProfiles = "glassloom-calibration-v1\nmenu.panel.radius=8\n"
+            .parse()
+            .unwrap();
+        for key in [MenuFrostScale, MenuRefractionScale, MenuSaturationScale] {
+            assert_eq!(p.light.value(key), 1.);
+            p.light.set(key, 0.).unwrap();
+        }
+        assert_eq!(p.light.value(MenuShadowOpacity), 41. / 255.);
+        p.light.set(MenuShadowOpacity, 0.).unwrap();
+        let restored: GlassProfiles = p.to_string().parse().unwrap();
+        assert_eq!(restored, p);
+        let light = restored.light.resolve(0.5, MENU, ACTIVE);
+        assert_eq!(
+            (light.frost, light.bend, light.finish.saturation),
+            (0., 0., 0.)
+        );
+        let dark = restored.dark.resolve(0.5, MENU, DARK);
+        assert_eq!(
+            (dark.frost, dark.bend, dark.finish.saturation),
+            (8., 45., 1.)
+        );
     }
 
     #[test]

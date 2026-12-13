@@ -60,8 +60,12 @@ impl Panels {
         let state = &self.state;
         let (dark, opaque, strength, accent) = (self.dark, self.opaque, self.strength, self.accent);
         let backdrop = self.backdrop;
-        let radius = px(crate::GlassCalibration::for_window(window, cx)
-            .value(crate::GlassParameter::MenuPanelRadius));
+        let profile = crate::GlassCalibration::for_window(window, cx);
+        let radius = px(profile.value(crate::GlassParameter::MenuPanelRadius));
+        let shadow = gpui::Rgba {
+            a: profile.value(crate::GlassParameter::MenuShadowOpacity),
+            ..rgba(0)
+        };
         // Enabled text, disabled text and separators over the panel face.
         let [foreground, disabled, divider] = match (opaque, dark) {
             (true, true) => [216, 63, 36],
@@ -148,7 +152,7 @@ impl Panels {
                 .w(panel_width)
                 .max_h(max_height)
                 .shadow(vec![BoxShadow {
-                    color: rgba(0x00000029).into(),
+                    color: shadow.into(),
                     offset: point(px(0.), px(9.)),
                     blur_radius: px(20.),
                     spread_radius: px(0.),
