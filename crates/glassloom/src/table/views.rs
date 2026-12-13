@@ -1,0 +1,442 @@
+use super::*;
+
+fn sort_indicator(descending: bool) -> impl IntoElement + use<> {
+    canvas(
+        |_, _, _| (),
+        move |bounds, _, w, _| {
+            let mut path = gpui::PathBuilder::stroke(px(1.));
+            let sign: f32 = if descending { -1. } else { 1. };
+            let p = |x, y: f32| bounds.center() + point(px(x), px(y * sign));
+            path.move_to(p(-3., 1.5));
+            path.line_to(p(0., -1.5));
+            path.line_to(p(3., 1.5));
+            if let Ok(path) = path.build() {
+                w.paint_path(path, rgb(0x888888));
+            }
+        },
+    )
+    .size(px(10.))
+}
+
+impl View {
+    pub(super) fn header(self: &Rc<Self>, cx: &App) -> impl IntoElement + use<> {
+        let rule = rgb(if self.dark { 0x414141 } else { 0xe5e5e5 });
+        let sort = self.live.read(cx).state.sort();
+        let mut header = div()
+            .w_full()
+            .flex_none()
+            .h(px(HEADER))
+            .flex()
+            .items_center()
+            .pl(px(LEFT))
+            .border_b_1()
+            .border_color(rule)
+            .text_size(px(11.));
+        for (i, slot) in self.slots.iter().enumerate() {
+            let column = &self.data.columns()[slot.index];
+            let key = column.key.clone();
+            let direction = sort
+                .filter(|(id, _)| *id == key.as_ref())
+                .map(|(_, desc)| desc);
+            let mut cell = div()
+                .id(key.clone())
+                .relative()
+                .flex_none()
+                .h_full()
+                .w(slot.width)
+                .flex()
+                .items_center()
+                .justify_between()
+                .pl(px(if i == 0 { 17. } else { 10. }))
+                .pr(px(5.))
+                .when(direction.is_some(), |el| {
+                    el.font_weight(FontWeight::SEMIBOLD)
+                })
+                .child(div().min_w_0().truncate().child(column.title.clone()))
+                .when_some(direction, |el, desc| el.child(sort_indicator(desc)))
+                .child(div().absolute().right_0().w(px(1.)).h(px(16.)).bg(rule));
+            if column.sortable {
+                let view = self.clone();
+                let click_key = key.clone();
+                cell = cell.on_mouse_down(MouseButton::Left, move |_, w, cx| {
+                    w.prevent_default();
+                    cx.stop_propagation();
+                    view.sort(&click_key, w, cx);
+                });
+            }
+            #[cfg(any(gpui_accesskit, target_os = "windows"))]
+            let label = match direction {
+                Some(true) => format!("{}, descending", column.title),
+                Some(false) => format!("{}, ascending", column.title),
+                None => column.title.to_string(),
+            };
+            #[cfg(gpui_accesskit)]
+            let cell = cell
+                .role(gpui::Role::ColumnHeader)
+                .aria_label(label)
+                .aria_column_index(i)
+                .when(column.sortable, |el| {
+                    let view = self.clone();
+                    el.on_a11y_action(gpui::AccessibleAction::Click, move |_, w, cx| {
+                        view.sort(&key, w, cx)
+                    })
+                });
+            #[cfg(target_os = "windows")]
+            let cell = {
+                use crate::windows_access::*;
+                let mut node = Node::new(Role::ColumnHeader);
+                node.set_label(label);
+                node.set_column_index(i);
+                let sortable = column.sortable;
+                if sortable {
+                    node.add_action(Action::Click);
+                }
+                let view = self.clone();
+                cell.child(control(
+                    None,
+                    Some(self.node),
+                    node,
+                    None,
+                    move |action, w, cx| {
+                        if sortable && action.action == Action::Click {
+                            view.sort(&key, w, cx);
+                        }
+                    },
+                ))
+            };
+            header = header.child(cell);
+        }
+        // Install the handles after the headers so both sides of a separator
+        // belong to its drag target rather than initiating a sort.
+        let mut x = px(LEFT);
+        for (index, slot) in self
+            .slots
+            .iter()
+            .take(self.slots.len().saturating_sub(1))
+            .enumerate()
+        {
+            x += slot.width;
+            let view = self.clone();
+            header = header.child(
+                div()
+                    .id(("separator", index))
+                    .absolute()
+                    .top_0()
+                    .left(x - px(4.))
+                    .h_full()
+                    .w(px(8.))
+                    .occlude()
+                    .cursor(CursorStyle::ResizeColumn)
+                    .on_mouse_down(MouseButton::Left, move |event, w, cx| {
+                        w.prevent_default();
+                        cx.stop_propagation();
+                        view.focus(w, cx);
+                        view.live.update(cx, |live, _| {
+                            live.drag = Some(Resize {
+                                original: live.state.widths.clone(),
+                                index,
+                                x: event.position.x,
+                                slots: view.slots.clone(),
+                            })
+                        });
+                    }),
+            );
+        }
+        header
+    }
+
+    pub(super) fn scrollbar(
+        self: &Rc<Self>,
+        count: usize,
+        reader: &GlassScrollReader,
+    ) -> Option<impl IntoElement + use<>> {
+        let rows = px(ROW * count as f32);
+        if rows <= self.body {
+            return None;
+        }
+        let extent = rows + px(END);
+        let limit = extent - self.body;
+        let track = self.body + px(TOP - 6.);
+        let thumb = (track * (f32::from(self.body) / f32::from(extent))).max(px(24.));
+        let travel = track - thumb;
+        if travel <= px(0.) {
+            return None;
+        }
+        let offset = reader.vertical_offset().clamp(px(0.), limit);
+        let top = px(HEADER + 3.) + travel * (f32::from(offset) / f32::from(limit));
+        let view = self.clone();
+        Some(
+            div()
+                .id("scroll-thumb")
+                .absolute()
+                .right(px(3.))
+                .top(top)
+                .w(px(11.))
+                .h(thumb)
+                .rounded(px(5.5))
+                .bg(rgb(if self.dark { 0x999999 } else { 0x797979 }))
+                .on_mouse_down(MouseButton::Left, move |e, w, cx| {
+                    w.prevent_default();
+                    cx.stop_propagation();
+                    view.focus(w, cx);
+                    view.live.update(cx, |live, _| {
+                        live.thumb = Some(ThumbDrag {
+                            y: e.position.y,
+                            offset,
+                            limit,
+                            travel,
+                        });
+                    });
+                }),
+        )
+    }
+
+    fn disclosure(
+        self: &Rc<Self>,
+        id: usize,
+        open: bool,
+        highlighted: bool,
+        title: SharedString,
+        #[cfg(target_os = "windows")] parent: crate::windows_access::NodeId,
+    ) -> impl IntoElement + use<> {
+        let trigger = self.clone();
+        let color = if highlighted {
+            0xffffff
+        } else if self.dark {
+            0x999999
+        } else {
+            0x808080
+        };
+        let button = div()
+            .id("toggle")
+            .flex_none()
+            .w(px(15.))
+            .h_full()
+            .flex()
+            .justify_center()
+            .items_center()
+            .child(crate::list::chevron(open, rgb(color).into()))
+            .on_mouse_down(MouseButton::Left, move |_, w, cx| {
+                w.prevent_default();
+                cx.stop_propagation();
+                trigger.disclose(id, w, cx);
+            });
+        #[cfg(any(gpui_accesskit, target_os = "windows"))]
+        let label = format!("{} {title}", if open { "Collapse" } else { "Expand" });
+        #[cfg(gpui_accesskit)]
+        let button = {
+            let view = self.clone();
+            button
+                .role(gpui::Role::Button)
+                .aria_label(label)
+                .aria_expanded(open)
+                .on_a11y_action(gpui::AccessibleAction::Click, move |_, w, cx| {
+                    view.disclose(id, w, cx)
+                })
+        };
+        #[cfg(target_os = "windows")]
+        let button = {
+            use crate::windows_access::*;
+            let mut node = Node::new(Role::Button);
+            node.set_label(label);
+            node.add_action(Action::Click);
+            let view = self.clone();
+            button.relative().child(control(
+                None,
+                Some(parent),
+                node,
+                None,
+                move |action, w, cx| {
+                    if action.action == Action::Click {
+                        view.disclose(id, w, cx);
+                    }
+                },
+            ))
+        };
+        #[cfg(not(any(gpui_accesskit, target_os = "windows")))]
+        let _ = title;
+        button
+    }
+
+    pub(super) fn row(
+        self: &Rc<Self>,
+        id: usize,
+        index: usize,
+        w: &mut Window,
+        cx: &mut App,
+    ) -> impl IntoElement + use<> {
+        let item = self.data.item(id);
+        let state = &self.live.read(cx).state;
+        let selected = state.selection().contains(&id);
+        let cursor = state.current() == Some(id);
+        let open = state.is_expanded(id);
+        let branch = !item.children.is_empty();
+        let active = selected && self.active;
+        let bg = match (selected, active, self.dark) {
+            (_, true, true) => 0x0059d0,
+            (_, true, false) => 0x0063e1,
+            (true, _, true) => 0x464646,
+            (true, _, false) => 0xdcdcdc,
+            _ if index % 2 == 0 => {
+                if self.dark {
+                    0x1e1e1e
+                } else {
+                    0xffffff
+                }
+            }
+            _ => {
+                if self.dark {
+                    0x292929
+                } else {
+                    0xf5f5f5
+                }
+            }
+        };
+        let title = self
+            .slots
+            .first()
+            .and_then(|slot| item.row.cells.get(&self.data.columns()[slot.index].key))
+            .map(|cell| cell.label.clone())
+            .unwrap_or_default();
+        let mut row = div()
+            .id(id)
+            .relative()
+            .size_full()
+            .flex()
+            .items_center()
+            .rounded(px(8.))
+            .bg(rgb(bg))
+            .when(active, |el| el.text_color(rgb(0xffffff)));
+        #[cfg(target_os = "windows")]
+        let row_id = crate::windows_access::node_id(("row", id), w, cx);
+        for (i, slot) in self.slots.iter().enumerate() {
+            let col = &self.data.columns()[slot.index];
+            let cell = item.row.cells.get(&col.key);
+            let mut el = div()
+                .id(col.key.clone())
+                .relative()
+                .w(slot.width)
+                .h_full()
+                .flex_none()
+                .flex()
+                .items_center()
+                .overflow_hidden()
+                .pr(px(6.))
+                .pl(px(if i == 0 { item.depth as f32 * 13. } else { 8. }));
+            if i == 0 {
+                el = if branch {
+                    el.child(self.disclosure(
+                        id,
+                        open,
+                        active,
+                        title.clone(),
+                        #[cfg(target_os = "windows")]
+                        row_id,
+                    ))
+                } else {
+                    el.child(div().flex_none().w(px(15.)))
+                };
+            }
+            let mut content = div()
+                .flex_1()
+                .min_w_0()
+                .truncate()
+                .when(col.trailing, |el| el.text_right());
+            if let Some(cell) = cell {
+                content = if let Some(build) = &cell.build {
+                    content.child(build(active, w, cx))
+                } else {
+                    content.child(cell.label.clone())
+                };
+            }
+            #[cfg(gpui_accesskit)]
+            let content = content
+                .id("cell")
+                .role(gpui::Role::Cell)
+                .aria_column_index(i)
+                .when_some(cell, |el, c| el.aria_label(c.label.clone()));
+            #[cfg(target_os = "windows")]
+            let content = {
+                use crate::windows_access::*;
+                let mut node = Node::new(Role::Cell);
+                if let Some(cell) = cell {
+                    node.set_label(cell.label.to_string());
+                }
+                node.set_column_index(i);
+                node.set_row_index(index);
+                content
+                    .relative()
+                    .child(control(None, Some(row_id), node, None, |_, _, _| {}))
+            };
+            row = row.child(el.child(content));
+        }
+        if let Some(menu) = &self.menu {
+            let open_menu = menu.clone();
+            let view = self.clone();
+            row = row.on_mouse_down(MouseButton::Right, move |e, w, cx| {
+                w.prevent_default();
+                cx.stop_propagation();
+                view.focus(w, cx);
+                open_menu(id, e.position, w, cx);
+            });
+            if cursor {
+                let live = self.live.clone();
+                row = row.child(
+                    canvas(
+                        |_, _, _| (),
+                        move |bounds, _, _, cx| {
+                            live.update(cx, |s, _| s.active_at = Some((id, bounds.center())));
+                        },
+                    )
+                    .absolute()
+                    .size_full(),
+                );
+            }
+        }
+        #[cfg(gpui_accesskit)]
+        let row = {
+            let view = self.clone();
+            row.role(gpui::Role::Row)
+                .aria_label(title)
+                .aria_level(item.depth + 1)
+                .aria_row_index(index)
+                .aria_selected(selected)
+                .when(cursor, |el| el.aria_active_descendant())
+                .when(branch, |el| el.aria_expanded(open))
+                .on_a11y_action(gpui::AccessibleAction::Click, move |_, w, cx| {
+                    view.select(id, Modifiers::default(), w, cx)
+                })
+        };
+        #[cfg(target_os = "windows")]
+        let row = {
+            use crate::windows_access::*;
+            let mut node = Node::new(Role::Row);
+            node.set_label(title.to_string());
+            node.set_row_index(index);
+            node.set_selected(selected);
+            node.set_level(item.depth + 1);
+            if branch {
+                node.set_expanded(open);
+            }
+            node.add_action(Action::Click);
+            let view = self.clone();
+            row.child(control(
+                Some(row_id),
+                Some(self.node),
+                node,
+                None,
+                move |action, w, cx| {
+                    if action.action == Action::Click {
+                        view.select(id, Modifiers::default(), w, cx);
+                    }
+                },
+            ))
+        };
+        let view = self.clone();
+        row.on_mouse_down(MouseButton::Left, move |e, w, cx| {
+            w.prevent_default();
+            cx.stop_propagation();
+            view.select(id, e.modifiers, w, cx);
+        })
+    }
+}

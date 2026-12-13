@@ -44,6 +44,12 @@ impl GlassScrollReader {
         -self.handle.offset().y
     }
 
+    pub(crate) fn set_vertical_offset(&self, offset: Pixels) {
+        self.pending.take();
+        self.handle
+            .set_offset(point(self.handle.offset().x, -offset));
+    }
+
     /// Request a jump on the next render. Notify the host after calling.
     /// The last request wins. Removed items clamp to the last available item.
     pub fn scroll_to(&self, index: usize, anchor: GlassScrollAnchor) {
@@ -274,6 +280,19 @@ impl GlassScrollView {
         count: usize,
         cell: Size<Pixels>,
         end_inset: Pixels,
+        build: impl FnMut(usize, &mut Window, &mut App) -> E + 'static,
+    ) -> impl IntoElement {
+        self.keyed_items(count, cell, end_inset, |index| index, build)
+    }
+
+    // Preserve the GPUI element path and its accessibility peer when a
+    // sorted item moves to a different viewport slot.
+    pub(crate) fn keyed_items<E: IntoElement>(
+        self,
+        count: usize,
+        cell: Size<Pixels>,
+        end_inset: Pixels,
+        key: impl Fn(usize) -> usize + 'static,
         mut build: impl FnMut(usize, &mut Window, &mut App) -> E + 'static,
     ) -> impl IntoElement {
         let horizontal = self.axis == Axis::Horizontal;
@@ -362,7 +381,7 @@ impl GlassScrollView {
                             (index % tracks.lanes) as f32 * (breadth + tracks.gap),
                         );
                         let mut item = div()
-                            .id(index)
+                            .id(key(index))
                             .w(cw)
                             .h(ch)
                             .child(build(index, window, cx))

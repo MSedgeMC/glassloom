@@ -16,6 +16,7 @@ on:
       - 'src/table_study.rs'
       - 'scripts/verify-table.py'
       - 'ports/windows/table.py'
+      - 'ports/table_replay.py'
 
 permissions:
   contents: read
@@ -23,12 +24,21 @@ permissions:
 jobs:
   native:
     runs-on: macos-26
-    timeout-minutes: 10
+    timeout-minutes: 25
+    env:
+      CARGO_INCREMENTAL: '0'
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
           persist-credentials: false
-          sparse-checkout: reference/interaction
+          sparse-checkout: |
+            crates/glassloom
+            src
+            patches
+            ports
+            reference
+            scripts
+            shaders
       - name: Record SwiftUI table input and column geometry
         run: |
           mkdir -p target/table
@@ -44,4 +54,84 @@ jobs:
         if: always()
         with:
           name: native-table
+          path: target/table/
+      - uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        id: cargo-cache
+        with:
+          path: |
+            ~/.cargo/registry
+            target/debug
+          restore-keys: macos-26-menu-v1-
+          key: macos-26-menu-v1-${{ hashFiles('Cargo.lock', 'patches/*.patch', 'patches/*.rs') }}
+      - name: Build the macOS probe and its Swift bridge
+        if: "!cancelled()"
+        run: |
+          ./scripts/prepare
+          cargo build --locked -p glassloom-probe
+      - name: Play the same inputs in the Glassloom example
+        run: |
+          for theme in light dark; do
+            out="$PWD/target/table/$theme/gpui"
+            mkdir -p "$out"
+            target/debug/glassloom-probe --capture-table "$out" "$theme" > "$out/app.log"
+            python3 ports/table_replay.py "$out"
+          done
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        if: always()
+        with:
+          name: mac-table
+          path: target/table/
+
+  windows:
+    runs-on: windows-2022
+    timeout-minutes: 30
+    env:
+      CARGO_INCREMENTAL: '0'
+      CARGO_TERM_COLOR: never
+    steps:
+      - run: git config --global core.autocrlf false
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            /*
+            !/*/
+            /crates/glassloom/
+            /patches/
+            /ports/windows/
+            /ports/table_replay.py
+            /scripts/
+            /src/
+            /reference/interaction/table.steps
+      - uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9
+        with:
+          path: |
+            ~/.cargo/registry
+            target/debug
+          restore-keys: windows-2022-msvc-glass-v1-
+          key: windows-2022-msvc-glass-v1-${{ hashFiles('Cargo.lock', 'patches/*.patch', 'patches/*.rs', 'ports/windows/renderer/*') }}
+      - name: Build table example
+        shell: bash
+        run: |
+          ./scripts/prepare
+          cargo build --locked -p glassloom --features windows-glass --example table
+      - name: Replay table input and inspect UI Automation rows
+        shell: pwsh
+        run: |
+          python -m pip install Pillow numpy comtypes==1.4.14
+          New-Item -ItemType Directory -Force target/table | Out-Null
+          $os = Get-CimInstance Win32_OperatingSystem
+          @{
+            os = $os.Caption
+            build = $os.BuildNumber
+            rust = (rustc -V)
+            revision = $env:GITHUB_SHA
+            run = "$env:GITHUB_SERVER_URL/$env:GITHUB_REPOSITORY/actions/runs/$env:GITHUB_RUN_ID"
+          } | ConvertTo-Json | Set-Content target/table/environment.json
+          python ports/windows/table.py target/debug/examples/table.exe target/table
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        if: always()
+        with:
+          name: windows-table
           path: target/table/

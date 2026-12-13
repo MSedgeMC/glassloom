@@ -47,6 +47,8 @@ mod split_study;
 mod stack_study;
 #[cfg(target_os = "macos")]
 mod still_study;
+#[cfg(target_os = "macos")]
+mod table_study;
 use chart::draw_chart;
 #[cfg(target_os = "macos")]
 mod mac;
@@ -365,6 +367,14 @@ fn main() {
         && matches!(appearance.as_str(), "light" | "dark")
     {
         sidebar_study::run(path.into(), appearance == "dark");
+        return;
+    }
+    #[cfg(target_os = "macos")]
+    if let [flag, path, appearance] = args.as_slice()
+        && flag == "--capture-table"
+        && matches!(appearance.as_str(), "light" | "dark")
+    {
+        table_study::run(path.into(), appearance == "dark");
         return;
     }
     #[cfg(target_os = "macos")]

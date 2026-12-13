@@ -246,7 +246,7 @@ impl GlassList {
     }
 }
 
-fn chevron(open: bool, color: Hsla) -> impl IntoElement {
+pub(crate) fn chevron(open: bool, color: Hsla) -> impl IntoElement {
     canvas(
         |_, _, _| (),
         move |b, _, w, _| {

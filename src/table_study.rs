@@ -1,0 +1,91 @@
+//! Replay the shared layout example inside an active, appearance-scoped GPUI window.
+#[path = "../crates/glassloom/examples/table/scene.rs"]
+mod scene;
+use gpui::{
+    App, Application, Bounds, Keystroke, WindowBounds, WindowOptions, prelude::*, px, size,
+};
+use std::{path::PathBuf, time::Duration};
+
+pub fn run(dir: PathBuf, dark: bool) {
+    Application::new().run(move |cx: &mut App| {
+        let bounds = Bounds::centered(None, size(px(560.), px(328.)), cx);
+        let handle = cx
+            .open_window(
+                WindowOptions {
+                    window_bounds: Some(WindowBounds::Windowed(bounds)),
+                    ..Default::default()
+                },
+                |w, cx| {
+                    crate::mac::set_capture_appearance(w, dark);
+                    cx.new(|_| scene::Library::new(true))
+                },
+            )
+            .unwrap();
+        cx.activate(true);
+        cx.spawn(async move |cx| {
+            cx.background_executor()
+                .timer(Duration::from_millis(500))
+                .await;
+            for line in include_str!("../reference/interaction/table.steps").lines() {
+                let parts: Vec<_> = line.split(':').collect();
+                let name = parts[0];
+                match &parts[..] {
+                    [_] => {}
+                    [_, key] => {
+                        gpui::AnyWindowHandle::from(handle)
+                            .update(cx, |_, w, app| {
+                                w.dispatch_keystroke(Keystroke::parse(key).unwrap(), app);
+                            })
+                            .unwrap();
+                    }
+                    [_, x, y] => {
+                        let pos = gpui::point(px(x.parse().unwrap()), px(y.parse().unwrap()));
+                        for phase in [0, 2] {
+                            handle
+                                .update(cx, |_, w, _| crate::mac::strength_pointer(w, phase, pos))
+                                .unwrap();
+                            cx.background_executor()
+                                .timer(Duration::from_millis(70))
+                                .await;
+                        }
+                    }
+                    [_, x, y, u, v] => {
+                        let [x, y, u, v] = [x, y, u, v].map(|s| s.parse::<f32>().unwrap());
+                        for (phase, a, b) in [
+                            (0, x, y),
+                            (1, (x + u) / 2., (y + v) / 2.),
+                            (1, u, v),
+                            (2, u, v),
+                        ] {
+                            handle
+                                .update(cx, |_, w, _| {
+                                    crate::mac::strength_pointer(
+                                        w,
+                                        phase,
+                                        gpui::point(px(a), px(b)),
+                                    )
+                                })
+                                .unwrap();
+                            cx.background_executor()
+                                .timer(Duration::from_millis(60))
+                                .await;
+                        }
+                    }
+                    _ => panic!("unexpected table step"),
+                }
+                cx.background_executor()
+                    .timer(Duration::from_millis(240))
+                    .await;
+                let capture = handle
+                    .update(cx, |_, w, _| {
+                        crate::mac::capture(w, &dir.join(format!("{name}.png")))
+                    })
+                    .unwrap();
+                assert!(capture.await.unwrap());
+                println!("frame {name}");
+            }
+            cx.update(|cx| cx.quit()).unwrap();
+        })
+        .detach();
+    });
+}

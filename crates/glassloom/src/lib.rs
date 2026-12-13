@@ -45,7 +45,12 @@ pub use frame::{GlassBuffering, request_glass_frame};
 mod label;
 pub use label::{GlassLabel, GlassLabelStyle, GlassText};
 mod list;
+mod table;
 pub use list::{GlassList, GlassListRow, GlassListSection, GlassListState};
+pub use table::{
+    GlassDisclosureTableRow, GlassTable, GlassTableColumn, GlassTableData, GlassTableRow,
+    GlassTableState,
+};
 mod menu;
 mod navigation;
 pub use menu::{GlassMenu, GlassMenuItems, GlassMenuSurface};

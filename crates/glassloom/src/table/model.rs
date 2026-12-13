@@ -1,0 +1,531 @@
+//! Immutable table content and host-owned interaction state.
+use gpui::{AnyElement, App, IntoElement, Pixels, SharedString, Window, px};
+use std::{
+    cell::RefCell,
+    collections::{BTreeMap, BTreeSet, HashMap},
+    rc::Rc,
+};
+
+/// A column with a stable key independent of the displayed or translated title.
+pub struct GlassTableColumn {
+    pub(super) key: SharedString,
+    pub(super) title: SharedString,
+    pub(super) width: Pixels,
+    pub(super) min: Pixels,
+    pub(super) sortable: bool,
+    pub(super) trailing: bool,
+}
+
+impl GlassTableColumn {
+    pub fn new(
+        key: impl Into<SharedString>,
+        title: impl Into<SharedString>,
+        width: Pixels,
+    ) -> Self {
+        assert!(
+            f32::from(width).is_finite() && width > px(0.),
+            "invalid column width"
+        );
+        Self {
+            key: key.into(),
+            title: title.into(),
+            width,
+            min: px(48.).min(width),
+            sortable: true,
+            trailing: false,
+        }
+    }
+
+    pub fn min_width(mut self, min: Pixels) -> Self {
+        assert!(
+            min > px(0.) && min <= self.width,
+            "minimum must fit the column"
+        );
+        self.min = min;
+        self
+    }
+    pub fn sortable(mut self, enabled: bool) -> Self {
+        self.sortable = enabled;
+        self
+    }
+    pub fn trailing(mut self, trailing: bool) -> Self {
+        self.trailing = trailing;
+        self
+    }
+}
+
+#[derive(PartialEq, Eq, PartialOrd, Ord)]
+enum Value {
+    Number(i64),
+    Text(SharedString),
+}
+
+type Build = Rc<dyn Fn(bool, &mut Window, &mut App) -> AnyElement>;
+pub(super) struct Cell {
+    sort: Value,
+    pub label: SharedString,
+    pub build: Option<Build>,
+}
+
+/// One item. IDs must be unique even in branches that start closed.
+pub struct GlassTableRow {
+    pub(super) id: usize,
+    pub(super) cells: BTreeMap<SharedString, Cell>,
+    children: Vec<Self>,
+}
+
+impl GlassTableRow {
+    pub fn new(id: usize) -> Self {
+        Self {
+            id,
+            cells: BTreeMap::new(),
+            children: Vec::new(),
+        }
+    }
+    pub fn text(mut self, key: impl Into<SharedString>, text: impl Into<SharedString>) -> Self {
+        let label = text.into();
+        self.cells.insert(
+            key.into(),
+            Cell {
+                sort: Value::Text(label.clone()),
+                label,
+                build: None,
+            },
+        );
+        self
+    }
+    /// Sort as an integer even when the rendered values have different digit counts.
+    pub fn number(mut self, key: impl Into<SharedString>, number: i64) -> Self {
+        self.cells.insert(
+            key.into(),
+            Cell {
+                sort: Value::Number(number),
+                label: number.to_string().into(),
+                build: None,
+            },
+        );
+        self
+    }
+    /// The label supplies the sort key and accessible name. The builder only runs
+    /// for visible cells and receives the active selection highlight.
+    pub fn custom<E: IntoElement>(
+        mut self,
+        key: impl Into<SharedString>,
+        label: impl Into<SharedString>,
+        build: impl Fn(bool, &mut Window, &mut App) -> E + 'static,
+    ) -> Self {
+        let label = label.into();
+        self.cells.insert(
+            key.into(),
+            Cell {
+                sort: Value::Text(label.clone()),
+                label,
+                build: Some(Rc::new(move |active, w, cx| {
+                    build(active, w, cx).into_any_element()
+                })),
+            },
+        );
+        self
+    }
+}
+
+/// A parent is itself a selectable table row. Children can be nested branches.
+pub struct GlassDisclosureTableRow(GlassTableRow);
+
+impl GlassDisclosureTableRow {
+    pub fn new(
+        mut parent: GlassTableRow,
+        children: impl IntoIterator<Item = GlassTableRow>,
+    ) -> Self {
+        parent.children.extend(children);
+        Self(parent)
+    }
+}
+
+impl From<GlassDisclosureTableRow> for GlassTableRow {
+    fn from(row: GlassDisclosureTableRow) -> Self {
+        row.0
+    }
+}
+
+#[derive(Clone, Debug, PartialEq, Eq, Default)]
+struct Order {
+    sort: Option<(SharedString, bool)>,
+    expanded: BTreeSet<usize>,
+}
+
+/// Retain this state in the host across redraws. All choices are keyed by
+/// identity, so sorting or replacing the data does not select a different row.
+#[derive(Default, Clone, Debug, PartialEq)]
+pub struct GlassTableState {
+    order: Order,
+    selection: BTreeSet<usize>,
+    cursor: Option<usize>,
+    anchor: Option<usize>,
+    pub(super) widths: BTreeMap<SharedString, Pixels>,
+    hidden: BTreeSet<SharedString>,
+}
+
+impl GlassTableState {
+    pub fn selection(&self) -> &BTreeSet<usize> {
+        &self.selection
+    }
+    pub fn current(&self) -> Option<usize> {
+        self.cursor
+    }
+    pub fn select(&mut self, id: Option<usize>) {
+        self.selection = id.into_iter().collect();
+        self.anchor = id;
+        self.cursor = id;
+    }
+    pub fn is_expanded(&self, id: usize) -> bool {
+        self.order.expanded.contains(&id)
+    }
+    /// The column key and whether the order is descending.
+    pub fn sort(&self) -> Option<(&str, bool)> {
+        self.order
+            .sort
+            .as_ref()
+            .map(|(key, descending)| (key.as_ref(), *descending))
+    }
+    pub fn sort_by(&mut self, key: impl Into<SharedString>, descending: bool) {
+        self.order.sort = Some((key.into(), descending));
+    }
+    pub fn clear_sort(&mut self) {
+        self.order.sort = None;
+    }
+    pub fn set_column_visible(&mut self, key: impl Into<SharedString>, visible: bool) {
+        let key = key.into();
+        if visible {
+            self.hidden.remove(&key);
+        } else {
+            self.hidden.insert(key);
+        }
+    }
+    pub fn column_visible(&self, key: &str) -> bool {
+        !self.hidden.contains(key)
+    }
+    pub fn set_width(&mut self, key: impl Into<SharedString>, width: Pixels) {
+        assert!(
+            width > px(0.) && f32::from(width).is_finite(),
+            "invalid column width"
+        );
+        self.widths.insert(key.into(), width);
+    }
+    /// Preferred width after a user resize, before fitting to the current window.
+    pub fn width(&self, key: &str) -> Option<Pixels> {
+        self.widths.get(key).copied()
+    }
+    pub fn reset_widths(&mut self) {
+        self.widths.clear();
+    }
+}
+
+pub(super) struct Item {
+    pub row: GlassTableRow,
+    pub depth: usize,
+    pub parent: Option<usize>,
+    pub children: Vec<usize>,
+}
+
+struct Projection {
+    order: Order,
+    ids: Rc<Vec<usize>>,
+}
+
+/// A cheap-to-clone snapshot. Retain it until the content changes. Sorting and
+/// flattening happen once per sort or disclosure change, never on wheel events.
+#[derive(Clone)]
+pub struct GlassTableData(Rc<Source>);
+
+struct Source {
+    columns: Vec<GlassTableColumn>,
+    items: HashMap<usize, Item>,
+    roots: Vec<usize>,
+    projection: RefCell<Option<Projection>>,
+}
+
+impl GlassTableData {
+    pub fn new(
+        columns: impl IntoIterator<Item = GlassTableColumn>,
+        rows: impl IntoIterator<Item = GlassTableRow>,
+    ) -> Self {
+        let columns: Vec<_> = columns.into_iter().collect();
+        let mut keys = BTreeSet::new();
+        assert!(!columns.is_empty(), "a table needs a column");
+        for column in &columns {
+            assert!(
+                keys.insert(column.key.clone()),
+                "duplicate table column {}",
+                column.key
+            );
+        }
+        fn collect(
+            items: &mut HashMap<usize, Item>,
+            rows: impl IntoIterator<Item = GlassTableRow>,
+            parent: Option<usize>,
+            depth: usize,
+        ) -> Vec<usize> {
+            rows.into_iter()
+                .map(|mut row| {
+                    let id = row.id;
+                    let children = collect(
+                        items,
+                        std::mem::take(&mut row.children),
+                        Some(id),
+                        depth + 1,
+                    );
+                    assert!(
+                        items
+                            .insert(
+                                id,
+                                Item {
+                                    row,
+                                    depth,
+                                    parent,
+                                    children
+                                }
+                            )
+                            .is_none(),
+                        "duplicate table row {id}"
+                    );
+                    id
+                })
+                .collect()
+        }
+        let mut items = HashMap::new();
+        let roots = collect(&mut items, rows, None, 0);
+        Self(Rc::new(Source {
+            columns,
+            items,
+            roots,
+            projection: RefCell::new(None),
+        }))
+    }
+
+    pub(super) fn item(&self, id: usize) -> &Item {
+        &self.0.items[&id]
+    }
+    pub(super) fn columns(&self) -> &[GlassTableColumn] {
+        &self.0.columns
+    }
+
+    /// IDs in display order, including rows below the viewport. Sorting is
+    /// stable within each sibling group. Missing cells always come last.
+    pub fn visible_rows(&self, state: &GlassTableState) -> Rc<Vec<usize>> {
+        let mut cache = self.0.projection.borrow_mut();
+        if let Some(old) = &*cache
+            && old.order == state.order
+        {
+            return old.ids.clone();
+        }
+        let sort = state
+            .order
+            .sort
+            .as_ref()
+            .filter(|(key, _)| self.columns().iter().any(|c| c.key == *key && c.sortable));
+        fn visit(
+            data: &GlassTableData,
+            state: &GlassTableState,
+            sort: Option<&(SharedString, bool)>,
+            siblings: &[usize],
+            ids: &mut Vec<usize>,
+        ) {
+            let mut sorted;
+            let order = if let Some((key, desc)) = sort {
+                sorted = siblings.to_vec();
+                sorted.sort_by(|&a, &b| {
+                    let cell = |id| data.item(id).row.cells.get(key).map(|c| &c.sort);
+                    match (cell(a), cell(b)) {
+                        (Some(a), Some(b)) if *desc => b.cmp(a),
+                        (Some(a), Some(b)) => a.cmp(b),
+                        (a, b) => b.is_some().cmp(&a.is_some()),
+                    }
+                });
+                &sorted[..]
+            } else {
+                siblings
+            };
+            for &id in order {
+                ids.push(id);
+                if state.is_expanded(id) {
+                    visit(data, state, sort, &data.item(id).children, ids);
+                }
+            }
+        }
+        let mut ids = Vec::with_capacity(self.0.roots.len());
+        visit(self, state, sort, &self.0.roots, &mut ids);
+        let ids = Rc::new(ids);
+        *cache = Some(Projection {
+            order: state.order.clone(),
+            ids: ids.clone(),
+        });
+        ids
+    }
+
+    /// Remove stale row identities after replacing a data set. Rows in closed
+    /// branches still exist and keep both selection and expansion.
+    pub fn reconcile(&self, state: &mut GlassTableState) {
+        state.selection.retain(|id| self.0.items.contains_key(id));
+        state
+            .order
+            .expanded
+            .retain(|id| self.0.items.get(id).is_some_and(|i| !i.children.is_empty()));
+        if state
+            .cursor
+            .is_some_and(|id| !self.0.items.contains_key(&id))
+        {
+            state.cursor = state.selection.first().copied();
+        }
+        if state
+            .anchor
+            .is_some_and(|id| !self.0.items.contains_key(&id))
+        {
+            state.anchor = state.cursor;
+        }
+    }
+
+    pub(super) fn fit(&self, state: &GlassTableState, width: Pixels) -> Vec<Slot> {
+        let mut slots: Vec<_> = self
+            .columns()
+            .iter()
+            .enumerate()
+            .filter(|(_, c)| state.column_visible(c.key.as_ref()))
+            .map(|(index, c)| Slot {
+                index,
+                min: c.min,
+                width: state.width(c.key.as_ref()).unwrap_or(c.width).max(c.min),
+            })
+            .collect();
+        let extra = slots.iter().fold(width, |left, slot| left - slot.width);
+        absorb(&mut slots, extra);
+        slots
+    }
+}
+
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub(super) struct Slot {
+    pub index: usize,
+    min: Pixels,
+    pub width: Pixels,
+}
+
+// AppKit gives spare width to the trailing column, then works backwards
+// when a growing column would otherwise force a neighbor below its minimum.
+fn absorb(slots: &mut [Slot], mut extra: Pixels) -> Pixels {
+    for slot in slots.iter_mut().rev() {
+        let delta = extra.max(slot.min - slot.width);
+        slot.width += delta;
+        extra -= delta;
+        if extra == px(0.) {
+            break;
+        }
+    }
+    extra
+}
+
+impl GlassTableState {
+    /// A hidden child stays selected. Keyboard navigation resumes at its
+    /// closest visible ancestor without changing the user's sort order.
+    pub fn set_expanded(&mut self, id: usize, open: bool) {
+        if open {
+            self.order.expanded.insert(id);
+        } else {
+            self.order.expanded.remove(&id);
+        }
+    }
+
+    pub(super) fn resize(
+        &mut self,
+        data: &GlassTableData,
+        start: &[Slot],
+        index: usize,
+        delta: Pixels,
+    ) {
+        if index + 1 >= start.len() {
+            return;
+        }
+        let mut slots = start.to_vec();
+        let delta = delta.max(slots[index].min - slots[index].width);
+        let remaining = absorb(&mut slots[index + 1..], -delta);
+        slots[index].width += delta + remaining;
+        for slot in slots {
+            self.set_width(data.columns()[slot.index].key.clone(), slot.width);
+        }
+    }
+
+    pub(super) fn pick(&mut self, ids: &[usize], id: usize, extend: bool, toggle: bool) {
+        if extend
+            && let Some(anchor) = self.anchor
+            && let Some(start) = ids.iter().position(|&i| i == anchor)
+            && let Some(end) = ids.iter().position(|&i| i == id)
+        {
+            if !toggle {
+                self.selection.clear();
+            }
+            self.selection.extend(&ids[start.min(end)..=start.max(end)]);
+        } else {
+            if !toggle {
+                self.selection.clear();
+            }
+            if !self.selection.insert(id) {
+                self.selection.remove(&id);
+            }
+            self.anchor = Some(id);
+        }
+        self.cursor = Some(id);
+    }
+
+    pub(super) fn navigate(
+        &mut self,
+        data: &GlassTableData,
+        ids: &[usize],
+        key: &str,
+        shift: bool,
+        page: usize,
+    ) -> Option<usize> {
+        if ids.is_empty() {
+            return None;
+        }
+        let mut cursor = self.cursor;
+        let mut current = None;
+        while let Some(id) = cursor {
+            current = ids.iter().position(|&i| i == id);
+            if current.is_some() {
+                break;
+            }
+            cursor = data.0.items.get(&id).and_then(|item| item.parent);
+        }
+        let last = ids.len() - 1;
+        let next = match key {
+            "up" | "pageup" => current.map_or(last, |i| {
+                i.saturating_sub(if key == "up" { 1 } else { page })
+            }),
+            "down" | "pagedown" => current.map_or(0, |i| {
+                i.saturating_add(if key == "down" { 1 } else { page })
+                    .min(last)
+            }),
+            "home" => 0,
+            "end" => last,
+            "left" | "right" => {
+                let i = current?;
+                let id = ids[i];
+                let item = data.item(id);
+                if self.cursor != Some(id) {
+                    i
+                } else if !item.children.is_empty() && self.is_expanded(id) != (key == "right") {
+                    self.set_expanded(id, key == "right");
+                    return Some(i);
+                } else if key == "left" {
+                    let parent = item.parent?;
+                    ids.iter().position(|&row| row == parent)?
+                } else {
+                    return None;
+                }
+            }
+            _ => return None,
+        };
+        self.pick(ids, ids[next], shift, false);
+        Some(next)
+    }
+}
