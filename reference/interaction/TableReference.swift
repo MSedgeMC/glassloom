@@ -26,6 +26,12 @@ private final class Catalog: ObservableObject {
         Entry(id: 12, title: "Surf", genre: "Electronic", tracks: 6),
         Entry(id: 13, title: "Wind", genre: "Jazz", tracks: 5),
     ]
+    private(set) var commands = [String]()
+    func move(_ index: Int, by delta: Int) {
+        commands.append(delta > 0 ? "Move down" : "Move up")
+        albums.swapAt(index, index + delta)
+    }
+
     @Published var children = [
         Entry(id: 14, title: "Blue Hour", genre: "Jazz", tracks: 11),
         Entry(id: 15, title: "Echo", genre: "Ambient", tracks: 7),
@@ -69,6 +75,13 @@ private struct Music: View {
                     } else {
                         TableRow(entry)
                     }
+                }
+            }
+            .contextMenu(forSelectionType: Int.self) { ids in
+                if model.order.isEmpty, ids.count == 1, let id = ids.first,
+                   let index = model.albums.firstIndex(where: { $0.id == id }) {
+                    Button("Move up") { model.move(index, by: -1) }.disabled(index == 0)
+                    Button("Move down") { model.move(index, by: 1) }.disabled(index == model.albums.count - 1)
                 }
             }
         }.frame(width: 560, height: 328)
@@ -148,11 +161,11 @@ private func table(in view: NSView) -> NSTableView? {
                     try JSONSerialization.data(withJSONObject: states, options: [.prettyPrinted, .sortedKeys])
                         .write(to: out.appendingPathComponent("states.json"))
                 }
-                // Compare the resulting layouts independently of the host's
-                // custom menu and drag recognizer. These are data mutations,
-                // not simulated native drag or context-menu events.
+                // Measure host edits separately from commands delivered through
+                // the SwiftUI selection menu. The edge drops use host updates.
                 var edits = [[String: Any]]()
-                @MainActor func snapshot(_ name: String) async throws {
+                var moves = [[String: Any]]()
+                @MainActor func snapshot(_ name: String, move: Bool = false) async throws {
                     try await Task.sleep(for: .milliseconds(460))
                     guard app.isActive && window.isKeyWindow else {
                         throw ReplayError(message: "Inactive table after edit")
@@ -168,9 +181,13 @@ private func table(in view: NSView) -> NSTableView? {
                         "pitch": row.height, "active": window.isKeyWindow,
                         "scale": window.backingScaleFactor, "appearance": window.effectiveAppearance.name.rawValue]
                     print(state)
-                    edits.append(state)
-                    try JSONSerialization.data(withJSONObject: edits, options: [.prettyPrinted, .sortedKeys])
-                        .write(to: out.appendingPathComponent("edits.json"))
+                    if move {
+                        moves.append(state.merging(["commands": model.commands]) { _, new in new })
+                    } else {
+                        edits.append(state)
+                    }
+                    try JSONSerialization.data(withJSONObject: move ? moves : edits, options: [.prettyPrinted, .sortedKeys])
+                        .write(to: out.appendingPathComponent(move ? "moves.json" : "edits.json"))
                 }
                 grid.scrollRowToVisible(0)
                 model.selection = 2
@@ -183,6 +200,35 @@ private func table(in view: NSView) -> NSTableView? {
                 model.order = []
                 model.albums.move(fromOffsets: IndexSet(integer: 1), toOffset: 0)
                 try await snapshot("manual")
+                // AppKit tracks menus in a nested run loop. Post the arrow and
+                // Return from outside the main actor so input can still arrive.
+                for (index, command) in ["Move down", "Move up"].enumerated() {
+                    let y = 109 + CGFloat(index * 24)
+                    try await Task.detached {
+                        recorder.mouse(.rightMouseDown, 100, y)
+                        try await Task.sleep(for: .milliseconds(100))
+                        recorder.mouse(.rightMouseUp, 100, y)
+                        try await Task.sleep(for: .milliseconds(450))
+                        recorder.key(true, "\u{f701}", 125, modifiers: [.function, .numericPad])
+                        recorder.key(false, "\u{f701}", 125, modifiers: [.function, .numericPad])
+                        try await Task.sleep(for: .milliseconds(180))
+                        recorder.key(true, "\r", 36)
+                        recorder.key(false, "\r", 36)
+                        try await Task.sleep(for: .milliseconds(400))
+                    }.value
+                    guard model.commands.count == index + 1 && model.commands.last == command else {
+                        throw ReplayError(message: "Expected \(command), received \(model.commands)")
+                    }
+                    try await snapshot(index == 0 ? "menu-down" : "menu-up", move: true)
+                }
+                model.albums.move(fromOffsets: IndexSet(integer: 0), toOffset: model.albums.count)
+                try await Task.sleep(for: .milliseconds(250))
+                grid.scrollRowToVisible(grid.numberOfRows - 1)
+                try await snapshot("edge-drop", move: true)
+                model.albums.move(fromOffsets: IndexSet(integer: model.albums.count - 1), toOffset: 0)
+                try await Task.sleep(for: .milliseconds(250))
+                grid.scrollRowToVisible(0)
+                try await snapshot("edge-return", move: true)
                 model.albums.move(fromOffsets: IndexSet(integer: 0), toOffset: 3)
                 try await snapshot("drag")
                 model.albums.move(fromOffsets: IndexSet(integer: 2), toOffset: 1)
