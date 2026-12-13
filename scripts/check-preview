@@ -60,6 +60,7 @@ capsule=evidence/interaction/library-toolbar-capsule
 "$python" scripts/verify-library-toolbar-hit.py --check-recorded
 "$python" scripts/verify-toolbar-contour.py --check-recorded
 "$python" scripts/verify-adaptive-toolbar.py
+"$python" scripts/verify-toolbar-focus.py
 "$python" scripts/verify-toolbar-contour.py --platform linux --check-recorded
 "$python" scripts/verify-toolbar-contour.py --platform windows --check-recorded
 "$python" scripts/verify-library-toolbar-motion.py "$capsule/motion/windows" --windows --reference "$capsule/motion/mac" --check-recorded
