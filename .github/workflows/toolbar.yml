@@ -32,7 +32,9 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
           persist-credentials: false
-          sparse-checkout: reference
+          sparse-checkout: |
+            reference
+            scripts
       - name: Record the native toolbar as the window shrinks and grows
         run: |
           set -eo pipefail
@@ -47,6 +49,18 @@ jobs:
           for theme in light dark; do
             mkdir -p "$root/$theme"
             STUDY_THEME="$theme" STUDY_DIR="$root/$theme" "$RUNNER_TEMP/native" -NSQuitAlwaysKeepsWindows NO
+          done
+      - name: Sweep each window width with Keyboard Navigation on
+        run: |
+          set -eo pipefail
+          root="$PWD/target/toolbar/keyboard"
+          run="$RUNNER_TEMP"
+          toggle=yes
+          . ./scripts/keyboard-navigation.sh
+          export TOOLBAR_AX_CLIENT="$RUNNER_TEMP/toolbar-ax"
+          for theme in light dark; do
+            mkdir -p "$root/$theme"
+            TOOLBAR_SWEEP=1 STUDY_THEME="$theme" STUDY_DIR="$root/$theme" "$RUNNER_TEMP/native" -NSQuitAlwaysKeepsWindows NO
           done
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
         if: always()

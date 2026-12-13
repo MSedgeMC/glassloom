@@ -74,6 +74,14 @@ struct AdaptiveToolbar: App {
             throw ReplayError(message: "Missing SwiftUI toolbar")
         }
         let folder = URL(fileURLWithPath: ProcessInfo.processInfo.environment["STUDY_DIR"]!)
+        if ProcessInfo.processInfo.environment["TOOLBAR_SWEEP"] == "1" {
+            guard NSApp.isFullKeyboardAccessEnabled else {
+                throw ReplayError(message: "Keyboard Navigation is off")
+            }
+            try await recordFocus(window, folder)
+            try await resize(window, bar, folder)
+            return
+        }
         let menus = MenuLog()
         let token = NotificationCenter.default.addObserver(forName: NSMenu.willSendActionNotification,
             object: nil, queue: .main) { notification in
@@ -150,6 +158,39 @@ struct AdaptiveToolbar: App {
         try JSONSerialization.data(withJSONObject: menus.entries, options: [.prettyPrinted, .sortedKeys])
             .write(to: folder.appendingPathComponent("menus.json"))
 
+        try await recordFocus(window, folder)
+    }
+
+    // Walk through both transitions in both directions. Read the installed
+    // item groups after AppKit has laid out each new window size.
+    @MainActor
+    func resize(_ window: NSWindow, _ bar: NSToolbar, _ folder: URL) async throws {
+        var frames = [[String: Any]]()
+        for shrinking in [true, false] {
+            for offset in 0...202 {
+                let width = shrinking ? 552 - offset : 350 + offset
+                var rect = window.frame
+                rect.size.width = CGFloat(width)
+                window.setFrame(rect, display: true)
+                try await Task.sleep(for: .milliseconds(16))
+                window.contentView?.layoutSubtreeIfNeeded()
+                let items = (bar.visibleItems ?? []).filter {
+                    $0.itemIdentifier != .space && $0.itemIdentifier != .flexibleSpace
+                }
+                let labels = items.flatMap { item -> [String] in
+                    if let group = item as? NSToolbarItemGroup { return group.subitems.map { $0.label } }
+                    return [item.label]
+                }
+                frames.append(["width": window.frame.width, "inline": labels,
+                               "active": window.isKeyWindow, "shrinking": shrinking])
+            }
+        }
+        try JSONSerialization.data(withJSONObject: frames, options: [.sortedKeys])
+            .write(to: folder.appendingPathComponent("resize.json"))
+    }
+
+    @MainActor
+    func recordFocus(_ window: NSWindow, _ folder: URL) async throws {
         // Ask the native AX controls for focus, then observe what actually
         // survives resizing. Record the result even when AppKit refuses.
         let focus = folder.appendingPathComponent("focus")
