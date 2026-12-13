@@ -90,6 +90,15 @@ jobs:
           root="$PWD/target/outlines"
           mkdir -p "$root"
           cp target/table/host.txt "$root/"
+          swift -e 'import AppKit; import ApplicationServices; print("externalAX", AXIsProcessTrusted()); print("voiceOver", NSWorkspace.shared.isVoiceOverEnabled)' > "$root/access.txt"
+          cat "$root/access.txt"
+          for theme in light dark; do
+            for control in table sidebar; do
+              out="$root/navigation/$control/$theme/gpui"
+              mkdir -p "$out"
+              target/debug/glassloom-probe --navigate-"$control" "$out" "$theme" > "$out/app.log"
+            done
+          done
           for theme in light dark; do
             list="$root/sidebar/$theme"
             table="$root/table/$theme/gpui"

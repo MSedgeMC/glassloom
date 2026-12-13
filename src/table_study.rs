@@ -1,6 +1,6 @@
 //! Replay the shared layout example inside an active, appearance-scoped GPUI window.
 #[path = "../crates/glassloom/examples/table/scene.rs"]
-mod scene;
+pub(super) mod scene;
 use gpui::{
     App, Application, Bounds, Keystroke, WindowBounds, WindowOptions, prelude::*, px, size,
 };

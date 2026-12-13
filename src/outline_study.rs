@@ -1,9 +1,12 @@
 //! Repeat the table and sidebar studies with AppKit actions for specific
 //! steps. Missing targets fail the replay instead of falling back to input.
-use gpui::Window;
+use gpui::{
+    App, Application, Bounds, Keystroke, Window, WindowBounds, WindowOptions, prelude::*, px, size,
+};
 use std::{
     ffi::{CString, c_char, c_void},
-    path::Path,
+    path::{Path, PathBuf},
+    time::Duration,
 };
 
 unsafe extern "C" {
@@ -12,6 +15,7 @@ unsafe extern "C" {
         file: *const c_char,
         step: *const c_char,
         input: *const c_char,
+        navigation: bool,
     ) -> bool;
     fn probe_outline_action(view: *mut c_void, action: u8, name: *const c_char) -> bool;
 }
@@ -24,6 +28,9 @@ pub enum Action {
     Sort,
     Press,
     Menu,
+    Reveal,
+    Focus,
+    RejectStale,
 }
 
 impl Action {
@@ -72,6 +79,10 @@ pub fn sidebar(step: &str) -> Option<(Action, &'static str)> {
 }
 
 pub fn record(w: &Window, dir: &Path, step: &str, action: Option<(Action, &str)>) {
+    snapshot(w, dir, step, action, false)
+}
+
+fn snapshot(w: &Window, dir: &Path, step: &str, action: Option<(Action, &str)>, navigation: bool) {
     let path = CString::new(dir.join("outline.jsonl").as_os_str().as_encoded_bytes()).unwrap();
     let step = CString::new(step).unwrap();
     let action = CString::new(action.map_or("", |(_, name)| name)).unwrap();
@@ -81,6 +92,133 @@ pub fn record(w: &Window, dir: &Path, step: &str, action: Option<(Action, &str)>
             path.as_ptr(),
             step.as_ptr(),
             action.as_ptr(),
+            navigation,
         )
+    });
+}
+
+// The short sidebar fits six lines, including both section headings.
+// The table retains its normal size for direct comparison with SwiftUI.
+enum Input {
+    Initial,
+    AX(Action, &'static str),
+    Key(&'static str),
+}
+
+pub fn navigate(dir: PathBuf, dark: bool, table: bool) {
+    use Action::*;
+    use Input::*;
+    let steps: &[(&str, Input)] = if table {
+        &[
+            ("initial", Initial),
+            ("bottom", AX(Reveal, "Wind")),
+            ("first", AX(Select, "Albums")),
+            ("last", AX(Focus, "Wind")),
+            ("previous", Key("up")),
+            ("top", AX(Reveal, "Albums")),
+            ("return", AX(Select, "Surf")),
+            ("sorted", AX(Sort, "Tracks")),
+            ("reverse", AX(Sort, "Tracks, ascending")),
+            ("restored", AX(Sort, "Title")),
+            ("folder", AX(Focus, "Albums")),
+            ("expanded", AX(Expand, "Albums")),
+            ("end", AX(Select, "Wind")),
+            ("child", AX(Select, "Blue Hour")),
+            ("closed", AX(Collapse, "Albums")),
+        ]
+    } else {
+        &[
+            ("initial", Initial),
+            ("local", AX(Select, "Local")),
+            ("expanded", AX(Expand, "Local")),
+            ("projects", AX(Expand, "Projects")),
+            ("design", AX(Expand, "Design")),
+            ("deep", AX(Reveal, "Icons")),
+            ("icons", AX(Focus, "Icons")),
+            ("first", AX(Select, "Inbox")),
+            ("last", AX(Select, "Notes")),
+            ("previous", Key("up")),
+            ("fold", AX(Collapse, "Projects")),
+            ("stale-child", AX(RejectStale, "Icons")),
+            ("reopen", AX(Expand, "Projects")),
+            ("insert", Key("i")),
+            ("shared", AX(Focus, "Shared")),
+            ("reverse", Key("m")),
+            ("remove", Key("d")),
+            ("stale-slot", AX(RejectStale, "Shared")),
+            ("next", Key("down")),
+        ]
+    };
+    if table {
+        run(dir, dark, (560., 328.), steps, || {
+            super::table_study::scene::Library::new(true)
+        });
+    } else {
+        run(dir, dark, (520., 192.), steps, || {
+            super::sidebar_study::scene::Library::new(true)
+        });
+    }
+}
+
+fn run<T: Render + 'static>(
+    dir: PathBuf,
+    dark: bool,
+    dimensions: (f32, f32),
+    steps: &'static [(&'static str, Input)],
+    build: fn() -> T,
+) {
+    std::fs::write(dir.join("outline.jsonl"), []).unwrap();
+    Application::new().run(move |cx: &mut App| {
+        let bounds = Bounds::centered(None, size(px(dimensions.0), px(dimensions.1)), cx);
+        let handle = cx
+            .open_window(
+                WindowOptions {
+                    window_bounds: Some(WindowBounds::Windowed(bounds)),
+                    ..Default::default()
+                },
+                |w, cx| {
+                    crate::mac::set_capture_appearance(w, dark);
+                    cx.new(|_| build())
+                },
+            )
+            .unwrap();
+        cx.activate(true);
+        cx.spawn(async move |cx| {
+            cx.background_executor()
+                .timer(Duration::from_millis(500))
+                .await;
+            for &(name, ref input) in steps {
+                println!("navigation {name}");
+                let action = match *input {
+                    Input::Initial => None,
+                    Input::AX(action, label) => {
+                        handle
+                            .update(cx, |_, w, _| action.invoke(w, label))
+                            .unwrap();
+                        Some((action, label))
+                    }
+                    Input::Key(key) => {
+                        gpui::AnyWindowHandle::from(handle)
+                            .update(cx, |_, w, app| {
+                                w.dispatch_keystroke(Keystroke::parse(key).unwrap(), app);
+                            })
+                            .unwrap();
+                        None
+                    }
+                };
+                cx.background_executor()
+                    .timer(Duration::from_millis(250))
+                    .await;
+                let capture = handle
+                    .update(cx, |_, w, _| {
+                        snapshot(w, &dir, name, action, true);
+                        crate::mac::capture(w, &dir.join(format!("{name}.png")))
+                    })
+                    .unwrap();
+                assert!(capture.await.unwrap());
+            }
+            cx.update(|cx| cx.quit()).unwrap();
+        })
+        .detach();
     });
 }
