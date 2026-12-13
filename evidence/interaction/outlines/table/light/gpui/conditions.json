@@ -32,6 +32,17 @@
     "reduceTransparency" : true,
     "scale" : 1
   },
+  "branch-idle.png" : {
+    "appearance" : "NSAppearanceNameAqua",
+    "applicationActive" : true,
+    "increaseContrast" : false,
+    "keyWindow" : true,
+    "mainWindow" : true,
+    "os" : "Version 26.7.3 (Build 25G342)",
+    "reduceMotion" : true,
+    "reduceTransparency" : true,
+    "scale" : 1
+  },
   "branch.png" : {
     "appearance" : "NSAppearanceNameAqua",
     "applicationActive" : true,
@@ -175,6 +186,17 @@
     "reduceTransparency" : true,
     "scale" : 1
   },
+  "drag-idle.png" : {
+    "appearance" : "NSAppearanceNameAqua",
+    "applicationActive" : true,
+    "increaseContrast" : false,
+    "keyWindow" : true,
+    "mainWindow" : true,
+    "os" : "Version 26.7.3 (Build 25G342)",
+    "reduceMotion" : true,
+    "reduceTransparency" : true,
+    "scale" : 1
+  },
   "drag.png" : {
     "appearance" : "NSAppearanceNameAqua",
     "applicationActive" : true,
@@ -208,6 +230,17 @@
     "reduceTransparency" : true,
     "scale" : 1
   },
+  "edge-drop-idle.png" : {
+    "appearance" : "NSAppearanceNameAqua",
+    "applicationActive" : true,
+    "increaseContrast" : false,
+    "keyWindow" : true,
+    "mainWindow" : true,
+    "os" : "Version 26.7.3 (Build 25G342)",
+    "reduceMotion" : true,
+    "reduceTransparency" : true,
+    "scale" : 1
+  },
   "edge-drop.png" : {
     "appearance" : "NSAppearanceNameAqua",
     "applicationActive" : true,
@@ -220,6 +253,17 @@
     "scale" : 1
   },
   "edge-pending.png" : {
+    "appearance" : "NSAppearanceNameAqua",
+    "applicationActive" : true,
+    "increaseContrast" : false,
+    "keyWindow" : true,
+    "mainWindow" : true,
+    "os" : "Version 26.7.3 (Build 25G342)",
+    "reduceMotion" : true,
+    "reduceTransparency" : true,
+    "scale" : 1
+  },
+  "edge-return-idle.png" : {
     "appearance" : "NSAppearanceNameAqua",
     "applicationActive" : true,
     "increaseContrast" : false,
@@ -440,6 +484,17 @@
     "scale" : 1
   },
   "near.png" : {
+    "appearance" : "NSAppearanceNameAqua",
+    "applicationActive" : true,
+    "increaseContrast" : false,
+    "keyWindow" : true,
+    "mainWindow" : true,
+    "os" : "Version 26.7.3 (Build 25G342)",
+    "reduceMotion" : true,
+    "reduceTransparency" : true,
+    "scale" : 1
+  },
+  "nested-idle.png" : {
     "appearance" : "NSAppearanceNameAqua",
     "applicationActive" : true,
     "increaseContrast" : false,
