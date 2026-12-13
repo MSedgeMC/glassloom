@@ -7,7 +7,7 @@
 +        let mut desc = D3D11_TEXTURE2D_DESC {
              Width: width,
              Height: height,
-@@ -1188,5 +1188,18 @@
+@@ -1188,5 +1188,24 @@
              MiscFlags: 0,
          };
 -        device.CreateTexture2D(&desc, None, Some(&mut output))?;
@@ -15,10 +15,16 @@
 +        // the 8x surface to 64 MiB, and keep the original 4x allocation
 +        // for larger windows, unsupported adapters or low memory.
 +        if u64::from(width) * u64::from(height) <= 2 * 1024 * 1024
-+            && device.CheckMultisampleQualityLevels(RENDER_TARGET_FORMAT, 8).unwrap_or(0) > 0
++            && device
++                .CheckMultisampleQualityLevels(RENDER_TARGET_FORMAT, 8)
++                .unwrap_or(0)
++                > 0
 +        {
 +            desc.SampleDesc.Count = 8;
-+            if device.CreateTexture2D(&desc, None, Some(&mut output)).is_err() {
++            if device
++                .CreateTexture2D(&desc, None, Some(&mut output))
++                .is_err()
++            {
 +                desc.SampleDesc.Count = PATH_MULTISAMPLE_COUNT;
 +            }
 +        }
