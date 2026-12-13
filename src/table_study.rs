@@ -6,7 +6,10 @@ use gpui::{
 };
 use std::{path::PathBuf, time::Duration};
 
-pub fn run(dir: PathBuf, dark: bool) {
+pub fn run(dir: PathBuf, dark: bool, access: bool) {
+    if access {
+        std::fs::write(dir.join("outline.jsonl"), []).unwrap();
+    }
     Application::new().run(move |cx: &mut App| {
         let bounds = Bounds::centered(None, size(px(560.), px(328.)), cx);
         let handle = cx
@@ -32,73 +35,42 @@ pub fn run(dir: PathBuf, dark: bool) {
             {
                 let parts: Vec<_> = line.split(':').collect();
                 let name = parts[0];
-                match &parts[..] {
-                    [_] => {}
-                    [_, key] => {
-                        gpui::AnyWindowHandle::from(handle)
-                            .update(cx, |_, w, app| {
-                                w.dispatch_keystroke(Keystroke::parse(key).unwrap(), app);
-                            })
-                            .unwrap();
-                    }
-                    [_, "invoke", command] => {
-                        // Navigate through enabled commands, including the
-                        // two unavailable upward moves on the first row.
-                        let keys: &[&str] = match *command {
-                            "Move down" => &["down", "down", "enter"],
-                            "Move up" => &["down", "down", "down", "enter"],
-                            _ => unreachable!(),
-                        };
-                        for key in keys {
+                let action = access.then(|| crate::outline_study::table(name)).flatten();
+                if let Some((request, label)) = action {
+                    handle
+                        .update(cx, |_, w, _| request.invoke(w, label))
+                        .unwrap();
+                } else {
+                    match &parts[..] {
+                        [_] => {}
+                        [_, key] => {
                             gpui::AnyWindowHandle::from(handle)
                                 .update(cx, |_, w, app| {
                                     w.dispatch_keystroke(Keystroke::parse(key).unwrap(), app);
                                 })
                                 .unwrap();
-                            cx.background_executor()
-                                .timer(Duration::from_millis(90))
-                                .await;
                         }
-                    }
-                    [_, "release" | "cancel-release", x, y] => {
-                        if parts[1] == "cancel-release" {
-                            gpui::AnyWindowHandle::from(handle)
-                                .update(cx, |_, w, app| {
-                                    w.dispatch_keystroke(Keystroke::parse("escape").unwrap(), app);
-                                })
-                                .unwrap();
-                        }
-                        let pos = gpui::point(px(x.parse().unwrap()), px(y.parse().unwrap()));
-                        handle
-                            .update(cx, |_, w, _| crate::mac::strength_pointer(w, 2, pos))
-                            .unwrap();
-                    }
-                    [_, x, y] | [_, "right-click", x, y] => {
-                        let pos = gpui::point(px(x.parse().unwrap()), px(y.parse().unwrap()));
-                        for phase in if parts.len() == 4 { [3, 4] } else { [0, 2] } {
-                            handle
-                                .update(cx, |_, w, _| crate::mac::strength_pointer(w, phase, pos))
-                                .unwrap();
-                            cx.background_executor()
-                                .timer(Duration::from_millis(70))
-                                .await;
-                        }
-                    }
-                    [_, x, y, u, v] | [_, "cancel-drag" | "hold", x, y, u, v] => {
-                        let [x, y, u, v] = [x, y, u, v].map(|s| s.parse::<f32>().unwrap());
-                        for (phase, a, b) in [
-                            (0, x, y),
-                            (1, (x + u) / 2., (y + v) / 2.),
-                            (1, u, v),
-                            (2, u, v),
-                        ] {
-                            if phase == 2 && parts[1] == "hold" {
+                        [_, "invoke", command] => {
+                            // Navigate through enabled commands, including the
+                            // two unavailable upward moves on the first row.
+                            let keys: &[&str] = match *command {
+                                "Move down" => &["down", "down", "enter"],
+                                "Move up" => &["down", "down", "down", "enter"],
+                                _ => unreachable!(),
+                            };
+                            for key in keys {
+                                gpui::AnyWindowHandle::from(handle)
+                                    .update(cx, |_, w, app| {
+                                        w.dispatch_keystroke(Keystroke::parse(key).unwrap(), app);
+                                    })
+                                    .unwrap();
                                 cx.background_executor()
-                                    .timer(Duration::from_millis(1100))
+                                    .timer(Duration::from_millis(90))
                                     .await;
-                                break;
                             }
-                            if phase == 2 && parts[1] == "cancel-drag" {
+                        }
+                        [_, "release" | "cancel-release", x, y] => {
+                            if parts[1] == "cancel-release" {
                                 gpui::AnyWindowHandle::from(handle)
                                     .update(cx, |_, w, app| {
                                         w.dispatch_keystroke(
@@ -107,31 +79,77 @@ pub fn run(dir: PathBuf, dark: bool) {
                                         );
                                     })
                                     .unwrap();
+                            }
+                            let pos = gpui::point(px(x.parse().unwrap()), px(y.parse().unwrap()));
+                            handle
+                                .update(cx, |_, w, _| crate::mac::strength_pointer(w, 2, pos))
+                                .unwrap();
+                        }
+                        [_, x, y] | [_, "right-click", x, y] => {
+                            let pos = gpui::point(px(x.parse().unwrap()), px(y.parse().unwrap()));
+                            for phase in if parts.len() == 4 { [3, 4] } else { [0, 2] } {
+                                handle
+                                    .update(cx, |_, w, _| {
+                                        crate::mac::strength_pointer(w, phase, pos)
+                                    })
+                                    .unwrap();
                                 cx.background_executor()
-                                    .timer(Duration::from_millis(80))
+                                    .timer(Duration::from_millis(70))
                                     .await;
                             }
-                            handle
-                                .update(cx, |_, w, _| {
-                                    crate::mac::strength_pointer(
-                                        w,
-                                        phase,
-                                        gpui::point(px(a), px(b)),
-                                    )
-                                })
-                                .unwrap();
-                            cx.background_executor()
-                                .timer(Duration::from_millis(60))
-                                .await;
                         }
+                        [_, x, y, u, v] | [_, "cancel-drag" | "hold", x, y, u, v] => {
+                            let [x, y, u, v] = [x, y, u, v].map(|s| s.parse::<f32>().unwrap());
+                            for (phase, a, b) in [
+                                (0, x, y),
+                                (1, (x + u) / 2., (y + v) / 2.),
+                                (1, u, v),
+                                (2, u, v),
+                            ] {
+                                if phase == 2 && parts[1] == "hold" {
+                                    cx.background_executor()
+                                        .timer(Duration::from_millis(1100))
+                                        .await;
+                                    break;
+                                }
+                                if phase == 2 && parts[1] == "cancel-drag" {
+                                    gpui::AnyWindowHandle::from(handle)
+                                        .update(cx, |_, w, app| {
+                                            w.dispatch_keystroke(
+                                                Keystroke::parse("escape").unwrap(),
+                                                app,
+                                            );
+                                        })
+                                        .unwrap();
+                                    cx.background_executor()
+                                        .timer(Duration::from_millis(80))
+                                        .await;
+                                }
+                                handle
+                                    .update(cx, |_, w, _| {
+                                        crate::mac::strength_pointer(
+                                            w,
+                                            phase,
+                                            gpui::point(px(a), px(b)),
+                                        )
+                                    })
+                                    .unwrap();
+                                cx.background_executor()
+                                    .timer(Duration::from_millis(60))
+                                    .await;
+                            }
+                        }
+                        _ => panic!("unexpected table step"),
                     }
-                    _ => panic!("unexpected table step"),
                 }
                 cx.background_executor()
                     .timer(Duration::from_millis(240))
                     .await;
                 let capture = handle
                     .update(cx, |_, w, _| {
+                        if access {
+                            crate::outline_study::record(w, &dir, name, action);
+                        }
                         crate::mac::capture(w, &dir.join(format!("{name}.png")))
                     })
                     .unwrap();
