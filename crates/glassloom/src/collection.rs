@@ -282,7 +282,7 @@ impl GlassScrollView {
         end_inset: Pixels,
         build: impl FnMut(usize, &mut Window, &mut App) -> E + 'static,
     ) -> impl IntoElement {
-        self.keyed_items(count, cell, end_inset, |index| index, build)
+        self.keyed_items(count, cell, (px(0.), end_inset), |index| index, build)
     }
 
     // Preserve the GPUI element path and its accessibility peer when a
@@ -291,7 +291,7 @@ impl GlassScrollView {
         self,
         count: usize,
         cell: Size<Pixels>,
-        end_inset: Pixels,
+        (start_inset, end_inset): (Pixels, Pixels),
         key: impl Fn(usize) -> usize + 'static,
         mut build: impl FnMut(usize, &mut Window, &mut App) -> E + 'static,
     ) -> impl IntoElement {
@@ -318,17 +318,21 @@ impl GlassScrollView {
         };
         let (w, h) = xy(self.length, across);
         let (cw, ch) = xy(tracks.cell, breadth);
+        // The leading padding scrolls with the content, so the outgoing row
+        // can pass underneath a pinned header. Keep jump math in row space.
+        let leading = dimension(start_inset, 0.).min(self.length);
+        let available = self.length - leading;
         // A list that already fits can reveal every row without scrolling.
-        let end_inset = if tracks.extent() > self.length {
+        let end_inset = if tracks.extent() > available {
             dimension(end_inset, 0.)
         } else {
             0.
         };
-        let (full_w, full_h) = xy(tracks.extent() + end_inset, across);
+        let (full_w, full_h) = xy(leading + tracks.extent() + end_inset, across);
         let handle = &self.reader.handle;
         let current = handle.offset();
         let offset = tracks.offset(
-            self.length,
+            available,
             -f32::from(if horizontal { current.x } else { current.y }),
             self.reader.pending.take(),
             end_inset,
@@ -372,12 +376,14 @@ impl GlassScrollView {
                         )
                     };
                     let mut visible = Vec::<AnyElement>::new();
-                    for index in tracks.visible(start.into(), end.into()) {
+                    for index in
+                        tracks.visible(f32::from(start) - leading, f32::from(end) - leading)
+                    {
                         if !lanes.contains(&(index % tracks.lanes)) {
                             continue;
                         }
                         let (dx, dy) = xy(
-                            (index / tracks.lanes) as f32 * tracks.stride(),
+                            leading + (index / tracks.lanes) as f32 * tracks.stride(),
                             (index % tracks.lanes) as f32 * (breadth + tracks.gap),
                         );
                         let mut item = div()

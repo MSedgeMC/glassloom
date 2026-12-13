@@ -28,9 +28,13 @@ def replay(pid, scale, window, out):
         time.sleep(.08)
 
     history = []
-    for name, args in steps():
+    # Exercise pointer capture outside the track and Shift selection separately
+    # from the cross-platform reference sequence.
+    extra = [("thumb-top", [551, 240, 551, 75]), ("thumb-bottom", [551, 150, 551, 320]),
+             ("range", ["shift+Up"]), ("unextend", ["shift+Down"])]
+    for name, args in [*steps(), *extra]:
         if len(args) == 1:
-            send("key", args[0].capitalize())
+            send("key", args[0] if "+" in args[0] else args[0].capitalize())
         elif args:
             x, y, *end = [round(int(n) * scale) for n in args]
             send("mousemove", "--window", window, str(x), str(y))
@@ -42,10 +46,20 @@ def replay(pid, scale, window, out):
                 send("mouseup", "1")
         time.sleep(.22)
         snapshot("x11", window, str(out / (name + ".png")))
+        views = list(descendants(table))
         nodes = [dict(role=n.get_role_name(), label=n.get_name(),
                       selected=n.get_state_set().contains(Atspi.StateType.SELECTED))
-                 for n in descendants(table) if n.get_name()]
-        record(out, history, name, nodes=nodes, focused=table.get_state_set().contains(Atspi.StateType.FOCUSED))
+                 for n in views if n.get_name()]
+        focus = [n.get_name() for n in views if n.get_state_set().contains(Atspi.StateType.FOCUSED)]
+        details = {}
+        if name == "next":
+            selected = next(n for n in views if n.get_role_name() == "table row" and n.get_name() == "Cascade")
+        if name in ("next", "numeric", "reverse", "restored"):
+            def top(node):
+                return node.get_component_iface().get_extents(Atspi.CoordType.WINDOW).y
+
+            details["retained"] = [selected.get_name(), top(selected) - top(table)]
+        record(out, history, name, nodes=nodes, focus=focus, **details)
 
 
 if __name__ == "__main__":

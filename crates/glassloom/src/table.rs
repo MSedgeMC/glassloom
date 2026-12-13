@@ -1,5 +1,7 @@
 //! A virtualized desktop table with a fixed header and hierarchical rows.
 mod model;
+#[cfg(test)]
+mod tests;
 mod views;
 use crate::{GlassScrollAnchor, GlassScrollReader, GlassScrollView, focus};
 use gpui::{
@@ -330,10 +332,10 @@ impl RenderOnce for GlassTable {
         });
         let rows = view.clone();
         let keys = ids.clone();
-        let scroll = GlassScrollView::vertical("body", &reader, body).keyed_items(
+        let scroll = GlassScrollView::vertical("body", &reader, body + px(TOP)).keyed_items(
             count,
             size(width, px(ROW)),
-            px(END),
+            (px(TOP), px(END)),
             move |i| keys[i],
             move |i, w, cx| rows.row(ids[i], i, w, cx),
         );
@@ -382,7 +384,7 @@ impl RenderOnce for GlassTable {
             .track_focus(&focus)
             .tab_stop(true)
             .child(view.header(cx))
-            .child(div().flex_none().ml(px(LEFT)).mt(px(TOP)).child(scroll))
+            .child(div().flex_none().ml(px(LEFT)).child(scroll))
             .children(view.scrollbar(count, &reader))
             .child(input);
         #[cfg(gpui_accesskit)]

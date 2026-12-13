@@ -31,7 +31,15 @@ impl View {
             .pl(px(LEFT))
             .border_b_1()
             .border_color(rule)
-            .text_size(px(11.));
+            .text_size(px(11.))
+            .child(
+                div()
+                    .absolute()
+                    .left(px(LEFT - 1.))
+                    .w(px(1.))
+                    .h(px(16.))
+                    .bg(rule),
+            );
         for (i, slot) in self.slots.iter().enumerate() {
             let column = &self.data.columns()[slot.index];
             let key = column.key.clone();
@@ -157,7 +165,15 @@ impl View {
         let extent = rows + px(END);
         let limit = extent - self.body;
         let track = self.body + px(TOP - 6.);
-        let thumb = (track * (f32::from(self.body) / f32::from(extent))).max(px(24.));
+        if track <= px(24.) {
+            return None;
+        }
+        // The top content inset contributes to both the visible and full
+        // height. Keep its fixed portion in the knob at either end.
+        let fraction = f32::from(self.body + px(TOP)) / f32::from(extent + px(TOP));
+        let thumb = (track * fraction + px(TOP))
+            .max(px(24.))
+            .min(track - px(1.));
         let travel = track - thumb;
         if travel <= px(0.) {
             return None;
@@ -174,7 +190,7 @@ impl View {
                 .w(px(11.))
                 .h(thumb)
                 .rounded(px(5.5))
-                .bg(rgb(if self.dark { 0x999999 } else { 0x797979 }))
+                .bg(rgb(if self.dark { 0x9f9f9f } else { 0x7a7a7a }))
                 .on_mouse_down(MouseButton::Left, move |e, w, cx| {
                     w.prevent_default();
                     cx.stop_propagation();
@@ -273,8 +289,8 @@ impl View {
         let branch = !item.children.is_empty();
         let active = selected && self.active;
         let bg = match (selected, active, self.dark) {
-            (_, true, true) => 0x0059d0,
-            (_, true, false) => 0x0063e1,
+            (_, true, true) => 0x0059d1,
+            (_, true, false) => 0x0064e1,
             (true, _, true) => 0x464646,
             (true, _, false) => 0xdcdcdc,
             _ if index % 2 == 0 => {
