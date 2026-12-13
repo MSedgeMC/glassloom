@@ -85,7 +85,9 @@ pub fn run(dir: PathBuf, dark: bool, focus: bool) {
                     // Keep the first presentation as well as the settled
                     // frame. Do not repeat the key or force a redraw.
                     let early = handle
-                        .update(cx, |_, w, _| crate::mac::capture(w, &dir.join("cancel-early.png")))
+                        .update(cx, |_, w, _| {
+                            crate::mac::capture(w, &dir.join("cancel-early.png"))
+                        })
                         .unwrap();
                     assert!(early.await.unwrap());
                     cx.background_executor()

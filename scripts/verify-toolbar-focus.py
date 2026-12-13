@@ -21,8 +21,15 @@ EXPECTED = {
     "everything": "More", "show": NAV, "organize": TOOLS, "enter-group": "Pin",
     "choose-share": "Share", "promoted": "Share", "chosen-action": "Share",
 }
-POPUPS = {"all", "first", "second", "more", "pin", "selected", "same-items", "open",
-          "show", "organize", "enter-group", "choose-share"}
+# Center of the painted selection. The pane changes within a fixed 640 pt
+# window. At 520 pt the child opens left. At 400 pt it must move to the
+# right or it covers the relocated parent, even if AX focus is still correct.
+POPUPS = {
+    "all": (395, 64), "first": (516, 64), "second": (516, 88),
+    "more": (552, 64), "pin": (440, 64), "selected": (440, 112),
+    "same-items": (550, 112), "open": (552, 64), "show": (395, 64),
+    "organize": (395, 88), "enter-group": (508, 88), "choose-share": (508, 136),
+}
 MIDDLE = {"partial", "next-action", "moved", "more", "pin", "selected", "hide",
           "open", "reordered", "original", "leave"}
 SMALL = {"collapsed", "all", "first", "second", "more-items", "everything", "show",
@@ -43,7 +50,17 @@ def ring(path, scale, expected, popup):
     top = accent[:round(47*scale), round(140*scale):]
     outside = accent[round(165*scale):round(212*scale)]
     menu = accent[round(49*scale):round(161*scale)]
-    assert (menu.sum() > 500 * scale**2) == popup, (path, menu.sum())
+    assert (menu.sum() > 500 * scale**2) == bool(popup), (path, menu.sum())
+    if popup:
+        # Use the longest contiguous band to ignore small blue glyphs.
+        cols = np.flatnonzero(menu.sum(axis=0) > 12 * scale)
+        band = max(np.split(cols, np.flatnonzero(np.diff(cols) > 1) + 1), key=len)
+        assert len(band) >= 42 * scale, path
+        rows = np.flatnonzero(menu[:, band].sum(axis=1) > 30 * scale)
+        assert len(rows) >= 20 * scale, path
+        center = (band[0] + band[-1] + 1) / (2 * scale)
+        center_y = (rows[0] + rows[-1] + 1) / (2 * scale) + 49
+        assert abs(center - popup[0]) <= 12 and abs(center_y - popup[1]) <= 2, (path, center, center_y)
     if expected == "Library":
         assert top.sum() < 30 * scale**2 and outside.sum() > 250 * scale**2, path
         return None
@@ -60,6 +77,7 @@ def replay(folder, platform, scale):
                if line.startswith("action ")]
     assert actions == ["action 520 Next", "action 640 Share", "action 640 Share"], (folder, actions)
     trace = []
+    early = {}
     for state in states:
         step, nodes = state["step"], state["controls"]
         assert state.get("key", True), (folder, step)
@@ -86,18 +104,60 @@ def replay(folder, platform, scale):
             elif step == "remove":
                 labels.remove("Share")
             assert sorted(visible) == sorted(labels + ["Library"]), (folder, step, visible)
-        x = ring(folder / f"{step}.png", scale, EXPECTED[step], popup)
+        x = ring(folder / f"{step}.png", scale, EXPECTED[step], POPUPS.get(step))
         if x is not None:
             width = 360 if step in SMALL else 520 if step in MIDDLE else 400 if step == "same-items" else 640
             target = width - 26 if popup or EXPECTED[step] == "More" else {
                 "Next": 319 if width == 520 else 420, "Share": 562, "Add": 614,
             }[EXPECTED[step]]
             assert abs(x-target) <= 2, (folder, step, x, target)
+        if "early" in state:
+            labels = [n["label"] for n in state["early"] if n["focused"]]
+            sample = folder / f"{step}-early.png"
+            try:
+                ring_x = ring(sample, scale, EXPECTED[step], POPUPS.get(step))
+                painted = abs(ring_x - target) <= 2
+            except AssertionError:
+                painted = False
+            early[step] = dict(focus=labels, paint_matches=painted)
         trace.append(dict(step=step, focus=focused[0]["label"], role=focused[0]["role"], toolbar_ring_x_pt=x))
-    return dict(scale=scale, actions=actions, transitions=trace)
+    return dict(scale=scale, actions=actions, early=early, transitions=trace)
+
+
+def native(folder):
+    """Measure the system's focus policy separately from Glassloom keyboard navigation."""
+    records = read(folder / "tree.json")
+    steps = ["start", "collapsed", "partial", "wide", "share", "moved", "more-items", "restored"]
+    assert [s["step"] for s in records] == steps, folder
+    commands = ["Previous", "Next", "Pin", "Copy", "Share", "Add"]
+    results = []
+    for state in records:
+        step = state["step"]
+        controls = state["controls"]
+        assert any(n["role"] == "AXToolbar" for n in controls), (folder, step)
+        visible = [n for n in controls if n["role"] == "AXButton" and n["label"] in commands]
+        labels = [] if step in SMALL else commands[:2] if step in MIDDLE else commands
+        assert [n["label"] for n in visible] == labels, (folder, step, visible)
+        assert all(n["enabled"] == (n["label"] != "Copy") for n in visible), (folder, step)
+        more = [n for n in controls if n["role"] == "AXPopUpButton" and n["enabled"]]
+        assert len(more) == int(labels != commands), (folder, step, more)
+        request = {"start": "Next", "share": "Share"}.get(step, "")
+        focused = [n for n in controls if n.get("focused")]
+        assert focused == [state["focused"]], (folder, step, focused)
+        assert state["request"] == request
+        if request:
+            assert state["matches"] == 1 and state["result"] == 0, state
+            assert focused[0]["label"] == request, (folder, step)
+        results.append(dict(step=step, request=request, keyboard_navigation=state["keyboardNavigation"],
+                            role=focused[0]["role"], focus=focused[0]["label"], inline=labels))
+    return results
 
 
 def verify(platform, path):
+    if platform == "swiftui":
+        results = {theme: native(path / theme / "focus") for theme in ("light", "dark")}
+        print(platform, "2 replays, 16 external AX observations")
+        return results
     if platform == "linux":
         cases = [(f"x11/{s}", s) for s in (1, 1.25, 1.5, 2)]
         cases += [(f"wayland/{theme}/{s}", s) for theme in ("light", "dark") for s in (1, 2)]
@@ -111,7 +171,7 @@ def verify(platform, path):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--record", action="store_true")
-    platforms = ("mac", "linux", "windows")
+    platforms = ("swiftui", "mac", "linux", "windows")
     for platform in platforms:
         parser.add_argument("--" + platform, type=Path)
     args = parser.parse_args()
