@@ -40,6 +40,29 @@ def replay(pid, scale, window, out, backend, pointer):
             subprocess.run(["xdotool", "key", "+".join(keys)], check=True)
         time.sleep(.08)
 
+    def top(node):
+        return node.get_component_iface().get_extents(Atspi.CoordType.WINDOW).y
+
+    def check_interrupted_drag():
+        # Harbor stays visible at both scroll limits. Track the same accessible
+        # row through the scroll, the transfer of focus and the return.
+        harbor = next(n for n in descendants(table)
+                      if n.get_role_name() == "table row" and n.get_name() == "Harbor")
+        origin = top(harbor)
+        pointer("move", 100, 229)
+        pointer("press")
+        try:
+            pointer("move", 100, 325)
+            eventually(lambda: abs(origin - top(harbor) - 91 * scale) <= 1, "Drag did not reach the bottom")
+            key("shift-f10")
+            eventually(lambda: any(n.get_role_name() == "menu item" for n in descendants(app)),
+                       "Menu did not interrupt the drag")
+        finally:
+            pointer("release")
+        key("escape")
+        eventually(lambda: top(harbor) == origin and harbor.get_state_set().contains(Atspi.StateType.FOCUSED),
+                   "Dismissing the menu lost the drag origin or row focus")
+
     history = []
     # Exercise pointer capture outside the track and Shift selection separately
     # from the cross-platform reference sequence.
@@ -90,9 +113,6 @@ def replay(pid, scale, window, out, backend, pointer):
         if name == "next":
             selected = next(n for n in views if n.get_role_name() == "table row" and n.get_name() == "Cascade")
         if name in ("next", "numeric", "reverse", "restored"):
-            def top(node):
-                return node.get_component_iface().get_extents(Atspi.CoordType.WINDOW).y
-
             details["retained"] = [selected.get_name(), top(selected) - top(table)]
         if name in actions:
             items = [n for n in descendants(app) if n.get_role_name() == "menu item"]
@@ -100,6 +120,9 @@ def replay(pid, scale, window, out, backend, pointer):
                 details["enabled"] = [click_state(n)["enabled"] for n in items]
             record(out, edits, name, edit=True, nodes=nodes, focus=focus,
                    menu=[n.get_name() for n in items], **details)
+            if name == "menu-up":
+                # The next recorded hold checks that no move was committed.
+                check_interrupted_drag()
         else:
             record(out, history, name, nodes=nodes, focus=focus, **details)
 

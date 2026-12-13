@@ -776,7 +776,7 @@ Use Left and Right for disclosure and Up and Down to move through the expanded r
 
 With `on_move` installed, drag a row above or below a sibling or press Alt-Up or Alt-Down with a single row selected. A folder takes its subtree with it. The callback receives a `GlassTableMove` containing a row ID, its parent ID and the sibling to insert before. A missing parent means the root. A missing destination means append. The host can apply, persist or reject this request. Escape and drops outside the table or across parents leave the order unchanged. Clear the active sort with `state.clear_sort()` to resume manual ordering.
 
-Hold a dragged row near the top or bottom of the body to scroll. The insertion line follows the rows under the pointer. Release to send a single request, or press Escape to return to the starting scroll position. The header and scrollbar stay outside the drop area.
+Hold a dragged row near the top or bottom of the body to scroll. The insertion line follows the rows under the pointer. Release to send a single request, or press Escape to return to the starting scroll position. Losing focus or replacing the data during the drag also cancels the move and restores the scroll position. The header and scrollbar stay outside the drop area.
 
 For an accessible alternative, use `data.adjacent_move(&state, row, GlassTableMoveDirection::Up)` and `GlassTableMoveDirection::Down` to build the same requests as the keyboard shortcuts. A missing request means the row is unknown, the table is sorted or there is no sibling in that direction. Use `GlassMenu::disabled_item` in that case. Resolve the request again when activating a command if the host can change the data while the menu is open.
 
