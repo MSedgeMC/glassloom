@@ -1080,7 +1080,11 @@ fn tools(
 
 Use a bounded parent at least 36 pt wide. The bar is 52 pt high. The last constructor argument reserves space for the leading content, which can shrink further once only More remains. Use unique command IDs across all groups. Each group shares one glass capsule. The toolbar's `.strength(...)` and `.opaque(true)` apply to the capsules, trigger and menu panels together.
 
-Higher priorities stay inline longer. For ties the last group moves first. A single command moves directly into More. Multiple commands move together into a submenu named after their labels. Use `.overflow_label(...)` on a group to localize its submenu title, or on the toolbar to name More. Changing the command order while the menu is open dismisses the old selection.
+Higher priorities stay inline longer. For ties the last group moves first. A single command moves directly into More. Multiple commands move together into a submenu named after their labels. Use `.overflow_label(...)` on a group to localize its submenu title, or on the toolbar to name More. Changing the order of hidden commands dismisses the menu. A resize that keeps the same hidden commands preserves the selection and repositions the submenu.
+
+Give an action a stable host handle with `.track_focus(&next_focus)` when the application needs to focus that button programmatically. Use the handle while the button is inline. When the focused command moves into overflow, More receives focus. Expanding the toolbar restores the selected command by ID, including a different command chosen with the arrow keys. Moving focus outside the toolbar cancels that return. Removing a focused inline action uses the shared button traversal policy.
+
+Try `-- --focus-study` with the example below. Press F5, Space, Right and Down to select Next in the submenu. Press F6 to widen the pane, then Space to invoke Next inline. See [the focus comparison](research.md#focus-during-toolbar-resizing) for the macOS accessibility difference.
 
 `GlassToolbarSpacer::Fixed(px(16.))` reserves a specific gap before the next group. Flexible spacers share extra space. Use `.trailing()` to keep primary actions together at the right edge. A flexible space before a collapsed trailing group can still expand up to More.
 
