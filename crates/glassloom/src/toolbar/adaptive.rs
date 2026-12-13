@@ -337,13 +337,18 @@ impl GlassAdaptiveToolbar {
     }
 }
 
+enum Leading {
+    Title(SharedString),
+    Custom(AnyElement),
+}
+
 /// A resizable content toolbar, 52 pt high by default. Render inside a bounded parent.
 /// The leading slot gets its requested width before groups are admitted.
 /// On very small windows it yields to the overflow control.
 #[derive(IntoElement)]
 pub struct GlassAdaptiveToolbar {
     id: ElementId,
-    leading: AnyElement,
+    leading: Leading,
     leading_inset: Pixels,
     title_width: Pixels,
     metrics: GlassToolbarMetrics,
@@ -365,16 +370,7 @@ impl super::GlassToolbar {
         id: impl Into<ElementId>,
         title: impl Into<SharedString>,
     ) -> GlassAdaptiveToolbar {
-        Self::adaptive(
-            id,
-            div()
-                .w_full()
-                .text_size(px(15.))
-                .font_weight(FontWeight::SEMIBOLD)
-                .truncate()
-                .child(title.into()),
-            px(232.),
-        )
+        GlassAdaptiveToolbar::new(id.into(), Leading::Title(title.into()), px(232.))
     }
 
     /// Supply a custom leading element and its requested width in points.
@@ -383,10 +379,20 @@ impl super::GlassToolbar {
         leading: impl IntoElement,
         title_width: Pixels,
     ) -> GlassAdaptiveToolbar {
+        GlassAdaptiveToolbar::new(
+            id.into(),
+            Leading::Custom(leading.into_any_element()),
+            title_width,
+        )
+    }
+}
+
+impl GlassAdaptiveToolbar {
+    fn new(id: ElementId, leading: Leading, title_width: Pixels) -> Self {
         assert!(f32::from(title_width).is_finite() && title_width >= px(0.));
-        GlassAdaptiveToolbar {
-            id: id.into(),
-            leading: leading.into_any_element(),
+        Self {
+            id,
+            leading,
             leading_inset: px(0.),
             title_width,
             metrics: GlassToolbarMetrics::default(),
@@ -400,9 +406,7 @@ impl super::GlassToolbar {
             opaque: false,
         }
     }
-}
 
-impl GlassAdaptiveToolbar {
     /// Leave space inside the leading slot for window controls. Defaults
     /// to zero. The inset shrinks with the slot and never moves the groups.
     pub fn leading_inset(mut self, inset: Pixels) -> Self {
@@ -651,6 +655,27 @@ impl RenderOnce for Resolved {
         } else if return_to_row && let Some(target) = restore {
             crate::focus::focus(&target, window, cx);
         }
+        let padding = bar.leading_inset.min(layout.leading);
+        let leading = match bar.leading {
+            Leading::Custom(element) => element,
+            Leading::Title(title) => {
+                let size = px(15.);
+                let weight = FontWeight::SEMIBOLD;
+                let text = crate::label::fit_line(
+                    window,
+                    &title,
+                    layout.leading - padding,
+                    size,
+                    Some(weight),
+                );
+                div()
+                    .text_size(size)
+                    .font_weight(weight)
+                    .whitespace_nowrap()
+                    .child(text)
+                    .into_any_element()
+            }
+        };
         div()
             .size_full()
             .flex()
@@ -662,9 +687,9 @@ impl RenderOnce for Resolved {
                 div()
                     .flex_none()
                     .w(layout.leading)
-                    .pl(bar.leading_inset.min(layout.leading))
+                    .pl(padding)
                     .overflow_hidden()
-                    .child(bar.leading),
+                    .child(leading),
             )
             .child(tools)
     }

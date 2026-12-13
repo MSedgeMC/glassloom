@@ -167,3 +167,63 @@ mod access {
         }
     }
 }
+
+// A flex child can be measured before its final width is known. Fit the
+// painted line to the resolved slot, leaving the accessible name untouched.
+pub(crate) fn fit_line(
+    window: &Window,
+    label: &SharedString,
+    width: gpui::Pixels,
+    size: gpui::Pixels,
+    weight: Option<gpui::FontWeight>,
+) -> SharedString {
+    let mut style = window.text_style();
+    if let Some(weight) = weight {
+        style.font_weight = weight;
+    }
+    ellipsize(label, |text| {
+        window
+            .text_system()
+            .shape_line(text.clone(), size, &[style.to_run(text.len())], None)
+            .width
+            <= width
+    })
+}
+
+fn ellipsize(label: &SharedString, fits: impl Fn(&SharedString) -> bool) -> SharedString {
+    use unicode_segmentation::UnicodeSegmentation;
+    let line = label.lines().next().unwrap_or_default();
+    let text = if line.len() == label.len() {
+        label.clone()
+    } else {
+        line.to_owned().into()
+    };
+    if fits(&text) {
+        return text;
+    }
+    // Shape the suffix together with each candidate so kerning and fallback
+    // fonts count. Never cut a combining sequence or joined emoji in half.
+    let ends: Vec<_> = line.grapheme_indices(true).map(|(i, _)| i).collect();
+    let candidate = |end| SharedString::from(format!("{}…", line[..end].trim_end()));
+    let count = ends.partition_point(|&end| fits(&candidate(end)));
+    match count {
+        0 => "".into(),
+        _ => candidate(ends[count - 1]),
+    }
+}
+
+#[cfg(test)]
+mod truncation_tests {
+    use super::*;
+
+    #[test]
+    fn shortened_labels_keep_composed_characters_and_the_suffix_together() {
+        let label = SharedString::from("e\u{301}👩‍💻 places");
+        let fit = |n| ellipsize(&label, |s| s.chars().count() <= n);
+        assert_eq!(fit(0).as_ref(), "");
+        assert_eq!(fit(2).as_ref(), "…");
+        assert_eq!(fit(5).as_ref(), "e\u{301}…");
+        assert_eq!(fit(6).as_ref(), "e\u{301}👩‍💻…");
+        assert_eq!(fit(label.chars().count()), label);
+    }
+}

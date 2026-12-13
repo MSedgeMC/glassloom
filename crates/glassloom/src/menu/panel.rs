@@ -306,6 +306,14 @@ impl Panels {
                 } else {
                     disabled
                 };
+                let right = if branch { px(24.) } else { px(8.) };
+                let caption = crate::label::fit_line(
+                    window,
+                    &item.label,
+                    panel_width - px(10.) - px(11.) - right,
+                    px(13.),
+                    None,
+                );
                 let mut row = div()
                     .id(("command", i))
                     .relative()
@@ -314,7 +322,7 @@ impl Panels {
                     .flex_none()
                     .rounded(px(7.))
                     .pl(px(11.))
-                    .pr(if branch { px(24.) } else { px(8.) })
+                    .pr(right)
                     .text_size(px(13.))
                     .line_height(px(24.))
                     .text_color(color)
@@ -388,7 +396,7 @@ impl Panels {
                             .h_full(),
                         )
                     })
-                    .child(div().truncate().child(item.label.clone()))
+                    .child(div().overflow_hidden().whitespace_nowrap().child(caption))
                     .on_mouse_move(move |event, w, cx| {
                         on_move.update(cx, |s, cx| {
                             let mut next = s.tracking.clone();
