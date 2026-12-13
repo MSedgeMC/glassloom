@@ -84,6 +84,10 @@ name = "checkbox"
 path = "../../crates/glassloom/examples/checkbox.rs"
 
 [[example]]
+name = "ranges"
+path = "../../crates/glassloom/examples/ranges.rs"
+
+[[example]]
 name = "stepper"
 path = "../../crates/glassloom/examples/stepper.rs"
 
