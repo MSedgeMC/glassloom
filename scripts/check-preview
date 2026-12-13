@@ -123,6 +123,7 @@ done
 "$python" scripts/verify.py evidence/macos
 "$python" scripts/verify.py evidence/macos/dark
 "$python" scripts/verify-button-exposure.py
+"$python" scripts/verify-button-reflection.py
 "$python" scripts/verify-button-presentation.py evidence/interaction/button/scroll/paired/brick --display --check-recorded
 for order in forward reverse; do
     "$python" scripts/verify-button-presentation.py "evidence/interaction/button/scroll/queued/$order" --display --queued --check-recorded

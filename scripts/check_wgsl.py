@@ -558,69 +558,88 @@ if not increased_contrast:
                 assert np.array_equal(row[x*density], flat[x*density])
     print(f"{language} button: neutral and colored splits, refracted stripe and 21 strengths passed at 1× and 2×")
 
-    # The exposed backdrop, button and mips share the same pixel origin
-    # as the 2× Mac replay. Exclude both apps' label strokes from the face.
+    # Change only the field outside the left edge. The face and far rim
+    # must stay fixed. The near reflection follows the shared highlight dial.
+    for density in (1, 1.5, 2):
+        w, h = round(160*density), round(80*density)
+        left = round(34*density)
+        responses = []
+        for gain in (0., 1., 2.):
+            rows = []
+            for outside in ("#101010", "#f3f3f3"):
+                panel = Image.new("RGBA", (w, h), "#646464")
+                draw = ImageDraw.Draw(panel)
+                draw.rectangle((w//2, 0, w, h), fill="#b0b0b0")
+                draw.rectangle((0, 0, round(24*density), h), fill=outside)
+                frame = render(panel, h//2, .5 if dark else .35, scale=density, button=True,
+                               button_size=(92, 28), finish=(1., gain, 1., 1.))
+                rows.append(frame[h//2, left:w-left])
+            response = rows[1] - rows[0]
+            assert not response[round(2*density):].any(), "external reflection leaked into face"
+            responses.append(response[0].mean())
+        off, normal, doubled = responses
+        assert off == 0 and normal > 15 and abs(doubled - 2*normal) <= 2, (density, responses)
+
+    # Match the Mac button and 2× backdrop. Preserve all four mip origins
+    # by trimming a multiple of 16 from the 720 × 680 source on each axis.
+    from button_optics import LAST, SCROLL, compare
+    from button_scroll_metrics import SIDE, X, Y, positions_for, reference, still
     shade = "dark" if dark else "light"
-    stripes = root / "evidence/interaction/button/scroll/exposure"
-    study = stripes / "photos" / shade
-    y, x = np.mgrid[-39.5:40, -111.5:112]
-    face = (abs(x) < 72) & (abs(y) < 21)
-    side = (abs(abs(x)-92) < 2.1) & (abs(y) < 10)
-    def crop(app, name):
-        with Image.open(study/app/(name+".crop.png")) as tile:
-            return np.asarray(tile.convert("RGB"))
-    for app in ("gpui", "swiftui"):
-        face &= (crop(app, "enabled") == crop(app, "disabled")).all(-1)
-    for photo, case in (("camera", "wheel"), ("brick", "brick")):
-        with Image.open(root / "reference/groups" / (photo+".png")) as source:
-            frame = source.convert("RGBA").resize((1024, 1024), Image.Resampling.BILINEAR).crop((0, 0, 720, 680))
-        tile = render(frame, 464, .5 if dark else .35, cx=540, scale=2,
-                      button=True, button_size=(92, 28))[424:504, 428:652]
-        for app in ("gpui", "swiftui"):
-            error = abs(tile-crop(app, case+"/return"))
-            interior, sides = error[face].mean(), error[side].mean()
-            print(f"{language} button vs {app} on {photo}: face {interior:.3f}, sides {sides:.3f}")
-            limits = (1, 2) if app == "gpui" else (7, 8)
-            assert interior < limits[0] and sides < limits[1], (app, photo, interior, sides)
 
+    def button_frame(scene, offset, width=92):
+        image = scene.crop((384 + 2*offset, 384, 704 + 2*offset, 544))
+        frame = render(image, 80, .5 if dark else .35, cx=156, scale=2, button=True,
+                       button_size=(width, 28), stripe_mips=width == 96)
+        return frame[40:120, 44:268].astype(np.uint8)
 
-    # The measured label makes this button 92 pt wide on Mac, 96 on
-    # Linux. Check each recorded silhouette before comparing its sides.
-    with Image.open(root / "reference/groups/stripes.png") as im:
-        chart = im.convert("RGBA").resize((1536, 720), Image.Resampling.BILINEAR)
-    assert not np.ptp(np.asarray(chart), axis=0).any(), "Stripe mip replay requires identical rows"
-    reference = np.asarray(chart)[424, :, 0].astype(float)
-    strips = np.stack([reference[428+2*i:652+2*i] for i in range(385)])
+    def read_scene(name):
+        with Image.open(root / "reference/groups" / (name + ".png")) as im:
+            return im.convert("RGBA").resize((2*im.width, 2*im.height), Image.Resampling.BILINEAR)
 
-    def normalized(rows):
-        centered = rows - rows.mean(1, keepdims=True)
-        return centered / np.linalg.norm(centered, axis=1, keepdims=True)
+    for scene, last in LAST.items():
+        source = read_scene(scene)
+        frames = np.stack([button_frame(source, i) for i in range(last + 1)])
+        compare(frames, shade, scene)
+        if scene != "stripes":
+            case = "wheel" if scene == "camera" else "brick"
+            study = SCROLL / "exposure/photos" / shade
+            face = (abs(X) < 72) & (abs(Y) < 21)
+            for app in ("gpui", "swiftui"):
+                face &= (still(study/app/"enabled.png") == still(study/app/"disabled.png")).all(-1)
+            for app in ("gpui", "swiftui"):
+                error = abs(frames[0] - still(study/app/case/"return.png"))
+                assert error[face].mean() < (1 if app == "gpui" else 7), (app, scene)
+                if app == "swiftui":
+                    assert error[SIDE].mean() < 8, (app, scene)
 
-    mac = stripes / shade / "gpui/60"
+    # Check the new shader against the original Metal face away from the
+    # changed rim. The Linux button is wider because its label measures 4 pt more.
+    mac = SCROLL / "exposure" / shade / "gpui/60"
     count = len(json.loads((mac/"timeline.json").read_text())["frames_ms"])
     captures = {"Metal": recorded_frames(mac, count, compact=True, dimensions=(224, 80))}
     for desktop in ("wayland", "x11"):
-        with Image.open(stripes / "linux" / shade / (desktop+"-2") / "scroll.png") as im:
+        with Image.open(SCROLL/"reflection/linux"/shade/(desktop+"-2")/"scroll.png") as im:
             captures[desktop] = np.asarray(im).reshape(-1, 80, 224, 3)
-    for platform, frames in captures.items():
-        width = 92 if platform == "Metal" else 96
-        scores = normalized(frames[:, 2, :, 0]) @ normalized(strips).T
-        assert np.all(scores.max(1) > .99)
-        atlas = dict(zip(scores.argmax(1), frames, strict=True))
-        exposed = abs(frames[:, 40].astype(float)-frames[:, 2]).mean(axis=(0, 2))
+
+    chart = read_scene("stripes")
+    assert not np.ptp(np.asarray(chart), axis=0).any(), "Stripe mip replay requires identical rows"
+    expected = reference("stripes")
+    y, x = np.mgrid[-39.5:40, -111.5:112]
+    samples = {w: np.stack([button_frame(chart, i, w) for i in range(1, 49)]) for w in (92, 96)}
+    for platform, originals in captures.items():
+        macos = platform == "Metal"
+        width = 92 if macos else 96
+        offsets, _ = positions_for(originals, expected, platform)
+        atlas = dict(zip(offsets, originals, strict=True))
+        exposed = abs(originals[:, 40].astype(float)-originals[:, 2]).mean(axis=(0, 2))
         span = np.flatnonzero(exposed > 1)
         assert (span[0], span[-1]) == (110-width, 113+width), (platform, span)
-        rim = (abs(abs(x)-width) < 2.1) & (abs(y) < 10)
-        # Compare the face above and below the label, independent of platform fonts.
-        interior = (abs(x) < 72) & (abs(y) > 17) & (abs(y) < 21)
-        errors = []
-        for step in range(1, 49):
-            image = chart.crop((step*2, 0, step*2+720, 680))
-            tile = render(image, 464, .5 if dark else .35, cx=540, scale=2,
-                          button=True, button_size=(width, 28), stripe_mips=platform != "Metal")[424:504, 428:652]
-            delta = abs(tile-atlas[step])
-            errors.append((delta[rim].mean(), delta[interior].mean()))
-        for name, values in zip(("rim", "face"), np.transpose(errors), strict=True):
+        delta = abs(samples[width].astype(np.int16) - np.stack([atlas[i] for i in range(1, 49)]))
+        regions = {"face": (abs(x) < 72) & (abs(y) > 17) & (abs(y) < 21)}
+        if not macos:
+            regions["rim"] = (abs(abs(x)-width) < 2.1) & (abs(y) < 10)
+        for name, mask in regions.items():
+            values = delta[:, mask].mean(axis=(1, 2))
             print(f"{language} moving {name} vs {platform} at {width} pt: {np.mean(values):.3f} mean, {max(values):.3f} worst")
             assert max(values) < 1, (platform, name, max(values))
 
