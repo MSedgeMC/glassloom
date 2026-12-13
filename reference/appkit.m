@@ -158,13 +158,30 @@ void probe_native_glass(void *view, int kind, uint8_t strength, double x, double
 void probe_strength_pointer(void *view, uint8_t phase, double x, double y, uint8_t clicks) {
     NSView *host = (__bridge NSView *)view;
     NSWindow *window = host.window;
-    NSEventType types[] = {NSEventTypeLeftMouseDown, NSEventTypeLeftMouseDragged, NSEventTypeLeftMouseUp,
-                           NSEventTypeRightMouseDown, NSEventTypeRightMouseUp};
-    if (phase >= 5) return;
     NSPoint point = NSMakePoint(x, NSHeight(window.contentView.bounds) - y);
+    // mouseEventWithType can report buttonNumber 0 even for a synthetic
+    // rightMouseDown. GPUI reads the number, so supply the actual right button.
+    if (phase == 3 || phase == 4) {
+        CGPoint screen = CGPointMake(x, NSMaxY(NSScreen.screens.firstObject.frame) - point.y);
+        CGEventRef click = CGEventCreateMouseEvent(NULL, phase == 3 ? kCGEventRightMouseDown : kCGEventRightMouseUp,
+                                                   screen, kCGMouseButtonRight);
+        if (!click) return;
+        CGEventSetFlags(click, 0);
+        CGEventSetIntegerValueField(click, kCGMouseEventClickState, clicks);
+        NSEvent *event = [NSEvent eventWithCGEvent:click];
+        CFRelease(click);
+        if (!window.isKeyWindow || event.buttonNumber != 1 || !NSEqualPoints(event.locationInWindow, point)) return;
+        dispatch_async(dispatch_get_main_queue(), ^{
+            if (phase == 3) [host rightMouseDown:event];
+            else [host rightMouseUp:event];
+        });
+        return;
+    }
+    NSEventType types[] = {NSEventTypeLeftMouseDown, NSEventTypeLeftMouseDragged, NSEventTypeLeftMouseUp};
+    if (phase >= 3) return;
     NSEvent *event = [NSEvent mouseEventWithType:types[phase] location:point modifierFlags:0
         timestamp:NSProcessInfo.processInfo.systemUptime windowNumber:window.windowNumber
-        context:nil eventNumber:0 clickCount:clicks pressure:(phase == 2 || phase == 4) ? 0 : 1];
+        context:nil eventNumber:0 clickCount:clicks pressure:phase == 2 ? 0 : 1];
     [NSApp postEvent:event atStart:NO];
 }
 
