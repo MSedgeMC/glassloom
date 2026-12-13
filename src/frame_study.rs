@@ -14,6 +14,7 @@ use std::{
 
 unsafe extern "C" {
     fn probe_frame_start(frame: u32, active: bool);
+    fn probe_frame_backdrops(lenses: u32, copies: u32, pixels: u64);
     fn probe_frame_drawable(
         drawable: *mut c_void,
         commands: *mut c_void,
@@ -145,6 +146,9 @@ pub fn run(path: PathBuf, width: u32, count: usize, mode: &str, hz: u32) {
     };
     let shared = mode == "shared";
     let opaque = mode == "opaque";
+    gpui::GLASS_BACKDROP_TRACE
+        .set(probe_frame_backdrops)
+        .unwrap();
     gpui::GLASS_PRESENTATION_TRACE
         .set(probe_frame_drawable)
         .unwrap();

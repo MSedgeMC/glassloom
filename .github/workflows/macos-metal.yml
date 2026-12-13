@@ -11,6 +11,10 @@ on:
       - 'scripts/prepare'
       - 'scripts/renderer-patches.py'
       - 'scripts/metal-replay.py'
+      - 'scripts/metal-window.py'
+      - 'scripts/frame_study.py'
+      - 'src/frame_study.rs'
+      - 'reference/FrameTrace.m'
       - 'scripts/replay-metal'
       - 'scripts/glass_replay.py'
       - 'scripts/button_optics.py'
@@ -74,6 +78,8 @@ jobs:
           python3 -m venv "$RUNNER_TEMP/grade"
           "$RUNNER_TEMP/grade/bin/python" -m pip install Pillow numpy
           PYTHON="$RUNNER_TEMP/grade/bin/python" ./scripts/replay-metal
+      - name: Check the copies made by live GPUI windows
+        run: python3 scripts/metal-window.py target/metal-motion --capture target/debug/glassloom-probe
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: always()
         with:
