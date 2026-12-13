@@ -1,5 +1,9 @@
 // Installed beside both the Metal and Direct3D 11 renderers by scripts/prepare.
 // Plan in drawable pixels, independent of the device and its texture API.
+#[path = "glass_sampling.rs"]
+mod sampling;
+pub use sampling::Lens;
+
 const ALIGN: u32 = 1 << 4; // GPUI samples levels 0 through 4.
 const BUCKET: u32 = 64;
 
@@ -23,13 +27,7 @@ fn axis(extent: u32, start: f32, length: f32, pad: f32) -> (u32, u32) {
 
 /// Return the origin and size of a mip-aligned snapshot in device pixels.
 pub fn region(viewport: [u32; 2], bounds: [f32; 4], scale: f32, bend: f32, frost: f32) -> [u32; 4] {
-    // Bound the whole lens, including any clipped-off portions. The button
-    // samples its center and arms, and its outward reflection is capped at
-    // bend. Minifying rays can pass half a pixel beyond a 1 px half-size.
-    let reach = if bend < 0. { -1.5 * bend } else { bend };
-    // Groups use 1.5 times the frost. The local contrast filter reaches 4 pt.
-    // The 10 pt exterior shadow uses no backdrop tap beyond this padding.
-    let pad = (1. + reach + (1.5 * frost).max(4. * scale)).max(10. * scale);
+    let pad = sampling::general_padding(scale, bend, frost, 10. * scale);
     let [left, top, width, height] = bounds;
     let (x, w) = axis(viewport[0], left, width, pad);
     let (y, h) = axis(viewport[1], top, height, pad);
@@ -40,20 +38,6 @@ pub fn region(viewport: [u32; 2], bounds: [f32; 4], scale: f32, bend: f32, frost
 /// Limit lookahead and keep the dependency set in a single word.
 pub const WINDOW: usize = u32::BITS as usize;
 
-#[derive(Clone, Copy)]
-pub struct Lens {
-    pub bounds: [f32; 4],
-    pub scale: f32,
-    pub bend: f32,
-    pub frost: f32,
-    pub strength: f32,
-    pub radius: f32,
-    pub flags: u8,
-    pub single: bool,
-    pub active: bool,
-    pub shadow: bool,
-}
-
 type Rect = [u32; 4];
 
 #[derive(Clone, Copy, Default)]
@@ -63,45 +47,15 @@ struct Footprint {
     write: [f32; 4],
 }
 
-// Shared wire layout of the portable shader, D3D11 and Metal replay.
-impl From<&[f32; 28]> for Lens {
-    fn from(p: &[f32; 28]) -> Self {
-        Self {
-            bounds: [p[0] - p[2], p[1] - p[3], 2. * p[2], 2. * p[3]],
-            scale: p[5],
-            bend: p[6],
-            frost: p[7],
-            strength: p[8],
-            radius: p[4],
-            flags: u8::from(p[19] != 0.) | (u8::from(p[20] != 0.) << 1),
-            single: p[15] == 1. && p[13] == 0. && p[16] == 0.,
-            active: p[10] == 0. && p[11] == 0.,
-            shadow: p[27] != 0.,
-        }
-    }
-}
-
 impl Lens {
     fn footprint(self, viewport: [u32; 2]) -> Footprint {
         let [x, y, w, h] = self.bounds;
-        // In glass_fragment a Regular capsule bends inward by at most one
-        // radius. Its normal has the sign of the local coordinate on each
-        // axis, so no displaced center can cross the opposite edge. Exclude
-        // reflections, joins, custom centers and uncapped activation states.
-        let inward = self.single
-            && self.active
-            && self.flags == 0
-            && self.strength == 0.5
-            && self.bend > 0.
-            && self.radius >= 0.5 * w.min(h);
-        // quad_vertex expands the raster bounds for the keyline or halo.
-        let edge = (self.scale * if self.shadow { 10. } else { 1. }).ceil() + 1.;
+        let inward = self.inward_padding();
+        let edge = self.edge();
         let write = [x - edge, y - edge, x + w + edge, y + h + edge];
-        let pad = edge + self.frost.max(4. * self.scale);
-        let copy = if self.flags & 3 == 3 {
-            // A custom vertical button transposes its contrast probes.
+        let copy = if self.transposed_button() {
             [0, 0, viewport[0], viewport[1]]
-        } else if inward {
+        } else if let Some(pad) = inward {
             let (left, width) = axis(viewport[0], x, w, pad);
             let (top, height) = axis(viewport[1], y, h, pad);
             [left, top, width, height]
@@ -120,7 +74,7 @@ impl Lens {
         // Allow three texels for downsampling and linear filtering at the
         // coarsest sampled level. A 1x Regular lens stops at level 3, since
         // the area taps use log2(frost) and its detail sample uses LOD 0.5.
-        if inward {
+        if let Some(pad) = inward {
             let block = if self.frost <= 8. { 8 } else { ALIGN };
             for i in 0..2 {
                 if viewport[i] >= 16 * block && viewport[i] % block == block / 2 {

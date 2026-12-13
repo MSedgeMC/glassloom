@@ -14,6 +14,7 @@ on:
       - 'scripts/prepare'
       - 'patches/gpui-0.2.2-glass-*.patch'
       - 'patches/glass_region.rs'
+      - 'patches/glass_sampling.rs'
       - 'scripts/compare-menu'
       - 'scripts/verify-menu-native-tree.py'
       - 'scripts/verify-menu-tones.py'

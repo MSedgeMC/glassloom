@@ -141,6 +141,7 @@ on:
       - 'patches/*.patch'
       - 'patches/glass.rs'
       - 'patches/glass_region.rs'
+      - 'patches/glass_sampling.rs'
 
 permissions:
   contents: read
