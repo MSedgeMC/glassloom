@@ -606,11 +606,57 @@ async function checkMaterials(page) {
   assert(await split.isVisible());
 }
 
-async function decodeCapture(image) {
+async function decodeCapture(image, frame = image) {
   // Firefox can scroll to a lazy image before it has an active image request.
-  await image.scrollIntoViewIfNeeded();
+  await frame.scrollIntoViewIfNeeded();
   await image.page().waitForFunction(el => el.complete && el.naturalWidth > 0, await image.elementHandle());
   await image.evaluate(el => el.decode());
+}
+
+function sourceCrops(images, selector) {
+  return images.evaluateAll((nodes, selector) => nodes.map(image => {
+    const box = image.closest(selector).getBoundingClientRect();
+    const frame = image.getBoundingClientRect();
+    return [(box.x - frame.x) / frame.width * image.naturalWidth,
+            (box.y - frame.y) / frame.height * image.naturalHeight,
+            box.width / frame.width * image.naturalWidth].map(Math.round);
+  }), selector);
+}
+
+async function checkButtonReflection(page) {
+  const section = page.locator("#button-reflection");
+  const track = section.locator("#rim-offset");
+  const toggle = section.locator("button");
+  const href = await section.locator("figure:visible a").first().getAttribute("href");
+  const measurements = await (await page.request.get(new URL(href, origin).href)).json();
+  for (const theme of ["dark", "light"]) {
+    await page.locator("input[name=appearance][value=" + theme + "]").check();
+    for (const [scene, run] of [["stripes", "60"], ["camera", "wheel"], ["brick", "brick"]]) {
+      await section.locator("[name=rim-scene][value=" + scene + "]").check();
+      const view = section.locator("[data-rim-scene]:visible");
+      const scores = measurements[theme][scene][run];
+      assert.deepEqual(await view.locator(".values strong").allTextContents(),
+        [scores.side.toFixed(2), scores.side_change.toFixed(2)]);
+      const images = view.locator("img");
+      // Scroll the visible viewport, since the entire 32-frame strip never fits.
+      for (const img of await images.all()) await decodeCapture(img, img.locator(".."));
+      const sources = new Set(await images.evaluateAll(nodes => nodes.map(img => img.currentSrc)));
+      assert.equal(sources.size, 1);
+      const strip = await page.request.get([...sources][0]);
+      const file = "../../evidence/interaction/button/scroll/reflection/" + theme + "-" + scene + ".webp";
+      assert((await strip.body()).equals(await readFile(new URL(file, import.meta.url))), file);
+      for (const [key, row, zoom] of [["Home", 0, 1], ["End", 31, 4], ["ArrowLeft", 30, 1]]) {
+        await track.press(key);
+        await section.locator("[name=rim-zoom]").setChecked(zoom === 4);
+        assert.equal(await section.locator("output").innerText(), (row + 1) + " pt");
+        assert.deepEqual(await sourceCrops(images, ".view"),
+          [0, 1, 2].map(i => [i * 224, row * 80 + (zoom === 4 ? 30 : 0), 224 / zoom]));
+      }
+    }
+  }
+  await toggle.click();
+  await page.waitForFunction(() => document.querySelector("#rim-offset").value === "32"
+    && document.querySelector("#button-reflection button").textContent === "Play");
 }
 
 async function checkWindowsContrast(page) {
@@ -643,12 +689,7 @@ async function checkWindowsContrast(page) {
           const expected = await readFile(new URL("../../evidence/" + path, import.meta.url));
           assert((await response.body()).equals(expected), path);
         }
-        const crop = await images.first().evaluate(img => {
-          const box = img.parentElement.getBoundingClientRect(), frame = img.getBoundingClientRect();
-          return [(box.x - frame.x) * img.naturalWidth / frame.width,
-                  (box.y - frame.y) * img.naturalHeight / frame.height,
-                  box.width * img.naturalWidth / frame.width].map(Math.round);
-        });
+        const [crop] = await sourceCrops(images.first(), ".native");
         assert.deepEqual(crop, state === "standard" ? [0, 0, 544] : [428, 269, 544]);
         const measured = (state === "standard" ? scores : scores[state])[mode][style];
         assert.deepEqual(await visible.locator(".scores strong").allTextContents(),
@@ -683,13 +724,7 @@ async function checkDesktopContrast(page) {
       // show the wrong row of the strip, especially when magnified.
       for (const zoom of [2, 1]) {
         await section.locator("[name=contrast-detail]").setChecked(zoom === 2);
-        const crops = await view.locator("img").evaluateAll(images => images.map(image => {
-          const box = image.closest(".crop").getBoundingClientRect();
-          const frame = image.getBoundingClientRect();
-          return [(box.x - frame.x) / frame.width * image.naturalWidth,
-                  (box.y - frame.y) / frame.height * image.naturalHeight,
-                  box.width / frame.width * image.naturalWidth].map(Math.round);
-        }));
+        const crops = await sourceCrops(view.locator("img"), ".crop");
         const lens = row => [12, row * 304 + 72, 496 / zoom];
         const native = [452, 285, 496 / zoom];
         const expected = groups ? [20, 22, 25].map(row => [0, row * 304, 520 / zoom])
@@ -773,6 +808,7 @@ async function checkCaptures(page) {
     }
   }
   await checkWindowsContrast(page);
+  await checkButtonReflection(page);
   const regions = page.locator("#linux-regions");
   const [raw, repeat] = await Promise.all(["direct-samples", "direct-repeat"].map(async file =>
     (await page.request.get(new URL(`/source/${file}.txt`, origin).href)).json()));

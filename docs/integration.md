@@ -1969,11 +1969,23 @@ Use `spacing.short.outward.agreement.first` to distinguish first positions seen 
 
 #### Measure moving button exposure
 
-To reproduce the [moving button comparison](research.md#button-exposure-under-moving-stripes) and the [sustained wheel study](research.md#moving-grayscale-stripes-and-display-cadence), keep the same Mac settings and run `./scripts/compare-button --stripes`, then `./scripts/compare-button --stripes --reverse`. The second command reverses both the 60 and 120 Hz requests and the two GPUI schedules. Check `display_link.delivered_hz` for the actual input cadence. A request cannot force the panel to a particular rate. Both live commands report the remaining stripe misses with a nonzero exit status after saving measurements. Keep `request_glass_frame` optional. A separate dark Brick replay stopped one point short despite receiving the last event. Verify the final settled position as well as intermediate frames.
+To reproduce the [moving button comparison](research.md#button-exposure-under-moving-stripes) and the [sustained wheel study](research.md#moving-grayscale-stripes-and-display-cadence), keep the same Mac settings and run `./scripts/compare-button --stripes`, then `./scripts/compare-button --stripes --reverse`. The second command reverses both the 60 and 120 Hz requests and the two GPUI schedules. Check `display_link.delivered_hz` for the actual input cadence. A request cannot force the panel to a particular rate. The live commands save measurements before reporting any missed limits with a nonzero exit status. Keep `request_glass_frame` optional. A separate dark Brick replay stopped one point short despite receiving the last event. Verify the final settled position as well as intermediate frames.
 
 The exposure adjustment is automatic for active buttons at standard contrast. The foreground and strength APIs stay the same. Use `./scripts/compare-button --input` for Camera and Brick. On Linux, run `./scripts/compare-linux --button-stripes` and repeat with `GLASS_APPEARANCE=dark`. These captures use the same pattern and a scripted return trip.
 
 Run `python3 scripts/verify-button-exposure.py` to regrade both orders, the photographs, the out-of-order Brick recording and both Linux appearances offline. This checks reproducibility, including the remaining side motion and light capture discrepancies. To compare a new sweep against a previous build, pass `--stripes --baseline PREVIOUS_RUN` to `scripts/verify-button-scroll.py NEW_RUN`. Add `--video` to render the three columns with FFmpeg. Each run needs the same stripe pattern, scale and OS build.
+
+The [new side reflection](research.md#reflection-at-the-button-edge) follows the shared `GlassParameter::HighlightScale` setting. Try 0, 1 and 2 over a neutral pattern at standard contrast. At zero the outside sample stops contributing. The button still refracts its background. This adjustment applies to an active standalone button and leaves the Clear and Frosted endpoints unchanged.
+
+Use the following commands to regrade the stored Windows and Linux captures and render the current portable lens against the same SwiftUI positions. The first command requires NumPy and Pillow. The other commands use the WebGPU setup below.
+
+```sh
+python3 scripts/verify-button-reflection.py
+python3 scripts/check_wgsl.py evidence/macos
+python3 scripts/check_wgsl.py evidence/macos/dark
+```
+
+Append `--hlsl` to either shader command to test translated HLSL. The Windows workflow also runs the material directly on D3D11 WARP. Those comparisons exclude the label. Use the paired live Mac capture below for label response, missed positions and timing.
 
 To measure [side motion on the display](research.md#button-rim-motion-on-the-display), use the same setup with screen recording access. Compare `paired.window` and `paired.display` on their shared consecutive positions. The signed pixel insets in `change_by_inset_px` run from the outer shadow to the inner reflection. Check `display_default` for the direct SwiftUI comparison.
 

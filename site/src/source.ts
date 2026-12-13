@@ -382,6 +382,7 @@ export const sources = [
   { path: "evidence/interaction/button/scroll/validation/linux/dark/results.json", file: "button-validation-dark", label: "Continuous scrolling on X11 and Wayland in dark mode" },
   { path: "evidence/interaction/button/scroll/settle/results.json", file: "button-settle", label: "Button frames at rest and after a redraw request" },
   { path: "evidence/interaction/button/scroll/settle/repeat/results.json", file: "button-settle-repeat", label: "Button capture comparison with a filtered display" },
+  { path: "evidence/interaction/button/scroll/reflection/warp/results.json", file: "button-reflection", label: "Moving button reflections on Windows D3D11" },
   { path: "evidence/interaction/button/scroll/exposure/photos/results.json", file: "button-stripes-photos", label: "Camera and Brick after button exposure calibration" },
   { path: "evidence/interaction/button/scroll/exposure/results.json", file: "button-stripes", label: "Button rim and wheel replay at two display rates" },
   { path: "evidence/interaction/button/scroll/exposure/repeat/results.json", file: "button-stripes-repeat", label: "Button stripes with reversed display and redraw order" },

@@ -32,6 +32,7 @@ import InputPairs from "../../components/InputPairs.astro";
 import AdaptiveRedraws from "../../components/AdaptiveRedraws.astro";
 import WheelPulses from "../../components/WheelPulses.astro";
 import ScrollRestart from "../../components/ScrollRestart.astro";
+import ButtonReflection from "../../components/ButtonReflection.astro";
 import ButtonPacing from "../../components/ButtonPacing.astro";
 import ScrollClip from "../../components/ScrollClip.astro";
 import lightFocus from "../../../../evidence/macos/activation/light.png?url";
@@ -306,6 +307,7 @@ const measurements = [{
             <a href="#split-views">Resizing two panes</a>
             <a href="#stack-layout">Spacing and layers</a>
             <a href="#glass-button">Buttons</a>
+            <a href="#button-reflection">Moving reflections</a>
             <a href="#opaque-button">Solid buttons</a>
             <a href="#button-scroll">Scrolling</a>
             <a href="#scroll-restart">Scrolling after idle</a>
@@ -571,14 +573,14 @@ const measurements = [{
               <div class="table-scroll" role="region" aria-label="Button errors against SwiftUI" tabindex="0">
                 <table class="metrics">
                   <caption>Difference from SwiftUI at {slow.matched} shared positions · 60 Hz request</caption>
-                  <thead><tr><th scope="col">Error out of 255</th><th scope="col">Before</th><th scope="col">Now</th><th scope="col">Target</th></tr></thead>
+                  <thead><tr><th scope="col">Error out of 255</th><th scope="col">Before</th><th scope="col">After exposure adjustment</th><th scope="col">Target</th></tr></thead>
                   <tbody>
                     {([["ink", "Label"], ["face", "Interior"], ["face_change", "Interior motion"], ["side", "Side"], ["side_change", "Side motion"]] as const).map(([key, title]) =>
                       <tr><th scope="row">{title}</th><td>{previous[key].toFixed(2)}</td><td>{gpui[key].toFixed(2)}</td><td>&lt; {slow.limits[key].toFixed(2)}</td></tr>)}
                   </tbody>
                 </table>
               </div>
-              <figcaption>Watch the gray letters as a dark stripe passes under them. The label and the glass beneath it now stay closer to SwiftUI. The side reflection still changes too sharply on stripes. On the Camera drag its motion error was {camera.side_change.toFixed(2)}. With 120 Hz requested, GPUI received {cadence.toFixed(1)} simulated wheel events per second.{" "}
+              <figcaption>Watch the gray letters as a dark stripe passes under them. The exposure adjustment brought the label and glass closer to SwiftUI. In these earlier Metal captures the side reflection still changed too sharply on stripes. On the Camera drag its motion error was {camera.side_change.toFixed(2)}. With 120 Hz requested, GPUI received {cadence.toFixed(1)} simulated wheel events per second.{" "}
                 {light
                   ? `The light SwiftUI recording was brighter than a separate screenshot by ${resting.initial.face_mae.toFixed(2)} out of 255 before scrolling and ${resting.fresh.face_mae.toFixed(2)} after restarting the recording. The light interior comparison remains provisional.`
                   : "In dark mode, the window recording and screenshot agreed inside the button before scrolling and after restarting the recording."}
@@ -587,6 +589,7 @@ const measurements = [{
             </figure>;
           })}
         </section>
+        <ButtonReflection />
         <ButtonPacing />
         <ScrollRestart />
         <WheelPulses />

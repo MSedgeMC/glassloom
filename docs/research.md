@@ -1456,6 +1456,23 @@ We registered the exposed stripes independently in all six streams per condition
 
 The largest errors sit in the first two pixels inside the rim. All four conditions exceeded the 1.50 side-motion limit. Both capture paths also missed that limit when comparing default GPUI directly with SwiftUI. The other four optical checks passed. Both light SwiftUI streams differed from the independent still by 4.885 against the 3.00 limit, so the light interior comparison remains provisional. Both dark streams matched the still.
 
+### Reflection at the button edge
+
+A narrow stripe used to modulate the side shadow and the highlight together. The new shadow estimates transmission from one logical point of the backdrop, then adjusts the opacity over the sharp image. The highlight just inside the edge samples a broader patch outside the button as well as the inward ray. Its outward reach stays within the existing snapshot margin. On the same WGSL renderer, changing only the backdrop 10 pt beyond the left side affected the near edge alone. Doubling `highlight.scale` doubled that response within two RGB levels at 1×, 1.5× and 2×.
+
+We compared [earlier WGSL](https://github.com/cloakyard/glassloom/commit/b3ac18cf42378ee0bc82464ba7299e8742a20e99), [revised WGSL](https://github.com/cloakyard/glassloom/commit/64c0c9ec) and [native Windows D3D11 WARP](https://github.com/cloakyard/glassloom/actions/runs/49071182258) against the same 2× SwiftUI display streams. Each replay renders all 385 offsets of a 92 × 28 pt button. Match by the visible backdrop, keep the first presentation of each new position and measure motion only across adjacent positions. Both WGSL runs used Mesa software OpenGL. The rates are requests for the SwiftUI recordings. None of these replays measures presentation speed.
+
+| Appearance and request | Adjacent pairs | Side error, earlier → revised WGSL | Side motion, earlier → revised WGSL | WARP side motion |
+| --- | ---: | ---: | ---: | ---: |
+| Light 60 Hz | 381 | 6.190 → 2.986 | 1.897 → 1.335 | 1.332 |
+| Light 120 Hz | 301 | 6.177 → 2.967 | 1.912 → 1.331 | 1.329 |
+| Dark 60 Hz | 377 | 5.720 → 3.350 | 1.572 → 1.270 | 1.266 |
+| Dark 120 Hz | 301 | 5.717 → 3.368 | 1.594 → 1.283 | 1.278 |
+
+Across the 1,360 pairs, worst side motion fell 30% and all four runs passed the 1.50 limit. The WGSL face and face motion scores stayed the same to three decimals. These scores exclude label strokes using enabled and disabled captures of both apps. The light interior still needs an independent reference. The earlier live comparison above had fewer pairs because it required both apps to show the same step.
+
+On Camera wheel and drag and Brick wheel recordings, the worst side motion was 0.889 in WGSL and 0.802 in WARP. All ten comparisons passed the four material limits in each renderer. The [archive](../evidence/interaction/button/scroll/reflection/) includes the [WARP scores](../evidence/interaction/button/scroll/reflection/warp/results.json) and Linux desktop replays. X11 and Wayland on software Vulkan produced identical 96 pt button crops at all 383 shared steps out of 384. The 2× light Wayland stream missed step 15 on the outward trip. Both backends returned to their starting pixels. We still need a fresh Metal recording with the label, moving text and physical GPU timings.
+
 ### Brick redraw order on the display
 
 The [original dark Brick recording](../evidence/interaction/button/scroll/exposure/reordered/) contains 96 ordered wheel events, handler receipts and view updates. The window stream captured 93 distinct steps. At 1,130.453, 1,139.263 and 1,149.005 ms it showed steps 59, 58 and 59. Each entire 224 × 80 crop matched the same position on the outward leg byte for byte. That run recorded only the window, so the presentation order on Metal remains unknown for that incident.
