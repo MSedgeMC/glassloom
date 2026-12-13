@@ -12,6 +12,7 @@ pub struct GlassTableColumn {
     pub(super) title: SharedString,
     pub(super) width: Pixels,
     pub(super) min: Pixels,
+    max: Pixels,
     pub(super) sortable: bool,
     pub(super) trailing: bool,
 }
@@ -31,6 +32,7 @@ impl GlassTableColumn {
             title: title.into(),
             width,
             min: px(48.).min(width),
+            max: px(f32::MAX),
             sortable: true,
             trailing: false,
         }
@@ -44,6 +46,16 @@ impl GlassTableColumn {
         self.min = min;
         self
     }
+    /// Limit how much space the column may occupy during fitting and user edits.
+    pub fn max_width(mut self, max: Pixels) -> Self {
+        assert!(
+            max >= self.width && f32::from(max).is_finite(),
+            "maximum must fit the column"
+        );
+        self.max = max;
+        self
+    }
+
     pub fn sortable(mut self, enabled: bool) -> Self {
         self.sortable = enabled;
         self
@@ -487,6 +499,46 @@ impl GlassTableData {
         }
     }
 
+    /// Show or hide a column in a live table. Give the other visible columns
+    /// equal shares of the change, redistributing any overflow at their limits.
+    /// Pass the full width supplied to `GlassTable::size`. Returns false for
+    /// an unknown key or if hiding the last visible column would empty the table.
+    pub fn toggle_column(
+        &self,
+        state: &mut GlassTableState,
+        key: &str,
+        table_width: Pixels,
+    ) -> bool {
+        let Some(column) = self.columns().iter().find(|c| c.key.as_ref() == key) else {
+            return false;
+        };
+        let mut slots = self.fit(state, table_width - px(super::LEFT + super::RIGHT));
+        let visible = state.column_visible(key);
+        if visible && slots.len() <= 1 {
+            return false;
+        }
+        let delta = if visible {
+            let i = slots
+                .iter()
+                .position(|s| self.columns()[s.index].key == column.key)
+                .unwrap();
+            let removed = slots.remove(i);
+            state.set_width(column.key.clone(), removed.width);
+            removed.width
+        } else {
+            -state
+                .width(key)
+                .unwrap_or(column.width)
+                .clamp(column.min, column.max)
+        };
+        state.set_column_visible(column.key.clone(), !visible);
+        distribute(&mut slots, delta);
+        for slot in slots {
+            state.set_width(self.columns()[slot.index].key.clone(), slot.width);
+        }
+        true
+    }
+
     pub(super) fn fit(&self, state: &GlassTableState, width: Pixels) -> Vec<Slot> {
         let mut slots: Vec<_> = self
             .columns()
@@ -496,7 +548,11 @@ impl GlassTableData {
             .map(|(index, c)| Slot {
                 index,
                 min: c.min,
-                width: state.width(c.key.as_ref()).unwrap_or(c.width).max(c.min),
+                max: c.max,
+                width: state
+                    .width(c.key.as_ref())
+                    .unwrap_or(c.width)
+                    .clamp(c.min, c.max),
             })
             .collect();
         let extra = slots.iter().fold(width, |left, slot| left - slot.width);
@@ -509,16 +565,48 @@ impl GlassTableData {
 pub(super) struct Slot {
     pub index: usize,
     min: Pixels,
+    max: Pixels,
     pub width: Pixels,
+}
+
+impl Slot {
+    fn adjust(&mut self, requested: Pixels) -> Pixels {
+        let applied = requested.clamp(self.min - self.width, self.max - self.width);
+        self.width += applied;
+        applied
+    }
+}
+
+// Visibility changes share space among surviving columns. Give the first
+// columns the odd points and repeat only when a column reached its limit.
+fn distribute(slots: &mut [Slot], mut delta: Pixels) {
+    let grow = delta > px(0.);
+    let eligible = |s: &Slot| {
+        if grow {
+            s.width < s.max
+        } else {
+            s.width > s.min
+        }
+    };
+    while delta != px(0.) {
+        let mut count = slots.iter().filter(|s| eligible(s)).count();
+        if count == 0 {
+            break;
+        }
+        for slot in slots.iter_mut().filter(|s| eligible(s)) {
+            let remaining = f32::from(delta);
+            let share = (remaining.abs() / count as f32).ceil().min(remaining.abs());
+            delta -= slot.adjust(px(share.copysign(remaining)));
+            count -= 1;
+        }
+    }
 }
 
 // AppKit gives spare width to the trailing column, then works backwards
 // when a growing column would otherwise force a neighbor below its minimum.
 fn absorb(slots: &mut [Slot], mut extra: Pixels) -> Pixels {
     for slot in slots.iter_mut().rev() {
-        let delta = extra.max(slot.min - slot.width);
-        slot.width += delta;
-        extra -= delta;
+        extra -= slot.adjust(extra);
         if extra == px(0.) {
             break;
         }
@@ -548,7 +636,10 @@ impl GlassTableState {
             return;
         }
         let mut slots = start.to_vec();
-        let delta = delta.max(slots[index].min - slots[index].width);
+        let delta = delta.clamp(
+            slots[index].min - slots[index].width,
+            slots[index].max - slots[index].width,
+        );
         let remaining = absorb(&mut slots[index + 1..], -delta);
         slots[index].width += delta + remaining;
         for slot in slots {

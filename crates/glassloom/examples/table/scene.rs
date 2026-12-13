@@ -44,9 +44,15 @@ impl Library {
         );
         let data = GlassTableData::new(
             [
-                GlassTableColumn::new("title", "Title", px(242.)).min_width(px(154.)),
-                GlassTableColumn::new("genre", "Genre", px(172.)).min_width(px(114.)),
-                GlassTableColumn::new("tracks", "Tracks", px(109.)).min_width(px(84.)),
+                GlassTableColumn::new("title", "Title", px(242.))
+                    .min_width(px(154.))
+                    .max_width(px(334.)),
+                GlassTableColumn::new("genre", "Genre", px(172.))
+                    .min_width(px(114.))
+                    .max_width(px(244.)),
+                GlassTableColumn::new("tracks", "Tracks", px(109.))
+                    .min_width(px(84.))
+                    .max_width(px(194.)),
             ],
             [
                 folder.into(),
@@ -82,7 +88,7 @@ impl Library {
                 move |_, cx| {
                     let _ = toggle.update(cx, |view, cx| {
                         view.menu = None;
-                        view.state.set_column_visible("genre", !visible);
+                        view.data.toggle_column(&mut view.state, "genre", px(560.));
                         cx.notify();
                     });
                 },

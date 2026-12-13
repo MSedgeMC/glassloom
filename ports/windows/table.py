@@ -47,8 +47,21 @@ def replay(exe, out):
                 hwnd = current
                 root = client.ElementFromHandle(hwnd)
                 condition = client.CreatePropertyCondition(ui.UIA_NamePropertyId, "Releases")
+                menus = client.CreatePropertyCondition(ui.UIA_ControlTypePropertyId, 50011)
                 table = root.FindFirst(ui.TreeScope_Descendants, condition)
-            assert current == hwnd and table
+            assert current == hwnd
+            details = {}
+            if name in actions:
+                # Opening the popup replaces the exposed UIA root. Do not query
+                # the stale background peer while the menu owns the tree.
+                items = root.FindAll(ui.TreeScope_Descendants, menus)
+                details["menu"] = [items.GetElement(i).CurrentName for i in range(items.Length)]
+                table = root.FindFirst(ui.TreeScope_Descendants, condition)
+                if items.Length:
+                    assert not table, "A modal menu still exposes the background table"
+                    record(out, edits, name, edit=True, nodes=[], **details)
+                    continue
+            assert table, f"Missing table at {name}"
             rows = table.FindAll(ui.TreeScope_Children, client.CreateTrueCondition())
             labels = []
             for index in range(rows.Length):
@@ -57,14 +70,9 @@ def replay(exe, out):
                 labels.append(dict(label=node.CurrentName, width=rect.right - rect.left))
                 if name == "next" and node.CurrentName == "Cascade":
                     selected = node
-            details = {}
             if name in ("next", "numeric", "reverse", "restored"):
                 details["retained"] = [selected.CurrentName,
                                        selected.CurrentBoundingRectangle.top - table.CurrentBoundingRectangle.top]
-            if name in actions:
-                condition = client.CreatePropertyCondition(ui.UIA_ControlTypePropertyId, 50011)
-                items = root.FindAll(ui.TreeScope_Descendants, condition)
-                details["menu"] = [items.GetElement(i).CurrentName for i in range(items.Length)]
             record(out, edits if name in actions else history, name, edit=name in actions,
                    nodes=labels, role=table.CurrentControlType,
                    focused=bool(table.CurrentHasKeyboardFocus), **details)

@@ -10,6 +10,9 @@ from fixture import read_rgb
 REPO = Path(__file__).resolve().parents[1]
 ROOT = REPO / "evidence/interaction/table"
 STEPS = [line.split(":")[0] for line in (REPO / "reference/interaction/table.steps").read_text().splitlines()]
+EDITS = [line.split(":")[0] for line in (REPO / "ports/table_edits.steps").read_text().splitlines()]
+POPUP = {"context", "keyboard", "first", "reopen", "show", "move-menu", "move-first", "move-command"}
+REVEALED = {"open", "nested", "cross-parent", "branch", "sorted", "blocked"}
 EXTRA = ["thumb-top", "thumb-bottom", "range", "unextend"]
 NAMES = [None, "Albums", "Cascade", "Dawn", "Fields", "Glass", "Harbor", "Moss", "North",
          "Orbit", "Pine", "Rain", "Surf", "Wind", "Blue Hour", "Echo"]
@@ -18,16 +21,26 @@ SELECTIONS = [0, 1, 1, 14, 15, 1, 1, 2, 2, 2, 2, 2, 2, 2, 14, 14, 8, 9, 10, 11, 
 OPEN = {"expanded", "child", "sibling", "ancestor", "open-click", "choose"}
 
 
-def read(folder, steps):
-    states = json.loads((folder / "states.json").read_text())
+def read(folder, steps, file="states.json"):
+    states = json.loads((folder / file).read_text())
     assert [s["state"] for s in states] == steps, folder
     return states
 
 
 def order(name):
+    if name == "manual":
+        return [2, 1, *range(3, 14)]
+    if name in ("drag", "key-down", "outside", "cancel"):
+        return [1, 3, 2, *range(4, 14)]
+    if name == "open":
+        return [1, 14, 15, 3, 2, *range(4, 14)]
+    if name in ("nested", "cross-parent"):
+        return [1, 15, 14, 3, 2, *range(4, 14)]
+    if name == "branch":
+        return [3, 2, 1, 15, 14, *range(4, 14)]
     if name in ("numeric", "reverse"):
         return NUMERIC if name == "numeric" else NUMERIC[::-1]
-    return [1, 14, 15, *range(2, 14)] if name in OPEN else list(range(1, 14))
+    return [1, 14, 15, *range(2, 14)] if name in OPEN | REVEALED else list(range(1, 14))
 
 
 def pixels(folder, name, ref, scale, dark, selected):
@@ -44,10 +57,15 @@ def pixels(folder, name, ref, scale, dark, selected):
         rule = image[y-3:y+4, x-3:x+2, 0]
         assert np.abs(rule - image[y, round(150 * scale), 0]).min(axis=0).max() >= 12, (folder, name, edge)
 
+    if len(ref["columns"]) == 2:
+        # Removing Genre must remove its old divider as well.
+        x = round(413 * scale)
+        assert np.abs(image[y-3:y+4, x-3:x+2, 0] - image[y, round(150 * scale), 0]).max() <= 5, name
+
     rows = order(name)
     shown = []
     first = ref["firstCenter"]
-    line = image[:, round(190 * scale)]
+    line = image[:, round(500 * scale)]
     blue = (line[:, 0] < 45) & (line[:, 1] > 55) & (line[:, 2] > 160)
     expected_blue = np.zeros(height, dtype=bool)
     for index, row in enumerate(rows):
@@ -78,26 +96,69 @@ def accessibility(row, shown, selected, widths, scale, windows):
     name = row["state"]
     labels = [NAMES[i] for i in shown]
     headers = ["Title", "Genre", "Tracks"]
-    headers[2 if row["column"] == "tracks" else 0] += ", descending" if row["descending"] else ", ascending"
+    if len(widths) == 2:
+        headers.remove("Genre")
+    if row["column"] != "manual":
+        headers[-1 if row["column"] == "tracks" else 0] += ", descending" if row["descending"] else ", ascending"
+    if name in EDITS:
+        expected = ["Show Genre" if len(widths) == 2 else "Hide Genre", "Move to top"]
+        assert row["menu"] == (expected if name in POPUP else []), (name, row["menu"])
     nodes = row["nodes"]
+    if windows and name in POPUP:
+        assert not nodes and "role" not in row, name
+        return
     if windows:
-        assert row["role"] == 50028 and row["focused"] == (name != "initial"), name
+        assert row["role"] == 50028 and row["focused"] == (name != "initial" and name not in POPUP), name
         assert [n["label"] for n in nodes] == headers + labels, (name, nodes)
-        assert [n["width"] for n in nodes[:3]] == widths, name
+        assert [n["width"] for n in nodes[:len(widths)]] == widths, name
     else:
         def names(role):
             return [n["label"] for n in nodes if n["role"] == role]
 
         assert names("tree table") == ["Releases"] and names("column header") == headers, name
-        assert names("table row") == labels and names("table cell")[::3] == labels, name
+        assert names("table row") == labels and names("table cell")[::len(widths)] == labels, name
         assert [n["label"] for n in nodes if n["selected"]] == [NAMES[i] for i in shown if i in selected], name
-        button = "Collapse Albums" if name in OPEN else "Expand Albums"
+        button = "Collapse Albums" if name in OPEN | REVEALED else "Expand Albums"
         assert names("button") == ([button] if 1 in shown else []), name
         target = NAMES[row["selection"]] if row["selection"] in shown else "Releases"
-        assert row["focus"] == ([] if name == "initial" else [target]), (name, row["focus"])
+        assert row["focus"] == ([] if name == "initial" or name in POPUP else [target]), (name, row["focus"])
     if name in ("next", "numeric", "reverse", "restored"):
         label, top = row["retained"]
         assert label == "Cascade" and abs(top - (33 + 24 * shown.index(2)) * scale) <= 1, (name, top)
+
+
+def verify_edits(folder, reference, backend, scale, dark):
+    """The host controls manual order. Its requests must survive cancellation,
+    command dispatch, display projection and platform accessibility updates."""
+    frames = {}
+    native_edits = ["selected", "hidden", "shown", "manual", "drag", "key-up", "key-down",
+                    "open", "nested", "branch", "sorted"]
+    native = {r["state"]: r for r in read(reference, native_edits, "edits.json")}
+    layout = native["selected"]
+    for row in read(folder, EDITS, "edits.json"):
+        name = row["state"]
+        selection = {"home": 1, "context": 1, "dismiss": 1, "nested": 14, "cross-parent": 14,
+                     "branch": 1, "sorted": 1}.get(name, 2)
+        if name in native:
+            layout = native[name]
+            assert layout["selection"] == selection and layout["rows"] == len(order(name)), name
+            assert layout["active"] and layout["scale"] == 1 and ("Dark" in layout["appearance"]) == dark
+        widths = np.diff([10, *layout["columns"]]).tolist()
+        sort = "manual" if EDITS.index("manual") <= EDITS.index(name) <= EDITS.index("branch") else "title"
+        assert row["selection"] == selection and row["ids"] == order(name), (folder, name, "identity")
+        assert row["column"] == sort and not row["descending"], (name, "sort")
+        assert np.allclose(row["widths"], widths, atol=.01, rtol=0), (name, row["widths"])
+        shown, thumb = pixels(folder, name, layout, scale, dark, [] if name in POPUP else [selection])
+        if name in native:
+            reference_rows, reference_thumb = pixels(reference, name, layout, 1, dark, [selection])
+            assert reference_rows == shown and np.max(np.abs(np.subtract(thumb, reference_thumb))) <= 2, name
+        if backend != "mac":
+            accessibility(row, shown, [selection], widths, scale, backend == "windows")
+        frames[name] = dict(selection=selection, visible=shown, widths=widths, sort=sort)
+    commands = [int(line.split()[1]) for line in (folder / "app.log").read_text().splitlines()
+                if line.startswith("moved ")]
+    assert commands == [2, 2, 2, 14, 1], (folder, "move callbacks", commands)
+    return frames
 
 
 def verify(folder, reference, backend, dark=False, scale=1):
@@ -107,13 +168,13 @@ def verify(folder, reference, backend, dark=False, scale=1):
     actual = read(folder, steps)
     if backend == "mac":
         conditions = json.loads((folder / "conditions.json").read_text())
-        for name in steps:
+        for name in steps + EDITS:
             sample = conditions[name + ".png"]
             assert sample["applicationActive"] and sample["mainWindow"] and sample["keyWindow"], name
             assert sample["scale"] == scale and ("Dark" in sample["appearance"]) == dark, name
     if backend == "windows":
         windows = json.loads((folder / "observations.json").read_text())["states"]
-        assert [r["state"] for r in windows] == steps and len({r["window"] for r in windows}) == 1
+        assert [r["state"] for r in windows] == steps + EDITS and len({r["window"] for r in windows}) == 1
         assert all(r["title"] == "Glass table" and r["dpi"] == 96 and r["windows"] == 1 and
                    r["size"] == [560, 328] for r in windows)
     frames = {}
@@ -139,7 +200,8 @@ def verify(folder, reference, backend, dark=False, scale=1):
             accessibility(row, shown, selected, widths, scale, backend == "windows")
         frames[name] = dict(selection=expected, visible=shown, highlighted=[i for i in shown if i in selected],
                             widths=widths, thumb=thumb)
-    return dict(backend=backend, scale=scale, appearance="dark" if dark else "light",
+    edits = verify_edits(folder, reference, backend, scale, dark)
+    return dict(backend=backend, scale=scale, edits=edits, appearance="dark" if dark else "light",
                 swiftui_states=len(native), observations=len(actual), frames=frames)
 
 
@@ -170,4 +232,4 @@ if __name__ == "__main__":
                     assert json.loads(file.read_text()) == result, file
                 else:
                     file.write_text(json.dumps(result, indent=2) + "\n")
-                print(platform, theme, scale, result["observations"], "table states compared")
+                print(platform, theme, scale, result["observations"], "table states and", len(result["edits"]), "edits")

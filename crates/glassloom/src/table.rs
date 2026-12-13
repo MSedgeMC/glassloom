@@ -128,8 +128,21 @@ struct Interaction {
     focus: FocusHandle,
     reader: GlassScrollReader,
     drag: Option<Drag>,
+    reveal_after_move: Option<usize>,
     active_at: Option<(usize, Point<Pixels>)>,
     state: GlassTableState,
+}
+
+impl Interaction {
+    fn reveal(&self, index: usize, body: Pixels) {
+        let top = self.reader.vertical_offset();
+        let y = px(index as f32 * ROW);
+        if y < top {
+            self.reader.scroll_to(index, GlassScrollAnchor::Start);
+        } else if y + px(ROW) > top + body {
+            self.reader.scroll_to(index, GlassScrollAnchor::End);
+        }
+    }
 }
 
 struct View {
@@ -226,6 +239,8 @@ impl View {
                 return;
             }
             if let Some(request) = self.data.adjacent_move(id, key == "down") {
+                self.live
+                    .update(cx, |live, _| live.reveal_after_move = Some(id));
                 change(request, w, cx);
             }
         } else {
@@ -245,13 +260,7 @@ impl View {
                 let Some(index) = live.state.navigate(&self.data, &ids, key, extend, page) else {
                     return;
                 };
-                let top = live.reader.vertical_offset();
-                let y = px(index as f32 * ROW);
-                if y < top {
-                    live.reader.scroll_to(index, GlassScrollAnchor::Start);
-                } else if y + px(ROW) > top + self.body {
-                    live.reader.scroll_to(index, GlassScrollAnchor::End);
-                }
+                live.reveal(index, self.body);
             });
         }
         w.prevent_default();
@@ -279,6 +288,7 @@ impl RenderOnce for GlassTable {
                 reader: GlassScrollReader::new(),
                 drag: None,
                 focus,
+                reveal_after_move: None,
                 active_at: None,
                 state: GlassTableState::default(),
             }
@@ -286,6 +296,12 @@ impl RenderOnce for GlassTable {
         let on_move = self.on_move.filter(|_| self.state.sort().is_none());
         let (focus, reader) = live.update(cx, |live, _| {
             live.state = self.state;
+            if let Some(id) = live.reveal_after_move.take()
+                && live.state.current() == Some(id)
+                && let Some(index) = ids.iter().position(|&r| r == id)
+            {
+                live.reveal(index, body);
+            }
             live.active_at = None;
             if live
                 .drag
