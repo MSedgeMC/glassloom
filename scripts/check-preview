@@ -124,6 +124,7 @@ done
 "$python" scripts/verify.py evidence/macos/dark
 "$python" scripts/verify-button-exposure.py
 "$python" scripts/verify-button-reflection.py
+"$python" scripts/metal-window.py evidence/macos/metal-motion/batches/live
 "$python" scripts/verify-toolbar-reflection.py
 "$python" scripts/verify-layer-color.py
 "$python" scripts/verify-button-presentation.py evidence/interaction/button/scroll/paired/brick --display --check-recorded

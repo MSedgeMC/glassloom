@@ -38,12 +38,19 @@ def verify_schedule():
     # Both ordered references use the same shader and scene as the scheduled draw.
     old = json.loads((METAL/"regions.json").read_text())
     previous = {}
-    for name in ("batches", "batches/repeat"):
+    shader = None
+    for name in ("batches", "batches/repeat", "batches/live"):
         folder = METAL/name
+        digest = json.loads((folder/"environment.json").read_text())["shader_sha256"]
+        assert shader is None or shader == digest
+        shader = digest
         controls = json.loads((folder/"regions.json").read_text())
         draws = json.loads((folder/"batches.json").read_text())
         assert controls.keys() == draws.keys()
-        assert old.keys() | {"striped-over", "striped-under"} <= draws.keys()
+        cases = old.keys() | {"striped-over", "striped-under"}
+        if previous:
+            cases.update(f"960x540-{count}" for count in (1, 8, 24))
+        assert draws.keys() == cases
         for key, row in draws.items():
             base = controls[key]
             assert row["lenses"] == base["lenses"] == base["passes"]
@@ -114,7 +121,7 @@ def main():
                 Image.fromarray(pixels).save(path, lossless=True)
             with Image.open(path) as im:
                 np.testing.assert_array_equal(np.asarray(im), pixels, err_msg=str(path))
-    print("Verified Metal region repeat, shadows, Metal and WARP motion, Linux replays and 192 matched four-way comparisons")
+    print("Verified three Metal schedules, region repeat, shadows, Metal and WARP motion, Linux replays and 192 matched four-way comparisons")
 
 
 if __name__ == "__main__":
