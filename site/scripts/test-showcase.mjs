@@ -627,7 +627,8 @@ async function checkMetalSnapshots(page) {
   const study = page.locator("#metal-snapshots");
   const links = await study.locator("a").evaluateAll(items => items.map(a => a.href));
   const rows = await (await page.request.get(links[0])).json();
-  const guide = new URL(links[1]);
+  const repeat = await (await page.request.get(links[1])).json();
+  const guide = new URL(links[2]);
   assert((await (await page.request.get(guide.href)).text()).includes('id="' + guide.hash.slice(1) + '"'));
   for (const size of ["1920x1080", "3840x2160"]) {
     await study.locator('[name=snapshot-size][value="' + size + '"]').check();
@@ -644,7 +645,12 @@ async function checkMetalSnapshots(page) {
       const bars = await panel.locator(".track span").evaluateAll(spans =>
         spans.map(s => s.getBoundingClientRect().width / s.parentElement.getBoundingClientRect().width));
       for (const [i, bar] of bars.entries()) assert(Math.abs(bar - times[i]/Math.max(...times)) < .01);
-      assert((await panel.locator("figcaption").innerText()).includes(sample.copied_pixels.toLocaleString("en-US")));
+      const caption = await panel.locator("figcaption").innerText();
+      assert(caption.includes(sample.copied_pixels.toLocaleString("en-US")));
+      for (const values of Object.values(repeat[size + "-" + count].gpu_ms)) {
+        values.sort((a,b) => a-b);
+        assert(caption.includes(((values[2] + values[3])/2).toFixed(2) + " ms"));
+      }
     }
   }
 }

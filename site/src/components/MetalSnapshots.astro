@@ -1,5 +1,6 @@
 ---
 import report from "../../../evidence/macos/metal-motion/regions.json";
+import repeat from "../../../evidence/macos/metal-motion/repeat-regions.json";
 const sizes = [["1920x1080", "1080p"], ["3840x2160", "4K"]] as const;
 const counts = [1, 8, 24] as const;
 const median = (values: number[]) => {
@@ -23,7 +24,9 @@ const median = (values: number[]) => {
     </fieldset>
   </div>
   {sizes.map(([size]) => counts.map(n => {
-    const row = report[`${size}-${n}` as const];
+    const key = `${size}-${n}` as const;
+    const row = report[key];
+    const rerun = repeat[key].gpu_ms;
     const times = [median(row.gpu_ms.full), median(row.gpu_ms.cropped)];
     const pixels = [row.full_pixels, row.copied_pixels];
     const share = (1 - pixels[1]/pixels[0]) * 100;
@@ -33,11 +36,11 @@ const median = (values: number[]) => {
         <span class="track" aria-hidden="true"><span style={`width:${100*times[i]/Math.max(...times)}%`}></span></span>
         <strong>{times[i].toFixed(2)} ms</strong>
       </div>)}
-      <figcaption>Median GPU time over six draws per method. The smaller copy reads <strong>{share.toFixed(1)}% fewer pixels</strong>, down from {pixels[0].toLocaleString("en-US")} to {pixels[1].toLocaleString("en-US")}. The largest channel difference was {row.max_error} out of 255.</figcaption>
+      <figcaption>Median GPU time over six samples per method. A second run took {median(rerun.full).toFixed(2)} ms for the full window and {median(rerun.cropped).toFixed(2)} ms for the lens area. The smaller copy reads <strong>{share.toFixed(1)}% fewer pixels</strong>, down from {pixels[0].toLocaleString("en-US")} to {pixels[1].toLocaleString("en-US")}. The largest channel difference was {row.max_error} out of 255.</figcaption>
     </figure>;
   }))}
   <p>Apple Paravirtual device on macOS 26.7.3. These offscreen times exclude presentation and CPU readback. The frame study measures the full trip to the screen on a physical Mac.</p>
-  <p class="study-links"><a href="/source/metal-snapshots.txt">GPU samples and pixel differences</a><a href="/guide/#replay-the-metal-shader">Replay on a Mac</a></p>
+  <p class="study-links"><a href="/source/metal-snapshots.txt">GPU samples and pixel differences</a><a href="/source/metal-snapshots-repeat.txt">Second run</a><a href="/guide/#replay-the-metal-shader">Replay on a Mac</a></p>
 </section>
 <style>
   #metal-snapshots:has([name=snapshot-size][value="1920x1080"]:checked) [data-snapshot-size="3840x2160"],
