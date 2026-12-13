@@ -317,7 +317,7 @@ fn check_target(
 /// Render the same full backdrop and 2× lens used by the Metal and SwiftUI study.
 /// Saving the crop is optional. Every run checks that Clear, Regular and Frosted draw.
 #[test]
-fn warp_renders_the_six_swiftui_tonal_fixtures() -> Result<()> {
+fn warp_renders_swiftui_contrast_and_focus_fixtures() -> Result<()> {
     use std::path::Path;
 
     let (device, context) = warp()?;
@@ -325,61 +325,71 @@ fn warp_renders_the_six_swiftui_tonal_fixtures() -> Result<()> {
     let output = std::env::var_os("GLASSLOOM_WARP_OUTPUT");
     for theme in ["light", "dark"] {
         let dark = theme == "dark";
-        let path = if dark {
+        let standard = if dark {
             root.join("dark")
         } else {
             root.clone()
         };
-        let backdrop = image::open(path.join("steps-backdrop.png"))?.into_rgba8();
-        let (width, height) = backdrop.dimensions();
-        assert_eq!((width, height), (1400, 794));
-        let canvas = Canvas::new(&device, &context, width, height)?;
-        let mut bgra = backdrop.into_raw();
-        for px in bgra.chunks_exact_mut(4) {
-            px.swap(0, 2);
-        }
-        for (style, strength, frost) in [
-            ("clear", 0., 0.45),
-            ("regular", 0.5, 8.),
-            ("frosted", 1., 30.),
+        let high = root.join("contrast/increased").join(theme);
+        for (state, source) in [
+            ("", standard.join("steps-backdrop.png")),
+            ("increased", high.join("steps-backdrop.png")),
+            ("inactive", high.join("backdrop.png")),
         ] {
-            let mut params = [0.; 28];
-            params[..10].copy_from_slice(&[
-                700.,
-                365.,
-                248.,
-                76.,
-                76.,
-                2.,
-                90.,
-                frost * 2.,
-                strength,
-                if dark { 1. } else { 0. },
-            ]);
-            params[15] = 1.;
-            params[21..25].fill(1.);
-            canvas.reset(&bgra);
-            let clip = D3D11_VIEWPORT {
-                TopLeftX: 452.,
-                TopLeftY: 289.,
-                Width: 496.,
-                Height: 152.,
-                ..canvas.viewport[0]
-            };
-            canvas.draw(clip, &params, 1.);
-            let mut rgba = canvas.read()?;
-            assert!(rgba != bgra, "{theme} {style} did not render");
-            for px in rgba.chunks_exact_mut(4) {
+            let inactive = state == "inactive";
+            let backdrop = image::open(source)?.into_rgba8();
+            let (width, height) = backdrop.dimensions();
+            assert_eq!((width, height), (1400, 794));
+            let canvas = Canvas::new(&device, &context, width, height)?;
+            let mut bgra = backdrop.into_raw();
+            for px in bgra.chunks_exact_mut(4) {
                 px.swap(0, 2);
             }
-            if let Some(out) = &output {
-                let dir = Path::new(out).join(theme);
-                std::fs::create_dir_all(&dir)?;
-                let rendered = image::RgbaImage::from_raw(width, height, rgba)
-                    .context("Invalid WARP readback")?;
-                image::imageops::crop_imm(&rendered, 428, 269, 544, 192)
-                    .to_image()
-                    .save(dir.join(format!("{style}-hlsl.png")))?;
+            for (style, strength, frost, diffuse_frost) in [
+                ("clear", 0., 0.45, 18.),
+                ("regular", 0.5, 8., 12.),
+                ("frosted", 1., 30., 32.),
+            ] {
+                let mut params = [0.; 28];
+                params[..12].copy_from_slice(&[
+                    700.,
+                    365.,
+                    248.,
+                    76.,
+                    76.,
+                    2.,
+                    if inactive { 0. } else { 90. },
+                    2. * if inactive { diffuse_frost } else { frost },
+                    strength,
+                    if dark { 1. } else { 0. },
+                    if inactive { 1. } else { 0. },
+                    if state.is_empty() { 0. } else { 1. },
+                ]);
+                params[15] = 1.;
+                params[21..25].fill(1.);
+                canvas.reset(&bgra);
+                let clip = D3D11_VIEWPORT {
+                    TopLeftX: 452.,
+                    TopLeftY: 289.,
+                    Width: 496.,
+                    Height: 152.,
+                    ..canvas.viewport[0]
+                };
+                canvas.draw(clip, &params, 1.);
+                let mut rgba = canvas.read()?;
+                assert!(rgba != bgra, "{theme} {state} {style} did not render");
+                for px in rgba.chunks_exact_mut(4) {
+                    px.swap(0, 2);
+                }
+                if let Some(out) = &output {
+                    let dir = Path::new(out).join(state).join(theme);
+                    std::fs::create_dir_all(&dir)?;
+                    let rendered = image::RgbaImage::from_raw(width, height, rgba)
+                        .context("Invalid WARP readback")?;
+                    image::imageops::crop_imm(&rendered, 428, 269, 544, 192)
+                        .to_image()
+                        .save(dir.join(format!("{style}-hlsl.png")))?;
+                }
             }
         }
     }

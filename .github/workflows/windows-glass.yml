@@ -130,6 +130,8 @@ on:
       - 'crates/glassloom/src/**'
       - 'Cargo.lock'
       - 'evidence/macos/**/steps-*.png'
+      - 'evidence/macos/contrast/increased/*/backdrop.png'
+      - 'evidence/macos/contrast/increased/inactive/*/chart-swiftui-*.png'
       - 'evidence/interaction/library*/light/swiftui/**'
       - 'patches/*.patch'
       - 'patches/glass.rs'
@@ -198,6 +200,9 @@ jobs:
             /evidence/interaction/switch/interruptions/reduced/
             /evidence/macos/steps-*.png
             /evidence/macos/dark/steps-*.png
+            /evidence/macos/contrast/increased/*/steps-*.png
+            /evidence/macos/contrast/increased/*/backdrop.png
+            /evidence/macos/contrast/increased/inactive/*/chart-swiftui-*.png
             /evidence/macos/strength/steps-swiftui-frosted.png
             /evidence/macos/dark/strength/steps-swiftui-frosted.png
       - name: Prepare pinned GPUI
@@ -253,8 +258,8 @@ jobs:
           set -euo pipefail
           cargo test --locked -p glassloom --features windows-glass --test d3d11 -- --nocapture | tee target/windows-study/warp.txt
           grep -Fx 'test warp_reads_prior_paints_and_respects_clip_and_opacity ... ok' target/windows-study/warp.txt
-          grep -Fx 'test warp_renders_the_six_swiftui_tonal_fixtures ... ok' target/windows-study/warp.txt
-          python scripts/verify-windows.py target/windows-study/warp --warp
+          grep -Fx 'test warp_renders_swiftui_contrast_and_focus_fixtures ... ok' target/windows-study/warp.txt
+          python scripts/verify-windows.py target/windows-study/warp --warp --contrast
       - name: Compare embedded and runtime glass shader startup
         shell: bash
         run: python ports/windows/menu_startup.py target/debug/examples/menu.exe target/windows-study/startup
