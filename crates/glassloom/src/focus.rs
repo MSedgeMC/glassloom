@@ -20,6 +20,25 @@ pub(crate) fn snapshot(opener: &FocusHandle, window: &mut Window) -> Rc<[WeakFoc
         .collect()
 }
 
+// Rendering a disabled control removes its tab stop. The previous frame still
+// contains it, so save its successors now and resolve them after layout. An
+// explicit focus change (e.g. from the editing callback) takes precedence.
+pub(crate) fn leave_disabled(handle: &FocusHandle, window: &mut Window, cx: &mut App) {
+    if !handle.is_focused(window) {
+        return;
+    }
+    let stops = snapshot(handle, window);
+    #[cfg(gpui_accesskit)]
+    window.blur(cx);
+    #[cfg(not(gpui_accesskit))]
+    window.blur();
+    window.defer(cx, move |window, cx| {
+        if window.focused(cx).is_none() {
+            fallback(&stops, window, cx);
+        }
+    });
+}
+
 pub(crate) fn fallback(successors: &[WeakFocusHandle], w: &mut Window, cx: &mut App) {
     if let Some(next) = successors
         .iter()

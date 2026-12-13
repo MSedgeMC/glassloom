@@ -71,3 +71,35 @@ fn share_panel_style_with_a_custom_preview() {
     let _: fn(GlassMenuSurface, &Window, &App) -> Div = GlassMenuSurface::element;
     let _: fn(GlassMenuSurface, &Window) -> bool = GlassMenuSurface::is_opaque;
 }
+
+#[test]
+fn linked_controls_share_decimal_steps_and_a_short_last_interval() {
+    use glassloom::{GlassGauge, GlassSlider, GlassStepper, GlassValueRange};
+
+    let range = GlassValueRange::new(0.0..=1.04).step(0.1);
+    for i in 0..10 {
+        // Decimal input and computed grid values need not have the same binary rounding.
+        let midpoint = (i * 10 + 5) as f64 / 100.;
+        let stop = f64::from(i + 1) * 0.1;
+        assert_eq!(range.snap(midpoint), stop);
+        assert_eq!(range.snap(midpoint - 1e-9), f64::from(i) * 0.1);
+        assert_eq!(range.snap(stop), stop);
+    }
+    assert_eq!(range.snap(1.019), 1.);
+    assert_eq!(range.snap(1.02), 1.04);
+    assert_eq!(range.fraction(1.02), 1.);
+    assert_eq!(range.fraction(f64::NAN), 0.);
+    let value = 0.15;
+    element(
+        GlassSlider::new("slider", "Strength", range, value, |_, _, _| {})
+            .strength(range.fraction(value)),
+    );
+    element(GlassStepper::new(
+        "stepper",
+        "Fine adjustment",
+        range,
+        value,
+        |_, _, _| {},
+    ));
+    element(GlassGauge::new("gauge", "Current strength", range, value));
+}

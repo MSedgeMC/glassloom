@@ -68,6 +68,8 @@ pub use sheet::{GlassSheet, SheetAction};
 mod slider;
 #[cfg(all(target_os = "macos", not(gpui_accesskit)))]
 mod slider_access;
+mod value_range;
+pub use value_range::GlassValueRange;
 mod slider_control;
 pub use slider_control::GlassSlider;
 mod split;

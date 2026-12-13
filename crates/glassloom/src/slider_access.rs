@@ -1,5 +1,5 @@
 //! Main-thread AppKit accessibility peer for the pinned 0.2.2 GPUI view.
-use crate::slider_control::{Adjust, Input, Scale};
+use crate::value_range::{Adjust, GlassValueRange, Input};
 use gpui::{App, AsyncWindowContext, Bounds, FocusHandle, Pixels, Window};
 use raw_window_handle::{HasWindowHandle, RawWindowHandle};
 use std::{ffi::c_void, ptr::NonNull};
@@ -104,7 +104,7 @@ impl Peer {
         &mut self,
         label: &str,
         bounds: Bounds<Pixels>,
-        scale: Scale,
+        scale: GlassValueRange,
         value: f64,
         enabled: bool,
         focused: bool,

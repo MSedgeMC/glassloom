@@ -1,7 +1,7 @@
 //! The two halves of a macOS-style stepper share one numeric value and focus stop.
 use crate::{
     GlassSurface,
-    slider_control::{Adjust, Input, Scale},
+    value_range::{Adjust, GlassValueRange, Input},
 };
 use gpui::{
     App, Bounds, Context, Corners, ElementId, FocusHandle, Hsla, KeyDownEvent, MouseButton,
@@ -9,7 +9,6 @@ use gpui::{
     WindowAppearance, canvas, div, fill, point, prelude::*, px, rgb, rgba, size,
 };
 use std::{
-    ops::RangeInclusive,
     rc::Rc,
     time::{Duration, Instant},
 };
@@ -39,7 +38,7 @@ impl Half {
             Self::Down => "down",
         }
     }
-    fn available(self, scale: Scale, value: f64) -> bool {
+    fn available(self, scale: GlassValueRange, value: f64) -> bool {
         scale
             .key(value, self.key())
             .is_some_and(|next| next != value)
@@ -71,7 +70,7 @@ impl State {
 pub struct GlassStepper {
     id: ElementId,
     label: SharedString,
-    scale: Scale,
+    scale: GlassValueRange,
     value: f64,
     disabled: bool,
     focus: Option<FocusHandle>,
@@ -81,17 +80,23 @@ pub struct GlassStepper {
 }
 
 impl GlassStepper {
+    /// A continuous range defaults to unit steps. A stepped range keeps its grid.
     pub fn new(
         id: impl Into<ElementId>,
         label: impl Into<SharedString>,
-        range: RangeInclusive<f64>,
+        range: impl Into<GlassValueRange>,
         value: f64,
         on_change: impl Fn(f64, &mut Window, &mut App) + 'static,
     ) -> Self {
+        let range = range.into();
         Self {
             id: id.into(),
             label: label.into(),
-            scale: Scale::for_control(range, "stepper").stepped(1., "stepper"),
+            scale: if range.step_size().is_some() {
+                range
+            } else {
+                range.step(1.)
+            },
             value,
             disabled: false,
             focus: None,
@@ -102,7 +107,7 @@ impl GlassStepper {
     }
     /// Use positive increments from the lower bound. The last step can be shorter.
     pub fn step(mut self, step: f64) -> Self {
-        self.scale = self.scale.stepped(step, "stepper");
+        self.scale = self.scale.step(step);
         self
     }
     pub fn disabled(mut self, disabled: bool) -> Self {
@@ -151,11 +156,8 @@ impl RenderOnce for GlassStepper {
             }
         });
         let focus = state.read(cx).focus.clone();
-        if disabled && focus.is_focused(window) {
-            #[cfg(gpui_accesskit)]
-            window.blur(cx);
-            #[cfg(not(gpui_accesskit))]
-            window.blur();
+        if disabled {
+            crate::focus::leave_disabled(&focus, window, cx);
         }
         let weak = state.downgrade();
         let adjust: Adjust = Rc::new(move |input, w, cx| {
@@ -444,7 +446,7 @@ mod tests {
     use super::*;
     #[test]
     fn both_halves_stop_at_bounds_and_allow_short_last_steps() {
-        let s = Scale::for_control(-1.0..=4.0, "stepper").stepped(2., "stepper");
+        let s = GlassValueRange::new(-1.0..=4.0).step(2.);
         assert!(!Half::Down.available(s, -1.));
         assert!(!Half::Up.available(s, 4.));
         assert_eq!(s.key(3., "up"), Some(4.));
