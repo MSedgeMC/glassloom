@@ -2425,6 +2425,14 @@ Keeping a 13 pt radius and drawing a continuous outer curve reduced corner error
 
 The [workbench](integration.md#try-the-calibration-workbench) places a live nested menu beside SwiftUI. A Linux replay changed both trigger blends, face tint, rim and radius, then restored the default rendering with the edits still loaded. Eight solid menu windows passed 22 interaction and AT-SPI checkpoints each without recorded glass worker or pipeline activity. These checks cover software Vulkan on X11 and Wayland and 1× macOS with reduced transparency. Native 2× edges, live refraction over textures, desktop shadow and physical GPU performance remain open.
 
+#### Textured menu backgrounds
+
+The [menu texture study](../evidence/interaction/menu/textures/README.md) compares the same crop of stripes, shifted stripes, coffee and raster text. SwiftUI and Glassloom record the bare host, an open tree and the result of Escape before changing the scene. A final return to the first pattern checks for stale content. A 7 pt shift gives a separate measure of whether the material responds to a moving pattern. This is a comparison of settled positions.
+
+At 1× with Reduce Transparency, SwiftUI transmitted no stripe movement through the flat face. Over coffee its light and dark faces still carried a warm tint. The sample now uses the mean encoded sRGB value of the source image inside the expected panel bounds. The trigger stays on teal. In the matched Mac replay, mean absolute color error in a clear strip of the coffee panel fell from 7.37 to 0.86 in light mode and 11.79 to 1.13 in dark mode. This is a host-provided hint for the solid material. The live path uses the renderer’s backdrop.
+
+On X11, 104 [paired workbench views](../evidence/interaction/menu/textures/workbench/results.json) check live glass at 1× and 2× in both appearances. The custom preview shares the menu’s renderer. It has a fixed width and no commands. Disabling frost and refraction separately changed the stripe pattern inside both panels while keeping the outer shadow unchanged. Reducing saturation to zero over the photograph changed the interactive panel by 33 to 36 RGB levels. Comparing defaults restored every pixel of the paired sample. Native measurements on a 2× Mac with transparency enabled remain open.
+
 #### First menu opening on Windows
 
 The [Windows build patch](../patches/gpui-0.2.2-windows-glass-bytecode.patch) compiles the vertex and pixel shader with the [same D3DCompile helper](../ports/windows/renderer/glass_shader.rs) used by the WARP tests. The opt-in renderer embeds the resulting DXBC in the application. Changing a window’s size still creates a new backdrop texture and device resources. The shader bytes survive resize. Builds targeting Windows from a different host cache the runtime compiler’s output in the process. The choice of compilation path leaves the shared glass calibration and 112-byte parameter buffer unchanged.

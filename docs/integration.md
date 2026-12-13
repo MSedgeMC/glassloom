@@ -1364,7 +1364,7 @@ cargo run --locked -p glassloom --features windows-glass --example menu
 cargo run --locked --manifest-path ports/linux/Cargo.toml --example menu
 ```
 
-When the menu opens over a uniform color, pass that same opaque sRGB value to `.opaque_backdrop()`. The trigger and every panel use the hint when Reduce Transparency is on or you choose `.opaque(true)`. The hint leaves live glass enabled under normal settings. Omit it over photos and gradients. Missing, translucent or invalid hints give a neutral panel and trigger. The enabled label and arrow use black or white ink chosen for contrast against the trigger fill. The solid path never samples pixels behind the window.
+When the menu opens over a uniform color, pass that same opaque sRGB value to `.opaque_backdrop()`. The trigger and every panel use the hint when Reduce Transparency is on or you choose `.opaque(true)`. The hint leaves live glass enabled under normal settings. Missing, translucent or invalid hints give a neutral panel and trigger. The enabled label and arrow use black or white ink chosen for contrast against the trigger fill. The solid path never samples pixels behind the window.
 
 ```rust
 use glassloom::{GlassMenu, gpui::{div, prelude::*, rgb}};
@@ -1378,7 +1378,24 @@ div().size_full().bg(background).child(
 )
 ```
 
+Use `GlassMenuSurface` when a custom popover or material preview needs to share the menu’s glass, corners and shadow. Its `element` returns a GPUI div. Size it or supply children. The element draws the material only. Use `GlassMenu` for commands, submenus, keyboard tracking and accessibility.
+
+```rust
+use glassloom::{GlassMenu, GlassMenuSurface, gpui::{prelude::*, px, rgb}};
+
+let panel = GlassMenuSurface::default().strength(0.5);
+let preview = panel.element(window, cx).w(px(157.)).h(px(165.));
+let commands = GlassMenu::new("layers", "Layers")
+    .surface(panel)
+    .opaque_trigger_backdrop(rgb(0x388fa3))
+    .item("Soundings", |_, _| println!("Toggle soundings"));
+```
+
+For a toolbar above an image, `.opaque_trigger_backdrop(toolbar_color)` lets the trigger keep its own host color. This override takes precedence over the shared hint. If your app owns the image, you can give `panel.opaque_backdrop(mean_color)` a representative sRGB color from the expected panel area. Cache it when the source or crop changes. The [texture example](../crates/glassloom/examples/calibration/menu_texture.rs) does this only for solid rendering. Omit the panel hint when the background is unknown. Every submenu inherits the same style and hint. A panel that opens over a different part of the image may need a different tint.
+
 Try the [solid menu study](research.md#opaque-menu-colors) by appending `-- --submenus --opaque` to the example command. To repeat the background sweep on a 1× Mac with Reduce Motion and Reduce Transparency on, Increase Contrast and Keyboard Navigation off, run `./scripts/compare-menu --tones`. The command leaves desktop settings untouched. For Linux, use `./scripts/compare-linux --menu --tree --opaque` in each appearance.
+
+Use `./scripts/compare-menu --textures` under the 2× conditions below to measure [textured backgrounds](../evidence/interaction/menu/textures/README.md). Add `--calibration target/glassloom.calibration` to apply your saved profile to Glassloom. The script keeps a copy alongside the paired captures. Pass `--textures --reduced` on the 1× host with the same settings as the solid sweep. Inspect host error independently of face, rim, corner and full-panel errors. Only the 2× run with transparency enabled measures live refraction.
 
 For a [native comparison](research.md#desktop-glass-menu), use a 2× Mac with Keyboard Navigation on, blue accent and standard contrast, motion and transparency. Run `./scripts/compare-menu` with the button replay’s recording permissions. Keep the test windows in front. The optional `--keyboard-navigation` flag uses Accessibility permission to enable the desktop preference temporarily and restore it after the SwiftUI captures. The default leaves system settings alone.
 
@@ -2111,6 +2128,8 @@ Compare the recorded SwiftUI capsule above the live Glassloom surface. Select a 
 
 Select **Menus** or press **U** to [compare solid menus](../evidence/interaction/menu/finish/README.md). Choose one of six backgrounds or press **T** to cycle. The left image is the SwiftUI window at 1×. Open **Layers** on the right to inspect a real menu. The readings show the face, outer rim and both trigger fills even while the menu is closed. Use **B** to compare with defaults without discarding edits. Press Escape before using workbench shortcuts. Material and variation selectors for the other studies are in the inspector.
 
+In **Menus**, choose **Textures** or press **V**. The left panel stays visible while you drag a parameter. The right side opens a real menu using the same `GlassMenuSurface`. Press **T** to move through stripes, a 7 pt shift, coffee and rasterized text. The preview uses the 157 × 165 pt Mac menu bounds. The interactive menu sizes itself to the local font. With Reduce Transparency on, both use the solid fallback.
+
 | Parameter | Profile key | Default | Effect |
 | --- | --- | --- | --- |
 | `MenuOpaqueTint` | `menu.opaque.tint` | 1 | Move the panel from neutral at 0 to its measured color response at 1. |
@@ -2118,8 +2137,12 @@ Select **Menus** or press **U** to [compare solid menus](../evidence/interaction
 | `MenuOpaqueClosed` | `menu.opaque.closed` | 19/255 | Blend the resting trigger toward black in light mode or white in dark mode. |
 | `MenuOpaqueOpen` | `menu.opaque.open` | 42/255 | Set the blend while the menu is open. Both trigger settings accept 0 through 1. |
 | `MenuPanelRadius` | `menu.panel.radius` | 13 pt | Set a radius from 0 to 16 pt for solid and live panels and their shadows at every depth. |
+| `MenuFrostScale` | `menu.frost.scale` | 1 | Multiply the shared frost radius for menus by 0 through 2. |
+| `MenuRefractionScale` | `menu.refraction.scale` | 1 | Multiply active menu displacement by 0 through 2. Inactive windows keep displacement off. |
+| `MenuSaturationScale` | `menu.saturation.scale` | 1 | Multiply shared saturation by 0 through 2. The result caps at 2. |
+| `MenuShadowOpacity` | `menu.shadow.opacity` | 41/255 | Set shadow opacity from 0 to 1 for live and solid panels. |
 
-Older profiles use the defaults for omitted settings. Enter fractions as decimals in the profile file. The four opaque settings leave live glass unchanged.
+Use **Textures** for the three optical scales and the current appearance’s `menu.light.brightness` or `menu.dark.brightness`. Brightness offsets compensate for the popup shadow, which darkens the sampled backdrop. Both modes expose radius and shadow. Older profiles use the defaults for omitted settings. Enter fractions as decimals in the profile file. The four opaque settings leave live glass unchanged.
 
 To match a custom accessory, resolve colors from the same window profile. The foreground includes its alpha. Draw it over the returned fill.
 
