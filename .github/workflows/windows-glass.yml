@@ -140,6 +140,7 @@ on:
       - 'evidence/interaction/library*/light/swiftui/**'
       - 'patches/*.patch'
       - 'patches/glass.rs'
+      - 'patches/glass_region.rs'
 
 permissions:
   contents: read
@@ -247,7 +248,7 @@ jobs:
             ~/.cargo/registry
             target/debug
           restore-keys: windows-2022-msvc-glass-v1-
-          key: windows-2022-msvc-glass-v1-${{ hashFiles('Cargo.lock', 'patches/*.patch', 'patches/glass.rs', 'ports/windows/renderer/*') }}
+          key: windows-2022-msvc-glass-v1-${{ hashFiles('Cargo.lock', 'patches/*.patch', 'patches/*.rs', 'ports/windows/renderer/*') }}
       - name: Build native tests and library
         id: build
         run: cargo build --locked -p glassloom --features windows-glass --test d3d11 --example calibration --example library --example fields --example surface --example forms --example sidebar --example button_sizes --example stacks --example navigation --example search --example scroll_glass --example menu --example sheet --example images --example gradients --example shapes --example indicators --example toolbar

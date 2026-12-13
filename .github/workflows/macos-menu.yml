@@ -13,7 +13,7 @@ on:
       - 'reference/groups/page-*.png'
       - 'scripts/prepare'
       - 'patches/gpui-0.2.2-glass-*.patch'
-      - 'patches/metal_region.rs'
+      - 'patches/glass_region.rs'
       - 'scripts/compare-menu'
       - 'scripts/verify-menu-native-tree.py'
       - 'scripts/verify-menu-tones.py'

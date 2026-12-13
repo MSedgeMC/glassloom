@@ -1,5 +1,5 @@
-// Installed beside the Metal renderer by scripts/prepare. Keep the calculation
-// independent of the device so the native replay uses the same source rectangle.
+// Installed beside both the Metal and Direct3D 11 renderers by scripts/prepare.
+// Plan in drawable pixels, independent of the device and its texture API.
 const ALIGN: u32 = 1 << 4; // GPUI samples levels 0 through 4.
 const BUCKET: u32 = 64;
 
@@ -61,6 +61,24 @@ struct Footprint {
     copy: Rect,
     read: [f32; 4],
     write: [f32; 4],
+}
+
+// Shared wire layout of the portable shader, D3D11 and Metal replay.
+impl From<&[f32; 28]> for Lens {
+    fn from(p: &[f32; 28]) -> Self {
+        Self {
+            bounds: [p[0] - p[2], p[1] - p[3], 2. * p[2], 2. * p[3]],
+            scale: p[5],
+            bend: p[6],
+            frost: p[7],
+            strength: p[8],
+            radius: p[4],
+            flags: u8::from(p[19] != 0.) | (u8::from(p[20] != 0.) << 1),
+            single: p[15] == 1. && p[13] == 0. && p[16] == 0.,
+            active: p[10] == 0. && p[11] == 0.,
+            shadow: p[27] != 0.,
+        }
+    }
 }
 
 impl Lens {

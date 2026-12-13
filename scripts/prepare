@@ -40,8 +40,10 @@ apply_patches() {
         "$PWD/patches/gpui-0.2.2-metal-copy-trace.patch" \
         "$PWD/patches/gpui-0.2.2-windows-glass-bytecode.patch"
     cmp -s patches/glass.rs "$tree/src/glass.rs" || cp patches/glass.rs "$tree/src/glass.rs"
-    target="$tree/src/platform/mac/glass_region.rs"
-    cmp -s patches/metal_region.rs "$target" || cp patches/metal_region.rs "$target"
+    for platform in mac windows; do
+        target="$tree/src/platform/$platform/glass_region.rs"
+        cmp -s patches/glass_region.rs "$target" || cp patches/glass_region.rs "$target"
+    done
     for file in accessibility.rs liquid_glass.rs glass_d3d11.rs glass_shader.rs glass.hlsl; do
         target="$tree/src/platform/windows/$file"
         cmp -s "ports/windows/renderer/$file" "$target" || cp "ports/windows/renderer/$file" "$target"

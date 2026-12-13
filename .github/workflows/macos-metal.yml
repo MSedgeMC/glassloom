@@ -30,7 +30,7 @@ on:
       - 'reference/groups/field.csv'
       - 'reference/interaction/MetalReplay.m'
       - 'reference/interaction/MetalRegion.rs'
-      - 'patches/metal_region.rs'
+      - 'patches/glass_region.rs'
       - 'reference/groups/*.png'
 
 permissions:
