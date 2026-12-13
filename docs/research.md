@@ -2060,6 +2060,12 @@ Both Mac apps changed from AXProgressIndicator to read-only AXBusyIndicator with
 
 The Linux [light](../evidence/interaction/activity/linux/light/results.json) and [dark](../evidence/interaction/activity/linux/dark/results.json) runs used llvmpipe on X11 and Wayland at 1× and 2×. Each run checked three pictures per state. Waiting, resume and restart changed both controls. The reduced and numeric pictures stayed identical within each state. A persistent AT-SPI client originally retained the Value interface after the application removed it. Giving the waiting node a distinct identity made the persistent client and a fresh connection agree on the indeterminate state, absence of Value and restored fractions. The Linux samples establish changes and pauses, with no estimate of cycle length or hardware pacing.
 
+#### Linux desktop motion
+
+The [portal replay](../evidence/interaction/menu/appearance/README.md#reduced-motion) starts the waiting bar and spinner with desktop animations disabled, then changes the desktop setting while the application is idle. It also sets and clears the GPUI app request and each control’s local override. On X11 and Wayland at 1× and 2× in light and dark, both controls matched the earlier static poses in 48 states and moved in 24. AT-SPI kept the progress bars indeterminate and the gauges at 50%. With the app request active, enabling animations on the desktop produced no extra view render between samples.
+
+The [renderer patch](../patches/zed-linux-system-motion.patch) reads the GTK animation preference through the XDG Settings portal. Other portal providers may omit this setting. The app and control requests work independently. Individual transitions, including the response of an active drag, still need their own checks.
+
 ### Timed progress
 
 The [SwiftUI timer](https://developer.apple.com/documentation/swiftui/progressview/init%28timerinterval%3Acountsdown%3A%29) defaults to counting down. The [reference](../reference/interaction/IndicatorsReference.swift) hides the text labels so the test isolates the track and circular style. The [replay](../reference/interaction/ActivityReplay.swift) starts at 25%, fills over two seconds, counts down over a fresh two seconds and interrupts a third interval with a fixed 50% reading. It checks that value again after the old deadline. The Mac capture runs with the window either active or inactive and checks that state at each external accessibility read. A focus change fails the run.
@@ -2452,6 +2458,12 @@ In the first experiment, four of twelve prepared X11 windows compiled the pipeli
 The [paired capture report](../evidence/interaction/menu/first-open/README.md) measures from the AT-SPI action to the first observed panel, including screenshot overhead. Light and dark medians fell from 832 to 393 ms and 763 to 418 ms on X11, and from 726 to 306 ms and 712 to 257 ms on Wayland. All 144 settled frames matched the preceding build on this host. The median from launch to first panel sample fell from 3,320 to 2,920 ms. Two of 24 matched pairs took longer from launch.
 
 One additional X11 pair began with a light trigger in a dark window. Its prepared opening took 1,291 ms against 739 ms cold. We retained the pair, added a check for the trigger appearance and repeated both launches. Black startup frames remain visible in some captures. The test covers a single menu on llvmpipe. It leaves early physical input, hardware GPU behavior and native opening motion open.
+
+#### Linux window appearance at startup
+
+The [first render study](../evidence/interaction/menu/appearance/README.md) recorded two light draws before dark in each of four baseline windows. All four first nonblack screenshots were already dark. GPUI previously launched the app before dispatching the first queued color scheme. The development renderer now subscribes before reading the preference and consumes timely replies before launch. A single 100 ms deadline bounds startup across the appearance and motion reads.
+
+All 16 launches with a responsive portal used the requested appearance from the first draw. Eight more opened in light mode while the portal was suspended, then redrew in dark when it resumed. Eight without a session bus drew the light fallback. All 24 connected windows kept their three menu levels open through two appearance changes and selected Fine once. These software Vulkan runs cover X11 and Wayland, 1× and 2×, glass and opaque panels. The earlier first-open timings remain separate.
 
 #### Menus and switches in one window
 

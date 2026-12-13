@@ -44,7 +44,7 @@ The three optical edits left the exterior shadow untouched. Removing the shadow 
 
 The [live](linux/live) and [solid](linux/solid) receipts cover X11 and Wayland at both scales and appearances. All 352 settled checkpoints matched. All 224 frame hashes matched the [live](../tree/previews/linux) and [solid](../finish/linux) atlases after one dark X11 repeat. Three early observations of the Style preview differed while it was opening. The receipts preserve those samples separately from the settled states.
 
-The [first dark X11 rest frame](linux/dark-x11-1-initial.png) showed the light trigger. The desktop settings portal had confirmed the dark preference. On the [repeat](linux/dark-x11-1-repeat.png), the example logged two light renders before its first dark render. The untimed tree driver now waits for the requested window appearance. It never uses the color under test to decide readiness. This does not resolve the initial light render or change first-open latency measurements.
+The [first dark X11 rest frame](linux/dark-x11-1-initial.png) showed the light trigger. The desktop settings portal had confirmed the dark preference. On the [repeat](linux/dark-x11-1-repeat.png), the example logged two light renders before its first dark render. The untimed tree driver now waits for the requested window appearance. It never uses the color under test to decide readiness. The [follow-up renderer study](../appearance/README.md) checks the first draw independently and preserves the original first-open latency measurements.
 
 ## Reproduce
 
