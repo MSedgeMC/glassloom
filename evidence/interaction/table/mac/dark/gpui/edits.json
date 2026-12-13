@@ -23,7 +23,8 @@
       11,
       12,
       13
-    ]
+    ],
+    "moves": 0
   },
   {
     "state": "context",
@@ -49,7 +50,8 @@
       11,
       12,
       13
-    ]
+    ],
+    "moves": 0
   },
   {
     "state": "dismiss",
@@ -75,7 +77,8 @@
       11,
       12,
       13
-    ]
+    ],
+    "moves": 0
   },
   {
     "state": "selected",
@@ -101,7 +104,8 @@
       11,
       12,
       13
-    ]
+    ],
+    "moves": 0
   },
   {
     "state": "keyboard",
@@ -127,7 +131,8 @@
       11,
       12,
       13
-    ]
+    ],
+    "moves": 0
   },
   {
     "state": "first",
@@ -153,7 +158,8 @@
       11,
       12,
       13
-    ]
+    ],
+    "moves": 0
   },
   {
     "state": "hidden",
@@ -178,7 +184,8 @@
       11,
       12,
       13
-    ]
+    ],
+    "moves": 0
   },
   {
     "state": "reopen",
@@ -203,7 +210,8 @@
       11,
       12,
       13
-    ]
+    ],
+    "moves": 0
   },
   {
     "state": "show",
@@ -228,7 +236,8 @@
       11,
       12,
       13
-    ]
+    ],
+    "moves": 0
   },
   {
     "state": "shown",
@@ -254,7 +263,8 @@
       11,
       12,
       13
-    ]
+    ],
+    "moves": 0
   },
   {
     "state": "move-menu",
@@ -280,7 +290,8 @@
       11,
       12,
       13
-    ]
+    ],
+    "moves": 0
   },
   {
     "state": "move-first",
@@ -306,7 +317,8 @@
       11,
       12,
       13
-    ]
+    ],
+    "moves": 0
   },
   {
     "state": "move-command",
@@ -332,7 +344,8 @@
       11,
       12,
       13
-    ]
+    ],
+    "moves": 0
   },
   {
     "state": "manual",
@@ -358,7 +371,332 @@
       11,
       12,
       13
-    ]
+    ],
+    "moves": 0
+  },
+  {
+    "state": "command-top",
+    "selection": 2,
+    "column": "manual",
+    "descending": false,
+    "widths": [
+      248.0,
+      161.0,
+      114.0
+    ],
+    "ids": [
+      2,
+      1,
+      3,
+      4,
+      5,
+      6,
+      7,
+      8,
+      9,
+      10,
+      11,
+      12,
+      13
+    ],
+    "moves": 0
+  },
+  {
+    "state": "menu-down",
+    "selection": 2,
+    "column": "manual",
+    "descending": false,
+    "widths": [
+      248.0,
+      161.0,
+      114.0
+    ],
+    "ids": [
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7,
+      8,
+      9,
+      10,
+      11,
+      12,
+      13
+    ],
+    "moves": 1
+  },
+  {
+    "state": "command-middle",
+    "selection": 2,
+    "column": "manual",
+    "descending": false,
+    "widths": [
+      248.0,
+      161.0,
+      114.0
+    ],
+    "ids": [
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7,
+      8,
+      9,
+      10,
+      11,
+      12,
+      13
+    ],
+    "moves": 1
+  },
+  {
+    "state": "menu-up",
+    "selection": 2,
+    "column": "manual",
+    "descending": false,
+    "widths": [
+      248.0,
+      161.0,
+      114.0
+    ],
+    "ids": [
+      2,
+      1,
+      3,
+      4,
+      5,
+      6,
+      7,
+      8,
+      9,
+      10,
+      11,
+      12,
+      13
+    ],
+    "moves": 2
+  },
+  {
+    "state": "edge-pending",
+    "selection": 2,
+    "column": "manual",
+    "descending": false,
+    "widths": [
+      248.0,
+      161.0,
+      114.0
+    ],
+    "ids": [
+      2,
+      1,
+      3,
+      4,
+      5,
+      6,
+      7,
+      8,
+      9,
+      10,
+      11,
+      12,
+      13
+    ],
+    "moves": 2
+  },
+  {
+    "state": "edge-cancel",
+    "selection": 2,
+    "column": "manual",
+    "descending": false,
+    "widths": [
+      248.0,
+      161.0,
+      114.0
+    ],
+    "ids": [
+      2,
+      1,
+      3,
+      4,
+      5,
+      6,
+      7,
+      8,
+      9,
+      10,
+      11,
+      12,
+      13
+    ],
+    "moves": 2
+  },
+  {
+    "state": "edge-bottom",
+    "selection": 2,
+    "column": "manual",
+    "descending": false,
+    "widths": [
+      248.0,
+      161.0,
+      114.0
+    ],
+    "ids": [
+      2,
+      1,
+      3,
+      4,
+      5,
+      6,
+      7,
+      8,
+      9,
+      10,
+      11,
+      12,
+      13
+    ],
+    "moves": 2
+  },
+  {
+    "state": "edge-drop",
+    "selection": 2,
+    "column": "manual",
+    "descending": false,
+    "widths": [
+      248.0,
+      161.0,
+      114.0
+    ],
+    "ids": [
+      1,
+      3,
+      4,
+      5,
+      6,
+      7,
+      8,
+      9,
+      10,
+      11,
+      12,
+      13,
+      2
+    ],
+    "moves": 3
+  },
+  {
+    "state": "command-bottom",
+    "selection": 2,
+    "column": "manual",
+    "descending": false,
+    "widths": [
+      248.0,
+      161.0,
+      114.0
+    ],
+    "ids": [
+      1,
+      3,
+      4,
+      5,
+      6,
+      7,
+      8,
+      9,
+      10,
+      11,
+      12,
+      13,
+      2
+    ],
+    "moves": 3
+  },
+  {
+    "state": "command-dismiss",
+    "selection": 2,
+    "column": "manual",
+    "descending": false,
+    "widths": [
+      248.0,
+      161.0,
+      114.0
+    ],
+    "ids": [
+      1,
+      3,
+      4,
+      5,
+      6,
+      7,
+      8,
+      9,
+      10,
+      11,
+      12,
+      13,
+      2
+    ],
+    "moves": 3
+  },
+  {
+    "state": "edge-top",
+    "selection": 2,
+    "column": "manual",
+    "descending": false,
+    "widths": [
+      248.0,
+      161.0,
+      114.0
+    ],
+    "ids": [
+      1,
+      3,
+      4,
+      5,
+      6,
+      7,
+      8,
+      9,
+      10,
+      11,
+      12,
+      13,
+      2
+    ],
+    "moves": 3
+  },
+  {
+    "state": "edge-return",
+    "selection": 2,
+    "column": "manual",
+    "descending": false,
+    "widths": [
+      248.0,
+      161.0,
+      114.0
+    ],
+    "ids": [
+      2,
+      1,
+      3,
+      4,
+      5,
+      6,
+      7,
+      8,
+      9,
+      10,
+      11,
+      12,
+      13
+    ],
+    "moves": 4
   },
   {
     "state": "drag",
@@ -384,7 +722,8 @@
       11,
       12,
       13
-    ]
+    ],
+    "moves": 5
   },
   {
     "state": "key-up",
@@ -410,7 +749,8 @@
       11,
       12,
       13
-    ]
+    ],
+    "moves": 6
   },
   {
     "state": "key-down",
@@ -436,7 +776,8 @@
       11,
       12,
       13
-    ]
+    ],
+    "moves": 7
   },
   {
     "state": "outside",
@@ -462,7 +803,8 @@
       11,
       12,
       13
-    ]
+    ],
+    "moves": 7
   },
   {
     "state": "cancel",
@@ -488,7 +830,8 @@
       11,
       12,
       13
-    ]
+    ],
+    "moves": 7
   },
   {
     "state": "open",
@@ -516,7 +859,8 @@
       11,
       12,
       13
-    ]
+    ],
+    "moves": 7
   },
   {
     "state": "nested",
@@ -544,7 +888,8 @@
       11,
       12,
       13
-    ]
+    ],
+    "moves": 8
   },
   {
     "state": "cross-parent",
@@ -572,7 +917,8 @@
       11,
       12,
       13
-    ]
+    ],
+    "moves": 8
   },
   {
     "state": "branch",
@@ -600,7 +946,8 @@
       11,
       12,
       13
-    ]
+    ],
+    "moves": 9
   },
   {
     "state": "sorted",
@@ -628,7 +975,8 @@
       11,
       12,
       13
-    ]
+    ],
+    "moves": 9
   },
   {
     "state": "blocked",
@@ -656,6 +1004,7 @@
       11,
       12,
       13
-    ]
+    ],
+    "moves": 9
   }
 ]
