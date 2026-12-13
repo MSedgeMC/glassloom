@@ -25,7 +25,7 @@ static BOOL run(id sender, NSString *action) {
 - (BOOL)isAccessibilityElement { return YES; }
 - (NSString *)accessibilityRole { return NSAccessibilityRowRole; }
 - (NSArray *)accessibilityCustomActions {
-    return @[[[NSAccessibilityCustomAction alloc] initWithName:scroll() handler:^BOOL(NSAccessibilityCustomAction *action) {
+    return @[[[NSAccessibilityCustomAction alloc] initWithName:scroll() handler:^BOOL(void) {
         return run(self,@"custom handler");
     }]];
 }

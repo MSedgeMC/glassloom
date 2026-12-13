@@ -18,6 +18,7 @@ on:
       - 'reference/interaction/sidebar.steps'
       - 'reference/OutlineProbe.m'
       - 'reference/interaction/OutlineAX.swift'
+      - 'reference/interaction/OutlineActions.m'
       - 'src/outline_study.rs'
       - 'src/sidebar_study.rs'
       - 'crates/glassloom/examples/table*'
