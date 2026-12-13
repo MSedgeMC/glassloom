@@ -4,7 +4,8 @@ use crate::{
     button::PressAction, menu::ToolbarMenu,
 };
 use gpui::{
-    AnyElement, App, ElementId, FocusHandle, Pixels, SharedString, Window, div, prelude::*, px,
+    AnyElement, App, ElementId, FocusHandle, FontWeight, Pixels, SharedString, Window, div,
+    prelude::*, px,
 };
 use std::{collections::HashMap, rc::Rc};
 
@@ -333,6 +334,7 @@ impl GlassAdaptiveToolbar {
 pub struct GlassAdaptiveToolbar {
     id: ElementId,
     leading: AnyElement,
+    leading_inset: Pixels,
     title_width: Pixels,
     metrics: GlassToolbarMetrics,
     slots: Vec<Slot>,
@@ -346,6 +348,26 @@ pub struct GlassAdaptiveToolbar {
 }
 
 impl super::GlassToolbar {
+    /// A single-line window title with the same space reserved for short,
+    /// long and translated strings. The 232 pt budget includes any leading
+    /// inset. Use [Self::adaptive] for a custom budget or leading view.
+    pub fn titled(
+        id: impl Into<ElementId>,
+        title: impl Into<SharedString>,
+    ) -> GlassAdaptiveToolbar {
+        Self::adaptive(
+            id,
+            div()
+                .w_full()
+                .text_size(px(13.))
+                .font_weight(FontWeight::SEMIBOLD)
+                .truncate()
+                .child(title.into()),
+            px(232.),
+        )
+    }
+
+    /// Supply a custom leading element and its requested width in points.
     pub fn adaptive(
         id: impl Into<ElementId>,
         leading: impl IntoElement,
@@ -355,6 +377,7 @@ impl super::GlassToolbar {
         GlassAdaptiveToolbar {
             id: id.into(),
             leading: leading.into_any_element(),
+            leading_inset: px(0.),
             title_width,
             metrics: GlassToolbarMetrics::default(),
             slots: Vec::new(),
@@ -370,6 +393,14 @@ impl super::GlassToolbar {
 }
 
 impl GlassAdaptiveToolbar {
+    /// Leave space inside the leading slot for window controls. Defaults
+    /// to zero. The inset shrinks with the slot and never moves the groups.
+    pub fn leading_inset(mut self, inset: Pixels) -> Self {
+        assert!(f32::from(inset).is_finite() && inset >= px(0.));
+        self.leading_inset = inset;
+        self
+    }
+
     pub fn group(mut self, group: GlassControlGroup) -> Self {
         if !group.actions.is_empty() {
             self.slots.push(Slot {
@@ -621,6 +652,7 @@ impl RenderOnce for Resolved {
                 div()
                     .flex_none()
                     .w(layout.leading)
+                    .pl(bar.leading_inset.min(layout.leading))
                     .overflow_hidden()
                     .child(bar.leading),
             )
