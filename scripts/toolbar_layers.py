@@ -8,25 +8,36 @@ from layer_metrics import (ART, MARK, VIEWS, backdrop, check_position, check_sha
 OFFSETS = (0, 32, 64)
 
 
-def paint_pair(render, panel, side, shadow=0.):
-    cx, cy = 320+72*side, 400+16*side
-    pixels = render(panel, cy, .5, cx=cx, scale=2, group=(2, 8, 32), group_shadow=shadow)
+def pair(side, gap, shadow):
+    return dict(cx=320+72*side, cy=400+16*side, strength=.5, scale=2,
+                group=(2, gap, 32), group_shadow=shadow)
+
+
+def paint_pair(render, panel, side, shadow=0., gap=8):
+    lens = pair(side, gap, shadow)
+    pixels = render(panel, **lens)
+    cx, cy = lens["cx"], lens["cy"]
     result = Image.fromarray(pixels.astype(np.uint8)).convert("RGBA")
     # The next pass must sample the first group's labels as well as its material.
     pen = ImageDraw.Draw(result)
     for sign in (-1, 1):
-        x = cx+52*sign
+        x = cx+(44+gap)*sign
         pen.rectangle((x-8, cy-4, x+7, cy+3), fill="white")
         if sign == 1:
             pen.rectangle((x-4, cy-8, x+3, cy+7), fill="white")
     return result
 
 
-def capture(render, source, offset, shadow):
+def panel_at(source, offset):
     panel = Image.new("RGBA", (640, 640))
     panel.paste(source, (2*int(160-source.width/4), 2*int(232-source.height/4)-2*offset))
-    left, right = [paint_pair(render, panel, side, shadow) for side in (-1, 1)]
-    frames = (left, right, paint_pair(render, left, 1, shadow), paint_pair(render, right, -1, shadow))
+    return panel
+
+
+def capture(render, source, offset, shadow, gap=8):
+    panel = panel_at(source, offset)
+    left, right = [paint_pair(render, panel, side, shadow, gap) for side in (-1, 1)]
+    frames = (left, right, paint_pair(render, left, 1, shadow, gap), paint_pair(render, right, -1, shadow, gap))
     tiles = np.stack([np.asarray(f)[316:484, 120:520, :3] for f in frames])
     # Match the opaque host overlay. It is excluded from the overlap score.
     tiles[:, 80:88, 196:204] = MARK

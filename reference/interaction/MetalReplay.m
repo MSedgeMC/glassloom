@@ -8,7 +8,7 @@ _Static_assert(sizeof(Quad) == 224, "GPUI quad layout changed");
 
 static id<MTLDevice> device;
 static id<MTLCommandQueue> queue;
-static id<MTLRenderPipelineState> pipeline;
+static id<MTLRenderPipelineState> pipeline, solid;
 static id<MTLTexture> target, backdrop;
 
 int prepare_replay(const char *source, char *name, size_t capacity) {
@@ -36,8 +36,10 @@ int prepare_replay(const char *source, char *name, size_t capacity) {
         color.destinationRGBBlendFactor = MTLBlendFactorOneMinusSourceAlpha;
         color.sourceAlphaBlendFactor = color.destinationAlphaBlendFactor = MTLBlendFactorOne;
         pipeline = [device newRenderPipelineStateWithDescriptor:desc error:&error];
+        desc.fragmentFunction = [library newFunctionWithName:@"quad_fragment"];
+        solid = [device newRenderPipelineStateWithDescriptor:desc error:&error];
         queue = [device newCommandQueue];
-        if (!pipeline || !queue) {
+        if (!pipeline || !solid || !queue) {
             fprintf(stderr, "%s\n", error.description.UTF8String);
             return 0;
         }
@@ -91,7 +93,36 @@ static id<MTLTexture> texture(int w, int h, BOOL snapshot) {
     return [device newTextureWithDescriptor:desc];
 }
 
-static BOOL encode(id<MTLCommandBuffer> commands, const ReplayPass *p) {
+// Draw the same 2× opaque rectangles as toolbar_layers.paint_pair. Keeping
+// these in the command buffer exercises the dependency between glass draws.
+static Quad rectangle(float x, float y, float w, float h, Hsla color) {
+    Quad q = {0};
+    q.bounds.origin.x = x - w / 2;
+    q.bounds.origin.y = y - h / 2;
+    q.bounds.size.width = w;
+    q.bounds.size.height = h;
+    q.content_mask.bounds.size.width = target.width;
+    q.content_mask.bounds.size.height = target.height;
+    q.background.solid = color;
+    return q;
+}
+
+static void overlay(id<MTLRenderCommandEncoder> draw, const float *lens, BOOL last) {
+    float x = lens[0], y = lens[1], offset = lens[13];
+    Hsla white = { .l = 1, .a = 1 };
+    Quad quads[4] = {
+        rectangle(x - offset, y, 16, 8, white),
+        rectangle(x + offset, y, 16, 8, white),
+        rectangle(x + offset, y, 8, 16, white),
+        rectangle(320, 400, 8, 8, (Hsla){.h = 4.f/9.f, .s = .6f, .l = .5f, .a = 1}),
+    };
+    [draw setRenderPipelineState:solid];
+    [draw setVertexBytes:quads length:sizeof(quads) atIndex:QuadInputIndex_Quads];
+    [draw setFragmentBytes:quads length:sizeof(quads) atIndex:QuadInputIndex_Quads];
+    [draw drawPrimitives:MTLPrimitiveTypeTriangle vertexStart:0 vertexCount:6 instanceCount:(last ? 4 : 3)];
+}
+
+static BOOL encode(id<MTLCommandBuffer> commands, const ReplayPass *p, BOOL labels, BOOL last) {
     if (backdrop.width != p->width || backdrop.height != p->height) {
         backdrop = texture(p->width, p->height, YES);
     }
@@ -120,13 +151,14 @@ static BOOL encode(id<MTLCommandBuffer> commands, const ReplayPass *p) {
     [draw setFragmentBytes:origin length:sizeof(origin) atIndex:0];
     [draw setFragmentTexture:backdrop atIndex:0];
     [draw drawPrimitives:MTLPrimitiveTypeTriangle vertexStart:0 vertexCount:6];
+    if (labels) overlay(draw, p->lens, last);
     [draw endEncoding];
     return YES;
 }
 
 // The GPU timestamps exclude CPU transfer and presentation. A virtual device
 // may not report them. In that case the comparison can still grade the pixels.
-double render_replay(int w, int h, void *pixels, const ReplayPass *passes, int count) {
+double render_replay(int w, int h, void *pixels, const ReplayPass *passes, int count, int labels) {
     @autoreleasepool {
         if (target.width != w || target.height != h) target = texture(w, h, NO);
         if (!target) return -1;
@@ -134,7 +166,7 @@ double render_replay(int w, int h, void *pixels, const ReplayPass *passes, int c
         [target replaceRegion:region mipmapLevel:0 withBytes:pixels bytesPerRow:w*4];
         id<MTLCommandBuffer> commands = [queue commandBuffer];
         for (int i = 0; i < count; ++i) {
-            if (!encode(commands, &passes[i])) return -1;
+            if (!encode(commands, &passes[i], labels, i + 1 == count)) return -1;
         }
         [commands commit];
         [commands waitUntilCompleted];

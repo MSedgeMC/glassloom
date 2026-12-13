@@ -14,7 +14,8 @@ from PIL import Image
 from button_optics import LAST, verify
 from glass_replay import button_scene, button_tile, lens_parameters
 from stripe_metrics import check_displacement
-from toolbar_layers import replay_layers
+from toolbar_layers import capture as split_layers, pair, panel_at, replay_layers
+from layer_travel import check_travel
 from toolbar_motion import replay, shadow_delta, verify_toolbar
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -33,7 +34,7 @@ class Metal:
                         ROOT / "reference/interaction/MetalReplay.m", "-o", library], check=True)
         self.api = ctypes.CDLL(str(library))
         self.api.prepare_replay.argtypes = [ctypes.c_char_p, ctypes.c_char_p, ctypes.c_size_t]
-        self.api.render_replay.argtypes = [ctypes.c_int, ctypes.c_int, ctypes.c_void_p, ctypes.c_void_p, ctypes.c_int]
+        self.api.render_replay.argtypes = [ctypes.c_int, ctypes.c_int, ctypes.c_void_p, ctypes.c_void_p, ctypes.c_int, ctypes.c_int]
         self.api.render_replay.restype = ctypes.c_double
         planner = work / "region.dylib"
         subprocess.run(["rustc", "--crate-type=cdylib", "--edition=2024", "-O",
@@ -50,7 +51,7 @@ class Metal:
         lens = lens_parameters(source.width, cy, strength, **settings)
         return self.draw(source, [lens], True)[0]
 
-    def draw(self, source, lenses, cropped):
+    def draw(self, source, lenses, cropped, *, labels=False):
         w, h = source.size
         assert source.mode == "RGBA" and max(w, h) >= 16
         bgra = bytearray(source.tobytes("raw", "BGRA"))
@@ -65,10 +66,31 @@ class Metal:
             assert 0 < x+width <= w and 0 < y+height <= h
             copied += width*height
             commands.append(lens + bytes(region))
-        elapsed = self.api.render_replay(w, h, pixels, b"".join(commands), len(lenses))
+        elapsed = self.api.render_replay(w, h, pixels, b"".join(commands), len(lenses), labels)
         if elapsed < 0:
             raise RuntimeError("Metal readback failed")
         return np.frombuffer(bgra, np.uint8).reshape(h, w, 4)[:, :, 2::-1], copied, elapsed
+
+
+def travel(metal, theme, output):
+    dark = theme == "dark"
+
+    def draw(source, offset, gap, shadow):
+        # Each view uses one command buffer. Draw the glyphs between backdrop
+        # copies and the green registration mark after the last glass draw.
+        panel = panel_at(source, offset)
+        lenses = {side: lens_parameters(panel.width, dark=dark, **pair(side, gap, shadow))
+                  for side in (-1, 1)}
+        views = []
+        for order in ((-1,), (1,), (-1, 1), (1, -1)):
+            pixels, _, _ = metal.draw(panel, [lenses[i] for i in order], True, labels=True)
+            views.append(pixels[316:484, 120:520])
+        return np.stack(views)
+
+    # On the return leg read back each isolated lens, then add its symbols
+    # on the host. Test the live dependency against this independent path.
+    split = partial(split_layers, partial(metal.render, dark=dark))
+    return check_travel(theme, draw, split, output/theme)
 
 
 def compare_regions(metal, output):
@@ -169,6 +191,8 @@ def main():
         verify_toolbar(args.output, check_recorded=False, with_shadow=True)
         verify(args.output, check_recorded=False)
         compare_regions(metal, args.output)
+        sweeps = {theme: travel(metal, theme, args.output) for theme in ("light", "dark")}
+        (args.output/"travel.json").write_text(json.dumps(sweeps, indent=2) + "\n")
 
 
 if __name__ == "__main__":

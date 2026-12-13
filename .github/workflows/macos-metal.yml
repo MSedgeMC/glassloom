@@ -20,6 +20,7 @@ on:
       - 'scripts/toolbar_motion.py'
       - 'scripts/toolbar_layers.py'
       - 'scripts/layer_metrics.py'
+      - 'scripts/layer_travel.py'
       - 'scripts/stripe_metrics.py'
       - 'reference/groups/texture.csv'
       - 'reference/groups/field.csv'
