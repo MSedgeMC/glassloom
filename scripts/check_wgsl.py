@@ -60,11 +60,12 @@ else:
     vertex = fragment = device.create_shader_module(code=shader)
 
 
-def make_pipeline(fragment):
+def make_pipeline(fragment, *, ordinary=False):
     return device.create_render_pipeline(
         layout="auto",
         vertex={"module": vertex, "entry_point": "vertex"},
-        fragment={"module": fragment, "entry_point": "fragment", "targets": [{"format": "rgba8unorm"}]},
+        fragment={"module": fragment, "entry_point": "fragment", "targets": [{"format": "rgba8unorm"}],
+                  "constants": {"ordinary_surface": 1.} if ordinary else {}},
     )
 
 
@@ -302,14 +303,18 @@ def check_finish():
         ("group", 0.5, {"group": (3, 4, 12)}),
         ("continuous", 0.5, {"continuous": (184, 76, 24)}),
         ("thumb", 0., {"switch": True}),
+        ("thumb", 0.5, {"switch": True}),
+        ("thumb", 1., {"switch": True}),
         ("inactive", 0.5, {"inactive": True}),
     ]
-    lifted = None
+    lifted = ordinary = None
     if not args.hlsl:
+        from ordinary_shader import ordinary_shader
         # Assemble the Linux software path exactly as gpui_wgpu does.
         prefix = shader.split("@fragment fn fragment(", 1)[0]
         module = device.create_shader_module(code=prefix + (root/"ports/linux/renderer/lifted.wgsl").read_text())
         lifted = make_pipeline(module)
+        ordinary = make_pipeline(device.create_shader_module(code=ordinary_shader(shader)), ordinary=True)
     for scale in (1, 2):
         source = Image.new("RGBA", (288*scale, 96*scale), (52, 94, 141, 255))
         center = (48*scale, 144*scale)
@@ -317,9 +322,12 @@ def check_finish():
             def sample(finish, contrast=False):
                 settings = dict(scale=scale, finish=finish, contrast=contrast, **options)
                 pixels = render(source, center[0], strength, **settings)
-                if name == "thumb" and lifted is not None and not contrast:
+                if ordinary is not None and name not in ("group", "inactive", "button"):
+                    fast = render(source, center[0], strength, renderer=ordinary, **settings)
+                    np.testing.assert_allclose(fast, pixels, atol=1, err_msg=f"ordinary {name}, contrast={contrast}")
+                if name == "thumb" and lifted is not None:
                     fast = render(source, center[0], strength, renderer=lifted, **settings)
-                    np.testing.assert_allclose(fast, pixels, atol=1)
+                    np.testing.assert_allclose(fast, pixels, atol=1, err_msg=f"lifted {strength}, contrast={contrast}")
                 return pixels
 
             np.testing.assert_array_equal(sample((2., 0., 0., 0.), True), sample(neutral, True))

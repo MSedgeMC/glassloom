@@ -25,6 +25,7 @@ apply_patches() {
         "$PWD/patches/zed-linux-glass-late.patch" \
         "$PWD/patches/zed-linux-appearance-startup.patch" \
         "$PWD/patches/zed-linux-system-motion.patch" \
+        "$PWD/patches/zed-linux-system-contrast.patch" \
         "$PWD/patches/zed-linux-glass-timing.patch"
     cmp -s patches/glass.rs "$1/crates/gpui/src/glass.rs" || cp patches/glass.rs "$1/crates/gpui/src/glass.rs"
 }

@@ -114,6 +114,26 @@ fn lifted_edge(lit: vec3f, facing: f32, rim: GlassRim) -> vec3f {
     return color * (1.0 - edge * mix(0.65, select(0.38, 0.04, material.dark > 0.5), facing));
 }
 
+// The full, ordinary and prewarmed lifted paths share the measured active
+// contrast response. The inactive material has its own fit.
+fn active_finish(under: vec4f, lit: vec3f, distance: f32, facing: f32,
+                 regular_mix: f32, frosted_mix: f32, mask: f32) -> vec4f {
+    var coverage = mask;
+    var color = lit;
+    if material.increased_contrast > 0.5 {
+        let regular_fit = select(vec2f(0.38221, 152.344/255.0), vec2f(0.33419, -2.472/255.0), material.dark > 0.5);
+        let frosted_fit = select(vec2f(0.18936, 195.239/255.0), vec2f(0.17025, 19.152/255.0), material.dark > 0.5);
+        let fit = mix(mix(vec2f(0.41967, -7.288/255.0), regular_fit, regular_mix), frosted_fit, frosted_mix);
+        color = saturate(color * fit.x + fit.y);
+        let regular_edge = select(vec3f(1, 0.685, 0.012), vec3f(0.304, 0.671, 0.027), material.dark > 0.5);
+        let frosted_edge = select(vec3f(1, 1.56, 0), vec3f(0.317, 0.709, 0), material.dark > 0.5);
+        let edge = mix(mix(vec3f(0.294, 0.247, 0.086), regular_edge, regular_mix), frosted_edge, frosted_mix);
+        color = mix(color, vec3f(1), edge.x * facing * exp(min(distance, 0.0) / (material.scale * edge.y)));
+        coverage = saturate(0.5 - distance - edge.z * material.scale);
+    }
+    return mix(under, vec4f(saturate(glass_saturation(color) + material.brightness), 1), coverage);
+}
+
 // Linux CPU adapters use the ordinary path only for active standalone lenses.
 // scripts/ordinary_shader.py strips marked blocks before module creation.
 // Keep shared calibration outside those blocks (including lifted lenses).
@@ -562,17 +582,5 @@ override ordinary_surface: bool = false;
     if minify {
         lit = lifted_edge(lit, facing, rim);
     }
-    color = lit;
-    if material.increased_contrast > 0.5 {
-        let regular_fit = select(vec2f(0.38221, 152.344/255.0), vec2f(0.33419, -2.472/255.0), material.dark > 0.5);
-        let frosted_fit = select(vec2f(0.18936, 195.239/255.0), vec2f(0.17025, 19.152/255.0), material.dark > 0.5);
-        let fit = mix(mix(vec2f(0.41967, -7.288/255.0), regular_fit, regular_mix), frosted_fit, frosted_mix);
-        color = saturate(color * fit.x + fit.y);
-        let regular_edge = select(vec3f(1, 0.685, 0.012), vec3f(0.304, 0.671, 0.027), material.dark > 0.5);
-        let frosted_edge = select(vec3f(1, 1.56, 0), vec3f(0.317, 0.709, 0), material.dark > 0.5);
-        let edge = mix(mix(vec3f(0.294, 0.247, 0.086), regular_edge, regular_mix), frosted_edge, frosted_mix);
-        color = mix(color, vec3f(1), edge.x * facing * exp(min(distance, 0.0) / (material.scale * edge.y)));
-        coverage = saturate(0.5 - distance - edge.z * material.scale);
-    }
-    return mix(under, vec4f(saturate(glass_saturation(color) + material.brightness), 1), coverage);
+    return active_finish(under, lit, distance, facing, regular_mix, frosted_mix, coverage);
 }

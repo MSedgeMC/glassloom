@@ -74,6 +74,7 @@ fn lens((w, h): Extent, x: f32, y: f32, scale: f32, strength: f32) -> GlassBackd
         diameters: [0.; 3],
         button: false,
         dark: false,
+        increased_contrast: false,
         inactive: false,
         opacity: 1.,
     }

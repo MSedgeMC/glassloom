@@ -45,7 +45,7 @@ fn same_app_handoff(window: &Window) -> bool {
 
 // A small inactive button is a little brighter than an inactive panel.
 // Leave the separate system contrast treatment unchanged.
-fn standard_contrast() -> bool {
+fn standard_contrast(_window: &Window) -> bool {
     #[cfg(all(target_os = "macos", not(gpui_accesskit)))]
     unsafe {
         unsafe extern "C" {
@@ -53,7 +53,9 @@ fn standard_contrast() -> bool {
         }
         return !gpg_button_increased_contrast();
     }
-    #[cfg(any(not(target_os = "macos"), gpui_accesskit))]
+    #[cfg(gpui_accesskit)]
+    return !_window.increased_contrast();
+    #[cfg(not(any(target_os = "macos", gpui_accesskit)))]
     true
 }
 
@@ -807,7 +809,7 @@ impl RenderOnce for GlassButton {
             && self.content.is_none()
             && shared_size.is_none()
             && !self.sheet_opener
-            && standard_contrast();
+            && standard_contrast(window);
         let label_for_width = (shared_size.is_none()
             && self.content.is_none()
             && !self.opaque

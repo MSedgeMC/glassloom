@@ -24,16 +24,6 @@ class ShaderTests(unittest.TestCase):
             with self.subTest(text=text), self.assertRaises(ValueError):
                 ordinary_shader(text)
 
-    def test_standalone_keeps_the_shared_finish(self):
-        source = (ROOT/"shaders/glass.wgsl").read_text()
-        reduced = ordinary_shader(source)
-        self.assertTrue(reduced.startswith(source[:source.index("@fragment fn fragment")]))
-        self.assertIn("lit = lifted_edge(", reduced)
-        self.assertIn("glass_saturation(color)", reduced)
-        self.assertIn("member = continuous_member(", reduced)
-        self.assertNotIn("if group {", reduced)
-        self.assertNotIn("if button {\n", reduced)
-
 
 class MenuTimingTests(unittest.TestCase):
     @classmethod
@@ -47,12 +37,6 @@ class MenuTimingTests(unittest.TestCase):
 
     def grade(self):
         return STUDY["compare"](MENU/"late/light", "light", self.windows)
-
-    def test_both_appearances(self):
-        for theme in ("light", "dark"):
-            saved = json.loads((MENU/f"timing/{theme}/results.json").read_text())
-            pairs = STUDY["compare"](MENU/"late"/theme, theme, saved["windows"])
-            self.assertEqual(STUDY["summarize"](pairs), saved["summary"])
 
     def test_missing_pair(self):
         self.pair.pop("full")

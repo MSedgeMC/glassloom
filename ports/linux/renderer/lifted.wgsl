@@ -54,5 +54,5 @@
     color *= 1.0 - 0.06 * (1.0 - facing) * rim.line;
     var lit = mix(color, vec3f(1), strength * facing * rim.light);
     lit = lifted_edge(lit, facing, rim);
-    return mix(original, vec4f(saturate(glass_saturation(lit) + material.brightness), 1), saturate(0.5 - distance));
+    return active_finish(original, lit, distance, facing, regular_mix, frosted_mix, saturate(0.5 - distance));
 }

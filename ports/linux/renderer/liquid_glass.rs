@@ -597,6 +597,7 @@ impl GlassTarget {
                 diameters: [0.; 3],
                 button: false,
                 dark: false,
+                increased_contrast: false,
                 inactive: false,
                 opacity: 1.,
             },
@@ -723,7 +724,7 @@ impl GlassTarget {
             lens.strength,
             if lens.dark { 1. } else { 0. },
             if lens.inactive { 1. } else { 0. },
-            0., // The Linux preview currently uses standard contrast.
+            f32::from(lens.increased_contrast),
             lens.brightness,
             lens.center_offset,
             lens.spacing,
