@@ -38,3 +38,22 @@ class OutlineTests(unittest.TestCase):
     def test_a_row_must_not_extend_into_the_header_after_scrolling(self):
         self.frames["last"]["rows"][0]["y"] -= 10
         self.reject("last.*clip")
+
+    def test_dragging_outside_the_viewport_preserves_logical_selection(self):
+        # The highlight has left the viewport, but AXSelectedRows must
+        # still contain Cascade until the user releases or cancels.
+        self.frames["edge-bottom"]["selected"] = []
+        self.reject("edge-bottom.*logical selection")
+
+
+class NavigationTests(unittest.TestCase):
+    navigation = runpy.run_path(str(Path(__file__).with_name("verify-outline-navigation.py")))
+
+    def test_revealing_a_retained_offscreen_row_preserves_its_object(self):
+        folder = self.navigation["ROOT"] / "table/light/gpui"
+        first, bottom, *_ = map(json.loads, (folder / "outline.jsonl").read_text().splitlines())
+        previous = {i + 1: row["token"] for i, row in enumerate(first["order"])}
+        # A newly allocated element would still match the pixels and label.
+        bottom["order"][-1]["token"] = bottom["rows"][-1]["token"] = -1
+        with self.assertRaisesRegex(AssertionError, "Wind.*lost identity"):
+            self.navigation["verify_frame"](folder, True, bottom, 0, 91, False, previous)
