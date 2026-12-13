@@ -598,13 +598,13 @@ mod tests {
         assert_eq!(tree_label(&[]), None);
         assert_eq!(tree_label(&[GlassListSection::new("  ")]), None);
         assert_eq!(
-            tree_label(std::slice::from_ref(&places)).as_deref(),
-            Some("Places")
+            tree_label(std::slice::from_ref(&places)),
+            Some("Places".into())
         );
         let places = places.rows([GlassListRow::new(1, "Pine")]);
         assert_eq!(
-            tree_label(std::slice::from_ref(&places)).as_deref(),
-            Some("Places")
+            tree_label(std::slice::from_ref(&places)),
+            Some("Places".into())
         );
         assert_eq!(
             tree_label(&[places, GlassListSection::new("Folders")]),
