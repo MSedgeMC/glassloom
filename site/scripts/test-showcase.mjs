@@ -1202,6 +1202,15 @@ async function checkCaptures(page) {
       }
       assert(caption.includes(shapeMac.score.hits + " clicks"));
     }
+    await shapes.locator('input[value="Windows"]').check();
+    await shapes.locator('input[value="win-border"]').check();
+    const winShapes = shapes.locator(".windows-drawing figure:visible");
+    const shapeURL = await winShapes.locator(".study-links a").evaluate(a => a.href);
+    const winReport = await (await page.request.get(shapeURL)).json();
+    const borderText = await winShapes.locator("figcaption p:visible").innerText();
+    assert(borderText.includes((winReport.states.border.ellipse.overlap * 100).toFixed(2) + "%"));
+    assert.equal(await winShapes.locator("img:visible").count(), 2);
+    await shapes.locator('input[value="Mac and Linux"]').check();
     const sidebar = page.locator("#sidebar-selection");
     const sidebarFigure = sidebar.locator("figure:visible");
     const sidebarLinks = await sidebarFigure.locator("a").evaluateAll(nodes => nodes.map(a => a.href));
