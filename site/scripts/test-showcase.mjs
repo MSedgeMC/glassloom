@@ -703,30 +703,38 @@ async function checkLayerTravel(page) {
 async function checkMetalSnapshots(page) {
   const study = page.locator("#metal-snapshots");
   const links = await study.locator("a").evaluateAll(items => items.map(a => a.href));
-  const rows = await (await page.request.get(links[0])).json();
-  const repeat = await (await page.request.get(links[1])).json();
-  const guide = new URL(links[2]);
+  const guide = new URL(links[4]);
   assert((await (await page.request.get(guide.href)).text()).includes('id="' + guide.hash.slice(1) + '"'));
-  for (const size of ["1920x1080", "3840x2160"]) {
-    await study.locator('[name=snapshot-size][value="' + size + '"]').check();
-    for (const count of [1, 8, 24]) {
-      await study.locator('[name=snapshot-count][value="' + count + '"]').check();
-      const sample = rows[size + "-" + count];
-      const panel = study.locator("figure:visible");
-      const times = Object.values(sample.gpu_ms).map(values => {
-        values.sort((a, b) => a-b);
-        return (values[2] + values[3])/2;
-      });
-      assert.deepEqual(await panel.locator(".sample strong").allTextContents(),
-        times.map(t => t.toFixed(2) + " ms"));
-      const bars = await panel.locator(".track span").evaluateAll(spans =>
-        spans.map(s => s.getBoundingClientRect().width / s.parentElement.getBoundingClientRect().width));
-      for (const [i, bar] of bars.entries()) assert(Math.abs(bar - times[i]/Math.max(...times)) < .01);
-      const caption = await panel.locator("figcaption").innerText();
-      assert(caption.includes(sample.copied_pixels.toLocaleString("en-US")));
-      for (const values of Object.values(repeat[size + "-" + count].gpu_ms)) {
-        values.sort((a,b) => a-b);
-        assert(caption.includes(((values[2] + values[3])/2).toFixed(2) + " ms"));
+  for (const [method, link] of [["plan", 2], ["crop", 0]]) {
+    const rows = await (await page.request.get(links[link])).json();
+    const repeat = await (await page.request.get(links[link+1])).json();
+    await study.locator(`[name=snapshot-path][value="${method}"]`).check();
+    const median = values => {
+      const sorted = [...values].sort((a, b) => a-b);
+      const mid = sorted.length / 2;
+      return (sorted[mid-1] + sorted[mid])/2;
+    };
+    for (const size of ["1920x1080", "3840x2160"]) {
+      await study.locator(`[name=snapshot-size][value="${size}"]`).check();
+      for (const count of [1, 8, 24]) {
+        await study.locator(`[name=snapshot-count][value="${count}"]`).check();
+        const sample = rows[size + "-" + count];
+        const panel = study.locator("figure:visible");
+        const times = Object.values(sample.gpu_ms).map(median);
+        assert.deepEqual(await panel.locator(".sample strong").allTextContents(),
+          times.map(t => t.toFixed(2) + " ms"));
+        if (method === "plan") {
+          assert.equal(await panel.locator(".columns span").count(), sample.passes);
+          assert.equal(await panel.locator(".columns i").count(), count);
+        }
+        const bars = await panel.locator(".track span").evaluateAll(spans =>
+          spans.map(s => s.getBoundingClientRect().width / s.parentElement.getBoundingClientRect().width));
+        for (const [i, bar] of bars.entries()) assert(Math.abs(bar - times[i]/Math.max(...times)) < .01);
+        const caption = await panel.locator("figcaption").innerText();
+        assert(caption.includes(sample.copied_pixels.toLocaleString("en-US")));
+        for (const values of Object.values(repeat[size + "-" + count].gpu_ms)) {
+          assert(caption.includes(median(values).toFixed(2) + " ms"));
+        }
       }
     }
   }
