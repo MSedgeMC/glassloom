@@ -92,11 +92,11 @@ To reproduce the visual checks on a machine with Docker, run `./scripts/compare-
 
 The development renderer shares one desktop settings listener across the windows on an X11 or Wayland connection. It gives the initial color scheme, motion and contrast requests up to 100 ms in total. When the portal replies on time, `window.appearance()` already has the requested theme on the first draw. With a slow or missing service a fresh process can start in light mode. Late replies and live changes refresh open windows automatically.
 
-The Linux port follows the XDG Settings portal’s `org.freedesktop.appearance contrast` preference. Read `window.increased_contrast()` for the value used by the current frame. Glass surfaces and lifted thumbs automatically use the measured high-contrast finish. Your profile keeps its rim width, reflection and saturation edits and shows them again when standard contrast returns. A missing contrast preference leaves standard contrast in effect.
+The Linux port follows the XDG Settings portal’s `org.freedesktop.appearance contrast` preference. Read `window.increased_contrast()` for the value used by the current frame. Glass surfaces, joined groups and lifted thumbs automatically use the high-contrast finish. When the window loses focus the surface becomes diffuse. Inactive Clear keeps the same diffuse response in either contrast mode. Your profile keeps its rim width, reflection and saturation edits and shows them again when standard contrast returns. A missing contrast preference leaves standard contrast in effect.
 
 On desktops that expose the GTK portal’s `org.gnome.desktop.interface enable-animations` setting, disabling animations makes `cx.reduce_motion()` return `true`. Call `cx.set_reduce_motion(true)` to suppress decorative motion throughout your app. Calling it with `false` clears only the app request. A control’s `.reduce_motion(true)` still takes precedence. The renderer leaves the desktop setting alone.
 
-Run `./scripts/compare-linux --preferences` to [change contrast and motion during a drag](research.md#linux-desktop-contrast). Run `./scripts/compare-linux --menu --appearance` for the startup and live theme cases. Use `./scripts/compare-linux --indicators --system-motion` in both appearances to [check motion and accessibility](research.md#linux-desktop-motion).
+Run `./scripts/compare-linux --preferences` to [check focus changes, joined surfaces and live preferences during a drag](research.md#linux-desktop-contrast). Run `./scripts/compare-linux --menu --appearance` for the startup and live theme cases. Use `./scripts/compare-linux --indicators --system-motion` in both appearances to [check motion and accessibility](research.md#linux-desktop-motion).
 
 ## Check Clear reflections
 
@@ -144,16 +144,16 @@ cargo run --locked -p glassloom --features windows-glass --example surface
 
 In the development checkout, native Windows builds with `windows-glass` compile the shared glass HLSL during the build. Cargo picks up changes to both the generated shader and the compiler helper. Cross-compiling for Windows from another OS keeps a runtime compiler and reuses the first shader pair across windows and resizes. The published 0.1.0 archive predates this change. [First menu measurements](research.md#first-menu-opening-on-windows)
 
-Check that all three D3D11 tests ran. The bytecode test checks the two shader stages and repeated lookups. The readback tests exercise Direct3D WARP at feature level 10.1. One checks clipping, half opacity, overlapping lenses and three target allocations. The other uses the six original tonal references in the repository checkout. Both fail on shader errors even if an app could fall back to solid paint. A non-Windows host skips the suite.
+Check that all three D3D11 tests ran. The bytecode test checks the two shader stages and repeated lookups. The readback tests exercise Direct3D WARP at feature level 10.1. One checks clipping, half opacity, overlapping lenses and three target allocations. The other renders all three presets in light and dark over the standard and high-contrast tonal steps, then over a color chart with high contrast and inactive windows. Both fail on shader errors even if an app could fall back to solid paint. A non-Windows host skips the suite.
 
 In the example, look for the orange stripe bending through the capsule behind “Soundings”. Resize the window and move it between displays. Run again without `--features windows-glass` for the opaque control. Record the adapter, display scale and any shader errors with the captures. The hosted Windows workflow also compares the two live builds across resize and replays 13 Settings states against SwiftUI. It uses the Microsoft Basic Render Driver at 100% display scaling. [Windows workflow](https://github.com/cloakyard/glassloom/blob/dev/.github/workflows/windows-glass.yml)
 
-To save the six tonal crops locally, run these commands in Git Bash. Pillow and NumPy are the only Python dependencies for the optical grader.
+To save and grade all 18 crops locally, run these commands in Git Bash. Pillow and NumPy are the only Python dependencies for the optical grader.
 
 ```sh
 export GLASSLOOM_WARP_OUTPUT="$PWD/target/windows-study/warp"
 cargo test --locked -p glassloom --features windows-glass --test d3d11
-python scripts/verify-windows.py target/windows-study/warp --warp
+python scripts/verify-windows.py target/windows-study/warp --warp --contrast
 ```
 
 ### Compare drawing on Windows
