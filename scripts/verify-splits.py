@@ -23,7 +23,12 @@ COLUMNS = {"grip", "reverse", "wider", "leading", "trailing", "centered",
            "tab", "left", "right", "ax-column", "ax-row"}
 
 
-def measure(image, scale, theme, name):
+# UIA moves focus to the edited range. AT-SPI keeps it on the column
+# after the last Right key. Require the native focus in the pixels and tree.
+UIA_COLUMNS = COLUMNS - {"ax-row"}
+
+
+def measure(image, scale, theme, name, columns=COLUMNS):
     dark = theme == "dark"
     bg = 30 if dark else 255
     assert np.max(abs(image[110*scale:120*scale, 40*scale:400*scale]-bg)) <= 2, name
@@ -39,7 +44,7 @@ def measure(image, scale, theme, name):
         if index == 0:
             delta[:12*scale, :52*scale] = 0
         assert delta.max() <= 2, (name, index, "broken span")
-        focused = name in EXTRA and (index == 0) == (name in COLUMNS)
+        focused = name in EXTRA and (index == 0) == (name in columns)
         rule = (57 if dark else 229)
         if focused:
             rule = np.array([34, 83, 136] if dark else [137, 186, 239])
@@ -60,7 +65,7 @@ def measure(image, scale, theme, name):
     return extents
 
 
-def check_accessibility(tree, frames, role="separator"):
+def check_accessibility(tree, frames, *, role="separator", columns=COLUMNS):
     assert tree.keys() == frames.keys()
     for name, sizes in {**POINTER, **EXTRA}.items():
         rows = tree[name]
@@ -70,19 +75,19 @@ def check_accessibility(tree, frames, role="separator"):
             assert row["role"] == role and row["limits"] == ([88, 287, 8] if i == 0 else [48, 143, 8])
             assert abs(row["value"]-sizes[i]) < .02, (name, label, row)
             assert abs(row["value"]-frames[name][i]) <= .51, (name, label, row)
-            focused = name not in ("initial", "miss", "miss-vertical") and (i == 0) == (name in COLUMNS)
+            focused = name not in ("initial", "miss", "miss-vertical") and (i == 0) == (name in columns)
             assert row["focused"] is focused, (name, label, row)
     return dict(checked_states=len(tree), keyboard_states=7, external_changes=2)
 
 
-def inspect(folder, scale, theme, metal=False, linux=False, extended=False):
-    expected = {**POINTER, **EXTRA} if linux or extended else POINTER
+def inspect(folder, scale, theme, metal=False, linux=False, windows=False):
+    expected = {**POINTER, **EXTRA} if linux or windows else POINTER
     frames = {}
     for name, positions in expected.items():
         with Image.open(folder/(name+".png")) as im:
             assert im.width == 448*scale and im.height in (352*scale, (352+int(metal))*scale), folder
             image = np.asarray(im.convert("RGB"), dtype=np.int16)
-        sizes = measure(image, scale, theme, name)
+        sizes = measure(image, scale, theme, name, UIA_COLUMNS if windows else COLUMNS)
         assert max(abs(a-b) for a, b in zip(positions, sizes)) <= (.5 if scale == 1 else 0), (folder, name, sizes)
         frames[name] = sizes
     for key in ("miss", "reverse", "miss-vertical", "reverse-vertical"):

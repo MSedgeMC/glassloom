@@ -51,10 +51,11 @@ def layout(study, folder, theme, suite):
         result = dict(score=compare(native, trial), **trial)
     elif study == "splits":
         native = inspect(reference, 2, theme)
-        trial = inspect(folder, 1, theme, extended=True)
+        trial = inspect(folder, 1, theme, windows=True)
         labels = ("Column width", "Row height")
         nodes = ranges(folder, labels, states)
-        accessibility = suite["check_accessibility"](nodes, trial["leading_sizes_pt"], role="splitter")
+        accessibility = suite["check_accessibility"](nodes, trial["leading_sizes_pt"],
+                                                     role="splitter", columns=suite["UIA_COLUMNS"])
         result = dict(score=compare(native, trial, 1), accessibility=accessibility, **trial)
     else:
         native, trial = inspect(reference, 2, theme), inspect(folder, 1, theme)
