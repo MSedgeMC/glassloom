@@ -161,7 +161,7 @@ private func table(in view: NSView) -> NSTableView? {
                     try JSONSerialization.data(withJSONObject: states, options: [.prettyPrinted, .sortedKeys])
                         .write(to: out.appendingPathComponent("states.json"))
                 }
-                // Measure host edits separately from commands delivered through
+                // Measure host edits separately from commands invoked through
                 // the SwiftUI selection menu. The edge drops use host updates.
                 var edits = [[String: Any]]()
                 var moves = [[String: Any]]()
@@ -200,22 +200,25 @@ private func table(in view: NSView) -> NSTableView? {
                 model.order = []
                 model.albums.move(fromOffsets: IndexSet(integer: 1), toOffset: 0)
                 try await snapshot("manual")
-                // AppKit tracks menus in a nested run loop. Post the arrow and
-                // Return from outside the main actor so input can still arrive.
+                // Ask the actual outline for the SwiftUI selection menu at
+                // the row. Invoke its enabled NSMenuItem, never the model.
                 for (index, command) in ["Move down", "Move up"].enumerated() {
-                    let y = 109 + CGFloat(index * 24)
-                    try await Task.detached {
-                        recorder.mouse(.rightMouseDown, 100, y)
-                        try await Task.sleep(for: .milliseconds(100))
-                        recorder.mouse(.rightMouseUp, 100, y)
-                        try await Task.sleep(for: .milliseconds(450))
-                        recorder.key(true, "\u{f701}", 125, modifiers: [.function, .numericPad])
-                        recorder.key(false, "\u{f701}", 125, modifiers: [.function, .numericPad])
-                        try await Task.sleep(for: .milliseconds(180))
-                        recorder.key(true, "\r", 36)
-                        recorder.key(false, "\r", 36)
-                        try await Task.sleep(for: .milliseconds(400))
-                    }.value
+                    let position = NSPoint(x: 100, y: 328 - 109 - CGFloat(index * 24))
+                    guard let event = NSEvent.mouseEvent(with: .rightMouseDown, location: position,
+                        modifierFlags: [], timestamp: ProcessInfo.processInfo.systemUptime,
+                        windowNumber: window.windowNumber, context: nil, eventNumber: 0, clickCount: 1, pressure: 1),
+                        let menu = grid.menu(for: event) else {
+                        throw ReplayError(message: "Missing context menu on \(type(of: grid))")
+                    }
+                    menu.update()
+                    let items = menu.items.map { "\($0.title) \($0.isEnabled)" }
+                    print("SwiftUI selection menu", items)
+                    let item = menu.indexOfItem(withTitle: command)
+                    guard item >= 0 && menu.items[item].isEnabled else {
+                        throw ReplayError(message: "Missing \(command) in \(items)")
+                    }
+                    menu.performActionForItem(at: item)
+                    try await Task.sleep(for: .milliseconds(250))
                     guard model.commands.count == index + 1 && model.commands.last == command else {
                         throw ReplayError(message: "Expected \(command), received \(model.commands)")
                     }
