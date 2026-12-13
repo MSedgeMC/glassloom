@@ -154,6 +154,23 @@ pub fn run(dir: PathBuf, dark: bool, access: bool) {
                     })
                     .unwrap();
                 assert!(capture.await.unwrap());
+                // A post-drop screenshot once showed the insertion line after
+                // the host and AX order had changed. Keep the first sample and
+                // check again without sending input or requesting a repaint.
+                if matches!(
+                    name,
+                    "edge-drop" | "edge-return" | "drag" | "nested" | "branch"
+                ) {
+                    cx.background_executor()
+                        .timer(Duration::from_millis(500))
+                        .await;
+                    let idle = handle
+                        .update(cx, |_, w, _| {
+                            crate::mac::capture(w, &dir.join(format!("{name}-idle.png")))
+                        })
+                        .unwrap();
+                    assert!(idle.await.unwrap());
+                }
                 println!("frame {name}");
             }
             cx.update(|cx| cx.quit()).unwrap();

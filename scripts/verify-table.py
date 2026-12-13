@@ -224,6 +224,21 @@ def verify_edits(folder, reference, backend, scale, dark):
     return frames
 
 
+def check_drop_frames(folder, conditions):
+    # Older Mac archives predate the second sample. A partial new set
+    # must never be accepted as a complete comparison.
+    if not any(name.endswith("-idle.png") for name in conditions):
+        return
+    for name in ("edge-drop", "edge-return", "drag", "nested", "branch"):
+        idle = name + "-idle"
+        assert conditions[idle + ".png"] == conditions[name + ".png"], (folder, name, "window changed")
+        # Ignore the title bar and toolbar. Compare all rows, including
+        # clipping, the drop indicator and the scroll thumb.
+        early = read_rgb(folder, name)[-236:]
+        late = read_rgb(folder, idle)[-236:]
+        assert np.array_equal(early, late), (folder, name, "row pixels changed after drop")
+
+
 def verify(folder, reference, backend, dark=False, scale=1):
     native = read(reference, STEPS)
     assert [s["selection"] for s in native] == SELECTIONS, reference
@@ -231,6 +246,7 @@ def verify(folder, reference, backend, dark=False, scale=1):
     actual = read(folder, steps)
     if backend == "mac":
         conditions = json.loads((folder / "conditions.json").read_text())
+        check_drop_frames(folder, conditions)
         for name in steps + EDITS:
             sample = conditions[name + ".png"]
             assert sample["applicationActive"] and sample["mainWindow"] and sample["keyWindow"], name
