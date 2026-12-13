@@ -1222,6 +1222,22 @@ async function checkCaptures(page) {
       await tables.locator(`input[value="${state}"]`).check();
       const active = tables.locator("[data-table]:visible");
       assert.equal(await active.getAttribute("data-table"), state);
+      const outline = active.locator("details[data-outline]:visible");
+      assert.equal(await outline.getAttribute("data-outline"), state);
+      await outline.locator("summary").click();
+      const focused = outline.locator("tr[data-focused=true] th");
+      if (state === "close-click" || state === "edge-bottom") {
+        assert.equal(await focused.count(), 0);
+        assert((await outline.locator("summary").innerText()).includes("focus · outline"));
+      } else {
+        const names = {1: "Albums", 2: "Cascade", 13: "Wind", 14: "Blue Hour"};
+        assert.equal(await focused.innerText(), names[selected]);
+      }
+      assert.equal(await outline.locator("thead th").count(), state === "hidden" ? 5 : 6);
+      if (state === "numeric") {
+        assert.equal(await outline.locator("tr[data-focused=true] td").last().innerText(), "15 pt");
+      }
+      await outline.locator("summary").click();
       const captures = active.locator(".table-captures > figure:visible");
       const paneCount = appearance === "light" ? 5 : 4;
       assert.equal(await captures.count(), state === "edge-bottom" ? paneCount - 1 : paneCount);
@@ -1270,6 +1286,12 @@ async function checkCaptures(page) {
         assert(await img.evaluate(el => Math.abs(el.clientWidth / el.parentElement.clientWidth - 520 / 248) < .02));
       }
       const description = await sidebarFigure.locator("figcaption").innerText();
+      const outline = sidebarFigure.locator("details[data-outline]:visible");
+      assert.equal(await outline.getAttribute("data-outline"), state);
+      await outline.locator("summary").click();
+      const expected = {parent: ["Design"], folded: [], reopened: ["Design"], inserted: ["Saved"]};
+      assert.deepEqual(await outline.locator("tr[data-focused=true] th").allTextContents(), expected[state]);
+      await outline.locator("summary").click();
       assert(description.includes(sidebarData.score.matched_states + " stops"));
       assert(description.includes({folded: "no visible highlight", reopened: "highlighted again", inserted: "103", parent: "Design is selected"}[state]));
     }

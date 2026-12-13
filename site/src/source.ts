@@ -285,6 +285,7 @@ export const sources = [
   { path: "evidence/interaction/table/x11/2/results.json", file: "table-x11-200", label: "Linux table measurements on X11 at 200%" },
   { path: "crates/glassloom/examples/sidebar.rs", file: "sidebar.rs", label: "Sidebar example" },
   { path: "crates/glassloom/examples/sidebar/scene.rs", file: "sidebar-scene.rs", label: "Folders, counts and selection in GPUI" },
+  { path: "evidence/interaction/outlines/results.json", file: "appkit-outlines", label: "AppKit table actions, sidebar actions and SwiftUI color comparisons" },
   { path: "evidence/interaction/sidebar/results.json", file: "sidebar-mac", label: "SwiftUI and GPUI sidebar measurements on Mac" },
   { path: "evidence/interaction/sidebar/linux/light/results.json", file: "sidebar-linux-light", label: "Light Linux sidebar and AT-SPI measurements" },
   { path: "evidence/interaction/sidebar/linux/dark/results.json", file: "sidebar-linux-dark", label: "Dark Linux sidebar and AT-SPI measurements" },

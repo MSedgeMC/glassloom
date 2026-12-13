@@ -1,4 +1,5 @@
 ---
+import OutlineRows from "./OutlineRows.astro";
 const images = import.meta.glob<string>(
   "../../../evidence/interaction/table/{mac/*/*,windows/*,x11/1,wayland/*/1}/{child,numeric,reverse,wider,close-click,last,hidden,shown,menu-down,menu-up,edge-bottom,edge-drop,edge-return,nested,branch}.png",
   { eager: true, query: "?url", import: "default" },
@@ -56,6 +57,7 @@ const panes = (theme: string) => [
           </figure>;
         })}
       </div>
+      <OutlineRows control="table" theme={theme} step={stage} />
     </figure>)}
   </div>)}
   <p>All windows here use 100% scale. X11 was recorded in light mode. Reduce Transparency and Reduce Motion were on for the Mac recordings. The geometry checks cover the table below the toolbar. <a href="/docs/build-a-table/">Build this table</a></p>
