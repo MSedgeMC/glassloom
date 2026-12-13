@@ -1,8 +1,8 @@
 use glassloom::{
     GlassButton, GlassControlGroup, GlassToolbar, GlassToolbarAction, GlassToolbarSpacer,
     gpui::{
-        App, Context, FocusHandle, FontWeight, KeyDownEvent, PathBuilder, Render, Window,
-        WindowAppearance, canvas, div, point, prelude::*, px, rgb, rgba, size,
+        App, Context, FocusHandle, KeyDownEvent, PathBuilder, Render, Window, WindowAppearance,
+        canvas, div, point, prelude::*, px, rgb, rgba, size,
     },
 };
 
@@ -23,6 +23,7 @@ struct FocusStudy {
     next: FocusHandle,
     share: FocusHandle,
     outside: FocusHandle,
+    captions: Option<(FocusHandle, bool)>,
     remove: bool,
     reverse: bool,
 }
@@ -43,10 +44,41 @@ impl Places {
             next,
             share: cx.focus_handle(),
             outside: cx.focus_handle(),
+            captions: None,
             remove: false,
             reverse: false,
         });
         view
+    }
+
+    pub fn caption_study(w: &mut Window, cx: &mut Context<Self>) -> Self {
+        let mut view = Self::focus_study(w, cx);
+        let more = cx.focus_handle();
+        focus(&more, w, cx);
+        view.pane = Some(360);
+        view.study.as_mut().unwrap().captions = Some((more, true));
+        view
+    }
+
+    fn caption(&self, command: &'static str) -> &'static str {
+        if !self
+            .study
+            .as_ref()
+            .is_some_and(|s| matches!(s.captions, Some((_, true))))
+        {
+            return command;
+        }
+        match command {
+            "Places" => "Reiseziele für die nächsten Sommerferien",
+            "Previous" => "Zum vorherigen Ort zurückkehren",
+            "Next" => "Zum nächsten Ort wechseln",
+            "Pin" => "An die Seitenleiste anheften",
+            "Copy" => "Adresse in die Zwischenablage kopieren",
+            "Share" => "Diesen Ort mit anderen Personen teilen",
+            "Add" => "Neuen Ort hinzufügen",
+            "More" => "Weitere Aktionen",
+            _ => command,
+        }
     }
 
     fn resize(&mut self, event: &KeyDownEvent, w: &mut Window, cx: &mut Context<Self>) {
@@ -54,6 +86,14 @@ impl Places {
             return;
         }
         let Some(study) = &mut self.study else { return };
+        if let Some((_, translated)) = &mut study.captions {
+            if event.keystroke.key == "f1" {
+                *translated = !*translated;
+                cx.stop_propagation();
+                cx.notify();
+            }
+            return;
+        }
         match event.keystroke.key.as_str() {
             "f2" => focus(&study.next, w, cx),
             "f3" => focus(&study.share, w, cx),
@@ -117,7 +157,7 @@ impl Places {
         )
         .size(px(20.));
         let owner = cx.weak_entity();
-        let action = GlassToolbarAction::new(label, label, icon, move |_, cx| {
+        let action = GlassToolbarAction::new(label, self.caption(label), icon, move |_, cx| {
             let _ = owner.update(cx, |view, cx| {
                 if let Some(width) = view.pane {
                     println!("action {width} {label}");
@@ -194,18 +234,20 @@ impl Render for Places {
             &[&[(-6, 0), (6, 0)], &[(0, -6), (0, 6)]],
             cx,
         ));
-        let title = div()
-            .font_weight(FontWeight::SEMIBOLD)
-            .truncate()
-            .child("Places");
-        let toolbar = GlassToolbar::adaptive("tools", title, px(232.))
+        let toolbar = GlassToolbar::titled("tools", self.caption("Places"))
             .trailing()
             .group(navigation)
             .spacer(GlassToolbarSpacer::Flexible)
             .group(organize)
             .spacer(GlassToolbarSpacer::Fixed(px(16.)))
             .group(create);
-        let toolbar = if let Some(sweep) = &self.sweep {
+        let toolbar = if let Some((more, _)) = self.study.as_ref().and_then(|s| s.captions.as_ref())
+        {
+            toolbar
+                .leading_inset(px(96.))
+                .track_overflow_focus(more)
+                .overflow_label(self.caption("More"))
+        } else if let Some(sweep) = &self.sweep {
             let toolbar = toolbar.track_overflow_focus(&sweep.more);
             if sweep.use_window_root() {
                 toolbar.focus_on_collapse(&self.root)

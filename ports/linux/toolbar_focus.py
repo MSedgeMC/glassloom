@@ -1,5 +1,6 @@
 """Observe keyboard focus from a separate AT-SPI client during toolbar reflow."""
 import json
+import os
 from pathlib import Path
 import subprocess
 import sys
@@ -29,10 +30,11 @@ def controls():
 
 eventually(controls, "No toolbar controls")
 history = []
-for line in (Path(__file__).parents[1] / "toolbar_focus.steps").read_text().splitlines():
+steps = "toolbar_captions.steps" if os.getenv("GLASS_TOOLBAR_CAPTIONS") == "1" else "toolbar_focus.steps"
+for line in (Path(__file__).parents[1] / steps).read_text().splitlines():
     step, *keys = line.split(":")
     for key in keys:
-        key = "space" if key == "space" else key.capitalize()
+        key = {"space": "space", "enter": "Return"}.get(key, key.capitalize())
         command = ["wtype", "-k", key] if backend == "wayland" else ["xdotool", "key", key]
         subprocess.run(command, check=True)
     time.sleep(.32)

@@ -8,6 +8,12 @@ verify=verify-adaptive-toolbar.py
 if [[ ${1:-} == --resize ]]; then
     shift
     export GLASS_TOOLBAR_RESIZE=1
+elif [[ ${1:-} == --captions ]]; then
+    shift
+    export GLASS_TOOLBAR_CAPTIONS=1 GLASS_TOOLBAR_FOCUS=1
+    driver=toolbar_focus.py
+    mode=--caption-study
+    verify=verify-toolbar-captions.py
 elif [[ ${1:-} == --focus ]]; then
     shift
     export GLASS_TOOLBAR_FOCUS=1

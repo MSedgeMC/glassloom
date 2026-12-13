@@ -207,7 +207,9 @@ if [[ ${GLASS_TOOLBAR_RESIZE:-0} == 1 ]]; then
     exit
 fi
 options=()
-if [[ ${GLASS_TOOLBAR_FOCUS:-0} == 1 ]]; then
+if [[ ${GLASS_TOOLBAR_CAPTIONS:-0} == 1 ]]; then
+    options+=(--caption-study)
+elif [[ ${GLASS_TOOLBAR_FOCUS:-0} == 1 ]]; then
     options+=(--focus-study)
 elif [[ ${GLASS_TABLE:-0} == 1 || ${GLASS_ADAPTIVE_TOOLBAR:-0} == 1 ]]; then
     options+=(--study)

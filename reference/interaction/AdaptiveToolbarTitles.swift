@@ -54,7 +54,7 @@ extension AdaptiveToolbar {
                 }
                 boundaries.append(hi)
             }
-            for width in [840, 540, 400] {
+            for width in [840, 540, 400, 360] {
                 _ = try await sample(width)
                 try await Task.sleep(for: .milliseconds(140))
                 let capture = try await ControlRecording(windowID: window.windowNumber, scale: window.backingScaleFactor)

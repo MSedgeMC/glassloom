@@ -18,18 +18,28 @@ unsafe extern "C" {
     ) -> bool;
 }
 
-pub fn run(dir: PathBuf, dark: bool, focus: bool) {
+pub fn run(dir: PathBuf, dark: bool, mode: &str) {
+    let captions = mode == "--capture-toolbar-captions";
+    let focus = captions || mode == "--capture-toolbar-focus";
     let steps = if focus {
         let old = dir.join("tree.json");
         if old.exists() {
             std::fs::remove_file(old).unwrap();
         }
-        include_str!("../ports/toolbar_focus.steps")
+        if captions {
+            include_str!("../ports/toolbar_captions.steps")
+        } else {
+            include_str!("../ports/toolbar_focus.steps")
+        }
     } else {
         include_str!("../ports/adaptive_toolbar.steps")
     };
     Application::new().run(move |cx: &mut App| {
-        let bounds = Bounds::centered(None, size(px(640.), px(280.)), cx);
+        let bounds = Bounds::centered(
+            None,
+            size(px(if captions { 360. } else { 640. }), px(280.)),
+            cx,
+        );
         let handle = cx
             .open_window(
                 WindowOptions {
@@ -39,7 +49,9 @@ pub fn run(dir: PathBuf, dark: bool, focus: bool) {
                 |w, cx| {
                     crate::mac::set_capture_appearance(w, dark);
                     cx.new(|cx| {
-                        if focus {
+                        if captions {
+                            scene::Places::caption_study(w, cx)
+                        } else if focus {
                             scene::Places::focus_study(w, cx)
                         } else {
                             scene::Places::new(cx, true)

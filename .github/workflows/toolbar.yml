@@ -18,6 +18,7 @@ on:
       - 'crates/glassloom/examples/adaptive_toolbar*'
       - 'crates/glassloom/examples/adaptive_toolbar/**'
       - 'ports/toolbar_focus.steps'
+      - 'ports/toolbar_captions.steps'
       - 'ports/windows/toolbar_focus.py'
       - 'reference/ToolbarProbe.*'
       - 'ports/adaptive_toolbar.steps'
@@ -139,6 +140,8 @@ jobs:
             target/debug/glassloom-probe --capture-adaptive-toolbar "$root/$theme" "$theme" | tee "$root/$theme/app.log"
             mkdir -p "$root/$theme/focus"
             target/debug/glassloom-probe --capture-toolbar-focus "$root/$theme/focus" "$theme" | tee "$root/$theme/focus/app.log"
+            mkdir -p "$root/$theme/captions"
+            target/debug/glassloom-probe --capture-toolbar-captions "$root/$theme/captions" "$theme" | tee "$root/$theme/captions/app.log"
           done
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
         if: always()
@@ -166,6 +169,7 @@ jobs:
             /ports/windows/
             /ports/adaptive_toolbar.steps
             /ports/toolbar_focus.steps
+            /ports/toolbar_captions.steps
             /scripts/
             /src/
       - uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9
@@ -198,6 +202,8 @@ jobs:
           python ports/windows/adaptive_toolbar.py target/debug/examples/adaptive_toolbar.exe target/toolbar
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           python ports/windows/toolbar_focus.py target/debug/examples/adaptive_toolbar.exe target/toolbar
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          python ports/windows/toolbar_focus.py target/debug/examples/adaptive_toolbar.exe target/toolbar --captions
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
         if: always()
         with:

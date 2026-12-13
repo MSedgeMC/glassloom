@@ -396,11 +396,11 @@ fn main() {
     if let [flag, path, appearance] = args.as_slice()
         && matches!(
             flag.as_str(),
-            "--capture-adaptive-toolbar" | "--capture-toolbar-focus"
+            "--capture-adaptive-toolbar" | "--capture-toolbar-focus" | "--capture-toolbar-captions"
         )
         && matches!(appearance.as_str(), "light" | "dark")
     {
-        toolbar_study::run(path.into(), appearance == "dark", flag.ends_with("-focus"));
+        toolbar_study::run(path.into(), appearance == "dark", flag.as_str());
         return;
     }
     #[cfg(target_os = "macos")]

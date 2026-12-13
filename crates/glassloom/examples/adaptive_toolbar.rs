@@ -11,17 +11,24 @@ fn main() {
     #[cfg(not(gpui_accesskit))]
     let app = Application::new();
     app.run(|cx: &mut App| {
+        let captions = std::env::args().any(|arg| arg == "--caption-study");
         let height = 280.;
-        let bounds = Bounds::centered(None, size(px(640.), px(height)), cx);
+        let bounds = Bounds::centered(
+            None,
+            size(px(if captions { 360. } else { 640. }), px(height)),
+            cx,
+        );
         let opened = cx.open_window(
             WindowOptions {
                 window_bounds: Some(WindowBounds::Windowed(bounds)),
                 ..Default::default()
             },
-            |window, cx| {
+            move |window, cx| {
                 window.set_window_title("Adaptive toolbar");
                 cx.new(|cx| {
-                    if std::env::args().any(|arg| arg == "--resize-study") {
+                    if captions {
+                        scene::Places::caption_study(window, cx)
+                    } else if std::env::args().any(|arg| arg == "--resize-study") {
                         scene::Places::resize_study(window, cx)
                     } else if std::env::args().any(|arg| arg == "--focus-study") {
                         scene::Places::focus_study(window, cx)

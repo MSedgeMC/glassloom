@@ -21,7 +21,7 @@ struct AdaptiveToolbar: App {
     @State private var running = false
 
     init() {
-        alarm(55)
+        alarm(ProcessInfo.processInfo.environment["TOOLBAR_CAPTIONS"] == nil ? 55 : 100)
         NSLog("Starting SwiftUI toolbar")
         NSApplication.shared.setActivationPolicy(.regular)
         NSApp.appearance = NSAppearance(named: ProcessInfo.processInfo.environment["STUDY_THEME"] == "dark" ? .darkAqua : .aqua)
