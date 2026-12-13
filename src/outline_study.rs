@@ -105,10 +105,12 @@ enum Input {
     Key(&'static str),
 }
 
-pub fn navigate(dir: PathBuf, dark: bool, table: bool) {
+pub fn navigate(dir: PathBuf, dark: bool, table: bool, inspect: bool) {
     use Action::*;
     use Input::*;
-    let steps: &[(&str, Input)] = if table {
+    let steps: &[(&str, Input)] = if inspect {
+        &[]
+    } else if table {
         &[
             ("initial", Initial),
             ("bottom", AX(Reveal, "Wind")),
@@ -167,7 +169,9 @@ fn run<T: Render + 'static>(
     steps: &'static [(&'static str, Input)],
     build: fn() -> T,
 ) {
-    std::fs::write(dir.join("outline.jsonl"), []).unwrap();
+    if !steps.is_empty() {
+        std::fs::write(dir.join("outline.jsonl"), []).unwrap();
+    }
     Application::new().run(move |cx: &mut App| {
         let bounds = Bounds::centered(None, size(px(dimensions.0), px(dimensions.1)), cx);
         let handle = cx
@@ -183,6 +187,10 @@ fn run<T: Render + 'static>(
             )
             .unwrap();
         cx.activate(true);
+        if steps.is_empty() {
+            // Leave the example idle while an independent AX client drives it.
+            return;
+        }
         cx.spawn(async move |cx| {
             cx.background_executor()
                 .timer(Duration::from_millis(500))

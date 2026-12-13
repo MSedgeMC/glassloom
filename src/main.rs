@@ -365,13 +365,17 @@ fn main() {
     }
     #[cfg(target_os = "macos")]
     if let [flag, path, appearance] = args.as_slice()
-        && matches!(flag.as_str(), "--navigate-table" | "--navigate-sidebar")
+        && matches!(
+            flag.as_str(),
+            "--navigate-table" | "--navigate-sidebar" | "--inspect-table" | "--inspect-sidebar"
+        )
         && matches!(appearance.as_str(), "light" | "dark")
     {
         outline_study::navigate(
             path.into(),
             appearance == "dark",
-            flag == "--navigate-table",
+            flag.ends_with("-table"),
+            flag.starts_with("--inspect-"),
         );
         return;
     }
