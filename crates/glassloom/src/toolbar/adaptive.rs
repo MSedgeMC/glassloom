@@ -481,3 +481,73 @@ impl RenderOnce for Resolved {
             .child(tools)
     }
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn group(id: usize, count: usize) -> GlassControlGroup {
+        (0..count).fold(GlassControlGroup::new(id), |group, n| {
+            group.action(GlassToolbarAction::new(
+                id * 10 + n,
+                "Tool",
+                div(),
+                |_, _| {},
+            ))
+        })
+    }
+
+    #[test]
+    fn a_single_action_cannot_pay_for_its_own_overflow_button() {
+        let toolbar = super::super::GlassToolbar::adaptive("tools", div(), px(232.))
+            .trailing()
+            .group(group(0, 2))
+            .spacer(GlassToolbarSpacer::Flexible)
+            .group(group(1, 3))
+            .group(group(2, 1));
+        let layout =
+            |width: f32| arrange(&toolbar.slots, px(width - 32.), toolbar.title_width, true);
+        // The last command is exactly as wide as More. At the first shortage,
+        // the entire second group must also move to the menu.
+        assert_eq!(layout(539.).visible, [true, true, true]);
+        assert_eq!(layout(538.5).visible, [true, false, false]);
+        assert_eq!(layout(520.).overflow_gap, Some(px(139.)));
+        assert_eq!(layout(397.).overflow_gap, Some(px(16.)));
+        assert_eq!(layout(396.5).visible, [false; 3]);
+        assert_eq!(layout(200.).leading, px(132.));
+        assert_eq!(layout(640.).overflow_gap, None);
+    }
+
+    #[test]
+    fn priority_preserves_source_order_without_orphaned_space() {
+        let toolbar = super::super::GlassToolbar::adaptive("tools", div(), px(0.))
+            .group(group(0, 1).priority(5))
+            .spacer(GlassToolbarSpacer::Fixed(px(100.)))
+            .group(group(1, 2).priority(-1))
+            .spacer(GlassToolbarSpacer::Fixed(px(7.)))
+            .group(group(2, 0))
+            .group(group(3, 1).priority(8));
+        let layout = |width| arrange(&toolbar.slots, px(width), px(0.), false);
+        assert_eq!(layout(131.).visible, [true, false, true]);
+        assert_eq!(layout(131.).leading, px(0.));
+        assert_eq!(layout(130.).visible, [false, false, true]);
+        assert_eq!(layout(88.).leading, px(0.));
+        assert_eq!(layout(87.).visible, [false; 3]);
+    }
+
+    #[test]
+    fn multiple_flexible_gaps_split_fractional_space_and_keep_the_trailing_edge() {
+        let toolbar = super::super::GlassToolbar::adaptive("tools", div(), px(24.))
+            .group(group(0, 2))
+            .spacer(GlassToolbarSpacer::Flexible)
+            .group(group(1, 2))
+            .spacer(GlassToolbarSpacer::Flexible)
+            .group(group(2, 2));
+        let layout = |width| arrange(&toolbar.slots, px(width), px(24.), false);
+        assert_eq!(layout(320.5).extra, px(10.75));
+        let reduced = layout(270.5);
+        assert_eq!(reduced.visible, [true, true, false]);
+        assert_eq!(reduced.extra, px(8.25));
+        assert_eq!(reduced.overflow_gap, Some(px(24.25)));
+    }
+}

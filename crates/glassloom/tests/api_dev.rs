@@ -206,3 +206,47 @@ fn table_column_limits_survive_hiding_restoring_and_refitting() {
     assert!(!data.toggle_column(&mut s, "unknown", px(560.)));
     assert_eq!(widths(&s, 560.), [px(334.)]);
 }
+
+#[test]
+fn toolbar_commands_move_as_a_unit_while_the_host_retains_its_state() {
+    use glassloom::{
+        GlassControlGroup, GlassToolbar, GlassToolbarAction, GlassToolbarSpacer,
+        gpui::{div, px},
+    };
+    use std::{cell::Cell, rc::Rc};
+
+    let index = Rc::new(Cell::new(0_usize));
+    let previous = index.clone();
+    let history = GlassControlGroup::new("history")
+        .overflow_label("History")
+        .priority(10)
+        .action(
+            GlassToolbarAction::new("back", "Back", div(), move |_, _| {
+                previous.set(previous.get().saturating_sub(1));
+            })
+            .disabled(index.get() == 0),
+        )
+        .action(GlassToolbarAction::new(
+            "next",
+            "Next",
+            div(),
+            move |_, _| {
+                index.set(index.get() + 1);
+            },
+        ));
+    element(
+        GlassToolbar::adaptive("browser", div(), px(120.))
+            .group(history)
+            .spacer(GlassToolbarSpacer::Flexible)
+            .group(
+                GlassControlGroup::new("changes").action(GlassToolbarAction::new(
+                    "save",
+                    "Save",
+                    div(),
+                    |_, _| {},
+                )),
+            )
+            .strength(0.65)
+            .overflow_label("More actions"),
+    );
+}
