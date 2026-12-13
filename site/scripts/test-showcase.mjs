@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import { readFile } from "node:fs/promises";
 import { chromium, firefox, webkit } from "playwright";
 
 const origin = process.env.SITE_URL || "http://127.0.0.1:4321";
@@ -612,20 +613,68 @@ async function decodeCapture(image) {
   await image.evaluate(el => el.decode());
 }
 
+async function checkWindowsContrast(page) {
+  const windows = page.locator("#windows-shader");
+  const href = await windows.locator("figure:visible a").first().getAttribute("href");
+  assert.equal(href, "/source/windows-warp.txt");
+  const scores = await (await page.request.get(new URL(href, origin).href)).json();
+  for (const mode of ["dark", "light"]) {
+    await page.locator(`input[name=appearance][value=${mode}]`).check();
+    for (const state of ["standard", "increased", "inactive"]) {
+      await windows.locator(`input[value=${state}]`).check();
+      const panel = windows.locator("figure:visible [data-condition]:visible");
+      assert.equal(await panel.getAttribute("data-condition"), state);
+      for (const style of ["regular", "frosted", "clear"]) {
+        await windows.locator(`input[value=${style}]`).check();
+        const visible = panel.locator("[data-style]:visible");
+        assert.equal(await visible.getAttribute("data-style"), style);
+        const images = visible.locator("img");
+        assert.equal(await images.count(), 2);
+        for (const image of await images.all()) await decodeCapture(image);
+        // Light and dark frames can have the same dimensions and even the
+        // same score. Check that the displayed pair really is the graded pair.
+        const native = state === "standard" ? `windows/offscreen/${mode}/${style}-swiftui.png`
+          : state === "increased" ? `macos/contrast/increased/${mode}/steps-swiftui-${style}.png`
+          : `macos/contrast/increased/inactive/${mode}/chart-swiftui-${style}-inactive.png`;
+        const warp = `windows/warp/${state === "standard" ? "" : state + "/"}${mode}/${style}-hlsl.png`;
+        const sources = await images.evaluateAll(nodes => nodes.map(img => img.currentSrc));
+        for (const [index, path] of [native, warp].entries()) {
+          const response = await page.request.get(sources[index]);
+          const expected = await readFile(new URL("../../evidence/" + path, import.meta.url));
+          assert((await response.body()).equals(expected), path);
+        }
+        const crop = await images.first().evaluate(img => {
+          const box = img.parentElement.getBoundingClientRect(), frame = img.getBoundingClientRect();
+          return [(box.x - frame.x) * img.naturalWidth / frame.width,
+                  (box.y - frame.y) * img.naturalHeight / frame.height,
+                  box.width * img.naturalWidth / frame.width].map(Math.round);
+        });
+        assert.deepEqual(crop, state === "standard" ? [0, 0, 544] : [428, 269, 544]);
+        const measured = (state === "standard" ? scores : scores[state])[mode][style];
+        assert.deepEqual(await visible.locator(".scores strong").allTextContents(),
+          [measured.interior.toFixed(2), measured.rim.toFixed(2)]);
+      }
+    }
+  }
+}
+
 async function checkDesktopContrast(page) {
   const section = page.locator("#desktop-contrast");
   const measurements = await (await page.request.get(new URL("/source/desktop-contrast.txt", origin).href)).json();
   for (const theme of ["light", "dark"]) {
     await page.locator(`input[name=appearance][value=${theme}]`).check();
     const scores = measurements[`${theme}/x11-2/material`].errors;
-    for (const [i, style] of ["clear", "regular", "frosted", "groups"].entries()) {
+    for (const [i, style] of ["clear", "regular", "frosted", "corners", "inactive", "groups"].entries()) {
       await section.locator(`input[value=${style}]`).check();
       const view = section.locator(".capture-" + theme + " [data-contrast-view]:visible");
       assert.equal(await view.getAttribute("data-contrast-view"), style);
       const groups = style === "groups";
       if (!groups) {
         const caption = await view.innerText();
-        for (const score of [scores.before[style], scores.active[style]]) {
+        const pair = style === "corners" ? [scores.active.regular, scores.continuous.regular]
+          : style === "inactive" ? [scores.inactive_clear.unbent, scores.inactive_clear.restored]
+          : [scores.before[style], scores.active[style]];
+        for (const score of pair) {
           assert(caption.includes(`Rim ${score.rim.toFixed(2)} · Interior ${score.interior.toFixed(2)}`));
         }
       }
@@ -641,9 +690,13 @@ async function checkDesktopContrast(page) {
                   (box.y - frame.y) / frame.height * image.naturalHeight,
                   box.width / frame.width * image.naturalWidth].map(Math.round);
         }));
-        assert.deepEqual(crops, groups
-          ? [20, 22, 25].map(row => [0, row * 304, 520 / zoom])
-          : [[0, i * 160, 496 / zoom], [452, 285, 496 / zoom], [12, i * 304 + 72, 496 / zoom]]);
+        const lens = row => [12, row * 304 + 72, 496 / zoom];
+        const native = [452, 285, 496 / zoom];
+        const expected = groups ? [20, 22, 25].map(row => [0, row * 304, 520 / zoom])
+          : style === "corners" ? [lens(1), native, lens(27)]
+          : style === "inactive" ? [lens(31), native, lens(33)]
+          : [[0, i * 160, 496 / zoom], native, lens(i)];
+        assert.deepEqual(crops, expected);
       }
     }
   }
@@ -719,23 +772,7 @@ async function checkCaptures(page) {
       }
     }
   }
-  const windows = page.locator("#windows-shader");
-  for (const mode of ["dark", "light"]) {
-    await page.locator(`input[name=appearance][value=${mode}]`).check();
-    for (const style of ["regular", "frosted", "clear"]) {
-      await windows.locator(`input[value=${style}]`).check();
-      const visible = windows.locator("figure:visible [data-style]:visible");
-      assert.equal(await visible.getAttribute("data-style"), style);
-      const files = await visible.locator("img").evaluateAll(images => images.map(img => img.src));
-      assert.equal(files.length, 2);
-      assert(files[0].includes(`${style}-swiftui`) && files[1].includes(`${style}-hlsl`));
-      const href = await windows.locator("figure:visible a").first().getAttribute("href");
-      assert.equal(href, "/source/windows-warp.txt");
-      const measured = (await (await page.request.get(new URL(href, origin).href)).json())[mode][style];
-      assert.deepEqual(await visible.locator(".scores strong").allTextContents(),
-        [measured.interior.toFixed(2), measured.rim.toFixed(2)]);
-    }
-  }
+  await checkWindowsContrast(page);
   const regions = page.locator("#linux-regions");
   const [raw, repeat] = await Promise.all(["direct-samples", "direct-repeat"].map(async file =>
     (await page.request.get(new URL(`/source/${file}.txt`, origin).href)).json()));

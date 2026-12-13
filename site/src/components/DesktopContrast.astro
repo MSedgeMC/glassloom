@@ -1,14 +1,17 @@
 ---
+import order from "../../../evidence/interaction/desktop-preferences/frames.json";
 import results from "../../../evidence/interaction/desktop-preferences/results.json";
 const captures = import.meta.glob([
   "../../../evidence/interaction/desktop-preferences/*-2-material.png",
   "../../../evidence/interaction/desktop-preferences/baseline/*-2-material.png",
   "../../../evidence/macos/contrast/increased/*/steps-swiftui-*.png",
+  "../../../evidence/macos/activation/*/steps-swiftui-clear-inactive.png",
 ], { query: "?url", import: "default", eager: true }) as Record<string, string>;
 const themes = ["light", "dark"] as const;
-const presets = ["clear", "regular", "frosted", "groups"] as const;
+const presets = ["clear", "regular", "frosted", "corners", "inactive", "groups"] as const;
 const strip = "interaction/desktop-preferences";
-function sample(label: string, path: string, width: number, height: number, top: number, score?: {interior: number, rim: number}) {
+type Score = {interior: number, rim: number};
+function sample(label: string, path: string, width: number, height: number, top: number, score?: Score) {
   const src = captures["../../../evidence/" + path + ".png"];
   if (!src) throw new Error("Missing contrast capture " + path);
   return {label, src, width, height, top, score};
@@ -30,18 +33,33 @@ function sample(label: string, path: string, width: number, height: number, top:
   {themes.map(theme => {
     const scores = results[`${theme}/x11-2/material`].errors;
     const file = theme + "-2-material";
-    const linux = (label: string, index: number) => sample(label, strip + "/" + file, 520, 304 * 27, index * 304);
+    const linux = (label: string, state: string, score?: Score) => {
+      const index = order.material.indexOf(state);
+      if (index < 0) throw new Error("Missing desktop frame " + state);
+      // Use the full 260 × 152 pt frame for groups, the same 248 × 80 pt
+      // region as the original strips for each scored capsule.
+      return sample(label, strip + "/" + file, 520, 304 * order.material.length,
+                    index * 304 + (score ? 72 : 0), score);
+    };
+    const swift = (style: string) => sample("SwiftUI", `macos/contrast/increased/${theme}/steps-swiftui-${style}`, 1400, 794, 365 - 80);
     return <figure class={"capture-" + theme}>
-      {presets.map((style, index) => {
+      {presets.map(style => {
         const groups = style === "groups";
-        // Align all three captures to the same 248 × 80 pt region. The new
-        // strip has a taller frame to accommodate the vertical group.
         const rows = groups ? [
-          linux("High contrast", 20), linux("High contrast, inactive", 22), linux("Standard", 25),
+          linux("High contrast", "group"), linux("High contrast, inactive", "group-inactive"), linux("Standard", "group-standard"),
+        ] : style === "inactive" ? [
+          linux("Refraction off", "unbent-clear", scores.inactive_clear.unbent),
+          sample("SwiftUI", `macos/activation/${theme}/steps-swiftui-clear-inactive`, 1400, 794, 365 - 80),
+          linux("Refraction on", "rebound-clear", scores.inactive_clear.restored),
+        ] : style === "corners" ? [
+          linux("Circular", "regular", scores.active.regular),
+          swift("regular"),
+          linux("Continuous", "shaped-regular", scores.continuous.regular),
         ] : [
-          sample("Before", strip + "/baseline/" + file, 496, 160 * 7, index * 160, scores.before[style]),
-          sample("SwiftUI", `macos/contrast/increased/${theme}/steps-swiftui-${style}`, 1400, 794, 365 - 80),
-          sample("Current", strip + "/" + file, 520, 304 * 27, index * 304 + 72, scores.active[style]),
+          sample("Before", strip + "/baseline/" + file, 496, 160 * order.baseline.length,
+                 order.baseline.indexOf(style) * 160, scores.before[style]),
+          swift(style),
+          linux("Current", style, scores.active[style]),
         ];
         const width = groups ? 520 : 496;
         const height = groups ? 304 : 160;
@@ -53,12 +71,19 @@ function sample(label: string, path: string, width: number, height: number, top:
                 <div class="frame">
                   <img src={row.src} width={row.width} height={row.height} loading="lazy"
                        alt={`${row.label}, ${style} in ${theme} mode`}
-                       style={`width:${100 * row.width / width}%;left:${50 * (1 - row.width / width)}%;top:${-100 * row.top / height}%`} />
+                       style={{
+                         width: (100 * row.width / width) + "%",
+                         height: (100 * row.height / height) + "%",
+                         left: (50 * (1 - row.width / width)) + "%",
+                         top: (-100 * row.top / height) + "%",
+                       }} />
                 </div>
               </div>
               {row.score && <span>Rim {row.score.rim.toFixed(2)} · Interior {row.score.interior.toFixed(2)}</span>}
             </div>)}
           </div>
+          {style === "corners" && <p>Compare the shoulders of Regular glass. Both Linux captures use the same finish. The default shape has continuous corners, while an explicit half-height radius gives circular ends.</p>}
+          {style === "inactive" && <p>When the window loses focus, Clear still bends the stripes near the ends. The middle image is the full-resolution SwiftUI reference at standard contrast. Inactive Clear produced identical Linux pixels at both contrast settings.</p>}
           {groups
             ? <p>All three views show Regular on Linux. A second window took focus in the middle capture. The five joins stay filled. We still need a matching SwiftUI group recording.</p>
             : <p>Scores show the mean absolute RGB error against SwiftUI out of 255. Lower is closer. We measure the outer 2 pt separately and exclude the label from the interior.</p>}
@@ -66,7 +91,7 @@ function sample(label: string, path: string, width: number, height: number, top:
       })}
       <figcaption class="study-links">
         <a href="/source/desktop-contrast.txt">All 24 windows</a>
-        <a href={captures[`../../../evidence/${strip}/${file}.png`]}>All 27 frames at 2×</a>
+        <a href={captures[`../../../evidence/${strip}/${file}.png`]}>All {order.material.length} frames at 2×</a>
       </figcaption>
     </figure>;
   })}
@@ -85,6 +110,8 @@ function sample(label: string, path: string, width: number, height: number, top:
   #desktop-contrast:has([value=clear]:checked) [data-contrast-view]:not([data-contrast-view=clear]),
   #desktop-contrast:has([value=regular]:checked) [data-contrast-view]:not([data-contrast-view=regular]),
   #desktop-contrast:has([value=frosted]:checked) [data-contrast-view]:not([data-contrast-view=frosted]),
+  #desktop-contrast:has([value=corners]:checked) [data-contrast-view]:not([data-contrast-view=corners]),
+  #desktop-contrast:has([value=inactive]:checked) [data-contrast-view]:not([data-contrast-view=inactive]),
   #desktop-contrast:has([value=groups]:checked) [data-contrast-view]:not([data-contrast-view=groups]) { display: none; }
   @container (max-width: 32rem) {
     .comparison { grid-template-columns: minmax(0, 1fr); }
