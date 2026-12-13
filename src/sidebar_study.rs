@@ -20,7 +20,7 @@ pub fn run(dir: PathBuf, dark: bool, access: bool) {
                 },
                 |w, cx| {
                     crate::mac::set_capture_appearance(w, dark);
-                    cx.new(|_| scene::Library::new(true))
+                    cx.new(|cx| scene::Library::new(true, w, cx))
                 },
             )
             .unwrap();

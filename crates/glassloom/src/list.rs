@@ -495,7 +495,9 @@ impl RenderOnce for GlassList {
                     .aria_label(row.label.clone())
                     .aria_selected(selected)
                     .when(*branch, |el| el.aria_expanded(open))
-                    .when(selected, |el| el.aria_active_descendant())
+                    // A focused window root is also an ancestor of this row.
+                    // Only the list itself should delegate focus to a child.
+                    .when(highlighted, |el| el.aria_active_descendant())
                     .when(row.badge != 0, |el| {
                         el.aria_description(row.badge.to_string())
                     })

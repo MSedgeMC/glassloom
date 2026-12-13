@@ -152,12 +152,12 @@ pub fn navigate(dir: PathBuf, dark: bool, table: bool, inspect: bool) {
         ]
     };
     if table {
-        run(dir, dark, (560., 328.), steps, || {
+        run(dir, dark, (560., 328.), steps, |_, _| {
             super::table_study::scene::Library::new(true)
         });
     } else {
-        run(dir, dark, (520., 192.), steps, || {
-            super::sidebar_study::scene::Library::new(true)
+        run(dir, dark, (520., 192.), steps, |w, cx| {
+            super::sidebar_study::scene::Library::new(true, w, cx)
         });
     }
 }
@@ -167,7 +167,7 @@ fn run<T: Render + 'static>(
     dark: bool,
     dimensions: (f32, f32),
     steps: &'static [(&'static str, Input)],
-    build: fn() -> T,
+    build: fn(&mut Window, &mut App) -> T,
 ) {
     if !steps.is_empty() {
         std::fs::write(dir.join("outline.jsonl"), []).unwrap();
@@ -182,7 +182,7 @@ fn run<T: Render + 'static>(
                 },
                 |w, cx| {
                     crate::mac::set_capture_appearance(w, dark);
-                    cx.new(|_| build())
+                    cx.new(|cx| build(w, cx))
                 },
             )
             .unwrap();

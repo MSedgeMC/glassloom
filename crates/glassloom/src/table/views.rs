@@ -425,7 +425,7 @@ impl View {
                 .aria_level(item.depth + 1)
                 .aria_row_index(index)
                 .aria_selected(selected)
-                .when(cursor, |el| el.aria_active_descendant())
+                .when(cursor && self.active, |el| el.aria_active_descendant())
                 .when(branch, |el| el.aria_expanded(open))
                 .on_a11y_action(gpui::AccessibleAction::Click, move |_, w, cx| {
                     view.select(id, Modifiers::default(), w, cx)
