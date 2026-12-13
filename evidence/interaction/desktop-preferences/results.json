@@ -1,0 +1,1850 @@
+{
+  "light/x11-1/material": {
+    "rgb": "c83d10483385305e16afaa6fd9a3c9fcbcaa773cdbea3860742c30b4ba23c860",
+    "renders": [
+      [
+        "true",
+        "false"
+      ],
+      [
+        "true",
+        "false"
+      ],
+      [
+        "true",
+        "false"
+      ],
+      [
+        "true",
+        "false"
+      ],
+      [
+        "true",
+        "false"
+      ],
+      [
+        "true",
+        "false"
+      ],
+      [
+        "true",
+        "false"
+      ],
+      [
+        "true",
+        "false"
+      ],
+      [
+        "true",
+        "false"
+      ],
+      [
+        "true",
+        "false"
+      ],
+      [
+        "false",
+        "false"
+      ],
+      [
+        "false",
+        "false"
+      ],
+      [
+        "true",
+        "false"
+      ]
+    ],
+    "errors": {
+      "metal": {
+        "clear": {
+          "interior": 0.572,
+          "rim": 2.334
+        },
+        "regular": {
+          "interior": 0.533,
+          "rim": 1.118
+        },
+        "frosted": {
+          "interior": 0.258,
+          "rim": 0.545
+        }
+      },
+      "swiftui": {
+        "clear": {
+          "interior": 3.367,
+          "rim": 15.875
+        },
+        "regular": {
+          "interior": 3.044,
+          "rim": 10.992
+        },
+        "frosted": {
+          "interior": 2.676,
+          "rim": 7.891
+        }
+      }
+    }
+  },
+  "light/x11-1/switch": {
+    "rgb": "1359596f3a5eb213c2d84d3bab88c4c41307eaa17f044116428e5aa5aaafdb3c",
+    "changes": [
+      "true"
+    ],
+    "states": [
+      {
+        "frame": "held",
+        "value": false,
+        "focused": false
+      },
+      {
+        "frame": "contrast",
+        "value": false,
+        "focused": false
+      },
+      {
+        "frame": "edited-high",
+        "value": false,
+        "focused": false
+      },
+      {
+        "frame": "edited",
+        "value": false,
+        "focused": false
+      },
+      {
+        "frame": "again",
+        "value": false,
+        "focused": false
+      },
+      {
+        "frame": "still",
+        "value": false,
+        "focused": false
+      },
+      {
+        "frame": "reverse",
+        "value": false,
+        "focused": false
+      },
+      {
+        "frame": "returned",
+        "value": false,
+        "focused": false
+      },
+      {
+        "frame": "resumed",
+        "value": false,
+        "focused": false
+      },
+      {
+        "frame": "edited-restored",
+        "value": false,
+        "focused": false
+      },
+      {
+        "frame": "restored",
+        "value": false,
+        "focused": false
+      },
+      {
+        "frame": "released",
+        "value": true,
+        "focused": false
+      }
+    ]
+  },
+  "light/x11-1/slider": {
+    "rgb": "59152538405537d190acdf1c91c837b6d3cf418fd49ac4c8df1a099be2c484f4",
+    "changes": [
+      "75",
+      "30",
+      "75"
+    ],
+    "states": [
+      {
+        "frame": "held",
+        "value": 75.0,
+        "focused": true
+      },
+      {
+        "frame": "contrast",
+        "value": 75.0,
+        "focused": true
+      },
+      {
+        "frame": "edited-high",
+        "value": 75.0,
+        "focused": true
+      },
+      {
+        "frame": "edited",
+        "value": 75.0,
+        "focused": true
+      },
+      {
+        "frame": "again",
+        "value": 75.0,
+        "focused": true
+      },
+      {
+        "frame": "still",
+        "value": 75.0,
+        "focused": true
+      },
+      {
+        "frame": "reverse",
+        "value": 30.0,
+        "focused": true
+      },
+      {
+        "frame": "returned",
+        "value": 75.0,
+        "focused": true
+      },
+      {
+        "frame": "resumed",
+        "value": 75.0,
+        "focused": true
+      },
+      {
+        "frame": "edited-restored",
+        "value": 75.0,
+        "focused": true
+      },
+      {
+        "frame": "restored",
+        "value": 75.0,
+        "focused": true
+      },
+      {
+        "frame": "released",
+        "value": 75.0,
+        "focused": true
+      }
+    ]
+  },
+  "light/x11-2/material": {
+    "rgb": "cd9d51e9cc7f7db70e0587bc646d2440d786b10e4130c1ffe78510e2f102cb88",
+    "renders": [
+      [
+        "true",
+        "false"
+      ],
+      [
+        "true",
+        "false"
+      ],
+      [
+        "true",
+        "false"
+      ],
+      [
+        "true",
+        "false"
+      ],
+      [
+        "true",
+        "false"
+      ],
+      [
+        "true",
+        "false"
+      ],
+      [
+        "true",
+        "false"
+      ],
+      [
+        "true",
+        "false"
+      ],
+      [
+        "true",
+        "false"
+      ],
+      [
+        "true",
+        "false"
+      ],
+      [
+        "false",
+        "false"
+      ],
+      [
+        "false",
+        "false"
+      ],
+      [
+        "true",
+        "false"
+      ]
+    ],
+    "errors": {
+      "metal": {
+        "clear": {
+          "interior": 0.526,
+          "rim": 0.407
+        },
+        "regular": {
+          "interior": 0.463,
+          "rim": 0.35
+        },
+        "frosted": {
+          "interior": 0.082,
+          "rim": 0.094
+        }
+      },
+      "swiftui": {
+        "clear": {
+          "interior": 3.386,
+          "rim": 15.984
+        },
+        "regular": {
+          "interior": 3.068,
+          "rim": 11.94
+        },
+        "frosted": {
+          "interior": 2.594,
+          "rim": 8.569
+        }
+      }
+    }
+  },
+  "light/x11-2/switch": {
+    "rgb": "1adbd1aedf038c0c23560cda19a6a30c74ce232605457c43eb23721b78baa6b8",
+    "changes": [
+      "true"
+    ],
+    "states": [
+      {
+        "frame": "held",
+        "value": false,
+        "focused": false
+      },
+      {
+        "frame": "contrast",
+        "value": false,
+        "focused": false
+      },
+      {
+        "frame": "edited-high",
+        "value": false,
+        "focused": false
+      },
+      {
+        "frame": "edited",
+        "value": false,
+        "focused": false
+      },
+      {
+        "frame": "again",
+        "value": false,
+        "focused": false
+      },
+      {
+        "frame": "still",
+        "value": false,
+        "focused": false
+      },
+      {
+        "frame": "reverse",
+        "value": false,
+        "focused": false
+      },
+      {
+        "frame": "returned",
+        "value": false,
+        "focused": false
+      },
+      {
+        "frame": "resumed",
+        "value": false,
+        "focused": false
+      },
+      {
+        "frame": "edited-restored",
+        "value": false,
+        "focused": false
+      },
+      {
+        "frame": "restored",
+        "value": false,
+        "focused": false
+      },
+      {
+        "frame": "released",
+        "value": true,
+        "focused": false
+      }
+    ]
+  },
+  "light/x11-2/slider": {
+    "rgb": "e50dcde396223c8b0df91c2881c03052be8442266182c7c7bf2a13b9ef426486",
+    "changes": [
+      "75",
+      "30",
+      "75"
+    ],
+    "states": [
+      {
+        "frame": "held",
+        "value": 75.0,
+        "focused": true
+      },
+      {
+        "frame": "contrast",
+        "value": 75.0,
+        "focused": true
+      },
+      {
+        "frame": "edited-high",
+        "value": 75.0,
+        "focused": true
+      },
+      {
+        "frame": "edited",
+        "value": 75.0,
+        "focused": true
+      },
+      {
+        "frame": "again",
+        "value": 75.0,
+        "focused": true
+      },
+      {
+        "frame": "still",
+        "value": 75.0,
+        "focused": true
+      },
+      {
+        "frame": "reverse",
+        "value": 30.0,
+        "focused": true
+      },
+      {
+        "frame": "returned",
+        "value": 75.0,
+        "focused": true
+      },
+      {
+        "frame": "resumed",
+        "value": 75.0,
+        "focused": true
+      },
+      {
+        "frame": "edited-restored",
+        "value": 75.0,
+        "focused": true
+      },
+      {
+        "frame": "restored",
+        "value": 75.0,
+        "focused": true
+      },
+      {
+        "frame": "released",
+        "value": 75.0,
+        "focused": true
+      }
+    ]
+  },
+  "light/wayland-1/material": {
+    "rgb": "c83d10483385305e16afaa6fd9a3c9fcbcaa773cdbea3860742c30b4ba23c860",
+    "renders": [
+      [
+        "true",
+        "false"
+      ],
+      [
+        "true",
+        "false"
+      ],
+      [
+        "true",
+        "false"
+      ],
+      [
+        "true",
+        "false"
+      ],
+      [
+        "true",
+        "false"
+      ],
+      [
+        "true",
+        "false"
+      ],
+      [
+        "true",
+        "false"
+      ],
+      [
+        "true",
+        "false"
+      ],
+      [
+        "true",
+        "false"
+      ],
+      [
+        "true",
+        "false"
+      ],
+      [
+        "true",
+        "false"
+      ],
+      [
+        "true",
+        "false"
+      ],
+      [
+        "true",
+        "false"
+      ],
+      [
+        "false",
+        "false"
+      ],
+      [
+        "false",
+        "false"
+      ],
+      [
+        "true",
+        "false"
+      ]
+    ],
+    "errors": {
+      "metal": {
+        "clear": {
+          "interior": 0.572,
+          "rim": 2.334
+        },
+        "regular": {
+          "interior": 0.533,
+          "rim": 1.118
+        },
+        "frosted": {
+          "interior": 0.258,
+          "rim": 0.545
+        }
+      },
+      "swiftui": {
+        "clear": {
+          "interior": 3.367,
+          "rim": 15.875
+        },
+        "regular": {
+          "interior": 3.044,
+          "rim": 10.992
+        },
+        "frosted": {
+          "interior": 2.676,
+          "rim": 7.891
+        }
+      }
+    }
+  },
+  "light/wayland-1/switch": {
+    "rgb": "1359596f3a5eb213c2d84d3bab88c4c41307eaa17f044116428e5aa5aaafdb3c",
+    "changes": [
+      "true"
+    ],
+    "states": [
+      {
+        "frame": "held",
+        "value": false,
+        "focused": false
+      },
+      {
+        "frame": "contrast",
+        "value": false,
+        "focused": false
+      },
+      {
+        "frame": "edited-high",
+        "value": false,
+        "focused": false
+      },
+      {
+        "frame": "edited",
+        "value": false,
+        "focused": false
+      },
+      {
+        "frame": "again",
+        "value": false,
+        "focused": false
+      },
+      {
+        "frame": "still",
+        "value": false,
+        "focused": false
+      },
+      {
+        "frame": "reverse",
+        "value": false,
+        "focused": false
+      },
+      {
+        "frame": "returned",
+        "value": false,
+        "focused": false
+      },
+      {
+        "frame": "resumed",
+        "value": false,
+        "focused": false
+      },
+      {
+        "frame": "edited-restored",
+        "value": false,
+        "focused": false
+      },
+      {
+        "frame": "restored",
+        "value": false,
+        "focused": false
+      },
+      {
+        "frame": "released",
+        "value": true,
+        "focused": false
+      }
+    ]
+  },
+  "light/wayland-1/slider": {
+    "rgb": "59152538405537d190acdf1c91c837b6d3cf418fd49ac4c8df1a099be2c484f4",
+    "changes": [
+      "75",
+      "30",
+      "75"
+    ],
+    "states": [
+      {
+        "frame": "held",
+        "value": 75.0,
+        "focused": true
+      },
+      {
+        "frame": "contrast",
+        "value": 75.0,
+        "focused": true
+      },
+      {
+        "frame": "edited-high",
+        "value": 75.0,
+        "focused": true
+      },
+      {
+        "frame": "edited",
+        "value": 75.0,
+        "focused": true
+      },
+      {
+        "frame": "again",
+        "value": 75.0,
+        "focused": true
+      },
+      {
+        "frame": "still",
+        "value": 75.0,
+        "focused": true
+      },
+      {
+        "frame": "reverse",
+        "value": 30.0,
+        "focused": true
+      },
+      {
+        "frame": "returned",
+        "value": 75.0,
+        "focused": true
+      },
+      {
+        "frame": "resumed",
+        "value": 75.0,
+        "focused": true
+      },
+      {
+        "frame": "edited-restored",
+        "value": 75.0,
+        "focused": true
+      },
+      {
+        "frame": "restored",
+        "value": 75.0,
+        "focused": true
+      },
+      {
+        "frame": "released",
+        "value": 75.0,
+        "focused": true
+      }
+    ]
+  },
+  "light/wayland-2/material": {
+    "rgb": "cd9d51e9cc7f7db70e0587bc646d2440d786b10e4130c1ffe78510e2f102cb88",
+    "renders": [
+      [
+        "true",
+        "false"
+      ],
+      [
+        "true",
+        "false"
+      ],
+      [
+        "true",
+        "false"
+      ],
+      [
+        "true",
+        "false"
+      ],
+      [
+        "true",
+        "false"
+      ],
+      [
+        "true",
+        "false"
+      ],
+      [
+        "true",
+        "false"
+      ],
+      [
+        "true",
+        "false"
+      ],
+      [
+        "true",
+        "false"
+      ],
+      [
+        "true",
+        "false"
+      ],
+      [
+        "true",
+        "false"
+      ],
+      [
+        "true",
+        "false"
+      ],
+      [
+        "true",
+        "false"
+      ],
+      [
+        "false",
+        "false"
+      ],
+      [
+        "false",
+        "false"
+      ],
+      [
+        "true",
+        "false"
+      ]
+    ],
+    "errors": {
+      "metal": {
+        "clear": {
+          "interior": 0.526,
+          "rim": 0.407
+        },
+        "regular": {
+          "interior": 0.463,
+          "rim": 0.35
+        },
+        "frosted": {
+          "interior": 0.082,
+          "rim": 0.094
+        }
+      },
+      "swiftui": {
+        "clear": {
+          "interior": 3.386,
+          "rim": 15.984
+        },
+        "regular": {
+          "interior": 3.068,
+          "rim": 11.94
+        },
+        "frosted": {
+          "interior": 2.594,
+          "rim": 8.569
+        }
+      }
+    }
+  },
+  "light/wayland-2/switch": {
+    "rgb": "1adbd1aedf038c0c23560cda19a6a30c74ce232605457c43eb23721b78baa6b8",
+    "changes": [
+      "true"
+    ],
+    "states": [
+      {
+        "frame": "held",
+        "value": false,
+        "focused": false
+      },
+      {
+        "frame": "contrast",
+        "value": false,
+        "focused": false
+      },
+      {
+        "frame": "edited-high",
+        "value": false,
+        "focused": false
+      },
+      {
+        "frame": "edited",
+        "value": false,
+        "focused": false
+      },
+      {
+        "frame": "again",
+        "value": false,
+        "focused": false
+      },
+      {
+        "frame": "still",
+        "value": false,
+        "focused": false
+      },
+      {
+        "frame": "reverse",
+        "value": false,
+        "focused": false
+      },
+      {
+        "frame": "returned",
+        "value": false,
+        "focused": false
+      },
+      {
+        "frame": "resumed",
+        "value": false,
+        "focused": false
+      },
+      {
+        "frame": "edited-restored",
+        "value": false,
+        "focused": false
+      },
+      {
+        "frame": "restored",
+        "value": false,
+        "focused": false
+      },
+      {
+        "frame": "released",
+        "value": true,
+        "focused": false
+      }
+    ]
+  },
+  "light/wayland-2/slider": {
+    "rgb": "e50dcde396223c8b0df91c2881c03052be8442266182c7c7bf2a13b9ef426486",
+    "changes": [
+      "75",
+      "30",
+      "75"
+    ],
+    "states": [
+      {
+        "frame": "held",
+        "value": 75.0,
+        "focused": true
+      },
+      {
+        "frame": "contrast",
+        "value": 75.0,
+        "focused": true
+      },
+      {
+        "frame": "edited-high",
+        "value": 75.0,
+        "focused": true
+      },
+      {
+        "frame": "edited",
+        "value": 75.0,
+        "focused": true
+      },
+      {
+        "frame": "again",
+        "value": 75.0,
+        "focused": true
+      },
+      {
+        "frame": "still",
+        "value": 75.0,
+        "focused": true
+      },
+      {
+        "frame": "reverse",
+        "value": 30.0,
+        "focused": true
+      },
+      {
+        "frame": "returned",
+        "value": 75.0,
+        "focused": true
+      },
+      {
+        "frame": "resumed",
+        "value": 75.0,
+        "focused": true
+      },
+      {
+        "frame": "edited-restored",
+        "value": 75.0,
+        "focused": true
+      },
+      {
+        "frame": "restored",
+        "value": 75.0,
+        "focused": true
+      },
+      {
+        "frame": "released",
+        "value": 75.0,
+        "focused": true
+      }
+    ]
+  },
+  "dark/x11-1/material": {
+    "rgb": "44c60f7f885c768904d68b04a7771beb4e7ee574bf9a1a0bd8bed6081b296193",
+    "renders": [
+      [
+        "true",
+        "true"
+      ],
+      [
+        "true",
+        "true"
+      ],
+      [
+        "true",
+        "true"
+      ],
+      [
+        "true",
+        "true"
+      ],
+      [
+        "true",
+        "true"
+      ],
+      [
+        "true",
+        "true"
+      ],
+      [
+        "true",
+        "true"
+      ],
+      [
+        "true",
+        "true"
+      ],
+      [
+        "true",
+        "true"
+      ],
+      [
+        "true",
+        "true"
+      ],
+      [
+        "false",
+        "true"
+      ],
+      [
+        "false",
+        "true"
+      ],
+      [
+        "true",
+        "true"
+      ]
+    ],
+    "errors": {
+      "metal": {
+        "clear": {
+          "interior": 0.572,
+          "rim": 2.334
+        },
+        "regular": {
+          "interior": 0.488,
+          "rim": 1.676
+        },
+        "frosted": {
+          "interior": 0.31,
+          "rim": 1.331
+        }
+      },
+      "swiftui": {
+        "clear": {
+          "interior": 3.367,
+          "rim": 15.875
+        },
+        "regular": {
+          "interior": 7.797,
+          "rim": 9.356
+        },
+        "frosted": {
+          "interior": 1.126,
+          "rim": 5.761
+        }
+      }
+    }
+  },
+  "dark/x11-1/switch": {
+    "rgb": "2414395b0d32ca72e7f8d934a98ae27e5f2eedbe5f47e7261f2f6b3075053b5b",
+    "changes": [
+      "true"
+    ],
+    "states": [
+      {
+        "frame": "held",
+        "value": false,
+        "focused": false
+      },
+      {
+        "frame": "contrast",
+        "value": false,
+        "focused": false
+      },
+      {
+        "frame": "edited-high",
+        "value": false,
+        "focused": false
+      },
+      {
+        "frame": "edited",
+        "value": false,
+        "focused": false
+      },
+      {
+        "frame": "again",
+        "value": false,
+        "focused": false
+      },
+      {
+        "frame": "still",
+        "value": false,
+        "focused": false
+      },
+      {
+        "frame": "reverse",
+        "value": false,
+        "focused": false
+      },
+      {
+        "frame": "returned",
+        "value": false,
+        "focused": false
+      },
+      {
+        "frame": "resumed",
+        "value": false,
+        "focused": false
+      },
+      {
+        "frame": "edited-restored",
+        "value": false,
+        "focused": false
+      },
+      {
+        "frame": "restored",
+        "value": false,
+        "focused": false
+      },
+      {
+        "frame": "released",
+        "value": true,
+        "focused": false
+      }
+    ]
+  },
+  "dark/x11-1/slider": {
+    "rgb": "f8bc91e45c93f35b0e78d98c0311bf6959dcd6da687a4a7071dd1a04ea48aa07",
+    "changes": [
+      "75",
+      "30",
+      "75"
+    ],
+    "states": [
+      {
+        "frame": "held",
+        "value": 75.0,
+        "focused": true
+      },
+      {
+        "frame": "contrast",
+        "value": 75.0,
+        "focused": true
+      },
+      {
+        "frame": "edited-high",
+        "value": 75.0,
+        "focused": true
+      },
+      {
+        "frame": "edited",
+        "value": 75.0,
+        "focused": true
+      },
+      {
+        "frame": "again",
+        "value": 75.0,
+        "focused": true
+      },
+      {
+        "frame": "still",
+        "value": 75.0,
+        "focused": true
+      },
+      {
+        "frame": "reverse",
+        "value": 30.0,
+        "focused": true
+      },
+      {
+        "frame": "returned",
+        "value": 75.0,
+        "focused": true
+      },
+      {
+        "frame": "resumed",
+        "value": 75.0,
+        "focused": true
+      },
+      {
+        "frame": "edited-restored",
+        "value": 75.0,
+        "focused": true
+      },
+      {
+        "frame": "restored",
+        "value": 75.0,
+        "focused": true
+      },
+      {
+        "frame": "released",
+        "value": 75.0,
+        "focused": true
+      }
+    ]
+  },
+  "dark/x11-2/material": {
+    "rgb": "3e5969889bb465b2a6b1c8cc885df116cd66d4815c04434c946cfac00e3b32ad",
+    "renders": [
+      [
+        "true",
+        "true"
+      ],
+      [
+        "true",
+        "true"
+      ],
+      [
+        "true",
+        "true"
+      ],
+      [
+        "true",
+        "true"
+      ],
+      [
+        "true",
+        "true"
+      ],
+      [
+        "true",
+        "true"
+      ],
+      [
+        "true",
+        "true"
+      ],
+      [
+        "true",
+        "true"
+      ],
+      [
+        "true",
+        "true"
+      ],
+      [
+        "true",
+        "true"
+      ],
+      [
+        "false",
+        "true"
+      ],
+      [
+        "false",
+        "true"
+      ],
+      [
+        "true",
+        "true"
+      ]
+    ],
+    "errors": {
+      "metal": {
+        "clear": {
+          "interior": 0.526,
+          "rim": 0.407
+        },
+        "regular": {
+          "interior": 0.437,
+          "rim": 0.419
+        },
+        "frosted": {
+          "interior": 0.081,
+          "rim": 0.125
+        }
+      },
+      "swiftui": {
+        "clear": {
+          "interior": 3.386,
+          "rim": 15.984
+        },
+        "regular": {
+          "interior": 7.792,
+          "rim": 9.322
+        },
+        "frosted": {
+          "interior": 1.185,
+          "rim": 5.603
+        }
+      }
+    }
+  },
+  "dark/x11-2/switch": {
+    "rgb": "52e71b846e82f7975ffda1220731ceda6314a69dbde6514f57e3fcd9cdf538f5",
+    "changes": [
+      "true"
+    ],
+    "states": [
+      {
+        "frame": "held",
+        "value": false,
+        "focused": false
+      },
+      {
+        "frame": "contrast",
+        "value": false,
+        "focused": false
+      },
+      {
+        "frame": "edited-high",
+        "value": false,
+        "focused": false
+      },
+      {
+        "frame": "edited",
+        "value": false,
+        "focused": false
+      },
+      {
+        "frame": "again",
+        "value": false,
+        "focused": false
+      },
+      {
+        "frame": "still",
+        "value": false,
+        "focused": false
+      },
+      {
+        "frame": "reverse",
+        "value": false,
+        "focused": false
+      },
+      {
+        "frame": "returned",
+        "value": false,
+        "focused": false
+      },
+      {
+        "frame": "resumed",
+        "value": false,
+        "focused": false
+      },
+      {
+        "frame": "edited-restored",
+        "value": false,
+        "focused": false
+      },
+      {
+        "frame": "restored",
+        "value": false,
+        "focused": false
+      },
+      {
+        "frame": "released",
+        "value": true,
+        "focused": false
+      }
+    ]
+  },
+  "dark/x11-2/slider": {
+    "rgb": "e3078b653a1b63a7c1859834b8c85974d0f5765b601fd97e06c69a3287dccaad",
+    "changes": [
+      "75",
+      "30",
+      "75"
+    ],
+    "states": [
+      {
+        "frame": "held",
+        "value": 75.0,
+        "focused": true
+      },
+      {
+        "frame": "contrast",
+        "value": 75.0,
+        "focused": true
+      },
+      {
+        "frame": "edited-high",
+        "value": 75.0,
+        "focused": true
+      },
+      {
+        "frame": "edited",
+        "value": 75.0,
+        "focused": true
+      },
+      {
+        "frame": "again",
+        "value": 75.0,
+        "focused": true
+      },
+      {
+        "frame": "still",
+        "value": 75.0,
+        "focused": true
+      },
+      {
+        "frame": "reverse",
+        "value": 30.0,
+        "focused": true
+      },
+      {
+        "frame": "returned",
+        "value": 75.0,
+        "focused": true
+      },
+      {
+        "frame": "resumed",
+        "value": 75.0,
+        "focused": true
+      },
+      {
+        "frame": "edited-restored",
+        "value": 75.0,
+        "focused": true
+      },
+      {
+        "frame": "restored",
+        "value": 75.0,
+        "focused": true
+      },
+      {
+        "frame": "released",
+        "value": 75.0,
+        "focused": true
+      }
+    ]
+  },
+  "dark/wayland-1/material": {
+    "rgb": "44c60f7f885c768904d68b04a7771beb4e7ee574bf9a1a0bd8bed6081b296193",
+    "renders": [
+      [
+        "true",
+        "true"
+      ],
+      [
+        "true",
+        "true"
+      ],
+      [
+        "true",
+        "true"
+      ],
+      [
+        "true",
+        "true"
+      ],
+      [
+        "true",
+        "true"
+      ],
+      [
+        "true",
+        "true"
+      ],
+      [
+        "true",
+        "true"
+      ],
+      [
+        "true",
+        "true"
+      ],
+      [
+        "true",
+        "true"
+      ],
+      [
+        "true",
+        "true"
+      ],
+      [
+        "true",
+        "true"
+      ],
+      [
+        "true",
+        "true"
+      ],
+      [
+        "true",
+        "true"
+      ],
+      [
+        "false",
+        "true"
+      ],
+      [
+        "false",
+        "true"
+      ],
+      [
+        "true",
+        "true"
+      ]
+    ],
+    "errors": {
+      "metal": {
+        "clear": {
+          "interior": 0.572,
+          "rim": 2.334
+        },
+        "regular": {
+          "interior": 0.488,
+          "rim": 1.676
+        },
+        "frosted": {
+          "interior": 0.31,
+          "rim": 1.331
+        }
+      },
+      "swiftui": {
+        "clear": {
+          "interior": 3.367,
+          "rim": 15.875
+        },
+        "regular": {
+          "interior": 7.797,
+          "rim": 9.356
+        },
+        "frosted": {
+          "interior": 1.126,
+          "rim": 5.761
+        }
+      }
+    }
+  },
+  "dark/wayland-1/switch": {
+    "rgb": "2414395b0d32ca72e7f8d934a98ae27e5f2eedbe5f47e7261f2f6b3075053b5b",
+    "changes": [
+      "true"
+    ],
+    "states": [
+      {
+        "frame": "held",
+        "value": false,
+        "focused": false
+      },
+      {
+        "frame": "contrast",
+        "value": false,
+        "focused": false
+      },
+      {
+        "frame": "edited-high",
+        "value": false,
+        "focused": false
+      },
+      {
+        "frame": "edited",
+        "value": false,
+        "focused": false
+      },
+      {
+        "frame": "again",
+        "value": false,
+        "focused": false
+      },
+      {
+        "frame": "still",
+        "value": false,
+        "focused": false
+      },
+      {
+        "frame": "reverse",
+        "value": false,
+        "focused": false
+      },
+      {
+        "frame": "returned",
+        "value": false,
+        "focused": false
+      },
+      {
+        "frame": "resumed",
+        "value": false,
+        "focused": false
+      },
+      {
+        "frame": "edited-restored",
+        "value": false,
+        "focused": false
+      },
+      {
+        "frame": "restored",
+        "value": false,
+        "focused": false
+      },
+      {
+        "frame": "released",
+        "value": true,
+        "focused": false
+      }
+    ]
+  },
+  "dark/wayland-1/slider": {
+    "rgb": "f8bc91e45c93f35b0e78d98c0311bf6959dcd6da687a4a7071dd1a04ea48aa07",
+    "changes": [
+      "75",
+      "30",
+      "75"
+    ],
+    "states": [
+      {
+        "frame": "held",
+        "value": 75.0,
+        "focused": true
+      },
+      {
+        "frame": "contrast",
+        "value": 75.0,
+        "focused": true
+      },
+      {
+        "frame": "edited-high",
+        "value": 75.0,
+        "focused": true
+      },
+      {
+        "frame": "edited",
+        "value": 75.0,
+        "focused": true
+      },
+      {
+        "frame": "again",
+        "value": 75.0,
+        "focused": true
+      },
+      {
+        "frame": "still",
+        "value": 75.0,
+        "focused": true
+      },
+      {
+        "frame": "reverse",
+        "value": 30.0,
+        "focused": true
+      },
+      {
+        "frame": "returned",
+        "value": 75.0,
+        "focused": true
+      },
+      {
+        "frame": "resumed",
+        "value": 75.0,
+        "focused": true
+      },
+      {
+        "frame": "edited-restored",
+        "value": 75.0,
+        "focused": true
+      },
+      {
+        "frame": "restored",
+        "value": 75.0,
+        "focused": true
+      },
+      {
+        "frame": "released",
+        "value": 75.0,
+        "focused": true
+      }
+    ]
+  },
+  "dark/wayland-2/material": {
+    "rgb": "3e5969889bb465b2a6b1c8cc885df116cd66d4815c04434c946cfac00e3b32ad",
+    "renders": [
+      [
+        "true",
+        "true"
+      ],
+      [
+        "true",
+        "true"
+      ],
+      [
+        "true",
+        "true"
+      ],
+      [
+        "true",
+        "true"
+      ],
+      [
+        "true",
+        "true"
+      ],
+      [
+        "true",
+        "true"
+      ],
+      [
+        "true",
+        "true"
+      ],
+      [
+        "true",
+        "true"
+      ],
+      [
+        "true",
+        "true"
+      ],
+      [
+        "true",
+        "true"
+      ],
+      [
+        "true",
+        "true"
+      ],
+      [
+        "true",
+        "true"
+      ],
+      [
+        "true",
+        "true"
+      ],
+      [
+        "false",
+        "true"
+      ],
+      [
+        "false",
+        "true"
+      ],
+      [
+        "true",
+        "true"
+      ]
+    ],
+    "errors": {
+      "metal": {
+        "clear": {
+          "interior": 0.526,
+          "rim": 0.407
+        },
+        "regular": {
+          "interior": 0.437,
+          "rim": 0.419
+        },
+        "frosted": {
+          "interior": 0.081,
+          "rim": 0.125
+        }
+      },
+      "swiftui": {
+        "clear": {
+          "interior": 3.386,
+          "rim": 15.984
+        },
+        "regular": {
+          "interior": 7.792,
+          "rim": 9.322
+        },
+        "frosted": {
+          "interior": 1.185,
+          "rim": 5.603
+        }
+      }
+    }
+  },
+  "dark/wayland-2/switch": {
+    "rgb": "52e71b846e82f7975ffda1220731ceda6314a69dbde6514f57e3fcd9cdf538f5",
+    "changes": [
+      "true"
+    ],
+    "states": [
+      {
+        "frame": "held",
+        "value": false,
+        "focused": false
+      },
+      {
+        "frame": "contrast",
+        "value": false,
+        "focused": false
+      },
+      {
+        "frame": "edited-high",
+        "value": false,
+        "focused": false
+      },
+      {
+        "frame": "edited",
+        "value": false,
+        "focused": false
+      },
+      {
+        "frame": "again",
+        "value": false,
+        "focused": false
+      },
+      {
+        "frame": "still",
+        "value": false,
+        "focused": false
+      },
+      {
+        "frame": "reverse",
+        "value": false,
+        "focused": false
+      },
+      {
+        "frame": "returned",
+        "value": false,
+        "focused": false
+      },
+      {
+        "frame": "resumed",
+        "value": false,
+        "focused": false
+      },
+      {
+        "frame": "edited-restored",
+        "value": false,
+        "focused": false
+      },
+      {
+        "frame": "restored",
+        "value": false,
+        "focused": false
+      },
+      {
+        "frame": "released",
+        "value": true,
+        "focused": false
+      }
+    ]
+  },
+  "dark/wayland-2/slider": {
+    "rgb": "e3078b653a1b63a7c1859834b8c85974d0f5765b601fd97e06c69a3287dccaad",
+    "changes": [
+      "75",
+      "30",
+      "75"
+    ],
+    "states": [
+      {
+        "frame": "held",
+        "value": 75.0,
+        "focused": true
+      },
+      {
+        "frame": "contrast",
+        "value": 75.0,
+        "focused": true
+      },
+      {
+        "frame": "edited-high",
+        "value": 75.0,
+        "focused": true
+      },
+      {
+        "frame": "edited",
+        "value": 75.0,
+        "focused": true
+      },
+      {
+        "frame": "again",
+        "value": 75.0,
+        "focused": true
+      },
+      {
+        "frame": "still",
+        "value": 75.0,
+        "focused": true
+      },
+      {
+        "frame": "reverse",
+        "value": 30.0,
+        "focused": true
+      },
+      {
+        "frame": "returned",
+        "value": 75.0,
+        "focused": true
+      },
+      {
+        "frame": "resumed",
+        "value": 75.0,
+        "focused": true
+      },
+      {
+        "frame": "edited-restored",
+        "value": 75.0,
+        "focused": true
+      },
+      {
+        "frame": "restored",
+        "value": 75.0,
+        "focused": true
+      },
+      {
+        "frame": "released",
+        "value": 75.0,
+        "focused": true
+      }
+    ]
+  }
+}

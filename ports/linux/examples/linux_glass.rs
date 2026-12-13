@@ -43,6 +43,12 @@ impl Render for Lab {
                 state.bare
             );
         }
+        if std::env::var_os("GLASS_PREFERENCES").is_some() {
+            eprintln!(
+                "desktop contrast={} dark={dark}",
+                window.increased_contrast()
+            );
+        }
         let material = canvas(
             |_, _, _| (),
             move |b, _, w, cx| {

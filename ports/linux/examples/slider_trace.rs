@@ -3,6 +3,9 @@
 #[path = "../../../crates/glassloom/examples/slider.rs"]
 mod example;
 
+#[path = "../../../src/probe_profile.rs"]
+mod probe_profile;
+
 use glassloom::gpui::*;
 use rustix::time::{ClockId, clock_gettime};
 use std::{cell::Cell, rc::Rc};
@@ -87,6 +90,7 @@ impl Render for Trace {
 
 fn main() {
     Application::with_platform(gpui_linux::current_platform(false)).run(|cx| {
+        probe_profile::install(cx);
         let bounds = Bounds::centered(None, size(px(360.), px(200.)), cx);
         cx.open_window(
             WindowOptions {

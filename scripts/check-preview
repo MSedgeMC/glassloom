@@ -89,6 +89,7 @@ textures=evidence/interaction/menu/textures
 "$python" scripts/verify-menu-workbench.py "$textures/workbench" --check-recorded
 "$python" -m unittest discover -s scripts -p test_menu_textures.py
 finish=evidence/interaction/menu/finish
+"$python" scripts/verify-desktop-preferences.py evidence/interaction/desktop-preferences --check-recorded
 "$python" scripts/verify-menu-appearance.py evidence/interaction/menu/appearance --check-recorded
 "$python" scripts/verify-menu-tones.py "$finish/macos/tones" --finish --check-recorded
 "$python" scripts/verify-menu-native-tree.py "$finish/macos" --reduced --check-recorded
