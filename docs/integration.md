@@ -2341,7 +2341,7 @@ Use this matrix to choose a preview backend. The archived checks cover the confi
 | --- | --- | --- | --- |
 | macOS Metal | Live glass, Clear, Regular and composed Frosted. SwiftUI comparisons on an M2 Max at 2×. | Pointer, keyboard and selected accessibility actions, including AXSlider. Screen reader announcements remain open. | [32 runs at 1080p and 4K](research.md#metal-frame-times). No idle submissions. All runs exceeded the p95 latency budget. |
 | Linux wgpu | Cargo selects the Linux renderer. X11 and Wayland on Mesa llvmpipe at 1× and 2× in light and dark. | Keyboard, AT-SPI actions and slider interruption checked. Physical input devices and screen readers still need testing. | Software Vulkan only. Hardware timing and fractional scaling remain open. |
-| Windows | Opaque by default. Opt-in D3D11 glass passed six WARP readbacks against SwiftUI. | The 96 DPI light Settings replay matched 13 SwiftUI states. Windows accessibility and physical GPU testing remain open. | Unmeasured. |
+| Windows | Opaque by default. Opt-in D3D11 glass passed [18 WARP readbacks](https://github.com/cloakyard/glassloom/actions/runs/49066528910/job/150930043349#step:11:1) against SwiftUI, including high contrast and inactive windows. | The 96 DPI light Settings replay matched 13 SwiftUI states. Windows accessibility and physical GPU testing remain open. | Unmeasured. |
 
 To check the archived results on a clean checkout, use Python 3 with Pillow and NumPy. Run these commands from the repository root.
 

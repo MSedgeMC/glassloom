@@ -612,6 +612,43 @@ async function decodeCapture(image) {
   await image.evaluate(el => el.decode());
 }
 
+async function checkDesktopContrast(page) {
+  const section = page.locator("#desktop-contrast");
+  const measurements = await (await page.request.get(new URL("/source/desktop-contrast.txt", origin).href)).json();
+  for (const theme of ["light", "dark"]) {
+    await page.locator(`input[name=appearance][value=${theme}]`).check();
+    const scores = measurements[`${theme}/x11-2/material`].errors;
+    for (const [i, style] of ["clear", "regular", "frosted", "groups"].entries()) {
+      await section.locator(`input[value=${style}]`).check();
+      const view = section.locator(".capture-" + theme + " [data-contrast-view]:visible");
+      assert.equal(await view.getAttribute("data-contrast-view"), style);
+      const groups = style === "groups";
+      if (!groups) {
+        const caption = await view.innerText();
+        for (const score of [scores.before[style], scores.active[style]]) {
+          assert(caption.includes(`Rim ${score.rim.toFixed(2)} · Interior ${score.interior.toFixed(2)}`));
+        }
+      }
+      for (const img of await view.locator("img").all()) await decodeCapture(img);
+      // Map the visible area back to source pixels. A valid image can still
+      // show the wrong row of the strip, especially when magnified.
+      for (const zoom of [2, 1]) {
+        await section.locator("[name=contrast-detail]").setChecked(zoom === 2);
+        const crops = await view.locator("img").evaluateAll(images => images.map(image => {
+          const box = image.closest(".crop").getBoundingClientRect();
+          const frame = image.getBoundingClientRect();
+          return [(box.x - frame.x) / frame.width * image.naturalWidth,
+                  (box.y - frame.y) / frame.height * image.naturalHeight,
+                  box.width / frame.width * image.naturalWidth].map(Math.round);
+        }));
+        assert.deepEqual(crops, groups
+          ? [20, 22, 25].map(row => [0, row * 304, 520 / zoom])
+          : [[0, i * 160, 496 / zoom], [452, 285, 496 / zoom], [12, i * 304 + 72, 496 / zoom]]);
+      }
+    }
+  }
+}
+
 async function checkCaptures(page) {
   await page.goto(new URL("/showcase/studies/", origin).href);
   const queued = page.locator("#button-input [data-queued]");
@@ -662,6 +699,7 @@ async function checkCaptures(page) {
     assert.equal(touch[mode]["switch-on"].held.rim_span_pt, 58);
     assert(touch[mode]["switch-off"].released.center_pt < 0);
   }
+  await checkDesktopContrast(page);
   const clearRim = page.locator("#clear-rim");
   const clearResults = await (await page.request.get(new URL("/source/clear-rim.txt", origin).href)).json();
   for (const mode of ["dark", "light"]) {

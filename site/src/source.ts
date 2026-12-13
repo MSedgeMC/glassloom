@@ -142,6 +142,7 @@ export const sources = [
   { path: "docs/research.md", file: "research.md", label: "Feasibility study and sources" },
   { path: "evidence/macos/activation/results.json", file: "activation", label: "Metal and SwiftUI window-focus measurements" },
   { path: "evidence/macos/app-switch/results.json", file: "app-switch", label: "Metal and SwiftUI app-switch measurements" },
+  { path: "evidence/interaction/desktop-preferences/results.json", file: "desktop-contrast", label: "Linux contrast, window focus and controls on X11 and Wayland" },
   { path: "evidence/macos/contrast/standard/results.json", file: "contrast-standard", label: "Standard-contrast reference measurements" },
   { path: "evidence/macos/contrast/metal/results.json", file: "contrast-increased", label: "Calibrated Metal and SwiftUI contrast measurements" },
   { path: "evidence/macos/conditions.json", file: "conditions.json", label: "Capture conditions" },
