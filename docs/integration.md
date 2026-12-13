@@ -67,7 +67,7 @@ Use `glassloom::gpui::Application::with_platform(glassloom::gpui_linux::current_
 
 ### Linux renderer studies
 
-The Linux renderer [limits each backdrop copy](research.md#linux-backdrop-copies) to the area the lens samples. On readable Vulkan surfaces it [draws directly into the window](research.md#direct-linux-rendering). Render-only surfaces use an intermediate texture automatically.
+The Linux renderer [limits backdrop copies](research.md#linux-backdrop-copies) using the same sampling rules as Metal and D3D11. Regular capsules use a smaller margin. A custom vertical button keeps the whole backdrop for contrast sampling. On readable Vulkan surfaces it [draws directly into the window](research.md#direct-linux-rendering). Render-only surfaces use an intermediate texture automatically.
 
 Run `./scripts/compare-linux --regions` with Docker to compare full copies, local copies and direct rendering on software Vulkan. For a controlled 2× slider test, run `./scripts/compare-linux --slider --load` with CPUs 0 and 1 available to Docker and `PYTHON` pointing to the measurement environment. This exercises both rendering paths on X11 and Wayland in both launch orders. The load and trace fixtures capture uncompressed RGB during each drag and encode the images after release. They compare the settled result with a conventional PNG capture. The load verifier writes `capture.json` with start and end times before it checks motion, so a late sample still leaves a [timing report](https://github.com/cloakyard/glassloom/blob/dev/evidence/linux/calibration/README.md#slider-capture-timing). The normal `--slider` test keeps its stricter checks on every moving frame.
 

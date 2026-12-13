@@ -700,6 +700,34 @@ async function checkLayerTravel(page) {
     && document.querySelector("#layer-travel button").textContent === "Play");
 }
 
+async function checkLinuxSnapshots(page) {
+  const regions = page.locator("#linux-regions");
+  const [raw, repeat, prior] = await Promise.all(["region-inward", "region-inward-repeat", "region-prior"].map(async file => {
+    const url = await regions.locator(`a[href="/source/${file}.txt"]`).evaluate(a => a.href);
+    return (await page.request.get(url)).json();
+  }));
+  assert.equal(await regions.locator("[data-region]:visible").getAttribute("data-region"), "1280");
+  for (const scene of raw.timings) {
+    const [width] = scene.size;
+    await regions.locator(`input[value="${width}"]`).check();
+    const visible = regions.locator("[data-region]:visible");
+    assert.equal(await visible.count(), 1);
+    assert.equal(await visible.getAttribute("data-region"), String(width));
+    const rectangles = selector => visible.locator(selector).evaluateAll(nodes =>
+      nodes.map(node => ["x", "y", "width", "height"].map(name => Number(node.getAttribute(name)))));
+    assert.deepEqual(await rectangles("svg .copy"), scene.trials[0].boxes);
+    const previous = prior.timings.find(t => t.size[0] === width).trials[0].boxes;
+    assert.deepEqual(await rectangles("svg .prior"), [previous[1]]);
+    assert.deepEqual(previous[0], scene.trials[0].boxes[0]);
+    const times = ["full_us", "bounded_us", "direct_us"].flatMap(key => [raw, repeat].map(report => {
+      const draws = report.timings.find(t => t.size[0] === width).trials.map(t => t[key]).sort((a, b) => a-b);
+      assert.equal(draws.length, 32);
+      return ((draws[15]+draws[16])/2000).toFixed(2)+" ms";
+    }));
+    assert.deepEqual(await visible.locator("tbody td").allTextContents(), times);
+  }
+}
+
 async function checkMetalSnapshots(page) {
   const study = page.locator("#metal-snapshots");
   const measurements = async name => {
@@ -939,26 +967,7 @@ async function checkCaptures(page) {
   await checkToolbarReflection(page);
   await checkLayerTravel(page);
   await checkMetalSnapshots(page);
-  const regions = page.locator("#linux-regions");
-  const [raw, repeat] = await Promise.all(["direct-samples", "direct-repeat"].map(async file =>
-    (await page.request.get(new URL(`/source/${file}.txt`, origin).href)).json()));
-  assert.equal(await regions.locator("[data-region]:visible").getAttribute("data-region"), "1280");
-  for (const scene of raw.timings) {
-    const [width] = scene.size;
-    await regions.locator(`input[value="${width}"]`).check();
-    const visible = regions.locator("[data-region]:visible");
-    assert.equal(await visible.count(), 1);
-    assert.equal(await visible.getAttribute("data-region"), String(width));
-    const actual = await visible.locator("svg rect:first-child").evaluateAll(nodes =>
-      nodes.map(node => ["x", "y", "width", "height"].map(name => Number(node.getAttribute(name)))));
-    assert.deepEqual(actual, scene.trials[0].boxes);
-    const times = ["full_us", "bounded_us", "direct_us"].flatMap(key => [raw, repeat].map(report => {
-      const draws = report.timings.find(t => t.size[0] === width).trials.map(t => t[key]).sort((a, b) => a-b);
-      assert.equal(draws.length, 32);
-      return ((draws[15]+draws[16])/2000).toFixed(2)+" ms";
-    }));
-    assert.deepEqual(await visible.locator("tbody td").allTextContents(), times);
-  }
+  await checkLinuxSnapshots(page);
   const buffers = page.locator("#metal-buffering");
   const bufferReport = await (await page.request.get(new URL("/source/buffering-results.txt", origin).href)).json();
   assert.equal(bufferReport.runs.length, 48);

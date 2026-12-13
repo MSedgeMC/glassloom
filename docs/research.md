@@ -400,6 +400,23 @@ On the two contour chart positions, Regular's material error is 10.05 and 9.34. 
 
 ### Linux backdrop copies
 
+The development renderer uses the [same optical bounds as Metal and D3D11](../patches/glass_sampling.rs). A single active Regular capsule bends its rays inward by at most one cap radius. It still needs room for blur, the keyline and filtering. A minifying thumb can sample outside the control and retains the wider margin. Linux keeps the full texture dimensions and updates a rectangle within each mip level.
+
+In a moving slider and panel scene the panel copy shrank at all 128 positions. The slider thumb’s copy stayed unchanged. The table counts base pixels for both controls per frame, averaged over 32 draws per size. The last column compares the two local copies with each other.
+
+| Window | Scale | Previous pixels | Current pixels | Reduction |
+| --- | ---: | ---: | ---: | ---: |
+| 360 × 200 | 1× | 74,880 | 57,600 | 23.08% |
+| 720 × 400 | 2× | 247,040 | 143,616 | 41.87% |
+| 1280 × 720 | 1× | 103,936 | 50,176 | 51.72% |
+| 1920 × 1080 | 2× | 342,400 | 147,328 | 56.97% |
+
+Both the [first run](../evidence/performance/regions/inward/regions.json) and [repeat](../evidence/performance/regions/inward/repeat/regions.json) on Mesa llvmpipe matched the full reference in all 399 image comparisons. At 1080p the local copy with a final blit took a median 8.84 and 9.04 ms. Direct rendering took 5.08 and 5.00 ms. These clocks include queue completion and exclude display presentation. [Earlier bounds](../evidence/linux/calibration/group-color/regions/regions.json)
+
+The [probe](../ports/linux/examples/backdrop_regions.rs) draws a third control over two fresh paints at 1×, 1.5× and 2×. A tall vertical button uses its long dimension for horizontal contrast samples. For this combination the renderer reads the full backdrop. Replaying the previous bounds for this button at 721 × 401 changed 24,684 channel values on trial 27. With the full backing area the difference was zero.
+
+#### Initial local copy measurements
+
 For a 29 × 22 pt slider thumb and a 280 × 44 pt panel in a 1920 × 1080 window, the [Linux renderer](../ports/linux/renderer/liquid_glass.rs) copied 91.74% fewer pixels per draw. Each lens still samples everything painted before it. The textures keep their full dimensions so neighboring surfaces, content masks and shader coordinates work as before.
 
 The renderer starts with the entire lens, even when only a sliver is visible. Buttons sample the center and both ends to choose their contrast. The bounds include the maximum refraction, blur and contrast offsets, then an extra texel on each side at the coarsest mip for bilinear filtering. Projecting that rectangle back through each finer level with outward rounding covers odd dimensions and one-pixel axes. The base copy uses the resulting rectangle. Each downsampling pass draws only inside its own rectangle. This first optimization kept the color texture and the final full-window blit.
@@ -423,7 +440,7 @@ Run the first command with Docker for a new measurement. The other two verify sa
 
 ```sh
 ./scripts/compare-linux --regions
-python3 scripts/verify-regions.py evidence/performance/regions/first --check-recorded
+python3 scripts/verify-regions.py evidence/performance/regions/inward --direct --ordinary --finish --sampling --check-recorded
 ./scripts/check-preview
 ```
 
