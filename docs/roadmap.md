@@ -201,7 +201,7 @@ The [shape study](research.md#shape-outlines-and-glass) compares six filled shap
 
 ### Tables
 
-[Tables](research.md#table-selection-and-column-resizing) now cover selection, header resizing, hiding columns and moving nested rows on Mac, Windows, X11 and Wayland. Holding a row at either edge now scrolls the table. Windows UI Automation and Linux AT-SPI invoked sibling moves. On Mac, AppKit can sort columns, open row menus and [reveal offscreen rows](research.md#appkit-navigation-outside-the-viewport) without moving the selection. Compare native gesture timing, menu tracking and screen reader speech next. [Build a table](integration.md#build-a-table)
+[Tables](research.md#table-selection-and-column-resizing) now cover selection, header resizing, hiding columns and moving nested rows on Mac, Windows, X11 and Wayland. Holding a row at either edge now scrolls the table. Windows UI Automation and Linux AT-SPI invoked sibling moves. On Mac, AppKit can sort columns, open row menus and [reveal offscreen rows](research.md#appkit-navigation-outside-the-viewport) without moving the selection. Investigate the [stale drop image](research.md#table-redraw-after-a-drop) and compare native gesture timing, menu tracking and screen reader speech. [Build a table](integration.md#build-a-table)
 
 ### Sidebar lists
 

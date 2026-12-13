@@ -879,6 +879,28 @@ A [shorter viewport](https://github.com/cloakyard/glassloom/actions/runs/4915452
 
 The [navigation recording](https://github.com/cloakyard/glassloom/tree/dev/evidence/interaction/outlines/navigation) covers 15 table states and 19 sidebar states in each appearance on macOS 26.7.3 at 1× with Reduce Transparency and Reduce Motion. Across 68 states and 52 actions we checked 496 visible and 214 offscreen rows against the host model. The comparison checks visible bounds and selections against the screenshots. Run `python3 scripts/verify-outline-navigation.py --check-recorded` to repeat it.
 
+#### A separate macOS accessibility client
+
+The [Swift client](https://github.com/cloakyard/glassloom/blob/dev/reference/interaction/OutlineAX.swift) has only the app’s process ID. It finds the outline through the accessibility server, requests individual rows, and keeps the original references to the first and last items. That exposed two failures that the in-app comparison could miss.
+
+| Mac implementation | Request the last row | Scroll to it | Press the original first row |
+| --- | --- | --- | --- |
+| [Weak references](https://github.com/cloakyard/glassloom/tree/dev/evidence/interaction/outlines/client/before) | Reference expired before the label read | Invalid element | Success, first row still visible |
+| [Retained views](https://github.com/cloakyard/glassloom/tree/dev/evidence/interaction/outlines/client/scroll-error) | Label available | Viewport moved, error −25205 | Invalid element |
+| [Virtual elements](https://github.com/cloakyard/glassloom/tree/dev/evidence/interaction/outlines/client) | Label available | Success, selection preserved | Success, first row selected |
+
+In a [standalone AppKit experiment](https://github.com/cloakyard/glassloom/blob/43867589e2448a699e9cc3ae4c79c845daa2947e/reference/interaction/OutlineActions.m), a view received `AXScrollToVisible` but the caller got an unsupported attribute error. This happened with the view both attached and detached. With an `NSAccessibilityElement` the same call succeeded. Glassloom now uses virtual children and keeps recently requested rows alive between calls. Only visible rows need cell elements. A range query retains the last 128 requested rows or the latest larger page. Clients working beyond this window should request the range again.
+
+The [macOS 26.7.3 replay](https://github.com/cloakyard/glassloom/actions/runs/49157504431) passed 13 checkpoints and nine actions in light appearance. It expanded Local, scrolled to Wind and Projects, pressed the last and first items and moved focus back to the last item. VoiceOver was off. These results cover the server replies and the observed control state. Spoken navigation still needs a separate test. Regrade the responses with `python3 scripts/verify-outline-client.py --check-recorded`.
+
+The [large outline probe](https://github.com/cloakyard/glassloom/blob/dev/reference/interaction/OutlineRanges.m) isolates the same Objective-C bridge with a synthetic 100,000-row model. An [external process](https://github.com/cloakyard/glassloom/actions/runs/49157851927) read the count, requested the final three items, requested the last one again, then scrolled to it and pressed it. The [trace](https://github.com/cloakyard/glassloom/tree/dev/evidence/interaction/outlines/client/ranges) contains exactly three model reads, at indices 99,997 through 99,999. Both actions reached item 100,000. This measures the cost of answering the range request. The Rust model, GPUI layout and rendering costs are outside that count.
+
+#### Table redraw after a drop
+
+One light [AppKit replay](https://github.com/cloakyard/glassloom/actions/runs/49157504431) failed the pixel check after moving Albums with its children. The [host and accessibility records](https://github.com/cloakyard/glassloom/blob/dev/evidence/interaction/outlines/before/branch/branch.json) put Dawn first and Albums third. The [screenshot](https://github.com/cloakyard/glassloom/blob/dev/evidence/interaction/outlines/before/branch/branch.png) still showed Albums first and the insertion line below Cascade. We have no second sample of that drop before the next input.
+
+The [Mac replay](https://github.com/cloakyard/glassloom/actions/runs/49158521700) now keeps the first sample and takes another 500 ms later after five row moves in each appearance. It sends no intervening input or redraw request. The grader checks the table body, selection, insertion line and scrollbar for changes and still checks the original frame against the SwiftUI layout. A late correct frame cannot hide an earlier miss.
+
 ### Scrolling and grid placement
 
 The [SwiftUI view](../reference/interaction/CollectionReference.swift) places a horizontal and vertical lazy stack and two three-lane lazy grids in independent scroll views. Each holds 1,250 distinct swatches. The [GPUI scene](../crates/glassloom/examples/collections/scene.rs) uses the public collection APIs. Each viewport shows 256 pt along its scrolling axis, with 40 pt cells and 8 pt gaps. The small eager grid below uses two explicit rows. The fourth swatch spans two 80 pt columns and their 8 pt gap.
