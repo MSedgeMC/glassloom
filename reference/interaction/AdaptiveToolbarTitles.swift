@@ -69,3 +69,36 @@ extension AdaptiveToolbar {
         }
     }
 }
+
+extension AdaptiveToolbar {
+    // Isolate a one-point walk from a direct jump to the same width.
+    @MainActor
+    func compareSteps(_ window: NSWindow, _ bar: NSToolbar, _ folder: URL) async throws {
+        let full = [640, 540, 532, 520, 400, 360, 400, 520, 532, 540, 552]
+        let fine = [640, 532] + Array(536...549) + [552]
+        let jumps = (536...549).flatMap { [640, 532, $0] }
+        let tests = [("coarse", full, 250), ("fine", fine, 250), ("jumps", jumps, 70),
+                     ("fast", fine, 16), ("single", [640, 360, 540, 640], 250)]
+        var rows = [[String: Any]]()
+        for (name, widths, delay) in tests {
+            for width in widths {
+                var rect = window.frame
+                rect.size.width = CGFloat(width)
+                window.setFrame(rect, display: true)
+                try await Task.sleep(for: .milliseconds(delay))
+                guard window.isKeyWindow, window.frame.width == CGFloat(width) else {
+                    throw ReplayError(message: "Invalid step at \(width)")
+                }
+                let labels = (bar.visibleItems ?? []).flatMap { item -> [String] in
+                    if item.itemIdentifier == .space || item.itemIdentifier == .flexibleSpace { return [] }
+                    if let group = item as? NSToolbarItemGroup { return group.subitems.map { $0.label } }
+                    return [item.label]
+                }
+                rows.append(["mode": name, "ms": delay, "width": width, "inline": labels,
+                             "keyboard": NSApp.isFullKeyboardAccessEnabled])
+            }
+        }
+        try JSONSerialization.data(withJSONObject: rows, options: [.sortedKeys])
+            .write(to: folder.appendingPathComponent("steps.json"))
+    }
+}

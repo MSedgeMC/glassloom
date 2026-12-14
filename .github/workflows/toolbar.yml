@@ -90,6 +90,8 @@ jobs:
           xcrun swiftc reference/interaction/{ControlRecording,ToolbarEdge}.swift \
             -target "$(uname -m)-apple-macos26.0" -o "$RUNNER_TEMP/edge"
           python3 scripts/record-toolbar-edge.py swiftui target/toolbar/edge "$RUNNER_TEMP/native" "$RUNNER_TEMP/edge"
+          python3 scripts/record-toolbar-edge.py swiftui target/toolbar/fine "$RUNNER_TEMP/native" "$RUNNER_TEMP/edge"
+          TOOLBAR_STEPS=1 STUDY_DIR="$PWD/target/toolbar" "$RUNNER_TEMP/native" -NSQuitAlwaysKeepsWindows NO
       - name: Sweep each window width with Keyboard Navigation on
         run: |
           set -eo pipefail
@@ -97,6 +99,9 @@ jobs:
           run="$RUNNER_TEMP"
           toggle=yes
           . ./scripts/keyboard-navigation.sh
+          mkdir -p "$root"
+          TOOLBAR_STEPS=1 STUDY_DIR="$root" "$RUNNER_TEMP/native" -NSQuitAlwaysKeepsWindows NO
+          python3 scripts/record-toolbar-edge.py swiftui "$root/fine" "$RUNNER_TEMP/native" "$RUNNER_TEMP/edge"
           export TOOLBAR_AX_CLIENT="$RUNNER_TEMP/toolbar-ax"
           for theme in light dark; do
             mkdir -p "$root/$theme"

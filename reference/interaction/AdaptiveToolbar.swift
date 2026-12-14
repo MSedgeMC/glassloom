@@ -74,6 +74,10 @@ struct AdaptiveToolbar: App {
             throw ReplayError(message: "Missing SwiftUI toolbar")
         }
         let folder = URL(fileURLWithPath: ProcessInfo.processInfo.environment["STUDY_DIR"]!)
+        if ProcessInfo.processInfo.environment["TOOLBAR_STEPS"] != nil {
+            try await compareSteps(window, bar, folder)
+            return
+        }
         if ProcessInfo.processInfo.environment["TOOLBAR_EDGE"] != nil {
             // Track the installed items during AppKit's live resize loop
             // as well as after mouse-up. Do not force layout or redraw.

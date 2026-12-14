@@ -2,6 +2,7 @@
 import json
 import os
 from pathlib import Path
+import struct
 import subprocess
 import sys
 import time
@@ -24,15 +25,21 @@ def replay(folder, pointer, capture, offset):
         capture(step)
         lines = (folder / "app.log").read_text(errors="replace").splitlines()
         frames = [line for line in lines if line.startswith("edge ")]
-        record = dict(step=step, requested=width, ms=elapsed, paints=len(frames),
+        with (folder / f"{step}.png").open("rb") as image:
+            actual, = struct.unpack(">I", image.read(20)[16:20])
+        record = dict(step=step, requested=width, actual=actual, ms=elapsed, paints=len(frames),
                       observed=frames[-1] if frames else "")
         print(record, flush=True)
         records.append(record)
         (folder / "trace.json").write_text(json.dumps(records, indent=2) + "\n")
 
-    width = 640
-    sample("start", width)
-    for stroke, stops in enumerate(DRAGS):
+        return actual
+
+    width = sample("start", 640)
+    drags = DRAGS
+    if folder.name == "fine":
+        drags = [[532, *range(536, 550), 552]]
+    for stroke, stops in enumerate(drags):
         pointer("move", width + offset)
         time.sleep(.15)
         pointer("press")
@@ -42,6 +49,10 @@ def replay(folder, pointer, capture, offset):
                 distance = stop - width
                 count = max(1, abs(distance) // (12 if stroke == 0 else 24))
                 for i in range(1, count+1):
+                    if stroke == 0 and i == count and count > 1:
+                        # Let a slow drag reach the last waypoint without
+                        # overlapping the previous compositor transaction.
+                        time.sleep(.12)
                     pointer("move", width + round(distance*i/count) + offset)
                     if i < count:
                         time.sleep(.018 if stroke == 0 else .008)
@@ -54,7 +65,9 @@ def replay(folder, pointer, capture, offset):
         time.sleep(.14)
         sample(f"release-{stroke}", width)
         time.sleep(.65)
-        sample(f"settled-{stroke}", width)
+        # A coalesced last motion can leave the window short of the
+        # pointer. Grab the real border again instead of clicking content.
+        width = sample(f"settled-{stroke}", width)
 
 
 def mac(executable, folder, mode, helper):
@@ -64,7 +77,15 @@ def mac(executable, folder, mode, helper):
         app = subprocess.Popen([executable, *args], stdout=log, stderr=log,
                                env={**os.environ, "TOOLBAR_EDGE": "1", "STUDY_DIR": str(folder)})
         try:
-            time.sleep(2)
+            for _ in range(150):
+                if app.poll() is not None:
+                    raise RuntimeError((executable, app.returncode))
+                if "edge 640 " in (folder / "app.log").read_text(errors="replace"):
+                    break
+                time.sleep(.1)
+            else:
+                raise RuntimeError("No 640 pt toolbar paint at startup")
+            time.sleep(.65)
             with subprocess.Popen([helper, str(app.pid), folder], stdin=subprocess.PIPE,
                                   stdout=subprocess.PIPE, text=True) as device:
                 def send(*parts):

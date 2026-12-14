@@ -5,9 +5,14 @@ cd "$(dirname "$0")/.."
 driver=adaptive_toolbar.py
 mode=--study
 verify=verify-adaptive-toolbar.py
-if [[ ${1:-} == --resize ]]; then
+if [[ ${1:-} == --edge ]]; then
+    shift
+    export GLASS_TOOLBAR_EDGE=1
+    verify=verify-toolbar-edge.py
+elif [[ ${1:-} == --resize ]]; then
     shift
     export GLASS_TOOLBAR_RESIZE=1
+    verify=verify-toolbar-resize.py
 elif [[ ${1:-} == --captions ]]; then
     shift
     export GLASS_TOOLBAR_CAPTIONS=1 GLASS_TOOLBAR_FOCUS=1
@@ -35,14 +40,14 @@ echo "Adaptive toolbar: $run"
 mkdir "$run/x11"
 homes=$(mktemp -d)
 trap 'rm -rf "$homes"' EXIT
-if [[ ${GLASS_TOOLBAR_RESIZE:-0} == 1 ]]; then
+if [[ ${GLASS_TOOLBAR_RESIZE:-0} == 1 || ${GLASS_TOOLBAR_EDGE:-0} == 1 ]]; then
     for backend in x11 wayland; do
         out="$run/$backend"
         mkdir -p "$out" "$homes/$backend"
         HOME="$homes/$backend" dbus-run-session -- ports/linux/capture "$backend" "$out" \
             "$examples/adaptive_toolbar" >"$out/session.log" 2>&1 || { tail -20 "$out/session.log"; exit 1; }
     done
-    "${PYTHON:-python3}" scripts/verify-toolbar-resize.py --linux "$run"
+    "${PYTHON:-python3}" "scripts/$verify" --linux "$run"
     exit
 fi
 ./scripts/run-x11-study "$examples/adaptive_toolbar" "ports/linux/$driver" "Adaptive toolbar" "$run/x11" "$mode"

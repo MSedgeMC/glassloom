@@ -57,7 +57,11 @@ if [[ $backend == x11 ]]; then
     Xvfb "$DISPLAY" -screen 0 "${width}x${height}x24" -nolisten tcp >"$out/display.log" 2>&1 &
     display_pid=$!
     for _ in {1..100}; do xdotool getdisplaygeometry >/dev/null 2>&1 && break; sleep .1; done
-    openbox >"$out/wm.log" 2>&1 &
+    if [[ ${GLASS_TOOLBAR_EDGE:-0} == 1 ]] && ! command -v openbox >/dev/null; then
+        xfwm4 --compositor=off >"$out/wm.log" 2>&1 &
+    else
+        openbox >"$out/wm.log" 2>&1 &
+    fi
     manager_pid=$!
     focus_fixture() { xdotool windowactivate --sync "$wid"; }
     focus_companion() { xdotool windowactivate --sync "$other"; }
@@ -91,6 +95,9 @@ for_window [title="^Glass focus fixture$"] floating enable, border none, move po
 SWAY
     if [[ ${GLASS_LIBRARY_TOOLBAR_MOTION:-0} == 1 || -n ${GLASS_PREFERENCES:-} ]]; then
         echo 'seat seat0 xcursor_theme GlassloomCapture 24' >> "$XDG_RUNTIME_DIR/sway.conf"
+    fi
+    if [[ ${GLASS_TOOLBAR_EDGE:-0} == 1 ]]; then
+        echo 'for_window [title="^Adaptive toolbar$"] border pixel 3' >> "$XDG_RUNTIME_DIR/sway.conf"
     fi
     sway --unsupported-gpu -c "$XDG_RUNTIME_DIR/sway.conf" >"$out/display.log" 2>&1 &
     display_pid=$!
@@ -207,7 +214,9 @@ if [[ ${GLASS_TOOLBAR_RESIZE:-0} == 1 ]]; then
     exit
 fi
 options=()
-if [[ ${GLASS_TOOLBAR_CAPTIONS:-0} == 1 ]]; then
+if [[ ${GLASS_TOOLBAR_EDGE:-0} == 1 ]]; then
+    options+=(--edge-study)
+elif [[ ${GLASS_TOOLBAR_CAPTIONS:-0} == 1 ]]; then
     options+=(--caption-study)
 elif [[ ${GLASS_TOOLBAR_FOCUS:-0} == 1 ]]; then
     options+=(--focus-study)
@@ -270,6 +279,10 @@ if [[ ${GLASS_TABLE:-0} == 1 || ${GLASS_ADAPTIVE_TOOLBAR:-0} == 1 ]]; then
         geometry=$(rect)
     fi
     ln "$out/window.log" "$out/app.log"
+    if [[ ${GLASS_TOOLBAR_EDGE:-0} == 1 ]]; then
+        "${PYTHON:-python3}" scripts/record-toolbar-edge.py "$backend" "$out" "$geometry"
+        exit
+    fi
     "${ATSPI_PYTHON:-python3}" "$(dirname "$0")/$driver" "$app_pid" "$scale" "$geometry" "$out" "$backend"
     vulkaninfo --summary >"$out/vulkan.txt" 2>/dev/null
     exit 0
