@@ -79,7 +79,7 @@ jobs:
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
         if: always()
         with:
-          name: direction-toolbar
+          name: direction-toolbar-${{ github.run_attempt }}
           path: target/direction/
 
   titles:
@@ -114,7 +114,7 @@ jobs:
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
         if: always()
         with:
-          name: titles-toolbar
+          name: titles-toolbar-${{ github.run_attempt }}
           path: target/titles/
 
   swiftui:
@@ -171,7 +171,7 @@ jobs:
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
         if: always()
         with:
-          name: swiftui-toolbar
+          name: swiftui-toolbar-${{ github.run_attempt }}
           path: target/toolbar/
 
   mac:
@@ -245,7 +245,7 @@ jobs:
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
         if: always()
         with:
-          name: mac-toolbar
+          name: mac-toolbar-${{ github.run_attempt }}
           path: target/adaptive-toolbar/
 
   windows:
@@ -322,7 +322,7 @@ jobs:
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
         if: always()
         with:
-          name: windows-toolbar
+          name: windows-toolbar-${{ github.run_attempt }}
           path: target/toolbar/
 
   compare:
@@ -338,8 +338,8 @@ jobs:
             crates/glassloom/examples/adaptive_toolbar
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333
         with:
-          # A rerun can leave two captures with the same name. Use the
-          # artifact actually produced by each successful dependency.
+          # The action deduplicates names before filtering by ID. Give each
+          # attempt its own name and use the exact ID from each dependency.
           artifact-ids: >-
             ${{ needs.titles.outputs.recording }},${{ needs.direction.outputs.recording }},
             ${{ needs.swiftui.outputs.recording }},${{ needs.mac.outputs.recording }},
@@ -347,6 +347,10 @@ jobs:
           path: target
       - name: Compare painted icons, collapse, dismissal and action delivery
         run: |
+          set -eo pipefail
+          for capture in target/*-toolbar-[0-9]*; do
+            mv "$capture" "${capture%-*}"
+          done
           python3 -m venv "$RUNNER_TEMP/verify"
           "$RUNNER_TEMP/verify/bin/python" -m pip install Pillow numpy
           "$RUNNER_TEMP/verify/bin/python" scripts/verify-adaptive-toolbar.py \
