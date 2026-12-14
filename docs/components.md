@@ -2,15 +2,15 @@
 
 <!-- Generated from swiftui-components.json by scripts/progress.py --write. -->
 
-**0 of 134 verified on all three platforms. 87 partial and 47 planned.**
+**0 of 134 verified on all three platforms. 89 partial and 45 planned.**
 
-402 of 402 component–platform pairs still need verification (100.0% pending). 261 have evidence (64.9%), including 0 verified. 141 have no recorded comparison.
+402 of 402 component–platform pairs still need verification (100.0% pending). 267 have evidence (66.4%), including 0 verified. 135 have no recorded comparison.
 
 | Platform | Verified | Partial | Planned | Still to verify |
 | --- | ---: | ---: | ---: | ---: |
-| macOS | 0 | 87 | 47 | 134 |
-| Linux | 0 | 87 | 47 | 134 |
-| Windows | 0 | 87 | 47 | 134 |
+| macOS | 0 | 89 | 45 | 134 |
+| Linux | 0 | 89 | 45 | 134 |
+| Windows | 0 | 89 | 45 | 134 |
 
 Each target needs a separate check on each desktop OS. Partial results stay open. These counts measure verification coverage. The time needed varies by control and platform.
 
@@ -29,7 +29,7 @@ Must have covers the desktop workflows required for 1.0. Good to have can ship a
 | Priority | Components | Verified on all three | Pairs with evidence | Pairs still open |
 | --- | ---: | ---: | ---: | ---: |
 | Must have | 45 | 0 | 135/135 | 135 |
-| Good to have | 53 | 0 | 108/159 | 159 |
+| Good to have | 53 | 0 | 114/159 | 159 |
 | Post-1.0 | 36 | 0 | 18/108 | 108 |
 
 ## Glass and grouping
@@ -68,7 +68,7 @@ Must have covers the desktop workflows required for 1.0. Good to have can ship a
 | [`Stepper`](https://developer.apple.com/documentation/swiftui/controls-and-indicators) | Good to have | `GlassStepper` | [Partial](../evidence/interaction/stepper/results.json) | [Partial](../evidence/interaction/stepper/linux/light/results.json) | [Partial](../evidence/interaction/stepper/windows/light/results.json) | Check Mac focus during a disabled hold, spoken values and repeat timing on a physical high-DPI Windows display. |
 | [`DatePicker`](https://developer.apple.com/documentation/swiftui/controls-and-indicators) | Good to have | — | Planned | Planned | Planned | Compare field, compact, graphical and wheel presentations with locale, calendar and range changes. |
 | [`MultiDatePicker`](https://developer.apple.com/documentation/swiftui/controls-and-indicators) | Post-1.0 | — | Planned | Planned | Planned | Compare multiple selection, calendar navigation and disabled dates using an iOS reference. |
-| [`ColorPicker`](https://developer.apple.com/documentation/swiftui/controls-and-indicators) | Good to have | — | Planned | Planned | Planned | Match swatch, color spaces, opacity, live changes and cancel. |
+| [`ColorPicker`](https://developer.apple.com/documentation/swiftui/controls-and-indicators) | Good to have | `GlassColorPicker` | [Partial](../evidence/interaction/palette/mac/results.json) | [Partial](../evidence/interaction/palette/linux/results.json) | [Partial](../evidence/interaction/palette/windows/results.json) | Compared live sRGB previews and alpha over black and white. Tested commit and rollback. Compare wider color spaces, panel behavior and accessibility. |
 
 ## Text and indicators
 
@@ -134,7 +134,7 @@ Must have covers the desktop workflows required for 1.0. Good to have can ship a
 | Apple API | Priority | Rust | macOS | Linux | Windows | Next comparison |
 | --- | --- | --- | --- | --- | --- | --- |
 | [`sheet`](https://developer.apple.com/documentation/swiftui/modal-presentations) | Must have | `GlassSheet` | [Partial](../evidence/interaction/sheet/results.json) | [Partial](../evidence/interaction/sheet/linux/light/results.json) | [Partial](../evidence/interaction/sheet/windows/light/results.json) | Extend confirmation and nested review to arbitrary content, detents, resizing, interactive dismissal and focus recovery. |
-| [`popover`](https://developer.apple.com/documentation/swiftui/modal-presentations) | Good to have | — | Planned | Planned | Planned | Match anchor edges, repositioning, arrow, outside click and keyboard dismissal. |
+| [`popover`](https://developer.apple.com/documentation/swiftui/modal-presentations) | Good to have | `GlassPopover` | [Partial](../evidence/interaction/palette/mac/results.json) | [Partial](../evidence/interaction/palette/linux/results.json) | [Partial](../evidence/interaction/palette/windows/results.json) | Compared four anchor edges and movement. Tested outside dismissal and Linux focus return. Compare arrow optics, transitions and window edges. |
 | [`alert`](https://developer.apple.com/documentation/swiftui/modal-presentations) | Must have | `GlassSheet` | [Partial](../evidence/interaction/library-actions/results.json) | [Partial](../evidence/interaction/library-actions/linux/light/results.json) | [Partial](../evidence/interaction/library-actions/windows/light/results.json) | Compare text entry, long and localized content, multiple actions, announcements and system accessibility settings. |
 | [`confirmationDialog`](https://developer.apple.com/documentation/swiftui/modal-presentations) | Must have | `GlassSheet` | [Partial](../evidence/interaction/library-actions/results.json) | [Partial](../evidence/interaction/library-actions/linux/light/results.json) | [Partial](../evidence/interaction/library-actions/windows/light/results.json) | Check multiple destructive choices, other anchors, varying window sizes, assistive navigation and interrupted presentation. |
 | [`fullScreenCover`](https://developer.apple.com/documentation/swiftui/modal-presentations) | Post-1.0 | — | Planned | Planned | Planned | Compare full-window presentation, interruption and focus restoration using an iOS reference. |

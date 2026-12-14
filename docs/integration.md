@@ -859,6 +859,28 @@ Call `inspector.present(&opener, &initial, window, cx)` with focus handles for t
 
 Run the [palette example](../crates/glassloom/examples/scroll_bars/scene.rs) with `cargo run --locked -p glassloom --example scroll_bars`. Press **M** to center Sample 17, **E** to jump to the end or **T** to return to the start. Choose a row and open **Details** to adjust the glass. **S**, **H** and **V** select soft, hard and hidden edges. **A** changes the axis and **G** switches between lazy and eager content. The index shortcuts apply to lazy rows. [Compare the recorded positions](research.md#pinned-bars-and-inspector-resizing).
 
+### Anchor a popover and edit a color
+
+Keep one `GlassColorPicker` in the view that owns the selection. Create it with `GlassColorPicker::new("Tint", initial, cx)` and register the callbacks there. Render the trigger inside your layout and the overlay last in a full-window relative container. Putting the overlay outside a scroll view lets it follow a moving button without inheriting the row’s clipping rectangle.
+
+```rust
+use glassloom::{GlassColorPicker, GlassPopoverEdge};
+use glassloom::gpui::{div, prelude::*};
+
+fn editor(tint: &GlassColorPicker, strength: f32) -> impl IntoElement {
+    let picker = tint.clone().edge(GlassPopoverEdge::Top).strength(strength);
+    div().relative().size_full()
+        .child(picker.button("tint"))
+        .child(picker.overlay("tint-editor"))
+}
+```
+
+Use `.on_change` for live previews and `.on_commit` for persistence. Done commits once. Cancel, Escape, a click outside or a disappearing anchor revert the preview. An outside click closes the panel without activating the button underneath. `set_color(color, window)` replaces the model value and updates the rollback point without calling either callback. `.supports_opacity(false)` hides the alpha control and preserves the existing opacity.
+
+For custom content, keep a `GlassPopover::new(size(px(264.), px(216.)))` and two focus handles. Wrap the trigger in `.anchor(trigger)`, call `.present(&opener, &initial, window, cx)` from its action and mount `.overlay("details", || content)` after the page. Give the initial control the matching focus handle. Tab and Shift+Tab cycle within the popover. Call `.dismiss(window, cx)` to close it. Leading and trailing follow `.layout_direction(...)`. The panel can flip to another side or scroll its content when the window is too small.
+
+Run the [Tint studio example](../crates/glassloom/examples/palette/scene.rs) with `cargo run --locked -p glassloom --example palette`. Open Details and press **M** to move it, **T** to place it above, **R** or **L** to place it beside the button and **B** to return. Adjust Glass strength, close the panel and open Tint. The picker, buttons and sliders share that strength. Press **A** with the picker closed to toggle opacity editing. [Compare positions and colors](research.md#anchored-popovers-and-live-color).
+
 ## Scroll variable-sized content
 
 Use `GlassScrollView::content` for a row or column whose children have different sizes. Keep a `GlassScrollReader` in the host view and use the same element ID on each render. In this horizontal example the viewport is 320 pt wide and 64 pt high. The four bands add up to 400 pt, leaving 80 pt of travel.

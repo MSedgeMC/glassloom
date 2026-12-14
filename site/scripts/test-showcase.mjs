@@ -725,14 +725,14 @@ async function checkLayerTravel(page) {
     && document.querySelector("#layer-travel button").textContent === "Play");
 }
 
-async function checkScrollBars(page, appearance) {
-  const study = page.locator("#scroll-bars");
+async function checkStudyFrames(page, appearance, id, steps) {
+  const study = page.locator(id);
   const active = study.locator("figure:visible");
   await active.locator('input[value="all"]').check();
   const platforms = await active.locator("[data-platform]:visible").evaluateAll(nodes => nodes.map(n => n.dataset.platform));
   assert.deepEqual(platforms, ["swiftui", "windows", "gpui", "wayland-2", ...(appearance === "light" ? ["x11-1"] : [])]);
-  for (const step of ["start", "middle", "hard", "hidden", "end", "inspect"]) {
-    await study.locator(`input[name=palette-view][value="${step}"]`).check();
+  for (const step of steps) {
+    await study.locator(`input[type=radio][value="${step}"]`).check();
     const images = active.locator("img:visible");
     assert.equal(await images.count(), platforms.length);
     assert.equal(await active.locator(`figcaption [data-frame="${step}"]:visible`).count(), 1);
@@ -741,7 +741,23 @@ async function checkScrollBars(page, appearance) {
       await decodeCapture(image);
     }
   }
-  const links = await active.locator("a").evaluateAll(nodes => nodes.map(a => a.href));
+  return active.locator("a").evaluateAll(nodes => nodes.map(a => a.href));
+}
+
+async function checkPalette(page, appearance) {
+  const links = await checkStudyFrames(page, appearance, "#palette",
+    ["below", "moved", "above", "right", "left", "start", "red", "half", "clear"]);
+  const frames = await (await page.request.get(links[0])).json();
+  assert.deepEqual(frames.find(r => r.step === "moved").content, [338, 121, 264, 216]);
+  const tree = await (await page.request.get(links[1])).json();
+  assert.equal(tree.find(r => r.step === "half").controls.find(c => c.name === "Opacity").value, 128);
+  assert((await (await page.request.get(links[2])).text()).includes("GlassColorPicker"));
+  assert((await (await page.request.get(links[3])).text()).includes('id="anchor-a-popover-and-edit-a-color"'));
+}
+
+async function checkScrollBars(page, appearance) {
+  const links = await checkStudyFrames(page, appearance, "#scroll-bars",
+    ["start", "middle", "hard", "hidden", "end", "inspect"]);
   const frames = await (await page.request.get(links[0])).json();
   assert.equal(frames.find(r => r.step === "inspect").frames.panel[2], 200);
   const tree = await (await page.request.get(links[1])).json();
@@ -1338,6 +1354,7 @@ async function checkCaptures(page) {
       assert.equal(report.max_offset_error, 0);
       assert.equal(report.viewport_height - report.states.projects.windows.highlight_bottom, 10);
     }
+    await checkPalette(page, appearance);
     await checkScrollBars(page, appearance);
     const collections = page.locator("#collection-layout");
     const visible = collections.locator("figure:visible");

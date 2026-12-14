@@ -1,6 +1,6 @@
 ---
 interface Props {
-  study: "scroll-bars" | "collections" | "adaptive" | "splits" | "paths";
+  study: "palette" | "scroll-bars" | "collections" | "adaptive" | "splits" | "paths";
   theme: "light" | "dark";
   captures: Record<string, string>;
   frames: { key: string; description: string }[];
@@ -8,6 +8,7 @@ interface Props {
 const { study, theme, captures, frames } = Astro.props;
 // Crop only the chrome. Keep the same logical coordinates at both scales.
 const [width, height, top, visible] = {
+  palette: [760, 540, 0, 540],
   "scroll-bars": [720, 400, 0, 400],
   collections: [520, 352, 28, 296],
   adaptive: [584, 364, 30, 322],
@@ -15,7 +16,7 @@ const [width, height, top, visible] = {
   paths: [560, 360, 30, 318],
 }[study];
 type System = readonly [id: string, label: string, scale: number, folder: string, titleBar?: number];
-const systems: readonly System[] = study === "scroll-bars" ? [
+const systems: readonly System[] = study === "palette" || study === "scroll-bars" ? [
   ["swiftui", "SwiftUI", 1, "swiftui/" + theme],
   ["windows", "Windows", 1, "windows/" + theme],
   ["gpui", "Mac", 1, "mac/" + theme, 32],

@@ -1407,6 +1407,16 @@ On Linux at 1×, rounding both the parent and a centered offset toward zero init
 
 Run `./scripts/compare-adaptive` on a 2× Mac and `./scripts/compare-linux --adaptive` with `GLASS_APPEARANCE=light` and `dark`. Use `./scripts/check-preview` to regrade the saved captures.
 
+### Anchored popovers and live color
+
+The [SwiftUI reference](../reference/interaction/PalettePopover.swift) records an 88 × 36 pt button slot and a 264 × 216 pt popover in a 760 × 540 pt window. With the anchor centered at (380, 90), AppKit placed the content at (248, 121). The 13 pt gap persisted on the other three sides. Moving the button 90 pt right moved the panel by the same amount. Both Mac recordings used macOS 26.7.3 at 1× with Reduce Transparency enabled.
+
+The [Glassloom example](../crates/glassloom/examples/palette/scene.rs) adds a strength control inside the panel. It uses a shorter swatch to make room. We measure the swatch edges in the image, account for the different insets and check that it follows the expected content origin. The fallback cases exercise a bottom-edge flip and an 8 pt left inset. The anchor can disappear while open. All eight Linux traces moved focus to Tint in that case, and restored Details after Escape or an outside press with the trigger still visible.
+
+SwiftUI’s ColorPicker opened the system color panel. Changing its sRGB value updated the bound sample. Glassloom’s editor stays in the window. At RGBA (255, 126, 146, 128), all fourteen previews had the same median bytes over white (255, 190, 200) and black (128, 63, 73). Individual pixels varied by up to one code value. The Glassloom sequence then tested Escape, Done, Cancel, a press over Reset, a separate Reset click and an RGB-only editor. Linux also reported slider values and focus across both ends of the Tab order.
+
+The [recordings and verifier](../evidence/interaction/palette/README.md) cover 480 Glassloom states and 18 SwiftUI host states. They leave the arrow material, motion, cross-window dismissal, screen-reader speech, wider gamuts and normal-transparency rendering open.
+
 ### Pinned bars and inspector resizing
 
 The [SwiftUI palette](../reference/interaction/ScrollBars.swift) and the [Glassloom example](../crates/glassloom/examples/scroll_bars/scene.rs) each contain 48 rows of 40 pt. Two bars reserve 56 and 44 pt in a 400 pt viewport. At the start, the first row begins at 56 pt. A centered jump puts Sample 17 at 186–226 pt. At the end, the last row ends at 356 pt. The [recordings](../evidence/interaction/scroll-bars/README.md) pair the native geometry callbacks with pixels from both appearances.
