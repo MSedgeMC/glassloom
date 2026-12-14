@@ -31,7 +31,22 @@ These probes resize the actual window from 640 to 240 and 180 pt and back. They 
 - On macOS the [first rectangle](composition/before/mac/tree.json) began at −129.4 pt in the narrowest window. The [corrected rectangle](composition/mac/light/composition/tree.json) starts at 46 pt, aligned with the [visible underline](composition/mac/light/composition/narrow.png). The probe calls NSTextInputClient and cross-checks the value and selection with Accessibility. Writing `🌊Lake` and selecting UTF-16 offsets 2 through 6 via Accessibility lets a typed `g` replace just `Lake`. There are 15 steps per appearance.
 - On Wayland the [earlier request](composition/before/wayland/tree.json) stayed at 56 pt after the field scrolled. The editor now notifies the input method when the painted anchor changes. The [new trace](composition/wayland/light/1/tree.json) reads the committed rectangle from text-input-v3. Its left edge moves from 56 to 46 pt and back to 56 pt. The driver also checks for repeated commits at rest. A [fixture input method](../../../../ports/linux/examples/fixture_ime.rs) runs on an isolated Sway seat. There are 11 steps in each of four configurations.
 
-The 74 observations cover platform text input and anchor placement. The probes supply their own marked text. Actual system candidate windows, continuous drag resizing, Windows and X11 composition still need separate comparisons.
+These 74 observations use controlled marked text. Native Mac and Wayland candidate panels, Windows composition and continuous drag resizing remain open.
+
+## X11 Pinyin candidates
+
+The [driver](../../../../ports/linux/toolbar_xim.py) starts a fresh Fcitx 5.1.12 server with the Pinyin engine and Classic UI on a private Xvfb display. It enables inline composition, places the preedit caret at the end and types `la`, Ctrl+Space and `zhongguo`. Each image includes the entire candidate panel, which belongs to a different X11 window. The black area beside a narrow window is the X server background. The JSON contains physical screen coordinates, the accessible value, caret, selection and suggestions.
+
+The [first startup](composition/before/x11-start/handshake.txt) requested a context between connecting and opening XIM. [The field](composition/before/x11-start/mark.png) received literal letters. After waiting for negotiation, [the next run](composition/before/x11/1/handshake.txt) produced Chinese candidates. With the initial positioning code the panel stayed near the end of the preedit as the field scrolled. Compare the [earlier](composition/before/x11/1/narrow.png) and [corrected](composition/x11/1/narrow.png) windows.
+
+| Scale | Narrow underline x | Earlier panel x | Corrected panel x | Largest corrected horizontal error |
+| --- | ---: | ---: | ---: | ---: |
+| 1× | 46 px | 115 px | 47 px | 1.00 pt |
+| 1.25× | 57 px | 143 px | 58 px | 0.80 pt |
+| 1.5× | 68 px | 171 px | 69 px | 0.67 pt |
+| 2× | 92 px | 230 px | 94 px | 1.00 pt |
+
+Each [15-step replay](composition/x11/1/tree.json) covers three resizes without intervening keys, Space to commit 中国, Escape to discard `shui`, undo and redo. Select All and a second conversion replace the query. Undo restores both `la中国` and the 0–4 selection. The verifier checks the panel against the left edge of the painted underline at all six composing steps. It also checks that the top 39 pt are pixel-identical in the ten steps shared with each earlier run. These results cover one XIM server, one engine and stepped resizes.
 
 ## Orca speech
 
@@ -46,14 +61,19 @@ Use the [original native comparison](https://github.com/cloakyard/glassloom/acti
 ```sh
 python3 scripts/verify-toolbar-search.py
 python3 scripts/verify-toolbar-composition.py
+python3 scripts/verify-toolbar-xim.py
+python3 scripts/verify-toolbar-activation.py
 python3 scripts/verify-toolbar-speech.py --search --audio
 ```
 
-For new Linux captures, run the following on a prepared host. The two Orca commands use Docker.
+For new Linux captures, run the following on a prepared host. The two Orca commands use Docker. The XIM study needs Xvfb, xdotool, xprop, ImageMagick, D-Bus, AT-SPI, Fcitx 5 with XIM and Classic UI, Pinyin and the libime dictionary and language model. For an unpacked dictionary, set `GLASS_FCITX_DICTIONARY` to the full path of `sc.dict`. The activation study also needs xmessage and GTK 3 introspection.
 
 ```sh
 ./scripts/compare-adaptive-toolbar-linux --search
 ./scripts/compare-adaptive-toolbar-linux --composition
+./scripts/compare-adaptive-toolbar-linux --xim
+./scripts/compare-adaptive-toolbar-linux --activation
+./scripts/compare-adaptive-toolbar-linux --activation-load
 ./scripts/compare-linux --search-toolbar --orca x11
 ./scripts/compare-linux --search-toolbar --orca wayland
 ```
@@ -61,6 +81,16 @@ For new Linux captures, run the following on a prepared host. The two Orca comma
 ## Initial focus on Windows
 
 In the [first scoped replay](https://github.com/cloakyard/glassloom/actions/runs/49225983248), the field [painted a ring](before/light/highlight.png) but the initial focus notification was missed. [Return sent the typed prefix](before/light/app.log). Clicking the field later enabled suggestions, which hid the problem in pointer-only testing. The editor now checks the focus handle during presentation. The [same key sequence](windows/light/search/app.log) tests the first edit before any click.
+
+## Toolbar activation
+
+The [sampler](../../../../crates/glassloom/examples/search_toolbar.rs) records render and focus events while a second client samples pixels. After the first nonblank capture it samples for another 1.5 seconds. A second window takes focus for at least 750 ms and returns it. Each `activation.json` lists event times and readback start and end times in microseconds relative to the same origin. Identical frames share one PNG. A readback bounds the sampling interval and cannot measure scanout.
+
+The [X11 1× trace](activation/x11/1/activation.json) and the 1.5× trace each sampled one inactive image before activation. The other two X11 and all four Wayland runs first sampled an active image. The settled startup toolbar exactly matched the refocused state in every run. The verifier compares the original sweep against both states over the top 126 pt. The original X11 starts at 1×, 1.25× and 2× match the inactive state exactly. At 1.5× and in all four Wayland starts the active state matches exactly. Startup order can vary even at one scale. The material driver now waits for an active render before recording its initial frame. In a new 168-frame sweep, the active light toolbar matched between X11 and Wayland at both shared scales for the initial frame and all 20 steps after input.
+
+In a separate [short observation](activation/short-window/x11/1.5/activation.json), the app logged an inactive render while the sampled pixels stayed active for the entire focus-away interval. The recorder now keeps the window unfocused until a different nonblank frame has settled for at least 350 ms, subject to a seven-second timeout per phase. It still requires a 750 ms minimum and checks the return to the original pixels. Timing out cannot make a missing state pass.
+
+The optional `--activation-load` replay runs four private X11 displays at 1.5× concurrently. In [trial 1](activation/load/1/1.5/activation.json) and [trial 3](activation/load/3/1.5/activation.json), startup had already shown the inactive rim. The first inactive samples after the transfer finished within 114 ms. In [trial 2](activation/load/2/1.5/activation.json) and [trial 4](activation/load/4/1.5/activation.json), startup first showed active glass. The first inactive readbacks ran from 959 to 996 ms and 1125 to 1230 ms after focus transfer. All four settled pairs matched the original active and inactive images. These intervals describe software readbacks under contention. Hardware timing remains open.
 
 ## Shared material
 
@@ -83,6 +113,6 @@ The table gives the mean absolute difference per RGB channel between Clear and F
 | Wayland dark 1× | 63.36 | 49.51 | 52.86 | 59.19 |
 | Wayland dark 2× | 63.32 | 49.46 | 53.02 | 59.43 |
 
-Across the 168 observations, the 40 light-mode pairs after input at matching scales had identical pixels in the top 126 pt. The initial [X11](material/x11/1/start.png) and [Wayland](material/wayland/light/1/start.png) frames differed at the rim. The mean absolute channel error at startup was 5.643 for 1× and 5.702 for 2×. The verifier reports startup separately. Window activation and the first presentation still need a timed comparison.
+Across the 168 observations, the 40 light-mode pairs after input at matching scales had identical pixels in the top 126 pt. The initial [X11](material/x11/1/start.png) and [Wayland](material/wayland/light/1/start.png) frames differed at the rim. The mean absolute channel error at startup was 5.643 for 1× and 5.702 for 2×. The verifier reports startup separately. See the separate [activation recording](#toolbar-activation) for the state of those frames.
 
 Run `python3 scripts/verify-toolbar-material.py` to check the saved frames. On a prepared Linux host, `./scripts/compare-adaptive-toolbar-linux --material` builds the sampler, runs it on X11 and a private Wayland seat and grades the output.
