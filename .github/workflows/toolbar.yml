@@ -240,6 +240,9 @@ jobs:
             out="$PWD/target/adaptive-toolbar/$theme/search"
             mkdir -p "$out"
             target/debug/glassloom-probe --capture-toolbar-search "$out" "$theme" | tee "$out/app.log"
+            out="$PWD/target/adaptive-toolbar/$theme/composition"
+            mkdir -p "$out"
+            target/debug/glassloom-probe --capture-toolbar-composition "$out" "$theme" | tee "$out/app.log"
           done
       - id: recording
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9

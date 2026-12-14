@@ -11,6 +11,7 @@ use std::{
 };
 
 unsafe extern "C" {
+    fn probe_toolbar_compose(view: *mut c_void, step: *const c_char) -> bool;
     fn probe_toolbar_record(
         view: *mut c_void,
         directory: *const c_char,
@@ -20,7 +21,8 @@ unsafe extern "C" {
 }
 
 pub fn run(dir: PathBuf, dark: bool, mode: &str) {
-    let search = mode == "--capture-toolbar-search";
+    let composing = mode == "--capture-toolbar-composition";
+    let search = composing || mode == "--capture-toolbar-search";
     let bidi = mode == "--capture-toolbar-bidi";
     let captions = mode == "--capture-toolbar-captions";
     let direction = mode == "--capture-toolbar-direction";
@@ -30,7 +32,20 @@ pub fn run(dir: PathBuf, dark: bool, mode: &str) {
         if old.exists() {
             std::fs::remove_file(old).unwrap();
         }
-        if search {
+        if composing {
+            "seed:ime
+mark:ime
+compact:width:240
+narrow:width:180
+restore:width:640
+convert:ime
+commit:ime
+undo:cmd-z
+redo:cmd-shift-z
+preedit:ime
+unmark:ime
+undo-unmark:cmd-z"
+        } else if search {
             include_str!("../ports/toolbar_search.steps")
         } else if bidi {
             include_str!("../ports/toolbar_bidi.steps")
@@ -88,6 +103,18 @@ pub fn run(dir: PathBuf, dark: bool, mode: &str) {
                 let parts: Vec<_> = line.split(':').collect();
                 match &parts[..] {
                     [_] => {}
+                    [step, "ime"] => {
+                        // Cocoa calls back into GPUI. End the window update first.
+                        let host = handle.update(cx, |_, w, _| crate::mac::host(w)).unwrap();
+                        let step = CString::new(*step).unwrap();
+                        assert!(unsafe { probe_toolbar_compose(host, step.as_ptr()) });
+                    }
+                    [_, "width", width] => {
+                        let width = px(width.parse().unwrap());
+                        handle
+                            .update(cx, |_, w, _| w.resize(size(width, px(240.))))
+                            .unwrap();
+                    }
                     [_, key] => {
                         gpui::AnyWindowHandle::from(handle)
                             .update(cx, |_, w, app| {

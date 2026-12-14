@@ -20,6 +20,39 @@ static NSString *label(id node) {
     return name ?: @"";
 }
 
+// Exercise the real NSTextInputClient with synthetic input-method calls.
+// This measures the text client. The system candidate panel is not opened.
+bool probe_toolbar_compose(void *view, const char *step) {
+    id<NSTextInputClient> client = (__bridge id)view;
+    NSRange current = NSMakeRange(NSNotFound, 0);
+    if (!strcmp(step, "seed")) {
+        [client insertText:@"lake" replacementRange:current];
+    } else if (!strcmp(step, "mark")) {
+        NSString *input = @"🌊とうきょうわんのちかくのみずうみ";
+        [client setMarkedText:input selectedRange:NSMakeRange(input.length, 0)
+             replacementRange:NSMakeRange(2, 2)];
+    } else if (!strcmp(step, "convert")) {
+        [client setMarkedText:@"🌊東京湾" selectedRange:NSMakeRange(2, 3) replacementRange:current];
+    } else if (!strcmp(step, "commit")) {
+        [client insertText:@"東京" replacementRange:current];
+    } else if (!strcmp(step, "preedit")) {
+        [client setMarkedText:@"みず" selectedRange:NSMakeRange(2, 0) replacementRange:current];
+    } else if (!strcmp(step, "unmark")) {
+        [client unmarkText];
+    } else {
+        return false;
+    }
+    return true;
+}
+
+// Report the candidate anchor in top-left client coordinates, like the PNG.
+static NSArray *anchor(id<NSTextInputClient> client, NSRect frame, NSRange range) {
+    NSRange actual = range;
+    NSRect rect = [client firstRectForCharacterRange:range actualRange:&actual];
+    return @[@(NSMinX(rect) - NSMinX(frame)), @(NSMaxY(frame) - NSMaxY(rect)),
+             @(rect.size.width), @(rect.size.height)];
+}
+
 bool probe_toolbar_record(void *view, const char *directory, const char *step, bool search) {
     id host = (__bridge id)view;
     NSWindow *window = [host window];
@@ -45,6 +78,15 @@ bool probe_toolbar_record(void *view, const char *directory, const char *step, b
                                                                         actualRange:&actual];
             row[@"editor"] = @{@"value": value.string ?: @"", @"start": @(selected.location),
                                @"end": @(NSMaxRange(selected))};
+            NSView *content = window.contentView;
+            NSRect frame = [window convertRectToScreen:[content convertRect:content.bounds toView:nil]];
+            row[@"clientWidth"] = @(frame.size.width);
+            row[@"selectionRect"] = anchor(client, frame, selected);
+            if ([client hasMarkedText]) {
+                NSRange marked = [client markedRange];
+                row[@"marked"] = @[@(marked.location), @(NSMaxRange(marked))];
+                row[@"markedRect"] = anchor(client, frame, marked);
+            }
         }
     }
     [result addObject:row];

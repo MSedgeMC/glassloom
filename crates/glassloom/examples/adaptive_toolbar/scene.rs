@@ -104,6 +104,8 @@ impl Places {
         })
         .detach();
         focus(&search.focus_handle(cx), w, cx);
+        // Follow the window until the first explicit pane-width shortcut.
+        view.pane = None;
         view.search = Some(search);
         view
     }
@@ -214,7 +216,10 @@ impl Places {
             "f1" => study.reverse = !study.reverse,
             _ => return,
         }
-        println!("resize {} {}", event.keystroke.key, self.pane.unwrap());
+        let width = self
+            .pane
+            .unwrap_or_else(|| f32::from(w.viewport_size().width) as usize);
+        println!("resize {} {}", event.keystroke.key, width);
         cx.stop_propagation();
         cx.notify();
     }

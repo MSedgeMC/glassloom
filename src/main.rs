@@ -402,6 +402,7 @@ fn main() {
                 | "--capture-toolbar-direction"
                 | "--capture-toolbar-bidi"
                 | "--capture-toolbar-search"
+                | "--capture-toolbar-composition"
         )
         && matches!(appearance.as_str(), "light" | "dark")
     {
