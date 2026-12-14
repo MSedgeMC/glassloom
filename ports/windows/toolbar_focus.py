@@ -38,7 +38,7 @@ for theme in ("light", "dark"):
     out = Path(sys.argv[2]) / theme / study
     color = (36, 36, 38) if theme == "dark" else (255, 255, 255)
     with dark_apps() if theme == "dark" else nullcontext():
-        with desktop(Path(sys.argv[1]), out, arguments=[mode]) as (capture, key, click, *_):
+        with desktop(Path(sys.argv[1]), out, arguments=[mode]) as (capture, key, click, pointer, _):
             history = []
             for line in steps.read_text().splitlines():
                 step, *args = line.split(":")
@@ -50,6 +50,10 @@ for theme in ("light", "dark"):
                     key(hwnd, keys[args[0]])
                 witness = (600, 200) if study == "search" else (8, 230 if study != "focus" else 150)
                 hwnd = capture(step, "Adaptive toolbar", 1, witness_pixels=[(witness, color)])
+                if study == "search" and step == "start":
+                    # The last click of the previous theme lands on row one.
+                    # Park outside the popup before any keyboard suggestions.
+                    pointer(hwnd, 600, 200, 0)
                 row = dict(step=step, controls=controls(hwnd))
                 if study == "search" and step != "all":  # The open menu owns the UIA subtree.
                     row["editor"] = FieldProvider(hwnd, "Find places", None).read()
