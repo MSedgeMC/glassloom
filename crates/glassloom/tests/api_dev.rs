@@ -681,3 +681,23 @@ fn mesh_rejects_folds_and_out_of_bounds_vertices_before_render() {
         Err(GlassMeshError::Dimensions)
     ));
 }
+
+#[test]
+fn async_image_decodes_real_png_and_rejects_truncation() {
+    use glassloom::{
+        GlassAsyncImage, GlassImageData, GlassImagePhase, GlassRefreshable,
+        gpui::{div, px},
+    };
+    let loader = GlassAsyncImage::default();
+    assert_eq!(loader.phase(), GlassImagePhase::Empty);
+    element(GlassRefreshable::new("pull", |_| div(), |_, _| {}).threshold(px(50.)));
+    // A two-pixel straight-alpha PNG.
+    let bytes = [
+        137, 80, 78, 71, 13, 10, 26, 10, 0, 0, 0, 13, 73, 72, 68, 82, 0, 0, 0, 2, 0, 0, 0, 1, 8, 6,
+        0, 0, 0, 244, 34, 127, 138, 0, 0, 0, 14, 73, 68, 65, 84, 120, 156, 99, 16, 73, 185, 19, 0,
+        194, 0, 13, 161, 3, 73, 15, 114, 120, 17, 0, 0, 0, 0, 73, 69, 78, 68, 174, 66, 96, 130,
+    ];
+    assert!(GlassImageData::from_encoded(&bytes, 2.).is_ok());
+    assert!(GlassImageData::from_encoded(&bytes[..32], 2.).is_err());
+    assert!(GlassImageData::from_encoded(&bytes, 0.).is_err());
+}
