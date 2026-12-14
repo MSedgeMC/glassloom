@@ -51,6 +51,8 @@ for (const engine of [chromium, webkit, firefox]) {
       const link = staticPage.locator(`a[href="/docs/give-users-an-appearance-setting/#${anchor}"]`);
       assert.equal(await link.count(), 1, anchor);
       await link.click();
+      // The fragment URL can commit before the browser has parsed the heading.
+      await staticPage.waitForLoadState("domcontentloaded");
       assert.equal(new URL(staticPage.url()).hash, "#" + anchor);
       assert.equal(await staticPage.locator("#" + anchor).count(), 1, anchor);
       await staticPage.goBack();

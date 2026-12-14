@@ -124,10 +124,16 @@ async function checkShell(page, route, width, textSize) {
       assert.equal(await page.locator("main summary").innerText(), "Film transcript");
       return;
     }
-    assert.equal(await page.locator("main details, main summary").count(), 0);
     if (route === "/showcase/") {
+      assert.equal(await page.locator("main details, main summary").count(), 0);
       assert.equal(await page.locator(".highlight video:visible").count(), 4);
     } else {
+      // Only the supplemental AppKit row tables should be collapsible.
+      assert(await page.locator("main details").evaluateAll(sections =>
+        sections.length > 0 && sections.every(section =>
+          section.matches("details[data-outline]") &&
+          section.querySelector(":scope > summary")?.textContent.startsWith("AppKit focus") &&
+          section.querySelector('[role="region"][aria-label="Accessible rows"] table tbody tr'))));
       assert(await page.locator(".measurement-study").count() >= 38);
       const stepped = page.locator("#stepped-slider");
       assert(await stepped.evaluate(el => el.scrollWidth <= el.clientWidth + 1));
