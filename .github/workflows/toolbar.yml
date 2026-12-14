@@ -11,6 +11,8 @@ on:
       - 'crates/glassloom/src/label.rs'
       - 'scripts/verify-toolbar-resize.py'
       - 'scripts/record-toolbar-edge.py'
+      - 'scripts/verify-toolbar-edge.py'
+      - 'patches/gpui-0.2.2-resize-source.patch'
       - 'reference/interaction/ToolbarEdge.swift'
       - 'scripts/keyboard-navigation.sh'
       - 'reference/interaction/KeyboardNavigation.swift'
@@ -152,6 +154,7 @@ jobs:
           xcrun swiftc reference/interaction/{ControlRecording,ToolbarEdge}.swift \
             -target "$(uname -m)-apple-macos26.0" -o "$RUNNER_TEMP/edge"
           python3 scripts/record-toolbar-edge.py mac "$root/edge" target/debug/examples/adaptive_toolbar "$RUNNER_TEMP/edge"
+          python3 scripts/record-toolbar-edge.py mac "$root/fine" target/debug/examples/adaptive_toolbar "$RUNNER_TEMP/edge"
           python3 scripts/verify-toolbar-resize.py --capture target/debug/examples/adaptive_toolbar "$root"
           for theme in light dark; do
             mkdir -p "$root/$theme"
@@ -217,6 +220,8 @@ jobs:
           } | ConvertTo-Json | Set-Content target/toolbar/environment.json
           python scripts/record-toolbar-edge.py windows target/toolbar/edge target/debug/examples/adaptive_toolbar.exe
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          python scripts/record-toolbar-edge.py windows target/toolbar/fine target/debug/examples/adaptive_toolbar.exe
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           python scripts/verify-toolbar-resize.py --capture target/debug/examples/adaptive_toolbar.exe target/toolbar
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           python ports/windows/adaptive_toolbar.py target/debug/examples/adaptive_toolbar.exe target/toolbar
@@ -255,3 +260,5 @@ jobs:
             --native target/swiftui-toolbar/keyboard --mac target/mac-toolbar --windows target/windows-toolbar
           "$RUNNER_TEMP/verify/bin/python" scripts/verify-toolbar-captions.py \
             --native target/titles-toolbar --mac target/mac-toolbar --windows target/windows-toolbar
+          "$RUNNER_TEMP/verify/bin/python" scripts/verify-toolbar-edge.py \
+            --native target/swiftui-toolbar --mac target/mac-toolbar --windows target/windows-toolbar
