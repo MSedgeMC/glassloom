@@ -53,7 +53,8 @@ mod editor;
 mod field;
 mod files;
 pub use field::{
-    GlassField, GlassFieldClipboard, GlassFieldSubmit, GlassSecureField, GlassTextField,
+    GlassField, GlassFieldClipboard, GlassFieldSubmit, GlassSecureField, GlassTextEditor,
+    GlassTextField, GlassTextInputBorderShape,
 };
 pub use files::{GlassFileExporter, GlassFileImporter, GlassFileMover, GlassFileResult};
 mod focus;

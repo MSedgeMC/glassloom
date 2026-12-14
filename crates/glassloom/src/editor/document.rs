@@ -1,0 +1,388 @@
+//! One layout for painting, pointer selection, vertical travel and IME coordinates.
+//! Rows have absolute UTF-8 offsets. A soft break has two visual positions for
+//! one offset, a hard break owns a byte between the rows.
+use super::*;
+use gpui::{TextRun, Window};
+
+const HEIGHT: f32 = 20.;
+#[derive(Clone, Default)]
+pub(crate) struct Document(Rc<RefCell<View>>);
+
+struct Row {
+    range: Range<usize>,
+    line: ShapedLine,
+}
+
+impl Row {
+    fn x(&self, index: usize) -> Pixels {
+        self.line
+            .x_for_index(index.clamp(self.range.start, self.range.end) - self.range.start)
+    }
+    fn hit(&self, text: &str, x: Pixels) -> usize {
+        let i = self.line.closest_index_for_x(x);
+        let s = &text[self.range.clone()];
+        self.range.start
+            + s.grapheme_indices(true)
+                .find(|(j, _)| *j >= i)
+                .map_or(s.len(), |(j, _)| j)
+    }
+}
+
+#[derive(Default)]
+struct View {
+    text: SharedString,
+    style: Option<TextRun>,
+    rows: Vec<Row>,
+    bounds: Bounds<Pixels>,
+    offset: Pixels,
+    head: usize,
+    // End and Home must be able to land on either side of a soft break.
+    upstream: Option<usize>,
+    preferred: Option<(usize, Pixels)>,
+    candidate: Option<Bounds<Pixels>>,
+    reveal: bool,
+}
+
+impl View {
+    fn row_at(&self, byte: usize) -> usize {
+        let n = self
+            .rows
+            .partition_point(|line| line.range.start <= byte)
+            .saturating_sub(1);
+        if n > 0 && self.upstream == Some(byte) && self.rows[n - 1].range.end == byte {
+            n - 1
+        } else {
+            n
+        }
+    }
+    fn limit(&self) -> Pixels {
+        (px(HEIGHT * self.rows.len() as f32) - self.bounds.size.height).max(px(0.))
+    }
+    fn origin(&self, n: usize) -> Point<Pixels> {
+        self.bounds.origin + point(px(0.), px(n as f32 * HEIGHT) - self.offset)
+    }
+    fn cursor(&self, range: Range<usize>, viewport: Bounds<Pixels>) -> Option<Bounds<Pixels>> {
+        if self.rows.is_empty() || viewport.is_empty() {
+            return None;
+        }
+        let n = self.row_at(range.start);
+        let row = &self.rows[n];
+        let origin = self.origin(n);
+        let h = px(HEIGHT).min(viewport.size.height);
+        let min = px(1.).min(viewport.size.width);
+        let x = (origin.x + row.x(range.start)).clamp(viewport.left(), viewport.right() - min);
+        let end = (origin.x + row.x(range.end)).min(viewport.right());
+        let y = origin.y.clamp(viewport.top(), viewport.bottom() - h);
+        Some(Bounds::new(point(x, y), size((end - x).max(min), h)))
+    }
+    fn shape(&mut self, text: SharedString, style: TextRun, width: Pixels, w: &Window) {
+        let system = w.text_system();
+        let mut rows = Vec::new();
+        let mut offset = 0;
+        // Reuse GPUI's line-breaking opportunities, snapping them to grapheme
+        // boundaries. Keep blank paragraphs, including a final empty line.
+        for paragraph in text.split('\n') {
+            let body = SharedString::from(paragraph.replace('\t', " "));
+            let mut run = style.clone();
+            run.len = body.len();
+            let mut cuts = vec![0];
+            if !body.is_empty()
+                && let Ok(lines) = system.shape_text(
+                    body.clone(),
+                    px(14.),
+                    std::slice::from_ref(&run),
+                    Some(width.max(px(1.))),
+                    None,
+                )
+                && let Some(line) = lines.first()
+            {
+                let mut clusters = body.grapheme_indices(true).map(|(i, _)| i).peekable();
+                for b in line.wrap_boundaries() {
+                    let byte = line.unwrapped_layout.runs[b.run_ix].glyphs[b.glyph_ix].index;
+                    while clusters.next_if(|&i| i < byte).is_some() {}
+                    if let Some(&cut) = clusters.peek()
+                        && cut > *cuts.last().unwrap()
+                    {
+                        cuts.push(cut);
+                    }
+                }
+            }
+            cuts.push(body.len());
+            for pair in cuts.windows(2) {
+                let part = &body[pair[0]..pair[1]];
+                run.len = part.len();
+                let line = system.shape_line(
+                    part.to_owned().into(),
+                    px(14.),
+                    std::slice::from_ref(&run),
+                    None,
+                );
+                rows.push(Row {
+                    range: offset + pair[0]..offset + pair[1],
+                    line,
+                });
+            }
+            offset += paragraph.len() + 1;
+        }
+        self.rows = rows;
+        self.style = Some(style);
+        self.text = text;
+        self.preferred = None;
+        self.upstream = None;
+    }
+}
+
+impl Document {
+    pub(crate) fn input_bounds(
+        &self,
+        r: Range<usize>,
+        viewport: Bounds<Pixels>,
+    ) -> Option<Bounds<Pixels>> {
+        self.0.borrow().cursor(r, viewport)
+    }
+    pub(crate) fn index(&self, text: &str, p: Point<Pixels>) -> Option<usize> {
+        let v = self.0.borrow();
+        if v.rows.is_empty() || v.text.as_ref() != text {
+            return None;
+        }
+        let y = f32::from(p.y - v.bounds.top() + v.offset) / HEIGHT;
+        let n = (y.floor() as usize).min(v.rows.len() - 1);
+        Some(v.rows[n].hit(text, p.x - v.bounds.left()))
+    }
+    pub(crate) fn scroll(&self, delta: Pixels) -> bool {
+        let mut v = self.0.borrow_mut();
+        let offset = (v.offset - delta).clamp(px(0.), v.limit());
+        let moved = offset != v.offset;
+        v.offset = offset;
+        moved
+    }
+    pub(crate) fn reveal(&self) {
+        let mut v = self.0.borrow_mut();
+        v.reveal = true;
+        v.preferred = None;
+        v.upstream = None;
+    }
+    pub(crate) fn navigate(&self, editor: &mut Editor, key: &str, extend: bool) {
+        let mut v = self.0.borrow_mut();
+        if v.rows.is_empty() || v.text.as_ref() != editor.text.as_str() {
+            return;
+        }
+        let current = v.row_at(editor.head);
+        let page = (f32::from(v.bounds.size.height) / HEIGHT).floor().max(1.) as usize;
+        let n = match key {
+            "up" => current.saturating_sub(1),
+            "down" => current + 1,
+            "pageup" => current.saturating_sub(page),
+            "pagedown" => current + page,
+            _ => current,
+        }
+        .min(v.rows.len() - 1);
+        let (to, goal) = match key {
+            "home" => (v.rows[n].range.start, None),
+            "end" => (v.rows[n].range.end, None),
+            _ => {
+                let x = v
+                    .preferred
+                    .filter(|(head, _)| *head == editor.head)
+                    .map_or_else(|| v.rows[current].x(editor.head), |(_, x)| x);
+                let index = if n == current {
+                    if matches!(key, "up" | "pageup") {
+                        0
+                    } else {
+                        editor.text.len()
+                    }
+                } else {
+                    v.rows[n].hit(&editor.text, x)
+                };
+                (index, Some((index, x)))
+            }
+        };
+        v.upstream = (to == v.rows[n].range.end).then_some(to);
+        v.preferred = goal;
+        v.reveal = true;
+        editor.break_group();
+        editor.head = to;
+        if !extend {
+            editor.anchor = to;
+        }
+    }
+    pub(super) fn paint<T: EntityInputHandler>(
+        &self,
+        editor: &Editor,
+        focus: &FocusHandle,
+        prompt: &SharedString,
+        active: bool,
+        owner: Entity<T>,
+    ) -> impl IntoElement + use<T> {
+        let state = self.0.clone();
+        let handle = focus.clone();
+        let text: SharedString = editor.text.clone().into();
+        let hint = prompt.clone();
+        let selection = editor.selection();
+        let marked = editor.marked.clone();
+        let head = editor.head;
+        let ink = editor.ink;
+        canvas(
+            |_, _, _| (),
+            move |bounds, _, w, cx| {
+                w.handle_input(&handle, ElementInputHandler::new(bounds, owner), cx);
+                if bounds.is_empty() {
+                    return;
+                }
+                let dark = matches!(
+                    w.appearance(),
+                    WindowAppearance::Dark | WindowAppearance::VibrantDark
+                );
+                let color = ink.unwrap_or_else(|| rgba(if dark { 0xffffffee } else { 0x000000dd }));
+                let mut run = w.text_style().to_run(text.len());
+                run.color = color.into();
+                let mut v = state.borrow_mut();
+                let reflow = v.bounds.size.width != bounds.size.width
+                    || v.text != text
+                    || v.style.as_ref() != Some(&run);
+                if reflow {
+                    v.shape(text, run.clone(), bounds.size.width, w);
+                }
+                let reveal = reflow || v.reveal || v.head != head || v.bounds.size != bounds.size;
+                v.bounds = bounds;
+                v.head = head;
+                v.reveal = false;
+                let row = v.row_at(head);
+                if reveal {
+                    let top = px(HEIGHT * row as f32);
+                    v.offset = v
+                        .offset
+                        .max(top + px(HEIGHT) - bounds.size.height)
+                        .min(top)
+                        .clamp(px(0.), v.limit());
+                }
+                if v.text.is_empty() && !hint.is_empty() {
+                    run.len = hint.len();
+                    run.color.a *= 0.52;
+                    let line = w.text_system().shape_line(hint, px(14.), &[run], None);
+                    paint_row(&line, bounds.origin, w, cx);
+                }
+                let first = (f32::from(v.offset) / HEIGHT).floor() as usize;
+                let count = (f32::from(bounds.size.height) / HEIGHT).ceil() as usize + 1;
+                for (n, r) in v.rows.iter().enumerate().skip(first).take(count) {
+                    let origin = v.origin(n);
+                    let segment = |range: &Range<usize>, y: f32, h: f32| {
+                        let left = r.x(range.start);
+                        let newline = range.end > r.range.end
+                            && v.text.as_bytes().get(r.range.end) == Some(&b'\n');
+                        let right = r.x(range.end) + px(if newline { 5. } else { 0. });
+                        Bounds::new(
+                            origin + point(left, px(y)),
+                            size((right - left).max(px(1.5)), px(h)),
+                        )
+                    };
+                    let intersects = |range: &Range<usize>| {
+                        !range.is_empty()
+                            && range.start <= r.range.end
+                            && range.end > r.range.start
+                            && (range.start < r.range.end
+                                || v.text.as_bytes().get(r.range.end) == Some(&b'\n'))
+                    };
+                    if intersects(&selection) {
+                        let tint = match (active, dark) {
+                            (true, false) => 0xbad6fb,
+                            (true, true) => 0x476288,
+                            (false, false) => 0xdadce0,
+                            (false, true) => 0x4a4d54,
+                        };
+                        w.paint_quad(fill(segment(&selection, 0., HEIGHT), rgb(tint)));
+                    }
+                    paint_row(&r.line, origin, w, cx);
+                    if active && selection.is_empty() && n == row {
+                        w.paint_quad(fill(segment(&selection, 1., HEIGHT - 2.), rgb(0x007aff)));
+                    }
+                    if let Some(mark) = marked.as_ref().filter(|m| intersects(m)) {
+                        w.paint_quad(fill(segment(mark, HEIGHT - 1., 1.), color));
+                    }
+                }
+                let limit = v.limit();
+                if limit > px(0.) {
+                    let height = f32::from(bounds.size.height);
+                    let thumb = (height * height / (height + f32::from(limit)))
+                        .max(16.)
+                        .min(height);
+                    let y = (height - thumb) * f32::from(v.offset) / f32::from(limit);
+                    w.paint_quad(
+                        fill(
+                            Bounds::new(
+                                point(bounds.right() - px(3.), bounds.top() + px(y)),
+                                size(px(3.), px(thumb)),
+                            ),
+                            rgba(if dark { 0xffffff60 } else { 0x11111159 }),
+                        )
+                        .corner_radii(px(1.5)),
+                    );
+                }
+                #[cfg(gpui_accesskit)]
+                let index = marked.as_ref().map_or(head, |r| r.start);
+                #[cfg(not(gpui_accesskit))]
+                let index = head;
+                let new = if active {
+                    v.cursor(index..index, bounds)
+                } else {
+                    None
+                };
+                let invalidate = new.is_some() && new != v.candidate;
+                v.candidate = new;
+                drop(v);
+                if invalidate {
+                    w.invalidate_character_coordinates();
+                }
+            },
+        )
+        .size_full()
+    }
+}
+
+fn paint_row(line: &ShapedLine, origin: Point<Pixels>, w: &mut Window, cx: &mut gpui::App) {
+    #[cfg(gpui_accesskit)]
+    let _ = line.paint(origin, px(HEIGHT), gpui::TextAlign::Left, None, w, cx);
+    #[cfg(not(gpui_accesskit))]
+    let _ = line.paint(origin, px(HEIGHT), w, cx);
+}
+
+impl Editor {
+    pub(crate) fn find(&mut self, query: &str, backward: bool) -> Option<()> {
+        if query.is_empty() || self.marked.is_some() {
+            return None;
+        }
+        let r = self.selection();
+        let at = if backward {
+            self.text[..r.start]
+                .rfind(query)
+                .or_else(|| self.text.rfind(query))
+        } else {
+            self.text[r.end..]
+                .find(query)
+                .map(|i| r.end + i)
+                .or_else(|| self.text.find(query))
+        }?;
+        self.select(at..at + query.len());
+        Some(())
+    }
+    pub(crate) fn replace_matches(&mut self, query: &str, value: &str) -> usize {
+        if query.is_empty() || self.marked.is_some() || query == value {
+            return 0;
+        }
+        let mut matches = self.text.match_indices(query);
+        let Some((start, _)) = matches.next() else {
+            return 0;
+        };
+        let mut end = start + query.len();
+        let mut count = 1;
+        for (i, _) in matches {
+            end = i + query.len();
+            count += 1;
+        }
+        // Only record the affected portion of the document in the undo log.
+        let replacement = self.text[start..end].replace(query, value);
+        self.select(start..end);
+        self.replace_separately(&replacement);
+        count
+    }
+}

@@ -1,4 +1,4 @@
-//! Shared single-line editing in UTF-8 with UTF-16 platform ranges.
+//! Shared field and document editing in UTF-8 with UTF-16 platform ranges.
 use gpui::{
     Bounds, ElementInputHandler, Entity, EntityInputHandler, FocusHandle, Pixels, Point,
     ShapedLine, SharedString, WindowAppearance, canvas, fill, point, prelude::*, px, rgb, rgba,
@@ -10,7 +10,9 @@ use unicode_segmentation::UnicodeSegmentation;
 #[cfg(gpui_accesskit)]
 mod accessibility;
 mod commands;
+mod document;
 pub(crate) use commands::EditCommand;
+pub(crate) use document::Document;
 mod history;
 #[cfg(any(target_os = "windows", test))]
 mod text_units;
@@ -20,6 +22,8 @@ pub(crate) mod windows_text;
 #[derive(Default)]
 pub(crate) struct Editor {
     history: Option<history::History>,
+    pub(crate) document: Option<Document>,
+    pub(crate) ink: Option<gpui::Rgba>,
     #[cfg(target_os = "windows")]
     windows_text: Option<Rc<windows_text::FieldText>>,
     pub(crate) text: String,
@@ -81,7 +85,11 @@ impl Editor {
             .map(|r| self.bytes(r))
             .or_else(|| self.marked.take())
             .unwrap_or_else(|| self.selection());
-        let value = value.replace(['\r', '\n', '\t'], " ");
+        let value = if self.document.is_some() {
+            value.replace("\r\n", "\n").replace('\r', "\n")
+        } else {
+            value.replace(['\r', '\n', '\t'], " ")
+        };
         let start = target.start;
         let end = start + value.len();
         if let Some(history) = &mut self.history {
@@ -149,7 +157,13 @@ impl Editor {
     }
     pub(crate) fn pointer(&mut self, index: usize, clicks: usize, extend: bool, masked: bool) {
         self.break_group();
-        if clicks >= 3 || (clicks == 2 && masked) {
+        if clicks >= 3 && self.document.is_some() {
+            let start = self.text[..index].rfind('\n').map_or(0, |i| i + 1);
+            let end = self.text[index..]
+                .find('\n')
+                .map_or(self.text.len(), |i| index + i + 1);
+            self.select(start..end);
+        } else if clicks >= 3 || (clicks == 2 && masked) {
             self.select(0..self.text.len());
         } else if clicks == 2 {
             if let Some((start, word)) = self
@@ -278,6 +292,9 @@ impl Editor {
         self.display_index(r.start, masked)..self.display_index(r.end, masked)
     }
     pub(crate) fn index(&self, layout: &Layout, p: Point<Pixels>, masked: bool) -> Option<usize> {
+        if let Some(doc) = &self.document {
+            return doc.index(&self.text, p);
+        }
         let layout = layout.borrow();
         let painted = layout.as_ref()?;
         let i = painted
@@ -306,6 +323,12 @@ impl Editor {
         active: bool,
         owner: Entity<T>,
     ) -> impl IntoElement + use<T> {
+        if let Some(doc) = &self.document {
+            return doc
+                .paint(self, focus, prompt, active, owner)
+                .into_any_element();
+        }
+        let ink = self.ink;
         let layout = layout.clone();
         let focus_handle = focus.clone();
         let empty = self.text.is_empty();
@@ -327,7 +350,7 @@ impl Editor {
                     w.appearance(),
                     WindowAppearance::Dark | WindowAppearance::VibrantDark
                 );
-                let text = rgba(if night { 0xffffffee } else { 0x000000dd });
+                let text = ink.unwrap_or_else(|| rgba(if night { 0xffffffee } else { 0x000000dd }));
                 let hint = rgba(if night { 0xffffff90 } else { 0x00000080 });
                 let line = if let Some(display) = display {
                     let mut run = w.text_style().to_run(display.len());
@@ -410,6 +433,7 @@ impl Editor {
             },
         )
         .size_full()
+        .into_any_element()
     }
 }
 
@@ -485,6 +509,9 @@ macro_rules! impl_input {
             ) -> Option<gpui::Bounds<gpui::Pixels>> {
                 let r = self.editor.bytes(range);
                 let r = self.editor.display_range(r, $masked);
+                if let Some(doc) = &self.editor.document {
+                    return doc.input_bounds(r, viewport);
+                }
                 let layout = self.layout.borrow();
                 let painted = layout.as_ref()?;
                 painted

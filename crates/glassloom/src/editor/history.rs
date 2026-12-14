@@ -103,7 +103,10 @@ impl Editor {
 
     pub(crate) fn reset(&mut self, text: &str) {
         let masked = self.history.is_none();
-        *self = Self::default();
+        *self = Self {
+            document: self.document.take().map(|_| Default::default()),
+            ..Self::default()
+        };
         self.replace(None, text, false, None);
         self.history = (!masked).then(History::default);
     }
@@ -138,7 +141,7 @@ impl Editor {
         true
     }
 
-    pub(super) fn can_replay(&self, redo: bool) -> bool {
+    pub(crate) fn can_replay(&self, redo: bool) -> bool {
         self.history.as_ref().is_some_and(|history| {
             if redo {
                 !history.redo.is_empty()
@@ -148,7 +151,7 @@ impl Editor {
         })
     }
 
-    pub(super) fn replay(&mut self, redo: bool) {
+    pub(crate) fn replay(&mut self, redo: bool) {
         if self.marked.is_some() {
             return;
         }
