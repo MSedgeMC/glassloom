@@ -445,6 +445,17 @@ if [[ ${GLASS_SCROLL_GLASS:-0} == 1 || ${GLASS_SHAPES:-0} == 1 || ${GLASS_SIDEBA
     else
         geometry=$(rect)
     fi
+    if [[ $backend == x11 && ( ${GLASS_SCROLL_GLASS:-0} == 1 || ${GLASS_COLLECTIONS:-0} == 1 || ${GLASS_SPLITS:-0} == 1 ) ]]; then
+        # A mapped X window can still be black during the first Vulkan draw.
+        # Keep the first readback and wait before delivering any study input.
+        python3 - "$geometry" "$out" <<'PYTHON'
+from pathlib import Path
+import sys
+sys.path.insert(0, "/study/ports/linux")
+from pointer_fixture import visible_snapshot
+visible_snapshot("x11", sys.argv[1], Path(sys.argv[2]) / "ready.png")
+PYTHON
+    fi
     if [[ ${GLASS_SCROLL_GLASS:-0} == 1 ]]; then
         if [[ $backend == wayland ]]; then swaymsg seat seat0 hide_cursor 100 >/dev/null; fi
         script=scroll_glass

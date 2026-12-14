@@ -34,7 +34,7 @@ def controls():
 
 
 def sample(step):
-    time.sleep(.35)
+    time.sleep(.6)
     visible_snapshot(backend, window, out / f"{step}.png")
     history.append(dict(step=step, controls=controls()))
     (out / "tree.json").write_text(json.dumps(history, indent=2) + "\n")
