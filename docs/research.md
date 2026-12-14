@@ -1192,6 +1192,14 @@ Glassloom used to wait the extra 12 pt for both paths. The [older Mac frame](../
 
 The [replay protocol](../evidence/interaction/adaptive-toolbar/edge/README.md) checks the actual client width separately from the requested pointer endpoint. On headless Sway, a quick drag to 360 pt delivered a 408 pt window. Glassloom displayed Previous, Next and More at that width. The [early SwiftUI release](../evidence/interaction/adaptive-toolbar/edge/swiftui/edge/release-2.png) also shows why the comparison keeps two observations after mouse-up. AppKit had reported six commands, yet only the navigation icons were visible. They all appeared in the [settled frame](../evidence/interaction/adaptive-toolbar/edge/swiftui/edge/settled-2.png).
 
+#### Right-to-left toolbars
+
+We kept the English commands and physical chevron symbols fixed and changed the process layout direction on macOS 26. The SwiftUI window moved the title and traffic lights to the right. Both the groups and their members changed sides. Compare [left-to-right](../evidence/interaction/adaptive-toolbar/direction/swiftui/ltr/frame-0.png) with [right-to-left](../evidence/interaction/adaptive-toolbar/direction/swiftui/rtl/frame-0.png). The same groups fit at 388, 529 and 537 pt in both directions.
+
+At 360 pt the [native action log](../evidence/interaction/adaptive-toolbar/direction/swiftui/rtl/inputs.json) shows Share after Down, Left, Down and Return. Replacing Left with Right delivered Add. Tab from Next moved to Pin, then to Share. Shift-Tab returned to Pin. Disabled Copy stayed out of this route.
+
+The [desktop replay](../evidence/interaction/adaptive-toolbar/direction/README.md) checks 44 steps in 12 configurations. Across macOS, Windows, X11 and Wayland the largest difference in measured horizontal icon centers was 2 pt. Switching direction with [Share selected](../evidence/interaction/adaptive-toolbar/direction/linux/x11/1/selected.png) moved [the menu](../evidence/interaction/adaptive-toolbar/direction/linux/x11/1/ltr.png). Switching back [restored its position](../evidence/interaction/adaptive-toolbar/direction/linux/x11/1/rtl.png). Expanding the pane restored focus to the inline Share button. The checks cover layout direction, keyboard navigation and action delivery. Mixed-script text, inline arrow behavior and spoken feedback remain open.
+
 #### Localized toolbar titles and menus
 
 We changed the SwiftUI window title independently of the command captions. Seven titles, including an empty string, Japanese text and two long German titles, ran with English and German commands. All 14 combinations admitted the same groups at 388, 529 and 537 pt when approached from 900 pt. The [long title](../evidence/interaction/adaptive-toolbar/captions/swiftui/de/4-360.png) occupied x=109–242 at 360, 400 and 540 pt. It reached x=404 in the 840 pt window.

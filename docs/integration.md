@@ -1116,7 +1116,25 @@ To try [live caption changes](research.md#localized-toolbar-titles-and-menus), r
 
 Try `-- --focus-study` with the example below. Press F5, Space, Right and Down to select Next in the submenu. Press F6 to widen the pane, then Space to invoke Next inline. See [the focus comparison](research.md#focus-during-toolbar-resizing) for the macOS accessibility difference.
 
-`GlassToolbarSpacer::Fixed(px(16.))` reserves a specific gap before the next group. Flexible spacers share extra space. Use `.trailing()` to keep primary actions together at the right edge. A flexible space before a collapsed trailing group can still expand up to More.
+`GlassToolbarSpacer::Fixed(px(16.))` reserves a specific gap before the next group. Flexible spacers share extra space. Use `.trailing()` to keep primary actions together at the trailing edge. A flexible space before a collapsed trailing group can still expand up to More.
+
+Set `.layout_direction(GlassLayoutDirection::RightToLeft)` on the adaptive toolbar to put the title on the right. The leading inset moves with the title. The toolbar supplies the direction to its groups, buttons, More trigger and overflow menu. Keep actions in reading order and keep their IDs stable across direction changes.
+
+```rust
+use glassloom::{GlassAdaptiveToolbar, GlassControlGroup, GlassLayoutDirection, GlassToolbar};
+
+fn places(navigation: GlassControlGroup) -> GlassAdaptiveToolbar {
+    GlassToolbar::titled("places", "Places")
+        .layout_direction(GlassLayoutDirection::RightToLeft)
+        .leading_inset(glassloom::gpui::px(96.))
+        .trailing()
+        .group(navigation)
+}
+```
+
+The direction defaults to `LeftToRight`. Standalone `GlassControlGroup`, `GlassToolbarGroup`, `GlassToolbar` and `GlassMenu` also accept `.layout_direction(...)`. Supply localized strings and any directional artwork in the app. A plain toolbar places its children in reading order. Set the direction on any custom children that need their own layout.
+
+Try the [direction replay](research.md#right-to-left-toolbars) with `-- --direction-study`. Press F5 to narrow the pane and Space to open More. Press Down, Left and Down to reach Share, skipping disabled Copy. Press F1 twice to switch directions while the submenu remains open. F7 returns Share to the toolbar with focus.
 
 Resize the [Places example](https://github.com/cloakyard/glassloom/blob/dev/crates/glassloom/examples/adaptive_toolbar/scene.rs) and try the same action in both locations. Add `-- --study` for the fixed pane widths used in the [desktop comparison](research.md#adaptive-toolbar-commands). Add `-- --resize-study` to resize the example window automatically, print each sampled toolbar and exit. Use a desktop that permits the window to request its client size at 1× scale.
 
@@ -1541,7 +1559,7 @@ GlassMenu::new("layers", "Layers")
 
 Each panel inherits the same glass strength, window calibration, accent and opaque fallback. The active row uses the accent. Ancestor rows turn gray so you can follow the path back.
 
-Pause on a submenu with the arrow keys or type its prefix to preview the child. The default delay is 200 ms. Use `.submenu_delay(Some(std::time::Duration::from_millis(150)))` to change it, or `.submenu_delay(None)` to require explicit keyboard entry. While previewing, Down moves to the next available sibling. Right or Return enters the child immediately and selects the first available command. Left and Escape return one level without previewing the same branch again. Selecting a command closes every panel before the action runs.
+Pause on a submenu with the arrow keys or type its prefix to preview the child. The default delay is 200 ms. Use `.submenu_delay(Some(std::time::Duration::from_millis(150)))` to change it, or `.submenu_delay(None)` to require explicit keyboard entry. While previewing, Down moves to the next available sibling. In left-to-right layouts, Right enters the child and Left returns one level. With `.layout_direction(GlassLayoutDirection::RightToLeft)`, Left enters and Right returns. The keys follow reading direction even when the panel must open on the opposite side to fit the window. Return enters the child and selects the first available command. Escape returns one level without immediately previewing the branch again. Selecting a command closes every panel before the action runs.
 
 Hover opens a branch immediately. You can hold the trigger, move through the open panels and release over a command. When moving diagonally toward an open panel, you can cross adjacent rows without closing the panel. Pause over another row to select it.
 
