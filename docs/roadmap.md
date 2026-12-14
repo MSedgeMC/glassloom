@@ -1,9 +1,9 @@
 ## Where the project stands
 
 <!-- progress:start -->
-**[SwiftUI component parity](components.md)** · 0 of 134 verified on all three platforms. 89 partial and 45 planned.
+**[SwiftUI component parity](components.md)** · 0 of 134 verified on all three platforms. 95 partial and 39 planned.
 
-402 of 402 component–platform pairs still need verification (100.0% pending). 267 have evidence (66.4%), including 0 verified. 135 have no recorded comparison.
+402 of 402 component–platform pairs still need verification (100.0% pending). 279 have evidence (69.4%), including 0 verified. 123 have no recorded comparison.
 
 **1.0 must-haves** · 0 of 45 components verified on all three platforms. 135/135 pairs have evidence (100.0%). 135 pairs still need verification.
 
@@ -214,6 +214,10 @@ The [shape study](research.md#shape-outlines-and-glass) compares six filled shap
 [Scrolling and grid placement](research.md#scrolling-and-grid-placement) covers fixed-size lazy stacks and grids on both axes, index jumps, clipped cells, explicit rows and a two-column span. The Mac and Linux runs matched all 200 pointer targets. [Windows](research.md#windows-layout-and-range-controls) matched another 40 and restored the original grid in both appearances. Mac also matched a 48 pt wheel step and reversal. [Wheel input behind glass](research.md#wheel-input-behind-glass) adds eager variable-size content, 40 Mac direction checks and settled Linux wheel steps through all three materials. [Nested wheel routing](research.md#nested-wheel-routing) matches all 54 precise SwiftUI positions for both vertical and horizontal pages in light and dark. Linux matched 432 precise Wayland positions and 136 discrete X11 positions. Open work includes phased trackpad handoff, input-to-display latency, momentum, variable-size lazy collections, adaptive tracks, focus and accessibility across recycled cells, and Windows wheel behavior.
 
 [Pinned bars and inspector resizing](research.md#pinned-bars-and-inspector-resizing) adds an editable palette with scroll anchors, wheel input over controls, adjustable edges and a trailing inspector. Next, compare the soft and hard edges on a Mac with transparency enabled and measure the native divider, focus return and compact presentation.
+
+### Application commands
+
+[Field Notes](research.md#commands-in-field-notes) shares actions across glass menus, toolbar controls and shortcuts. Linux and Windows recordings cover named menus, group placement, sidebar and inspector toggles, toolbar customization and focused text editing. Native macOS validation, switching windows, spoken feedback and shortcut localization remain open.
 
 ### Popovers and color editing
 

@@ -2,15 +2,15 @@
 
 <!-- Generated from swiftui-components.json by scripts/progress.py --write. -->
 
-**0 of 134 verified on all three platforms. 89 partial and 45 planned.**
+**0 of 134 verified on all three platforms. 95 partial and 39 planned.**
 
-402 of 402 component–platform pairs still need verification (100.0% pending). 267 have evidence (66.4%), including 0 verified. 135 have no recorded comparison.
+402 of 402 component–platform pairs still need verification (100.0% pending). 279 have evidence (69.4%), including 0 verified. 123 have no recorded comparison.
 
 | Platform | Verified | Partial | Planned | Still to verify |
 | --- | ---: | ---: | ---: | ---: |
 | macOS | 0 | 89 | 45 | 134 |
-| Linux | 0 | 89 | 45 | 134 |
-| Windows | 0 | 89 | 45 | 134 |
+| Linux | 0 | 95 | 39 | 134 |
+| Windows | 0 | 95 | 39 | 134 |
 
 Each target needs a separate check on each desktop OS. Partial results stay open. These counts measure verification coverage. The time needed varies by control and platform.
 
@@ -29,8 +29,8 @@ Must have covers the desktop workflows required for 1.0. Good to have can ship a
 | Priority | Components | Verified on all three | Pairs with evidence | Pairs still open |
 | --- | ---: | ---: | ---: | ---: |
 | Must have | 45 | 0 | 135/135 | 135 |
-| Good to have | 53 | 0 | 114/159 | 159 |
-| Post-1.0 | 36 | 0 | 18/108 | 108 |
+| Good to have | 53 | 0 | 122/159 | 159 |
+| Post-1.0 | 36 | 0 | 22/108 | 108 |
 
 ## Glass and grouping
 
@@ -90,12 +90,12 @@ Must have covers the desktop workflows required for 1.0. Good to have can ship a
 | --- | --- | --- | --- | --- | --- | --- |
 | [`Menu`](https://developer.apple.com/documentation/swiftui/menus-and-commands) | Must have | `GlassMenu` | [Partial](../evidence/interaction/menu/results.json) | [Partial](../evidence/interaction/atspi/controls.json) | [Partial](../evidence/interaction/menu/windows/light/results.json) | Compare submenus, opening motion, press-through selection, dismissal and spoken feedback for disabled items. |
 | [`contextMenu`](https://developer.apple.com/documentation/swiftui/menus-and-commands) | Must have | `GlassMenu` | [Partial](../evidence/interaction/library-actions/results.json) | [Partial](../evidence/interaction/library-actions/linux/light/results.json) | [Partial](../evidence/interaction/library-actions/windows/light/results.json) | Compare offscreen and scrolling anchors, long press, submenus, previews, assistive invocation and dismissal. |
-| [`CommandMenu`](https://developer.apple.com/documentation/swiftui/menus-and-commands) | Good to have | — | Planned | Planned | Planned | Match named application menus, command availability and shortcuts. |
-| [`CommandGroup`](https://developer.apple.com/documentation/swiftui/menus-and-commands) | Good to have | — | Planned | Planned | Planned | Verify insertion, replacement, standard commands and keyboard equivalents. |
-| [`SidebarCommands`](https://developer.apple.com/documentation/swiftui/menus-and-commands) | Good to have | — | Planned | Planned | Planned | Toggle sidebar visibility from the menu and restore focus. |
-| [`InspectorCommands`](https://developer.apple.com/documentation/swiftui/menus-and-commands) | Post-1.0 | — | Planned | Planned | Planned | Match inspector visibility, menu state and shortcuts. |
-| [`ToolbarCommands`](https://developer.apple.com/documentation/swiftui/menus-and-commands) | Post-1.0 | — | Planned | Planned | Planned | Match toolbar visibility and customization commands. |
-| [`TextEditingCommands`](https://developer.apple.com/documentation/swiftui/menus-and-commands) | Good to have | — | Planned | Planned | Planned | Route undo, clipboard and selection to the focused editor. |
+| [`CommandMenu`](https://developer.apple.com/documentation/swiftui/menus-and-commands) | Good to have | `GlassCommandMenu` | Planned | [Partial](../evidence/interaction/notebook/linux/results.json) | [Partial](../evidence/interaction/notebook/windows/results.json) | Compare native menu validation, shortcuts, localization and changes of active window. |
+| [`CommandGroup`](https://developer.apple.com/documentation/swiftui/menus-and-commands) | Good to have | `GlassCommandGroup` | Planned | [Partial](../evidence/interaction/notebook/linux/results.json) | [Partial](../evidence/interaction/notebook/windows/results.json) | Check insertion and replacement alongside host and system groups on macOS. |
+| [`SidebarCommands`](https://developer.apple.com/documentation/swiftui/menus-and-commands) | Good to have | `GlassCommandGroup::sidebar` | Planned | [Partial](../evidence/interaction/notebook/linux/results.json) | [Partial](../evidence/interaction/notebook/windows/results.json) | Check native labels and focus after hiding a sidebar with a focused row. |
+| [`InspectorCommands`](https://developer.apple.com/documentation/swiftui/menus-and-commands) | Post-1.0 | `GlassCommandGroup::inspector` | Planned | [Partial](../evidence/interaction/notebook/linux/results.json) | [Partial](../evidence/interaction/notebook/windows/results.json) | Compare visibility commands, restoration and focus in narrow windows. |
+| [`ToolbarCommands`](https://developer.apple.com/documentation/swiftui/menus-and-commands) | Post-1.0 | `GlassCommandGroup::toolbar` | Planned | [Partial](../evidence/interaction/notebook/linux/results.json) | [Partial](../evidence/interaction/notebook/windows/results.json) | Compare native customization, reordering and saved layouts across launches. |
+| [`TextEditingCommands`](https://developer.apple.com/documentation/swiftui/menus-and-commands) | Good to have | `GlassCommandMenu::edit` | Planned | [Partial](../evidence/interaction/notebook/linux/results.json) | [Partial](../evidence/interaction/notebook/windows/results.json) | Check system clipboard formats, input methods, assistive editing and multiple windows. |
 | [`TextFormattingCommands`](https://developer.apple.com/documentation/swiftui/menus-and-commands) | Post-1.0 | — | Planned | Planned | Planned | Compare font, alignment and attribute commands on mixed selections. |
 | [`ImportFromDevicesCommands`](https://developer.apple.com/documentation/swiftui/menus-and-commands) | Post-1.0 | — | Planned | Planned | Planned | Map available device import actions and unavailable states to host capabilities. |
 

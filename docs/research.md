@@ -2848,6 +2848,12 @@ On macOS 27.2.1, [two dark drag recordings](../evidence/interaction/switch/drag-
 
 Run `./scripts/compare-linux --switch --first-press` in both appearances with `--startup`, `--immediate`, `--submit`, `--startup-turn` and no extra flag. Regrade the 40 windows and eight earlier stress cases with `python3 scripts/verify-switch-lift.py evidence/interaction/switch/lens --specialized --check-recorded`. Add `--video` for the [light](../evidence/interaction/switch/lens/light.mp4) and [dark](../evidence/interaction/switch/lens/dark.mp4) quarter-speed clips. These pair the archived SwiftUI press with the earlier and current 2× X11 runs after mapping.
 
+### Commands in Field Notes
+
+The [example](../crates/glassloom/examples/notebook/scene.rs) routes one set of typed actions through the focused GPUI window. Pin Note enables Archive Copy. Mark Draft is inserted after an empty New group and Save Snapshot replaces Print. Removing the pin button leaves its menu and key equivalent active. The preview starts 132 pt down, moves to 80 pt with the toolbar hidden and to 172 pt during customization.
+
+[Recordings and checks](../evidence/interaction/notebook/README.md) cover 46 states in eight Linux and two Windows configurations. All Linux accessibility traces show Cut targeting Title, Undo restoring its selection, and Paste replacing Location. Focus moves to Glass strength when the inspector opens and returns to Title on close. Windows checks use the visible result and window observations. The example uses a private clipboard, one window and a single keyboard layout. Native menu validation, assistive speech and hardware rendering need separate evidence.
+
 ### Desktop glass menu
 
 The [SwiftUI reference](../reference/interaction/MenuReference.swift) uses a four-command `Menu` with button menu style and glass button style. It sits over a solid teal background in a 360 × 340 pt window. The trigger draws like a compact rounded rectangle. Opening it darkens the trigger in Aqua and brightens it in Dark Aqua. A separate native popup appears below it. GPUI draws the [same menu](../crates/glassloom/src/menu.rs) in a deferred layer within the app window.

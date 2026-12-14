@@ -1,0 +1,82 @@
+---
+const captures = import.meta.glob<string>("../../../evidence/interaction/notebook/{windows/{light,dark},linux/wayland/{light,dark}/1}/{notebook,enabled,last,archived,file,snapshot,sidebar,hidden,restored,inspect,view,unavailable,custom,removed,cut-choice,cut,undo-choice,revert,second,paste}.png",
+  { eager: true, query: "?url", import: "default" });
+const changes = [
+  ["Pin", "notebook", "enabled", "Pin Note turns the preview orange and enables Archive Copy. Look at the second item in Notebook."],
+  ["Archive", "last", "archived", "Archive Copy adds the current note to the sidebar. Focus returns to Title."],
+  ["File", "file", "snapshot", "Mark Draft follows the New group. Save Snapshot replaces Print and uses its shortcut. The saved text appears below Location."],
+  ["Sidebar", "sidebar", "hidden", "Hiding the sidebar gives the note the full width of the window."],
+  ["Inspector", "restored", "inspect", "Opening the inspector moves focus to Glass strength. This slider adjusts the menus and toolbar controls together."],
+  ["Toolbar", "view", "unavailable", "Hide the toolbar and open View again. Customize Toolbar is now disabled."],
+  ["Customize", "custom", "removed", "Removing the pin button leaves Details in the toolbar. The Notebook command remains available."],
+  ["Cut", "cut-choice", "cut", "Cut clears the selected title in the editor and preview. The Location field stays intact."],
+  ["Undo", "undo-choice", "revert", "Undo restores both the title and its selection."],
+  ["Paste", "second", "paste", "After copying North, paste replaces Lake in the second field. The title stays intact."],
+] as const;
+const hosts = [["wayland", "Linux · Wayland"], ["windows", "Windows"]] as const;
+---
+<section id="notebook" tabindex="-1" class="measurement-study">
+  <h2>Commands in Field Notes</h2>
+  <p>Compare the same window before and after a command. Follow the active selection as you edit the note or change its workspace.</p>
+  <fieldset class="picker">
+    <legend>Command</legend>
+    <div class="air-segments">
+      {changes.map(([title, key]) => <label class="air-segment">
+        <input type="radio" name="note-command" value={key} checked={key === "notebook"} /><span>{title}</span>
+      </label>)}
+    </div>
+  </fieldset>
+  <fieldset class="picker">
+    <legend>Recorded on</legend>
+    <div class="air-segments">
+      {hosts.map(([key, title]) => <label class="air-segment">
+        <input type="radio" name="note-platform" value={key} checked={key === "wayland"} /><span>{title}</span>
+      </label>)}
+    </div>
+  </fieldset>
+  {(["light", "dark"] as const).map(theme => (
+    <figure class={"capture-" + theme}>
+      <div class="pair">
+        {["Before", "After"].map((caption, side) => <div>
+          <strong>{caption}</strong>
+          {hosts.map(([host, os]) => changes.map(([title, before, after, description]) => {
+            const folder = host === "windows" ? "windows/" + theme : "linux/wayland/" + theme + "/1";
+            const step = side ? after : before;
+            const src = captures["../../../evidence/interaction/notebook/" + folder + "/" + step + ".png"];
+            if (!src) throw new Error("Missing Field Notes capture " + folder + "/" + step);
+            return <img data-host={host} data-frame={before} data-step={step} width="800" height="460"
+              alt={os + " in " + theme + " mode. " + caption + " " + title + ". " + description}
+              src={src} loading="lazy" />;
+          }))}
+        </div>)}
+      </div>
+      <figcaption>
+        {changes.map(([, key, , description]) => <span data-frame={key}>{description}</span>)}
+        <span class="study-links">
+          <a href={"/source/notebook-focus-" + theme + ".txt"}>Linux focus and selections</a>
+          <a href="/source/notebook-windows.txt">Windows results</a>
+          <a href="/source/notebook.rs.txt">Field Notes source</a>
+          <a href="/docs/add-a-glass-menu/#route-application-commands">Use commands</a>
+        </span>
+      </figcaption>
+    </figure>
+  ))}
+</section>
+<style>
+  .air-segments { flex-wrap: wrap; }
+  .pair { display: grid; gap: var(--air-space-16); grid-template-columns: repeat(auto-fit, minmax(min(100%, 19rem), 1fr)); }
+  .pair strong { display: block; font-size: var(--air-text-label); margin-block-end: var(--air-space-8); }
+  .pair img { display: block; width: 100%; height: auto; border-radius: var(--air-radius-control); }
+  #notebook:not(:has([value="wayland"]:checked)) [data-host="wayland"],
+  #notebook:not(:has([value="windows"]:checked)) [data-host="windows"],
+  #notebook:not(:has([value="notebook"]:checked)) [data-frame="notebook"],
+  #notebook:not(:has([value="last"]:checked)) [data-frame="last"],
+  #notebook:not(:has([value="file"]:checked)) [data-frame="file"],
+  #notebook:not(:has([value="sidebar"]:checked)) [data-frame="sidebar"],
+  #notebook:not(:has([value="restored"]:checked)) [data-frame="restored"],
+  #notebook:not(:has([value="view"]:checked)) [data-frame="view"],
+  #notebook:not(:has([value="custom"]:checked)) [data-frame="custom"],
+  #notebook:not(:has([value="cut-choice"]:checked)) [data-frame="cut-choice"],
+  #notebook:not(:has([value="undo-choice"]:checked)) [data-frame="undo-choice"],
+  #notebook:not(:has([value="second"]:checked)) [data-frame="second"] { display: none; }
+</style>

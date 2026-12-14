@@ -1721,6 +1721,35 @@ python3 scripts/verify-menu.py evidence/interaction/menu/linux/dark --linux dark
 GLASS_APPEARANCE=dark ./scripts/compare-linux --menu
 ```
 
+### Route application commands
+
+Use one command set for keyboard shortcuts, a window’s glass menus and the macOS menu bar. Keep the application state in the window or editor that handles the action. For example, a note can be archived only while pinned.
+
+```rust
+use glassloom::{GlassCommand, GlassCommandGroup, GlassCommandMenu, GlassCommands, gpui};
+
+gpui::actions!(notes, [PinNote, ArchiveCopy]);
+
+fn note_commands() -> GlassCommands {
+    let notebook = GlassCommandMenu::new("Notebook").group(
+        GlassCommandGroup::new("note")
+            .item(GlassCommand::shortcut("Pin Note", PinNote, "shift-cmd-p", "ctrl-shift-p"))
+            .item(GlassCommand::shortcut("Archive Copy", ArchiveCopy, "shift-cmd-k", "ctrl-shift-k")),
+    );
+    GlassCommands::new([notebook, GlassCommandMenu::edit(), GlassCommandMenu::view()]).unwrap()
+}
+```
+
+Call `commands.bind_keys(cx)` once at startup. Use one valid GPUI keystroke per platform family. The command set rejects repeated menu titles, repeated group IDs within a menu and duplicate keys on the current platform. Keep a clone of the set for each window. Render each menu with `menu.trigger(("command", index)).strength(strength)`. The triggers and panels use the existing `GlassMenu` implementation. On macOS, append each `menu.native_menu()` to the host’s application menus, then pass the entire list to `cx.set_menus`. Keep the application menu with Quit first.
+
+Attach `.on_action` listeners on the focused path. Register the Archive Copy listener only when the note is pinned. Notify after changing the pin so the next menu opening sees the new handlers. The glass menu takes a snapshot of availability when it opens. A pointer opening from a field preserves its focus handle. Choosing a command restores the rendered target and checks availability again before dispatch. Moving focus to the trigger itself first changes the target.
+
+- Use `.place(anchor, GlassCommandPlacement::After, group)` to extend a menu. `Before` and `Replace` use the same anchor. Replacement preserves the anchor ID and removes the old bindings from the new definition. Finish composing before binding keys.
+- Handle `commands::ToggleSidebar`, `ToggleInspector`, `ToggleToolbar` and `CustomizeToolbar` in the view that owns those controls. For a custom Window menu, combine `GlassCommandGroup::sidebar()`, `inspector()` and `toolbar()` in any order.
+- The Edit menu routes Undo, Redo, Cut, Copy, Paste and Select All to the focused field or search control. Marked text suspends these handlers. Masked input never exports text or stores undo history. Paste checks the clipboard on activation.
+
+Run the [Field Notes example](../crates/glassloom/examples/notebook/scene.rs) with `cargo run --locked -p glassloom --example notebook` from the development checkout. The two fields share a private clipboard. Try selecting the title, cutting it from Edit and pressing Command+Z on Mac or Ctrl+Z elsewhere. Open the inspector and adjust Glass strength to change the menu and toolbar controls together. [Compare recorded commands](research.md#commands-in-field-notes)
+
 ## Present a confirmation sheet
 
 Keep an `Option<GlassSheet>` and a stable opener `FocusHandle` in your view. Give the opener that handle with `.track_focus(&self.opener)`. In the opening action, create one presentation and notify the view.

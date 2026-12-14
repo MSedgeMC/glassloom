@@ -744,6 +744,37 @@ async function checkStudyFrames(page, appearance, id, steps) {
   return active.locator("a").evaluateAll(nodes => nodes.map(a => a.href));
 }
 
+async function checkNotebook(page, appearance) {
+  const study = page.locator("#notebook");
+  const active = study.locator("figure:visible");
+  assert(await active.evaluate((figure, theme) => figure.classList.contains("capture-" + theme), appearance));
+  for (const host of ["windows", "wayland"]) {
+    await study.locator(`input[value="${host}"]`).check();
+    for (const [before, after] of [
+      ["notebook", "enabled"], ["last", "archived"], ["file", "snapshot"],
+      ["sidebar", "hidden"], ["restored", "inspect"], ["view", "unavailable"],
+      ["custom", "removed"], ["cut-choice", "cut"], ["undo-choice", "revert"], ["second", "paste"],
+    ]) {
+      await study.locator(`input[value="${before}"]`).check();
+      const images = active.locator("img:visible");
+      assert.deepEqual(await images.evaluateAll(nodes => nodes.map(n => [n.dataset.host, n.dataset.step])),
+        [[host, before], [host, after]]);
+      assert.deepEqual(await active.locator("figcaption [data-frame]:visible").evaluateAll(nodes => nodes.map(n => n.dataset.frame)), [before]);
+      for (const image of await images.all()) await decodeCapture(image);
+    }
+  }
+  const links = await active.locator("a").evaluateAll(nodes => nodes.map(a => a.href));
+  const tree = await (await page.request.get(links[0])).json();
+  const focused = step => tree.find(row => row.step === step).controls.find(c => c.focused);
+  assert.equal(focused("inspect").name, "Glass strength");
+  assert.deepEqual(focused("revert").selection, [0, 5]);
+  assert.equal(focused("paste").value, "North");
+  const windows = await (await page.request.get(links[1])).json();
+  assert(windows[appearance].changedAreaPt2.paste >= 12);
+  assert((await (await page.request.get(links[2])).text()).includes("GlassCommandPlacement"));
+  assert((await (await page.request.get(links[3])).text()).includes('id="route-application-commands"'));
+}
+
 async function checkPalette(page, appearance) {
   const links = await checkStudyFrames(page, appearance, "#palette",
     ["below", "moved", "above", "right", "left", "start", "red", "half", "clear"]);
@@ -1354,6 +1385,7 @@ async function checkCaptures(page) {
       assert.equal(report.max_offset_error, 0);
       assert.equal(report.viewport_height - report.states.projects.windows.highlight_bottom, 10);
     }
+    await checkNotebook(page, appearance);
     await checkPalette(page, appearance);
     await checkScrollBars(page, appearance);
     const collections = page.locator("#collection-layout");
