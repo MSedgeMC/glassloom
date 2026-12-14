@@ -17,6 +17,8 @@ pub(crate) use document::Document;
 use format::Formats;
 pub use format::{GlassTextAttributes, GlassTextFormattingCommand, GlassTextSpan};
 mod history;
+mod snapshot;
+pub use snapshot::{GlassTextDocument, GlassTextDocumentError};
 #[cfg(any(target_os = "windows", test))]
 mod text_units;
 #[cfg(target_os = "windows")]
@@ -120,6 +122,14 @@ impl Editor {
                     self.formats.clone(),
                     &mut next,
                 );
+            }
+            self.formats = next;
+        } else if let Some(next) = formats
+            && self.formats != next
+        {
+            // Pasting the same letters with different attributes is an edit.
+            if let Some(history) = &mut self.history {
+                history.format(target.clone(), self.formats.clone(), next.clone());
             }
             self.formats = next;
         }

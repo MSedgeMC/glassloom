@@ -79,10 +79,11 @@ impl Editor {
                 return false;
             }
             EditCommand::Cut | EditCommand::Copy => {
-                let text = self.text[self.selection()].to_owned();
                 match clipboard {
-                    Some(board) => board.set_text(Some(text)),
-                    None => cx.write_to_clipboard(ClipboardItem::new_string(text)),
+                    Some(board) => board.copy_from(self),
+                    None => cx.write_to_clipboard(ClipboardItem::new_string(
+                        self.text[self.selection()].to_owned(),
+                    )),
                 }
                 if matches!(command, EditCommand::Copy) {
                     return false;
@@ -90,11 +91,10 @@ impl Editor {
                 self.replace_separately("");
             }
             EditCommand::Paste => {
-                let value = match clipboard {
-                    Some(board) => board.text(),
-                    None => cx.read_from_clipboard().and_then(|item| item.text()),
-                };
-                let Some(value) = value else {
+                if let Some(board) = clipboard {
+                    return board.paste_into(self);
+                }
+                let Some(value) = cx.read_from_clipboard().and_then(|item| item.text()) else {
                     return false;
                 };
                 self.replace_separately(&value);

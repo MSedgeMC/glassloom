@@ -1,4 +1,4 @@
-//! Plain text editing and single-line fields. Masking limits disclosure in rendering and editing.
+//! Styled documents and single-line fields. Masking limits disclosure in rendering and editing.
 //! It does not provide OS secure keyboard entry or protected memory.
 use crate::{
     GlassSurface, GlassTextFormattingCommand,
@@ -55,14 +55,38 @@ pub struct GlassFieldSubmit;
 /// Opt-in app-local clipboard. Pass clones to fields that may share selections.
 /// Fields without an override use GPUI's system clipboard.
 #[derive(Clone, Default)]
-pub struct GlassFieldClipboard(Rc<RefCell<Option<String>>>);
+pub struct GlassFieldClipboard(Rc<RefCell<Option<ClipboardContent>>>);
+
+enum ClipboardContent {
+    Plain(String),
+    Styled(crate::GlassTextDocument),
+}
 
 impl GlassFieldClipboard {
     pub fn text(&self) -> Option<String> {
-        self.0.borrow().clone()
+        self.0.borrow().as_ref().map(|item| match item {
+            ClipboardContent::Plain(s) => s.clone(),
+            ClipboardContent::Styled(doc) => doc.text().to_owned(),
+        })
     }
     pub fn set_text(&self, text: Option<String>) {
-        *self.0.borrow_mut() = text;
+        *self.0.borrow_mut() = text.map(ClipboardContent::Plain);
+    }
+    pub(crate) fn copy_from(&self, editor: &Editor) {
+        let range = editor.selection();
+        *self.0.borrow_mut() = Some(if editor.document.is_some() {
+            ClipboardContent::Styled(editor.snapshot(range))
+        } else {
+            ClipboardContent::Plain(editor.text[range].to_owned())
+        });
+    }
+    pub(crate) fn paste_into(&self, editor: &mut Editor) -> bool {
+        match self.0.borrow().as_ref() {
+            Some(ClipboardContent::Plain(s)) => editor.replace_separately(s),
+            Some(ClipboardContent::Styled(doc)) => editor.paste_document(doc),
+            None => return false,
+        }
+        true
     }
 }
 
@@ -88,7 +112,17 @@ impl<const L: bool> GlassField<false, L> {
     }
 }
 impl GlassTextEditor {
-    /// Non-plain spans in UTF-8 byte order. The clipboard exports plain text.
+    /// Take an owned snapshot. The snapshot excludes selection and undo history.
+    pub fn document(&self) -> crate::GlassTextDocument {
+        self.editor.snapshot(0..self.editor.text.len())
+    }
+    /// Open a validated document, replacing any composition and undo history.
+    /// The caret starts at the end, as for `set_text`.
+    pub fn set_document(&mut self, document: crate::GlassTextDocument, cx: &mut Context<Self>) {
+        self.editor.open_document(document);
+        self.refresh(cx);
+    }
+    /// Non-plain spans in UTF-8 byte order. The system clipboard exports plain text.
     pub fn spans(&self) -> &[crate::GlassTextSpan] {
         &self.editor.formats.spans
     }

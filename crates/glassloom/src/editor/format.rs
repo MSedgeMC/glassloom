@@ -37,7 +37,11 @@ pub(crate) struct Formats {
     pub(crate) align: TextAlign,
 }
 
-fn push(out: &mut Vec<GlassTextSpan>, bytes: Range<usize>, attributes: GlassTextAttributes) {
+pub(super) fn push(
+    out: &mut Vec<GlassTextSpan>,
+    bytes: Range<usize>,
+    attributes: GlassTextAttributes,
+) {
     if bytes.is_empty() || attributes == Default::default() {
         return;
     }
@@ -55,7 +59,11 @@ impl Formats {
     pub(super) fn memory(&self) -> usize {
         self.spans.len() * std::mem::size_of::<GlassTextSpan>()
     }
-    fn visit(&self, range: Range<usize>, mut f: impl FnMut(Range<usize>, GlassTextAttributes)) {
+    pub(super) fn visit(
+        &self,
+        range: Range<usize>,
+        mut f: impl FnMut(Range<usize>, GlassTextAttributes),
+    ) {
         let mut at = range.start;
         let i = self.spans.partition_point(|s| s.bytes.end <= at);
         for span in &self.spans[i..] {
