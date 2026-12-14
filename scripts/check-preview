@@ -394,3 +394,5 @@ for hz in (60, 120):
     missed = sum(r["estimated_missed_slots"] for r in group)
     print(f"{hz} Hz · {within}/{len(group)} runs within p95 budget · {idle} idle submissions · {missed} estimated missed intervals")
 PY
+"$python" scripts/verify-scroll-bars.py
+"$python" scripts/measure-scroll-bars.py

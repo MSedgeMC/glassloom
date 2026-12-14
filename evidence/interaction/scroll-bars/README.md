@@ -24,10 +24,11 @@ On the Mac reference, Reduce Transparency and Reduce Motion were on. At the cent
 
 ## Measurements and reproduction
 
-The [Linux](linux/results.json) and [Windows](windows/results.json) reports measure painted row boundaries against the [native frames](swiftui/light/frames.json). The largest difference was 0.4 pt on 1.25× X11. For each background the report measures the mean absolute RGB difference from Hidden in a strip from x = 150 to 210 pt across both bars. This measures how much the effect changes the backdrop within one renderer. It is independent of the native geometry comparison.
+The [Mac](mac/results.json), [Linux](linux/results.json) and [Windows](windows/results.json) reports measure painted row boundaries against the [native frames](swiftui/light/frames.json). The largest difference was 0.4 pt on 1.25× X11. The other eleven runs matched all six measured row boundaries. For each background the report measures the mean absolute RGB difference from Hidden in a strip from x = 150 to 210 pt across both bars. This measures how much the effect changes the backdrop within one renderer. It is independent of the native geometry comparison.
 
 - Linux used Mesa llvmpipe on Xvfb at 1×, 1.25×, 1.5× and 2× in light mode and private Sway sessions at 1× and 2× in both appearances. The four black first readbacks on X11 are retained separately. The 47 settled frames per run include [AT-SPI roles, focus and values](linux/wayland/light/1/tree.json). The [driver](../../../ports/linux/scroll_bars.py) uses a private display and accessibility bus.
 - [Windows Server 2022](https://github.com/cloakyard/glassloom/actions/runs/49282210923) ran the D3D11 example at 96 DPI in both appearances. Each run has 31 frames and [window observations](windows/light/observations.json).
+- [Glassloom on macOS](https://github.com/cloakyard/glassloom/actions/runs/49282938570) ran on Apple silicon at 1× with the [same accessibility preferences](mac/light/conditions.json). The grader excludes the 32 pt title bar from each of the 31 frames per appearance. Both edge differences from Hidden measured zero.
 - [SwiftUI on macOS 26.7.3](https://github.com/cloakyard/glassloom/actions/runs/49278795065/attempts/2) recorded nine states per appearance at 1×. The native geometry callbacks and the rendered swatches are checked independently.
 
 Run these commands from the repository root with Pillow and NumPy installed.
