@@ -17,7 +17,9 @@ pub use animation::{
 mod alert_scene;
 pub use alert_scene::GlassAlertScene;
 mod adaptive;
+mod arrangement;
 pub use adaptive::{GlassGeometry, GlassGeometryReader, GlassViewThatFits};
+pub use arrangement::{GlassArrangementFrames, GlassArrangementPlacement, GlassArrangementView};
 mod calendar;
 pub use calendar::{
     GlassCalendarLabels, GlassCalendarPicker, GlassCalendarSize, GlassDate, GlassDatePicker,
