@@ -1,0 +1,138 @@
+import AppKit
+import SwiftUI
+
+@MainActor @Observable private final class Notebook {
+    var title = "North"
+    var note = "Lake"
+    var pinned = false
+    var count = 0
+    var inspector = false
+    var columns = NavigationSplitViewVisibility.all
+    var recording = false
+
+    func record() async throws {
+        guard !recording else { return }
+        recording = true
+        NSApp.activate(ignoringOtherApps: true)
+        try await Task.sleep(for: .seconds(1))
+        let root = URL(fileURLWithPath: CommandLine.arguments[1])
+        let window = NSApp.windows.first { $0.title == "Field Notes" } ?? NSApp.mainWindow!
+        var frames = [[String: Any]]()
+        func pause() async throws { try await Task.sleep(for: .milliseconds(550)) }
+        func menus() -> [NSMenu] {
+            NSApp.mainMenu!.items.compactMap(\.submenu).filter {
+                ["File", "Edit", "View", "Notebook"].contains($0.title)
+            }
+        }
+        func perform(_ menu: String, _ terms: [String]) {
+            guard let m = menus().first(where: { $0.title == menu }) else { return }
+            m.update()
+            if let i = m.items.firstIndex(where: { item in
+                terms.contains { item.title.localizedCaseInsensitiveContains($0) }
+                && !item.title.contains("Customize") && !item.isHidden && item.isEnabled
+            }) {
+                print("Applying", m.title, m.items[i].title)
+                m.performActionForItem(at: i)
+            }
+        }
+        func sample(_ name: String) async throws {
+            try await pause()
+            var groups = [String: [[String: Any]]]()
+            for menu in menus() {
+                menu.update()
+                groups[menu.title] = menu.items.filter { !$0.isHidden }.map { item -> [String:Any] in
+                    let flags = item.keyEquivalentModifierMask
+                    return ["title": item.title, "divider": item.isSeparatorItem, "enabled": item.isEnabled,
+                            "key": item.keyEquivalent, "command": flags.contains(.command),
+                            "shift": flags.contains(.shift), "control": flags.contains(.control),
+                            "option": flags.contains(.option)]
+                }
+            }
+            let editor = window.firstResponder as? NSTextView
+            let selection = editor?.selectedRange()
+            let frame: [String: Any] = [
+                "step": name, "menus": groups, "title": title, "note": note, "count": count,
+                "pinned": pinned, "inspector": inspector, "sidebar": columns != .detailOnly,
+                "toolbar": window.toolbar?.isVisible ?? false, "selection": selection?.length ?? -1,
+                "active": window.isKeyWindow, "scale": window.backingScaleFactor,
+                "os": ProcessInfo.processInfo.operatingSystemVersionString,
+                "reduced": NSWorkspace.shared.accessibilityDisplayShouldReduceTransparency
+            ]
+            frames.append(frame)
+            try JSONSerialization.data(withJSONObject: frames, options: [.prettyPrinted, .sortedKeys])
+                .write(to: root.appendingPathComponent("frames.json"))
+            let host = try await ControlRecording(windowID: window.windowNumber, scale: window.backingScaleFactor)
+            try await host.capture(to: root.appendingPathComponent(name + ".png"))
+        }
+        try await sample("start")
+        for (name, menu, target) in [
+            ("pinned", "Notebook", "Pin Note"), ("sent", "Notebook", "Archive Copy"),
+            ("insert", "File", "Mark Draft"), ("replace", "File", "Save Snapshot"),
+            ("hide", "View", "Sidebar"), ("show", "View", "Sidebar"),
+            ("inspect", "View", "Inspector"), ("close", "View", "Inspector"),
+            ("bare", "View", "Toolbar"), ("tools", "View", "Toolbar"),
+            ("select", "Edit", "Select All"), ("copy", "Edit", "Copy"),
+            ("cut", "Edit", "Cut"), ("undo", "Edit", "Undo"),
+            ("redo", "Edit", "Redo"), ("paste", "Edit", "Paste")
+        ] {
+            perform(menu, [target])
+            try await sample(name)
+        }
+    }
+}
+
+@main private struct NotebookReference: App {
+    @State private var book = Notebook()
+    @FocusState private var editing: Bool
+    init() {
+        NSApplication.shared.setActivationPolicy(.regular)
+        NSApp.appearance = NSAppearance(named: .aqua)
+    }
+    var body: some Scene {
+        Window("Field Notes", id: "notes") {
+            @Bindable var model = book
+            NavigationSplitView(columnVisibility: $model.columns) {
+                List { Text("Field Notes"); Text("Drafts") }
+                    .navigationSplitViewColumnWidth(175)
+            } detail: {
+                VStack(alignment: .leading, spacing: 18) {
+                    Text("Field Notes").font(.title2)
+                    TextField("Title", text: $model.title).focused($editing)
+                    TextField("Location", text: $model.note)
+                    Text("\(book.pinned ? "Pinned" : "Draft") · \(book.count) actions")
+                }.frame(maxWidth: .infinity).padding(24)
+            }
+            .inspector(isPresented: $model.inspector) {
+                Text("Note details").inspectorColumnWidth(185)
+            }
+            .toolbar(id: "notebook") {
+                ToolbarItem(id: "pin") { Button("Pin Note") { book.pinned.toggle() } }
+            }
+            .task {
+                editing = true
+                do { try await book.record(); NSApp.terminate(nil) }
+                catch { print(error); exit(1) }
+            }
+        }
+        .defaultSize(width: 800, height: 460)
+        .restorationBehavior(.disabled)
+        .commands {
+            SidebarCommands()
+            InspectorCommands()
+            ToolbarCommands()
+            TextEditingCommands()
+            CommandMenu("Notebook") {
+                Button(book.pinned ? "Unpin Note" : "Pin Note") { book.pinned.toggle() }
+                    .keyboardShortcut("p", modifiers: [.command, .shift])
+                Button("Archive Copy") { book.count += 1 }
+                    .keyboardShortcut("k", modifiers: [.command, .shift]).disabled(!book.pinned)
+            }
+            CommandGroup(after: .newItem) {
+                Button("Mark Draft") { book.count += 10 }
+            }
+            CommandGroup(replacing: .printItem) {
+                Button("Save Snapshot") { book.count += 100 }.keyboardShortcut("p")
+            }
+        }
+    }
+}
