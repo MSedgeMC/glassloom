@@ -386,3 +386,49 @@ impl<K: Eq + Clone + Into<ElementId> + 'static> GlassTabView<K> {
             )
     }
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn saved_order_survives_hidden_sections_and_stale_keys() {
+        let build = |show| {
+            GlassTabView::new("tabs", 9usize, |_, _, _| unreachable!())
+                .section(
+                    GlassTabSection::new("Files")
+                        .tab(GlassTab::new(1, "One", div))
+                        .tab(GlassTab::new(2, "Hidden", div).visible(false))
+                        .tab(GlassTab::new(3, "Three", div))
+                        .tab(GlassTab::new(4, "Four", div))
+                        .order(&[2, 42, 4, 4]),
+                )
+                .section(GlassTabSection::new("Empty").tab(GlassTab::new(1, "Duplicate", div)))
+                .section(
+                    GlassTabSection::new("Tools")
+                        .visible(show)
+                        .tab(GlassTab::new(9, "Nine", div)),
+                )
+        };
+        let hidden = build(false);
+        assert_eq!(
+            hidden.tabs.iter().map(|t| t.key).collect::<Vec<_>>(),
+            [4, 1, 3]
+        );
+        assert_eq!(hidden.visible_selection(), Some(&4));
+        assert_eq!(hidden.dock.unwrap().sections.len(), 1);
+        let restored = build(true);
+        assert_eq!(restored.visible_selection(), Some(&9));
+        assert_eq!(restored.dock.unwrap().sections[1].0, 3..4);
+    }
+
+    #[test]
+    fn roving_focus_wraps_and_ignores_empty_or_unrelated_input() {
+        assert_eq!(advance(0, 0, "left"), None);
+        assert_eq!(advance(0, 4, "left"), Some(3));
+        assert_eq!(advance(3, 4, "right"), Some(0));
+        assert_eq!(advance(2, 4, "tab"), None);
+        assert_eq!(advance(1, 4, "end"), Some(3));
+        assert_eq!(advance(1, 4, "home"), Some(0));
+    }
+}

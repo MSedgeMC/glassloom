@@ -533,3 +533,23 @@ impl Editor {
         count
     }
 }
+
+#[cfg(test)]
+#[test]
+fn resolving_custom_metrics_preserves_at_least_one_visible_line() {
+    let metrics = GlassTextEditorMetrics {
+        font_size: px(28.),
+        line_height: px(10.),
+        horizontal_inset: px(f32::NAN),
+        vertical_inset: px(20.),
+        scrollbar_width: px(-2.),
+    }
+    .resolved(px(40.));
+    assert_eq!(metrics.line_height, metrics.font_size);
+    assert_eq!(metrics.line_height + metrics.vertical_inset * 2., px(40.));
+    assert_eq!(
+        metrics.horizontal_inset,
+        GlassTextEditorMetrics::default().horizontal_inset
+    );
+    assert_eq!(metrics.scrollbar_width, px(0.));
+}

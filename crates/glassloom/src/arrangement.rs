@@ -162,3 +162,65 @@ impl RenderOnce for GlassArrangementView {
         })
     }
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use GlassArrangementPlacement::*;
+
+    fn layout() -> GlassArrangementView {
+        GlassArrangementView::new(div(), div())
+            .minimum_sizes(size(px(300.), px(158.)), size(px(160.), px(92.)))
+            .gap(px(12.))
+    }
+
+    #[test]
+    fn exact_fit_reserves_both_minima_before_applying_the_fraction() {
+        let view = layout().secondary_fraction(0.9);
+        let fit = view.frames(size(px(472.), px(282.)));
+        assert_eq!(fit.placement, Beside);
+        assert_eq!(fit.primary.right(), px(300.));
+        assert_eq!(fit.secondary.left(), px(312.));
+        assert_eq!(fit.secondary.right(), px(472.));
+
+        let rows = view.frames(size(px(471.75), px(262.)));
+        assert_eq!(rows.placement, Below);
+        assert_eq!(rows.primary.bottom(), px(158.));
+        assert_eq!(rows.secondary.top(), px(170.));
+        assert_eq!(rows.secondary.right(), px(471.75));
+        let compact = view.frames(size(px(471.75), px(261.75)));
+        assert_eq!(compact.placement, OverlayTrailing);
+        assert_eq!(compact.primary.right(), compact.secondary.right());
+    }
+
+    #[test]
+    fn mirrored_split_and_forced_overlay_keep_local_edges() {
+        let view = layout().secondary_fraction(0.).right_to_left(true);
+        let wide = size(px(640.), px(400.));
+        let split = view.frames(wide);
+        assert_eq!(split.secondary.left(), px(0.));
+        assert_eq!(split.secondary.right(), px(160.));
+        assert_eq!(split.primary.left(), px(172.));
+        assert_eq!(split.primary.right(), wide.width);
+        let view = view.overlay(true);
+        let cover = view.frames(wide);
+        assert_eq!(cover.secondary, split.secondary);
+        assert_eq!(cover.primary, Bounds::new(point(px(0.), px(0.)), wide));
+        let bottom = view.frames(size(px(300.), px(400.)));
+        assert_eq!(bottom.placement, OverlayBottom);
+        assert_eq!(bottom.secondary.top(), px(308.));
+        assert_eq!(bottom.secondary.bottom(), bottom.primary.bottom());
+    }
+
+    #[test]
+    fn invalid_space_and_a_slot_smaller_than_either_child_stay_bounded() {
+        let view = layout().gap(px(f32::INFINITY)).secondary_fraction(f32::NAN);
+        let tiny = view.frames(size(px(-1.), px(40.)));
+        assert_eq!(tiny.primary.size, size(px(0.), px(40.)));
+        assert_eq!(tiny.primary, tiny.secondary);
+        let tall = view.frames(size(px(480.), px(600.)));
+        assert_eq!(tall.placement, Below);
+        assert_eq!(tall.primary.bottom(), tall.secondary.top());
+        assert_eq!(tall.secondary.size.height, px(200.));
+    }
+}
