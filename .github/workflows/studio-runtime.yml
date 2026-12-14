@@ -1,0 +1,104 @@
+name: Writing desk runtime
+on:
+  workflow_dispatch:
+  push:
+    branches: [dev]
+    paths:
+      - '.github/workflows/studio-runtime.yml'
+      - 'src/studio_study.rs'
+      - 'scripts/record-studio-windows.py'
+      - 'ports/studio.steps'
+      - 'crates/glassloom/examples/studio*'
+      - 'crates/glassloom/examples/studio/**'
+      - 'crates/glassloom/src/document.rs'
+      - 'crates/glassloom/src/settings_window.rs'
+      - 'crates/glassloom/src/alert_scene.rs'
+permissions:
+  contents: read
+
+jobs:
+  mac:
+    runs-on: macos-26
+    timeout-minutes: 25
+    env:
+      CARGO_INCREMENTAL: '0'
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+          sparse-checkout: |
+            crates/glassloom
+            src
+            patches
+            ports
+            reference
+            scripts
+            shaders
+      - uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        id: cargo-cache
+        with:
+          path: |
+            ~/.cargo/registry
+            target/debug
+          restore-keys: macos-26-menu-v1-
+          key: macos-26-menu-v1-${{ hashFiles('Cargo.lock', 'patches/*.patch', 'patches/*.rs') }}
+      - name: Build the macOS probe and its Swift bridge
+        run: |
+          ./scripts/prepare
+          cargo build --locked -p glassloom-probe
+      - name: Play shared pointer and keyboard steps
+        run: |
+          set -eo pipefail
+          mkdir -p target/studio
+          { sw_vers; xcodebuild -version; uname -m; git rev-parse HEAD; } >target/studio/host.txt
+          target/debug/glassloom-probe --capture-studio "$PWD/target/studio" | tee target/studio/window.log
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        if: always()
+        with:
+          name: mac-studio-${{ github.run_attempt }}
+          path: target/studio/
+  windows:
+    runs-on: windows-2022
+    timeout-minutes: 30
+    env:
+      CARGO_INCREMENTAL: '0'
+      CARGO_TERM_COLOR: never
+    steps:
+      - run: git config --global core.autocrlf false
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            /*
+            !/*/
+            /crates/glassloom/
+            /patches/
+            /ports/windows/
+            /ports/studio.steps
+            /scripts/
+            /src/
+      - uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9
+        with:
+          path: |
+            ~/.cargo/registry
+            target/debug
+          restore-keys: windows-2022-msvc-glass-v1-
+          key: windows-2022-msvc-glass-v1-${{ hashFiles('Cargo.lock', 'patches/*.patch', 'patches/*.rs', 'ports/windows/renderer/*') }}
+      - name: Build the studio example
+        shell: bash
+        run: |
+          ./scripts/prepare
+          cargo build --locked -p glassloom --features windows-glass --example studio
+      - name: Play shared pointer and keyboard steps
+        shell: pwsh
+        run: |
+          python -m pip install Pillow numpy comtypes==1.4.14
+          New-Item -ItemType Directory -Force target/studio | Out-Null
+          Get-CimInstance Win32_OperatingSystem | Select-Object Caption, BuildNumber | ConvertTo-Json | Set-Content target/studio/host.json
+          python scripts/record-studio-windows.py target/debug/examples/studio.exe target/studio
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        if: always()
+        with:
+          name: windows-studio-${{ github.run_attempt }}
+          path: target/studio/

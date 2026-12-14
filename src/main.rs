@@ -52,6 +52,8 @@ mod stack_study;
 #[cfg(target_os = "macos")]
 mod still_study;
 #[cfg(target_os = "macos")]
+mod studio_study;
+#[cfg(target_os = "macos")]
 mod table_study;
 #[cfg(target_os = "macos")]
 mod toolbar_study;
@@ -306,6 +308,13 @@ impl Render for Probe {
 
 fn main() {
     let args: Vec<String> = std::env::args().skip(1).collect();
+    #[cfg(target_os = "macos")]
+    if let [flag, output] = args.as_slice()
+        && flag == "--capture-studio"
+    {
+        studio_study::run(output.into());
+        return;
+    }
     #[cfg(target_os = "macos")]
     if let [flag, theme] = args.as_slice()
         && flag == "--library-window"
