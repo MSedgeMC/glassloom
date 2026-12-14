@@ -313,6 +313,13 @@ impl GlassSearch {
     ) -> gpui::Div {
         let night = dark(w);
         let active = self.focus.is_focused(w);
+        // A host can assign focus before GPUI installs the focus listener.
+        // Use the same handle as the ring and input handler, then notify
+        // hosts that reserve extra space for scopes after this draw.
+        if active && !self.presented && w.is_window_active() {
+            self.presented = true;
+            cx.defer_in(w, |_, _, cx| cx.notify());
+        }
         let height = slot.map_or(px(36.), |s| s.height);
         let width = slot.map_or(px(280.), |s| s.width);
         let compact = width < px(112.);
