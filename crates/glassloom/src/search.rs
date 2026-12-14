@@ -298,7 +298,7 @@ impl Render for GlassSearch {
 
 impl GlassSearch {
     pub(crate) fn content(
-        &self,
+        &mut self,
         w: &mut Window,
         cx: &mut Context<Self>,
         slot: Option<SearchSlot>,

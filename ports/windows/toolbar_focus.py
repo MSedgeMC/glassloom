@@ -50,7 +50,7 @@ for theme in ("light", "dark"):
                     key(hwnd, keys[args[0]])
                 hwnd = capture(step, "Adaptive toolbar", 1, witness_pixels=[((8, 230 if study != "focus" else 150), color)])
                 row = dict(step=step, controls=controls(hwnd))
-                if study == "search":
+                if study == "search" and step != "all":  # The open menu owns the UIA subtree.
                     row["editor"] = FieldProvider(hwnd, "Find places", None).read()
                 history.append(row)
                 (out / "tree.json").write_text(json.dumps(history, indent=2) + "\n")
