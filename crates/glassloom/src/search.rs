@@ -14,6 +14,12 @@ pub struct GlassSearchSubmit {
     pub scope: usize,
 }
 
+#[derive(Clone, Copy, PartialEq, Eq)]
+enum Choice {
+    Scope(usize),
+    Completion(usize),
+}
+
 type Suggestions = Box<dyn Fn(&str, usize) -> Vec<SharedString>>;
 /// Keep this entity alive between renders. Observe it for query and scope changes,
 /// and subscribe to [GlassSearchSubmit] for explicit submissions.
@@ -29,7 +35,7 @@ pub struct GlassSearch {
     provider: Option<Suggestions>,
     options: Vec<SharedString>,
     popup_scroll: gpui::ScrollHandle,
-    selected: Option<usize>,
+    cursor: Option<Choice>,
 }
 
 impl EventEmitter<GlassSearchSubmit> for GlassSearch {}
@@ -69,7 +75,7 @@ impl GlassSearch {
             provider: None,
             options: Vec::new(),
             popup_scroll: gpui::ScrollHandle::new(),
-            selected: None,
+            cursor: None,
         }
     }
     pub fn scopes<S: Into<SharedString>>(mut self, scopes: impl IntoIterator<Item = S>) -> Self {
@@ -111,7 +117,7 @@ impl GlassSearch {
     fn close_options(&mut self) {
         self.options.clear();
         self.popup_scroll.set_offset(Default::default());
-        self.selected = None;
+        self.cursor = None;
     }
     /// Recompute suggestions after a change in the host's data.
     pub fn refresh(&mut self, cx: &mut Context<Self>) {
@@ -127,7 +133,7 @@ impl GlassSearch {
         cx.notify();
     }
     fn submit(&mut self, cx: &mut Context<Self>) {
-        if let Some(i) = self.selected {
+        if let Some(Choice::Completion(i)) = self.cursor {
             let completion = self.options[i].clone();
             self.set_query(&completion, cx);
         } else {
@@ -140,13 +146,115 @@ impl GlassSearch {
         });
         cx.notify();
     }
+    fn switch_scope(&mut self, index: usize, cx: &mut Context<Self>) {
+        self.scope = index;
+        self.refresh(cx);
+        self.cursor = Some(Choice::Scope(index));
+    }
+
+    fn choice(
+        &self,
+        row: gpui::Stateful<gpui::Div>,
+        choice: Choice,
+        label: &SharedString,
+        cx: &mut Context<Self>,
+    ) -> gpui::Stateful<gpui::Div> {
+        let owner = cx.weak_entity();
+        let expected = label.clone();
+        let activate = move |w: &mut Window, cx: &mut App| {
+            let _ = owner.update(cx, |s, cx| {
+                // A provider can replace a row between a client reading it and
+                // invoking it. Never submit the new occupant of the old slot.
+                let current = match choice {
+                    Choice::Scope(i) => s.scopes.get(i),
+                    Choice::Completion(i) => s.options.get(i),
+                };
+                if !s.presented || s.editor.marked.is_some() || current != Some(&expected) {
+                    return;
+                }
+                focus(&s.focus, w, cx);
+                match choice {
+                    Choice::Scope(i) => s.switch_scope(i, cx),
+                    Choice::Completion(_) => {
+                        s.cursor = Some(choice);
+                        s.submit(cx);
+                    }
+                }
+            });
+        };
+        let row = row.child(label.clone()).on_click({
+            let activate = activate.clone();
+            move |_, w, cx| activate(w, cx)
+        });
+        #[cfg(gpui_accesskit)]
+        let row = {
+            let row = match choice {
+                Choice::Scope(i) => row
+                    .role(gpui::Role::RadioButton)
+                    .aria_toggled((self.scope == i).into()),
+                Choice::Completion(i) => row
+                    .role(gpui::Role::ListBoxOption)
+                    .aria_selected(self.cursor == Some(choice))
+                    .aria_position_in_set(i + 1)
+                    .aria_size_of_set(self.options.len()),
+            };
+            // A deferred popup is outside the entry's accessibility subtree.
+            // Bind its active row to the same handle without blurring the editor.
+            row.aria_label(label.clone())
+                .when(self.cursor == Some(choice), |row| {
+                    row.track_focus(&self.focus)
+                        .on_key_down(cx.listener(Self::key))
+                })
+                .on_a11y_action(gpui::AccessibleAction::Click, move |_, w, cx| {
+                    activate(w, cx)
+                })
+        };
+        #[cfg(target_os = "windows")]
+        let row = {
+            use crate::windows_access::*;
+            let mut node = match choice {
+                Choice::Scope(i) => {
+                    let mut n = Node::new(Role::RadioButton);
+                    n.set_toggled((self.scope == i).into());
+                    n.set_selected(self.scope == i);
+                    n
+                }
+                Choice::Completion(_) => {
+                    let mut n = Node::new(Role::ListBoxOption);
+                    n.set_selected(self.cursor == Some(choice));
+                    n
+                }
+            };
+            node.set_label(label.to_string());
+            node.add_action(Action::Click);
+            let focused = (self.cursor == Some(choice)).then(|| self.focus.clone());
+            row.child(control(None, None, node, focused, move |req, w, cx| {
+                if req.action == Action::Click {
+                    activate(w, cx)
+                }
+            }))
+        };
+        row
+    }
+
     fn key(&mut self, event: &KeyDownEvent, w: &mut Window, cx: &mut Context<Self>) {
         if self.editor.marked.is_some() {
             return;
         }
         let key = event.keystroke.key.as_str();
         let mods = event.keystroke.modifiers;
-        if self.editor.history_key(key, &mods) {
+        if mods.control
+            && !mods.alt
+            && !mods.platform
+            && !mods.shift
+            && self.scopes.len() > 1
+            && matches!(key, "pageup" | "pagedown")
+        {
+            let count = self.scopes.len();
+            let step = if key == "pageup" { count - 1 } else { 1 };
+            self.switch_scope((self.scope + step) % count, cx);
+            w.prevent_default();
+        } else if self.editor.history_key(key, &mods) {
             self.refresh(cx);
             w.prevent_default();
         } else if self.editor.word_key(key, &mods, false) {
@@ -165,16 +273,15 @@ impl GlassSearch {
             match key {
                 "up" | "down" if !self.options.is_empty() => {
                     let last = self.options.len() - 1;
-                    self.selected = match (key, self.selected) {
-                        ("down", Some(i)) => Some((i + 1).min(last)),
-                        ("down", None) => Some(0),
-                        (_, Some(i)) => i.checked_sub(1),
+                    let selected = match (key, self.cursor) {
+                        ("down", Some(Choice::Completion(i))) => Some((i + 1).min(last)),
+                        ("down", _) => Some(0),
+                        (_, Some(Choice::Completion(i))) => i.checked_sub(1),
                         _ => Some(last),
                     };
                     // Scopes occupy the first child in the bounded popup.
-                    let row = self
-                        .selected
-                        .map_or(0, |i| i + usize::from(!self.scopes.is_empty()));
+                    self.cursor = selected.map(Choice::Completion);
+                    let row = selected.map_or(0, |i| i + usize::from(!self.scopes.is_empty()));
                     self.popup_scroll.scroll_to_item(row);
                 }
                 "enter" => {
@@ -185,6 +292,8 @@ impl GlassSearch {
                 "escape" => {
                     if !self.options.is_empty() {
                         self.close_options();
+                    } else if self.cursor.is_some() {
+                        self.cursor = None;
                     } else {
                         // The focus observer may run after the next frame is scheduled.
                         // Collapse the scope strip in the same update as the cleared field.
@@ -203,6 +312,9 @@ impl GlassSearch {
                 }
                 _ => return,
             }
+        }
+        if matches!(key, "left" | "right" | "a") {
+            self.cursor = None;
         }
         cx.stop_propagation();
         cx.notify();
@@ -349,12 +461,15 @@ impl GlassSearch {
             .px(width.min(px(48.)) * 0.25)
             .gap(if compact { px(4.) } else { px(9.) })
             .cursor_text()
-            .track_focus(&self.focus)
-            .on_key_down(cx.listener(Self::key))
+            .when(!cfg!(gpui_accesskit) || self.cursor.is_none(), |el| {
+                el.track_focus(&self.focus)
+                    .on_key_down(cx.listener(Self::key))
+            })
             .on_mouse_down(
                 MouseButton::Left,
                 cx.listener(|s, e: &MouseDownEvent, w, cx| {
                     s.present(w, cx);
+                    s.cursor = None;
                     s.dragging = e.click_count == 1;
                     if let Some(i) = s.editor.index(&s.layout, e.position, false) {
                         s.editor.pointer(i, e.click_count, e.modifiers.shift, false);
@@ -434,7 +549,7 @@ impl GlassSearch {
                 Some(id),
                 None,
                 node,
-                Some(self.focus.clone()),
+                self.cursor.is_none().then(|| self.focus.clone()),
                 move |req, w, cx| match (req.action, req.data) {
                     (Action::Focus, _) => {
                         let _ = owner.update(cx, |search, cx| search.present(w, cx));
@@ -503,27 +618,20 @@ impl GlassSearch {
                 .text_size(px(11.));
             for (i, title) in self.scopes.iter().enumerate() {
                 let selected = i == self.scope;
-                row = row.child(
-                    div()
-                        .id(("scope", i))
-                        .h(px(20.))
-                        .flex()
-                        .items_center()
-                        .justify_center()
-                        .min_w(px(34.))
-                        .px(px(9.))
-                        .rounded(px(5.))
-                        .when(selected, |d| {
-                            d.bg(rgba(if night { 0xffffff24 } else { 0x00000020 }))
-                        })
-                        .when(!selected, |d| d.text_color(hint))
-                        .on_click(cx.listener(move |s, _, w, cx| {
-                            focus(&s.focus, w, cx);
-                            s.scope = i;
-                            s.refresh(cx);
-                        }))
-                        .child(title.clone()),
-                );
+                let chip = div()
+                    .id(("scope", i))
+                    .h(px(20.))
+                    .flex()
+                    .items_center()
+                    .justify_center()
+                    .min_w(px(34.))
+                    .px(px(9.))
+                    .rounded(px(5.))
+                    .when(selected, |d| {
+                        d.bg(rgba(if night { 0xffffff24 } else { 0x00000020 }))
+                    })
+                    .when(!selected, |d| d.text_color(hint));
+                row = row.child(self.choice(chip, Choice::Scope(i), title, cx));
             }
             if slot.is_some() {
                 scopes = Some(row.flex_wrap().h_auto().py(px(4.)));
@@ -540,7 +648,7 @@ impl GlassSearch {
                 .occlude()
                 .bg(rgb(if night { 0x383838 } else { 0xfafafa }));
             for (i, option) in self.options.iter().enumerate() {
-                let selected = self.selected == Some(i);
+                let selected = self.cursor == Some(Choice::Completion(i));
                 let item = div()
                     .id(("completion", i))
                     .overflow_hidden()
@@ -551,16 +659,12 @@ impl GlassSearch {
                     .h(px(24.))
                     .rounded(px(7.))
                     .when(selected, |d| d.bg(rgb(0x007aff)).text_color(rgb(0xffffff)))
-                    .hover(|d| d.bg(rgb(0x007aff)).text_color(rgb(0xffffff)))
-                    .on_click(cx.listener(move |s, _, w, cx| {
-                        if i < s.options.len() {
-                            focus(&s.focus, w, cx);
-                            s.selected = Some(i);
-                            s.submit(cx);
-                        }
-                    }))
-                    .child(option.clone());
-                menu = menu.child(item);
+                    // A stationary pointer may sit over a new result after a
+                    // scope change. Blue belongs to the Return target only.
+                    .when(!selected, |d| {
+                        d.hover(|d| d.bg(rgba(if night { 0xffffff18 } else { 0x0000000c })))
+                    });
+                menu = menu.child(self.choice(item, Choice::Completion(i), option, cx));
             }
             view = if slot.is_some() {
                 // Paint and hit-test above the content below the toolbar. Keep
