@@ -199,7 +199,13 @@ impl Editor {
     }
 }
 
-pub(crate) type Layout = Rc<RefCell<Option<(Bounds<Pixels>, Line)>>>;
+pub(crate) type Layout = Rc<RefCell<Option<PaintedLine>>>;
+
+pub(crate) struct PaintedLine {
+    pub(crate) bounds: Bounds<Pixels>,
+    pub(crate) line: Line,
+    candidate: Option<Bounds<Pixels>>,
+}
 
 // Match the regular SwiftUI field only when GPUI fell back to DejaVu Sans.
 // Shape at the adjusted size so selection, hit testing and input-method
@@ -271,8 +277,10 @@ impl Editor {
     }
     pub(crate) fn index(&self, layout: &Layout, p: Point<Pixels>, masked: bool) -> Option<usize> {
         let layout = layout.borrow();
-        let (bounds, line) = layout.as_ref()?;
-        let i = line.closest_index_for_x(p.x - bounds.left());
+        let painted = layout.as_ref()?;
+        let i = painted
+            .line
+            .closest_index_for_x(p.x - painted.bounds.left());
         // A previous layout can outlive a platform edit by one frame.
         Some(if masked {
             self.text
@@ -373,10 +381,30 @@ impl Editor {
                 if active && selection.is_empty() {
                     w.paint_quad(fill(quad(selection, 2., 15.), rgb(0x007aff)));
                 }
+                // GPUI on Linux anchors a single-line composition at the start
+                // of its mark. The other pinned backends use the selection head.
+                #[cfg(gpui_accesskit)]
+                let index = marked.as_ref().map_or(head, |r| r.start);
+                #[cfg(not(gpui_accesskit))]
+                let index = head;
+                let candidate = if active {
+                    line.input_bounds(origin, bounds, index..index)
+                } else {
+                    None
+                };
                 if let Some(marked) = marked {
                     w.paint_quad(fill(quad(marked, 18., 1.), text));
                 }
-                *layout.borrow_mut() = Some((adjusted, line));
+                let previous = layout.replace(Some(PaintedLine {
+                    bounds: adjusted,
+                    line,
+                    candidate,
+                }));
+                // A native edit can query the previous frame. Publish the new
+                // position once after shaping, including a resize without a key.
+                if candidate.is_some() && previous.and_then(|p| p.candidate) != candidate {
+                    w.invalidate_character_coordinates();
+                }
             },
         )
         .size_full()
@@ -456,8 +484,10 @@ macro_rules! impl_input {
                 let r = self.editor.bytes(range);
                 let r = self.editor.display_range(r, $masked);
                 let layout = self.layout.borrow();
-                let (bounds, line) = layout.as_ref()?;
-                line.input_bounds(bounds.origin, viewport, r)
+                let painted = layout.as_ref()?;
+                painted
+                    .line
+                    .input_bounds(painted.bounds.origin, viewport, r)
             }
             fn character_index_for_point(
                 &mut self,

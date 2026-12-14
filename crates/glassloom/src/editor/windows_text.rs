@@ -69,7 +69,10 @@ impl FieldText {
                         .collect::<Vec<_>>(),
                 );
                 node.set_word_lengths(self.units.words.clone());
-                if let Some((line_bounds, Line::Text(line))) = layout.borrow().as_ref() {
+                if let Some(painted) = layout.borrow().as_ref()
+                    && let Line::Text(line) = &painted.line
+                {
+                    let line_bounds = painted.bounds;
                     let scale = f64::from(w.scale_factor());
                     let px = |v: gpui::Pixels| f64::from(f32::from(v)) * scale;
                     let glyphs = line.runs.iter().flat_map(|run| &run.glyphs);
