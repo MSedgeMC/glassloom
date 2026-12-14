@@ -16,5 +16,10 @@ with desktop(Path(sys.argv[1]), Path(sys.argv[2])) as (capture, key, click, _, _
             *mods, name = action.split("-")
             key(window, special[name] if name in special else ord(name.upper()),
                 ctrl="ctrl" in mods, shift="shift" in mods)
-        witness = [] if title in ("Review drafts", "Clear reviews") else [((8, 64), (242, 244, 245))]
+        # The translucent scrim varies across the shadow. Sample its outer
+        # corners instead of assuming a single flat fill covers the dialog.
+        if title in ("Review drafts", "Clear reviews"):
+            witness = [((x, 4), (137, 143, 150)) for x in (4, 415)]
+        else:
+            witness = [((8, 64), (242, 244, 245))]
         window = capture(step, title, int(count), witness_pixels=witness)
