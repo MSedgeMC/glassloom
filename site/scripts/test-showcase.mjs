@@ -755,9 +755,9 @@ async function checkWindowPair(figure) {
   }));
 }
 
-async function checkWindowActions(page, id, pairs) {
+async function checkWindowActions(page, id, pairs, hosts = ["mac", "windows", "wayland", "x11"]) {
   const study = page.locator(id);
-  for (const host of ["mac", "windows", "wayland", "x11"]) {
+  for (const host of hosts) {
     await study.locator(`input[value="${host}"]`).check();
     for (const [before, after] of pairs) {
       await study.locator(`input[value="${before}"]`).check();
@@ -771,6 +771,39 @@ async function checkWindowActions(page, id, pairs) {
         assert(await image.evaluate(img => img.naturalWidth === Number(img.getAttribute("width"))
           && img.naturalHeight === Number(img.getAttribute("height"))));
       }
+    }
+  }
+}
+
+async function checkQuill(page) {
+  await checkWindowActions(page, "#quill", [
+    ["title", "bold"], ["mixed", "uniform"], ["undoformat", "redoformat"], ["uniform", "italic"],
+    ["italic", "underline"], ["center", "right"], ["lineend", "newline"], ["typexy", "undotype"],
+    ["cut", "paste"], ["third", "wrapped"], ["replace", "unreplace"], ["begin", "wheel"],
+    ["press", "drag"], ["grapheme", "removeemoji"], ["wrapend", "wrapnext"], ["replacebox", "backfield"],
+    ["square", "capsule"], ["clear", "frost"],
+  ], ["windows", "wayland", "x11"]);
+  const fonts = page.locator("#quill .font-study");
+  await fonts.locator("summary").click();
+  const sources = await fonts.locator("svg:visible image").evaluateAll(nodes =>
+    Promise.all(nodes.map(async node => {
+      const img = new Image();
+      img.src = node.getAttribute("href");
+      await img.decode();
+      return img.src;
+    })));
+  assert.equal(new Set(sources).size, 4);
+  await fonts.locator("summary").click();
+  const report = await (await page.request.get("/source/quill-linux.txt")).json();
+  for (const display of ["wayland", "x11"]) {
+    for (const scale of [1, 2]) {
+      const run = report[display + "/" + scale];
+      assert.equal(run.focus.replacebox, "Replace with");
+      assert.equal(run.focus.backfield, "Find");
+      assert.deepEqual(run.selectionUTF16.grapheme, [58, 60]);
+      assert.deepEqual(run.selectionUTF16.wrapped, run.selectionUTF16.first);
+      assert.deepEqual(run.selectionUTF16.wrapend, run.selectionUTF16.wrapnext);
+      assert(run.changedAreaPt2.bold > 100 && run.changedAreaPt2.italic > 100);
     }
   }
 }
@@ -1544,6 +1577,7 @@ async function checkCaptures(page) {
       assert.equal(report.viewport_height - report.states.projects.windows.highlight_bottom, 10);
     }
     if (appearance === "light") {
+      await checkQuill(page);
       await checkAlmanac(page);
       await checkDaybreak(page);
       await checkFolio(page);

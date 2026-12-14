@@ -3,15 +3,17 @@ interface Props {
   id: string;
   title: string;
   initial: string;
+  includeMac?: boolean;
   captures: Record<string, string>;
   dimensions: (step: string) => number[];
   pairs: readonly (readonly [string, string, string, string, string, string])[];
 }
 const { id, title, initial, captures, dimensions, pairs } = Astro.props;
-const hosts = [
+const platforms = [
   ["mac", "Mac", "mac"], ["windows", "Windows", "windows"],
   ["wayland", "Wayland", "linux/wayland/1"], ["x11", "X11", "linux/x11/1"],
 ] as const;
+const hosts = platforms.filter(([key]) => key !== "mac" || Astro.props.includeMac !== false);
 // Derive the CSS from the same step names as the radio buttons so a new
 // comparison cannot leave an extra figure visible. The page works without JS.
 const actions = pairs.map(([, before]) => before);
@@ -38,7 +40,7 @@ const selectors = actions.map(key =>
     <legend>Recorded on</legend>
     <div class="air-segments">
       {hosts.map(([key, title]) => <label class="air-segment">
-        <input type="radio" name={id + "-host"} value={key} checked={key === "mac"} /><span>{title}</span>
+        <input type="radio" name={id + "-host"} value={key} checked={key === hosts[0][0]} /><span>{title}</span>
       </label>)}
     </div>
   </fieldset>
@@ -60,7 +62,7 @@ const selectors = actions.map(key =>
   <slot />
   <div class="study-links">
     <slot name="links" />
-    <a href={`/source/${id}-mac.txt`}>Mac results</a>
+    {Astro.props.includeMac !== false && <a href={`/source/${id}-mac.txt`}>Mac results</a>}
     <a href={`/source/${id}-windows.txt`}>Windows results</a>
     <a href={`/source/${id}-linux.txt`}>Linux results</a>
   </div>
