@@ -1,5 +1,11 @@
 {
   "x11/1": {
+    "titleBoundsPt": [
+      5,
+      0,
+      68,
+      17
+    ],
     "frames": 53,
     "scale": 1,
     "selectionUTF16": {
@@ -570,6 +576,12 @@
     }
   },
   "x11/2": {
+    "titleBoundsPt": [
+      5.0,
+      0.0,
+      68.0,
+      17.0
+    ],
     "frames": 53,
     "scale": 2,
     "selectionUTF16": {
@@ -1140,6 +1152,12 @@
     }
   },
   "wayland/1": {
+    "titleBoundsPt": [
+      5,
+      0,
+      68,
+      17
+    ],
     "frames": 53,
     "scale": 1,
     "selectionUTF16": {
@@ -1710,6 +1728,12 @@
     }
   },
   "wayland/2": {
+    "titleBoundsPt": [
+      5.0,
+      0.0,
+      68.0,
+      17.0
+    ],
     "frames": 53,
     "scale": 2,
     "selectionUTF16": {

@@ -54,6 +54,15 @@ def read_rows(folder, host, steps):
     return rows, conditions
 
 
+def title_bounds(start, selected, scale=1):
+    """Bounds of the first-line change, including the removed caret."""
+    box = np.s_[:32*scale, :152*scale]
+    y, x = np.where(abs(start[box].astype(np.int16)-selected[box]).max(2) > 15)
+    assert x.size > 400 * scale**2
+    values = [int(x.min()), int(y.min()), int(np.ptp(x)+1), int(np.ptp(y)+1)]
+    return values if scale == 1 else [i/scale for i in values]
+
+
 def compare_swiftui(folder, selections, expected, origin):
     native = folder / "swiftui"
     meta = load(native / "conditions.json")
@@ -70,34 +79,29 @@ def compare_swiftui(folder, selections, expected, origin):
         assert (ref.max(2) < 150).sum() > 500
         report[step] = dict(selectionUTF16=info["selection"], paragraphs=info["text"].count("\n")+1)
 
-    def bounds(start, selected):
-        # The two frames contain the same text. Measure only the title highlight.
-        y, x = np.where((abs(start.astype(np.int16)-selected).max(2) > 15)[:32, :152])
-        assert x.size > 400
-        return [int(x.min()), int(y.min()), int(np.ptp(x)+1), int(np.ptp(y)+1)]
-    report["title"]["swiftuiBoundsPt"] = bounds(*(rgb(native/(s+".png")) for s in ("start", "title")))
+    report["title"]["swiftuiBoundsPt"] = title_bounds(*(rgb(native/(s+".png")) for s in ("start", "title")))
     x, y = origin
-    report["title"]["glassloomBoundsPt"] = bounds(*(rgb(folder/(s+".png"))[y:y+216, x:x+592] for s in ("start", "title")))
+    report["title"]["glassloomBoundsPt"] = title_bounds(*(rgb(folder/(s+".png"))[y:y+216, x:x+592] for s in ("start", "title")))
     return report
 
 
 def run(archive, verify):
-    p=argparse.ArgumentParser(description=__doc__)
-    args=p.add_mutually_exclusive_group()
-    args.add_argument("--linux",type=Path)
-    args.add_argument("--desktop",type=Path)
-    args.add_argument("--write",action="store_true")
-    opt=p.parse_args()
+    parser = argparse.ArgumentParser(description=f"Grade the {archive.name} recordings.")
+    args = parser.add_mutually_exclusive_group()
+    args.add_argument("--linux", type=Path)
+    args.add_argument("--desktop", type=Path)
+    args.add_argument("--write", action="store_true")
+    opt = parser.parse_args()
     if opt.linux:
-        verify(opt.linux,"linux")
+        verify(opt.linux, "linux")
     elif opt.desktop:
-        verify(opt.desktop,"mac" if (opt.desktop/"conditions.json").exists() else "windows")
+        verify(opt.desktop, "mac" if (opt.desktop/"conditions.json").exists() else "windows")
     else:
         for name in ("linux", "windows", "mac"):
             folder = archive / name
-            data=verify(folder,name)
-            summary=folder/"results.json"
+            data = verify(folder, name)
+            summary = folder / "results.json"
             if opt.write:
-                summary.write_text(json.dumps(data,indent=2)+"\n", encoding="utf-8")
+                summary.write_text(json.dumps(data, indent=2) + "\n", encoding="utf-8")
             else:
-                assert data==load(summary),name
+                assert data == load(summary), name

@@ -4,7 +4,7 @@ from functools import partial
 
 import numpy as np
 
-from studio_editor import NOTE, ROOT, changes_at, compare_swiftui, read_rows, rgb, run, step_list
+from studio_editor import NOTE, ROOT, changes_at, compare_swiftui, read_rows, rgb, run, step_list, title_bounds
 
 ARCHIVE = ROOT / "evidence/interaction/atlas"
 STEPS = step_list("atlas")
@@ -212,8 +212,25 @@ def replay(folder, host, scale):
         assert abs(height - (20 if padded else 17)) <= 1, (host, step, bounds[step])
         assert (180 < y < 201 if step in ("tail", "room") else abs(y - (8 if padded else 0)) <= 1)
         assert 40 < width < 90, (step, width)
-    return dict(frames=len(rows), scale=scale, selectionUTF16=selections, changedAreaPt2=metrics,
+    title = title_bounds(*(crop(frames[n], scale, document) for n in ("start", "title")), scale)
+    x, y, width, height = title
+    assert abs(x-5) <= 1 and y <= 1 and 58 <= width <= 76 and abs(height-17) <= 1, title
+    return dict(titleBoundsPt=title, frames=len(rows), scale=scale, selectionUTF16=selections, changedAreaPt2=metrics,
                 solidHighlightPt=bounds, selectedTabCenterXPt=centers, charts=charts, focus=focus)
+
+
+def first_lines(field):
+    """Dark ink on each of the three short lines before the first blank line."""
+    ink = field[:65, :180].max(2) < 150
+    rows = np.flatnonzero(ink.any(axis=1))
+    groups = np.split(rows, np.flatnonzero(np.diff(rows) > 1) + 1)
+    assert len(groups) == 3, groups
+    boxes = []
+    for group in groups:
+        x = np.where(ink[group])[1]
+        assert len(x) > 60
+        boxes.append([int(x.min()), int(group.min()), int(np.ptp(x)+1), int(np.ptp(group)+1)])
+    return boxes
 
 
 def verify(folder, host):
@@ -224,9 +241,14 @@ def verify(folder, host):
     if host == "mac":
         swiftui = compare_swiftui(folder, result["selectionUTF16"], expected, (56, 152))
         title = swiftui["title"]
+        assert result["titleBoundsPt"] == title["glassloomBoundsPt"]
         delta = [a-b for a, b in zip(title["glassloomBoundsPt"], title["swiftuiBoundsPt"])]
         assert max(map(abs, delta)) <= 2, delta
         title["deltaPt"] = delta
+        native = first_lines(rgb(folder/"swiftui/start.png"))
+        actual = first_lines(rgb(folder/"start.png")[152:368, 56:648])
+        assert np.abs(np.array(native)-actual).max() <= 2, (native, actual)
+        swiftui["start"].update(swiftuiInkPt=native, glassloomInkPt=actual)
         result["swiftui"] = swiftui
     return result
 
