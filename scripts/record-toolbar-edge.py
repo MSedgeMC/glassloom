@@ -104,6 +104,32 @@ def mac(executable, folder, mode, helper):
 
 
 def windows(executable, folder):
+    # Windows Server defaults to moving an outline. The hosted run also
+    # needs the held client size. Never persist this change to the profile.
+    import ctypes
+    from ctypes import wintypes
+    spi = ctypes.WinDLL("user32", use_last_error=True).SystemParametersInfoW
+    def enabled():
+        state = wintypes.BOOL()
+        if not spi(38, 0, ctypes.byref(state), 0):  # SPI_GETDRAGFULLWINDOWS
+            raise ctypes.WinError(ctypes.get_last_error())
+        return bool(state.value)
+    def change(value):
+        if not spi(37, int(value), None, 2) or enabled() != value:  # SPI_SETDRAGFULLWINDOWS
+            raise RuntimeError("Unable to set live window dragging")
+    original = enabled()
+    try:
+        if not original:
+            change(True)
+        windows_drag(executable, folder)
+    finally:
+        if not original:
+            change(False)
+        (folder / "drag.json").write_text(json.dumps(
+            dict(initial=original, during=True, restored=enabled())) + "\n")
+
+
+def windows_drag(executable, folder):
     import ctypes
     from ctypes import wintypes
     from PIL import ImageGrab
@@ -146,7 +172,7 @@ def windows(executable, folder):
 
 def linux(backend, folder, window):
     sys.path.insert(0, str(ROOT / "ports/linux"))
-    from pointer_fixture import fixture_pointer, snapshot
+    from pointer_fixture import fixture_pointer, snapshot, visible_snapshot
     time.sleep(1.3)
 
     def geometry():
@@ -165,7 +191,12 @@ def linux(backend, folder, window):
     with fixture_pointer(backend, 1, geometry()) as pointer:
         def point(action, x=0):
             pointer(action, x, 140, delay=0)
-        replay(folder, point, lambda step: snapshot(backend, geometry(), str(folder / f"{step}.png")), 0)
+        def snap(step):
+            # A cold shader cache can leave the first frame black. Only
+            # wait for initial mapping, never retry a mouse-up observation.
+            read = visible_snapshot if step == "start" else snapshot
+            read(backend, geometry(), str(folder / f"{step}.png"))
+        replay(folder, point, snap, 0)
 
 
 if __name__ == "__main__":
