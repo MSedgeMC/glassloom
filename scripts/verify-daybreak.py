@@ -104,13 +104,15 @@ def replay(folder, platform, scale):
         return round(float((abs(crop(first)-crop(second)).max(2) > 12).sum()) / scale**2, 1)
 
     sky = (0, 10, 704, 304)
-    land = (0, 185, 704, 304)
+    # The Wayland pointer can remain visible at (440, 176) during a held
+    # drag. Grade the full-width band below its tip and the progress bar above.
+    land = (0, 202, 704, 304)
     for a, b in [("paused", "held"), ("reverse", "noon"), ("midway", "rising"),
                  ("returned", "dawn"), ("settled", "dusk"), ("jump", "dusk")]:
         assert delta(a, b, sky) < 4, (a, b, delta(a, b, sky))
     for a in ("loading", "cancelled", "broken", "pulled", "clear", "frost"):
         assert delta("coast", a, land) < 4, a
-    for a in ("pending", "replaced", "late", "press", "retreat", "aborted", "ready"):
+    for a in ("pending", "replaced", "late", "press", "partial", "armed", "retreat", "aborted", "again", "ready"):
         assert delta("retry", a, land) < 4, a
     changes = dict(landscape=delta("coast", "retry", land),
                    firstLoad=delta("manual", "coast", land),
@@ -123,11 +125,44 @@ def replay(folder, platform, scale):
                 changedAreaPt2=changes, accessibilityTrees=len(rows) if "controls" in rows[0] else 0)
 
 
+def compare_native(folder):
+    """Compare keyframe geometry and color in separate, unobscured regions."""
+    reference = folder / "swiftui"
+    conditions = read(reference / "conditions.json")
+    assert conditions["keyWindow"] and conditions["scale"] == 1
+    gpui = read(folder / "conditions.json")
+    rows = {}
+    for step, target in SUN.items():
+        info = gpui[step + ".png"]
+        for name in ("os", "appearance", "scale", "reduceMotion", "reduceTransparency", "increaseContrast"):
+            assert info[name] == conditions[name], (step, name, info[name], conditions[name])
+        native = pixels(reference / (step + ".png"), 1, swift=True)
+        trial = pixels(folder / (step + ".png"), 1, mac=True)[:304]
+        actual = center(native, 1, step)
+        assert np.max(np.abs(np.subtract(actual, target))) < 1, (step, actual)
+        y, x = np.ogrid[:304, :704]
+        exposed = ((x - target[0])**2 + (y - target[1])**2 > 32**2) & ((x > 182) | (y > 80))
+        edge = (x < 4) | (x >= 700) | (y < 4) | (y >= 300)
+        difference = np.abs(trial.astype(np.int16) - native).max(2)
+
+        def error(mask):
+            samples = difference[mask]
+            return dict(mean=round(float(samples.mean()), 2), p95=round(float(np.percentile(samples, 95)), 2))
+
+        rows[step] = dict(nativeCenterPt=actual, glassloomCenterPt=center(trial, 1, step),
+                          sky=error(exposed & ~edge), edges=error(edge),
+                          badge=error((x >= 33) & (x < 149) & (y >= 21) & (y < 27)))
+    return rows
+
+
 def verify(folder, platform):
     if platform == "linux":
         return {f"{host}/{scale}": replay(folder / host / str(scale), host, scale)
                 for host in ("x11", "wayland") for scale in (1, 2)}
-    return replay(folder, platform, 1)
+    result = replay(folder, platform, 1)
+    if platform == "mac" and (folder / "swiftui").is_dir():
+        result["swiftui"] = compare_native(folder)
+    return result
 
 
 if __name__ == "__main__":
