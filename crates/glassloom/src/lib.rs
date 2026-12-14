@@ -83,7 +83,7 @@ pub use value_range::GlassValueRange;
 mod slider_control;
 pub use slider_control::GlassSlider;
 mod split;
-pub use split::GlassSplitView;
+pub use split::{GlassInspector, GlassSplitView};
 mod stack;
 pub use stack::{GlassLayers, GlassStack};
 mod stepper;

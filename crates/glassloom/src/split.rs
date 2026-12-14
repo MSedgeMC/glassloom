@@ -6,18 +6,22 @@ use gpui::{
 };
 use std::rc::Rc;
 
+mod inspector;
+pub use inspector::GlassInspector;
+
 type Resize = Rc<dyn Fn(Pixels, &mut Window, &mut App)>;
 
 #[derive(Clone, Copy)]
 struct Limits {
     first: Pixels,
     second: Pixels,
+    maximum: Option<Pixels>,
 }
 
 impl Limits {
     fn constrain(self, requested: Pixels, span: Pixels) -> Pixels {
         let upper = (span - px(1.) - self.second).max(self.first);
-        requested.clamp(self.first, upper)
+        requested.clamp(self.first, self.maximum.map_or(upper, |max| max.min(upper)))
     }
 }
 
@@ -77,6 +81,7 @@ pub struct GlassSplitView {
     initial: Option<Pixels>,
     label: SharedString,
     resize: Option<Resize>,
+    reverse: bool,
 }
 
 impl GlassSplitView {
@@ -94,10 +99,12 @@ impl GlassSplitView {
             limits: Limits {
                 first: px(0.),
                 second: px(0.),
+                maximum: None,
             },
             initial: None,
             label: "Resize panes".into(),
             resize: None,
+            reverse: false,
         }
     }
 
@@ -119,6 +126,7 @@ impl GlassSplitView {
         self.limits = Limits {
             first: valid(first),
             second: valid(second),
+            maximum: None,
         };
         self
     }
@@ -161,6 +169,7 @@ impl RenderOnce for GlassSplitView {
             initial,
             label: _label,
             resize,
+            reverse,
         } = self;
         let state = w.use_keyed_state(id.clone(), cx, |w, cx| {
             let focus = cx.focus_handle().tab_stop(true);
@@ -185,6 +194,9 @@ impl RenderOnce for GlassSplitView {
         let focused = s.keyboard && focus.is_focused(w) && w.is_window_active();
         let preferred = s.preferred;
         let horizontal = axis == Axis::Horizontal;
+        // A physical arrow or pointer delta moves the rule. An accessible
+        // increment always grows the sized pane, including on the right.
+        let direction = if reverse { -1. } else { 1. };
         let target = state.clone();
         let change = Rc::new(move |action: Change, w: &mut Window, cx: &mut App| {
             let changed = target.update(cx, |s, cx| {
@@ -192,7 +204,7 @@ impl RenderOnce for GlassSplitView {
                 let requested = match action {
                     Change::Pointer(pointer) => {
                         let (down, start) = s.grab?;
-                        start + (pointer - down)
+                        start + (pointer - down) * direction
                     }
                     Change::Step(delta) => old + px(delta),
                     Change::Start => px(0.),
@@ -349,6 +361,10 @@ impl RenderOnce for GlassSplitView {
                 if event.keystroke.modifiers == Default::default()
                     && let Some(action) = key(axis, &event.keystroke.key)
                 {
+                    let action = match action {
+                        Change::Step(delta) => Change::Step(delta * direction),
+                        other => other,
+                    };
                     change(action, w, cx);
                     w.prevent_default();
                     cx.stop_propagation();
@@ -373,6 +389,7 @@ impl RenderOnce for GlassSplitView {
             |el| el.min_w(limits.first).h_full(),
             |el| el.min_h(limits.first).w_full(),
         );
+        let leading = leading.when_some(limits.maximum, |el, maximum| el.max_w(maximum));
         let leading = match preferred {
             None => leading.flex_1(),
             Some(size) => leading.flex_basis(size),
@@ -389,6 +406,7 @@ impl RenderOnce for GlassSplitView {
             .overflow_hidden()
             .flex()
             .when_else(horizontal, |el| el.flex_row(), |el| el.flex_col())
+            .when(reverse, |el| el.flex_row_reverse())
             .child(measure)
             .child(leading)
             .child(divider)
@@ -405,6 +423,7 @@ mod tests {
         let limits = Limits {
             first: px(88.),
             second: px(112.),
+            maximum: None,
         };
         assert_eq!(limits.constrain(px(-30.), px(400.)), px(88.));
         assert_eq!(limits.constrain(px(399.), px(400.)), px(287.));
