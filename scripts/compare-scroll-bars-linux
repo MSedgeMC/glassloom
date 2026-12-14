@@ -9,6 +9,11 @@ if [[ ${1:-} == --palette ]]; then
     example=palette
     title='Tint studio'
     export GLASS_PALETTE=1
+elif [[ ${1:-} == --notebook ]]; then
+    shift
+    example=notebook
+    title="Field Notes"
+    export GLASS_NOTEBOOK=1
 else
     export GLASS_SCROLL_BARS=1
 fi

@@ -65,6 +65,11 @@ jobs:
         with:
           name: mac-notebook-${{ github.run_attempt }}
           path: target/notebook/
+      - name: Check command availability, menu dispatch and editor state
+        run: |
+          python3 -m venv "$RUNNER_TEMP/check"
+          "$RUNNER_TEMP/check/bin/pip" install pillow numpy
+          "$RUNNER_TEMP/check/bin/python" scripts/verify-notebook.py --desktop target/notebook
   windows:
     runs-on: windows-2022
     timeout-minutes: 30
@@ -84,6 +89,7 @@ jobs:
             /patches/
             /ports/windows/
             /ports/notebook.steps
+            /ports/notebook-mac.steps
             /scripts/
             /src/
       - uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9
@@ -110,3 +116,5 @@ jobs:
         with:
           name: windows-notebook-${{ github.run_attempt }}
           path: target/notebook/
+      - name: Check commands, workspace geometry and editor state
+        run: python scripts/verify-notebook.py --desktop target/notebook

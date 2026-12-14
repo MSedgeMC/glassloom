@@ -397,3 +397,4 @@ PY
 "$python" scripts/verify-scroll-bars.py
 "$python" scripts/measure-scroll-bars.py
 "$python" scripts/verify-palette.py
+"$python" scripts/verify-notebook.py
