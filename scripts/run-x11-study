@@ -9,10 +9,12 @@ homes=$(mktemp -d)
 trap 'rm -rf "$homes"' EXIT
 scales=(1 1.25 1.5 2)
 if [[ $# -ge 6 ]]; then scales=("${@:6}"); fi
+screen=1280x900x24
+if [[ ${GLASS_SCROLL_BARS:-0} == 1 ]]; then screen=1600x900x24; fi
 for scale in "${scales[@]}"; do
     out="$run/$scale"
     mkdir "$out"
-    HOME="$homes/$scale" GPUI_X11_SCALE_FACTOR=$scale xvfb-run -a -s "-screen 0 1280x900x24 -nolisten tcp" \
+    HOME="$homes/$scale" GPUI_X11_SCALE_FACTOR=$scale xvfb-run -a -s "-screen 0 $screen -nolisten tcp" \
         dbus-run-session -- bash -eu -c '
         unset WAYLAND_DISPLAY
         export XDG_RUNTIME_DIR="$HOME/run" XDG_CONFIG_HOME="$HOME/config" XDG_SESSION_TYPE=x11
