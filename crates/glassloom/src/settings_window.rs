@@ -1,21 +1,78 @@
 //! One native window per shared presenter, including during asynchronous
-//! construction. Never keep a RefCell borrow across a call into GPUI.
+//! construction. Closing a scene invalidates its handle for all clones.
 use crate::GlassButton;
 #[cfg(gpui_accesskit)]
 use gpui::TaskExt;
 use gpui::{
-    App, ElementId, Entity, Render, Subscription, Window, WindowHandle, WindowKind, WindowOptions,
+    App, ElementId, Entity, Render, Subscription, Window, WindowHandle, WindowId, WindowKind,
+    WindowOptions,
 };
-use std::{
-    cell::{Cell, RefCell},
-    rc::Rc,
-};
+use std::{cell::Cell, collections::HashMap, rc::Rc};
+
+// One observer per application, shared by settings, documents and auxiliary
+// windows of all root types. Entries retain neither the views nor presenters.
+struct SceneRegistry {
+    _observer: Subscription,
+    windows: HashMap<WindowId, Box<dyn Fn()>>,
+}
+
+impl gpui::Global for SceneRegistry {}
+
+impl SceneRegistry {
+    fn track<V: Render + 'static>(cx: &mut App, handle: WindowHandle<V>, slot: &Rc<Slot<V>>) {
+        if !cx.has_global::<Self>() {
+            #[cfg(gpui_accesskit)]
+            let observer = cx.on_window_closed(|cx, id| {
+                if let Some(close) = cx.global_mut::<Self>().windows.remove(&id) {
+                    close();
+                    cx.refresh_windows();
+                }
+            });
+            // This GPUI version omits the closed ID. Collect live handles
+            // once per close, including windows currently on the update stack.
+            #[cfg(not(gpui_accesskit))]
+            let observer = cx.on_window_closed(|cx| {
+                let live: std::collections::HashSet<_> =
+                    cx.windows().into_iter().map(|w| w.window_id()).collect();
+                let windows = &mut cx.global_mut::<Self>().windows;
+                let count = windows.len();
+                windows.retain(|id, close| {
+                    if live.contains(id) {
+                        return true;
+                    }
+                    close();
+                    false
+                });
+                if windows.len() != count {
+                    cx.refresh_windows();
+                }
+            });
+            cx.set_global(Self {
+                _observer: observer,
+                windows: HashMap::new(),
+            });
+        }
+        let weak = Rc::downgrade(slot);
+        cx.global_mut::<Self>().windows.insert(
+            handle.window_id(),
+            Box::new(move || {
+                if let Some(slot) = weak.upgrade()
+                    && slot.handle.get() == Some(handle)
+                {
+                    slot.handle.set(None);
+                    if !slot.opening.get() {
+                        slot.wanted.set(false);
+                    }
+                }
+            }),
+        );
+    }
+}
 
 struct Slot<V> {
     handle: Cell<Option<WindowHandle<V>>>,
     opening: Cell<bool>,
     wanted: Cell<bool>,
-    observer: RefCell<Option<Subscription>>,
 }
 
 /// Share one presenter between app commands and settings links. Repeated requests
@@ -29,7 +86,6 @@ impl<V> Default for GlassSettingsWindow<V> {
             handle: Cell::new(None),
             opening: Cell::new(false),
             wanted: Cell::new(false),
-            observer: RefCell::new(None),
         }))
     }
 }
@@ -45,30 +101,6 @@ impl<V: Render + 'static> GlassSettingsWindow<V> {
         self.0.wanted.get()
     }
 
-    fn observe_close(&self, cx: &App) {
-        if self.0.observer.borrow().is_some() {
-            return;
-        }
-        let weak = Rc::downgrade(&self.0);
-        let closed = move |cx: &mut App| {
-            if let Some(slot) = weak.upgrade()
-                && let Some(handle) = slot.handle.get()
-                && !cx.windows().contains(&handle.into())
-            {
-                slot.handle.set(None);
-                if !slot.opening.get() {
-                    slot.wanted.set(false);
-                }
-                cx.refresh_windows();
-            }
-        };
-        #[cfg(gpui_accesskit)]
-        let observer = cx.on_window_closed(move |cx, _| closed(cx));
-        #[cfg(not(gpui_accesskit))]
-        let observer = cx.on_window_closed(closed);
-        self.0.observer.replace(Some(observer));
-    }
-
     /// The options and view factories run only when a new window is needed.
     /// Deferring activation also permits a request from the settings window itself.
     pub fn show(
@@ -77,7 +109,6 @@ impl<V: Render + 'static> GlassSettingsWindow<V> {
         options: impl FnOnce(&App) -> WindowOptions + 'static,
         view: impl FnOnce(&mut Window, &mut App) -> Entity<V> + 'static,
     ) {
-        self.observe_close(cx);
         self.0.wanted.set(true);
         if self.0.opening.replace(true) {
             return;
@@ -104,6 +135,7 @@ impl<V: Render + 'static> GlassSettingsWindow<V> {
             slot.opening.set(false);
             if let Ok(handle) = &result {
                 slot.handle.set(Some(*handle));
+                let _ = cx.update(|cx| SceneRegistry::track(cx, *handle, &slot));
                 if !slot.wanted.get() {
                     let _ = handle.update(cx, |_, w, _| w.remove_window());
                 }
