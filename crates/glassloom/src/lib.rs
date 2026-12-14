@@ -42,10 +42,10 @@ pub use drawing::{GlassCanvas, GlassContainerShape, GlassDrawing, GlassPath};
 mod editor;
 mod field;
 mod files;
-pub use files::{GlassFileExporter, GlassFileImporter, GlassFileMover, GlassFileResult};
 pub use field::{
     GlassField, GlassFieldClipboard, GlassFieldSubmit, GlassSecureField, GlassTextField,
 };
+pub use files::{GlassFileExporter, GlassFileImporter, GlassFileMover, GlassFileResult};
 mod focus;
 mod form;
 pub use form::{GlassForm, GlassGroup, GlassGroupBox, GlassLabeledContent};
@@ -60,8 +60,8 @@ mod frame;
 pub use frame::{GlassBuffering, request_glass_frame};
 mod label;
 mod launch;
-pub use launch::{GlassDocumentLaunchView, GlassRenameButton, GlassRenameEvent};
 pub use label::{GlassLabel, GlassLabelStyle, GlassText};
+pub use launch::{GlassDocumentLaunchView, GlassRenameButton, GlassRenameEvent};
 mod list;
 #[cfg(all(target_os = "macos", not(gpui_accesskit)))]
 mod outline_access;
