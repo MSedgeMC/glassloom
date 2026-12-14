@@ -1,7 +1,7 @@
 use glassloom::{
-    GlassButton, GlassColor, GlassDate, GlassDatePicker, GlassDateRange, GlassGradient,
-    GlassHelpLink, GlassLayoutDirection, GlassMenu, GlassMultiDatePicker, GlassPopover, GlassText,
-    GlassToolbar, GlassWindow,
+    GlassButton, GlassCalendarSize, GlassColor, GlassDate, GlassDatePicker, GlassDateRange,
+    GlassGradient, GlassHelpLink, GlassLayoutDirection, GlassMenu, GlassMultiDatePicker,
+    GlassPopover, GlassText, GlassToolbar, GlassWindow,
     gpui::{
         App, Bounds, Context, FocusHandle, Render, Window, WindowBounds, WindowOptions, div, point,
         prelude::*, px, rgb, size,
@@ -15,6 +15,7 @@ fn day(month: u8, day: u8) -> GlassDate {
 
 struct Almanac {
     spring: bool,
+    desktop: bool,
     arrival: GlassDate,
     sessions: BTreeSet<GlassDate>,
     monday: bool,
@@ -36,6 +37,7 @@ impl Almanac {
         w.focus(&title);
         Self {
             spring: false,
+            desktop: false,
             arrival: day(1, 31),
             sessions: BTreeSet::from([day(2, 6), day(2, 21)]),
             monday: false,
@@ -86,7 +88,22 @@ impl Render for Almanac {
         })
         .strength(strength)
         .track_focus(&self.opener);
-        let bar = GlassToolbar::new("toolbar", menu).item(help.anchor(button));
+        let weak = cx.weak_entity();
+        let resize = GlassButton::toggle("size", "Desktop", self.desktop, move |small, _, cx| {
+            let _ = weak.update(cx, |s, cx| {
+                s.desktop = small;
+                cx.notify();
+            });
+        })
+        .strength(strength);
+        let size = if self.desktop {
+            GlassCalendarSize::Desktop
+        } else {
+            GlassCalendarSize::Large
+        };
+        let bar = GlassToolbar::new("toolbar", menu)
+            .item(resize)
+            .item(help.anchor(button));
         let range = GlassDateRange::new(if self.limited {
             day(month, 5)..=day(month, 24)
         } else {
@@ -106,6 +123,7 @@ impl Render for Almanac {
             });
         })
         .range(range.clone())
+        .size(size)
         .today(day(month, 12))
         .first_weekday(self.monday as u8)
         .layout_direction(direction)
@@ -123,6 +141,7 @@ impl Render for Almanac {
             },
         )
         .range(range)
+        .size(size)
         .today(day(month, 12))
         .first_weekday(self.monday as u8)
         .layout_direction(direction)
@@ -157,6 +176,7 @@ impl Render for Almanac {
                         "Frost" => s.strength = 1.,
                         "Reset" => {
                             s.term(false);
+                            s.desktop = false;
                             s.monday = false;
                             s.mirrored = false;
                             s.strength = 0.5;
@@ -190,6 +210,7 @@ impl Render for Almanac {
                 .pl(px(8.))
                 .child(GlassText::new(name, text))
         };
+        let panel = |picker| div().w(px(308.)).flex().justify_center().child(picker);
         let count = self.sessions.len();
         div().size_full().relative().flex().flex_col().items_center().justify_center()
             .bg(rgb(0xf2f4f5)).text_size(px(14.)).text_color(rgb(0x22364f))
@@ -202,7 +223,7 @@ impl Render for Almanac {
             .child(line().h(px(36.))
                 .child(summary("arrival-label",format!("Arrival    {}",self.arrival)))
                 .child(summary("sessions-label",format!("Sessions    {count} selected"))))
-            .child(line().h(px(328.)).child(arrival).child(sessions))
+            .child(line().h(px(328.)).child(panel(arrival.into_any_element())).child(panel(sessions.into_any_element())))
             .child(div().flex_none().h(px(68.)).pt(px(12.)).flex().items_center().children(actions))
             .child(help.overlay("instructions",||{
                 div().size_full().flex().flex_col().p(px(18.)).justify_between()
