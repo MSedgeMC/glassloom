@@ -1136,6 +1136,10 @@ The direction defaults to `LeftToRight`. Standalone `GlassControlGroup`, `GlassT
 
 Try the [direction replay](research.md#right-to-left-toolbars) with `-- --direction-study`. Press F5 to narrow the pane and Space to open More. Press Down, Left and Down to reach Share, skipping disabled Copy. Press F1 twice to switch directions while the submenu remains open. F7 returns Share to the toolbar with focus.
 
+Pass translated strings in logical reading order. Keep each command ID the same across languages. Glassloom measures the shaped title, cuts at a grapheme boundary and keeps the full title available as static text. A mixed title such as `بيروت Paris 24` starts with the city on the right. The Latin name and digits read left to right. In a longer title the ellipsis belongs at the left edge.
+
+Try the [Arabic and Hebrew replay](research.md#mixed-script-toolbar-text) with `-- --bidi-study`. F2, F3 and F4 show the city, the Latin name with digits and the combined title. F5 restores the long title. Press Space, Down, Left and Down to select Share. F1 changes the language while Share remains selected. Return invokes the same command in either language.
+
 Resize the [Places example](https://github.com/cloakyard/glassloom/blob/dev/crates/glassloom/examples/adaptive_toolbar/scene.rs) and try the same action in both locations. Add `-- --study` for the fixed pane widths used in the [desktop comparison](research.md#adaptive-toolbar-commands). Add `-- --resize-study` to resize the example window automatically, print each sampled toolbar and exit. Use a desktop that permits the window to request its client size at 1× scale.
 
 ```sh
