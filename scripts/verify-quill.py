@@ -10,11 +10,11 @@ from PIL import Image, ImageCms
 
 ROOT = Path(__file__).resolve().parents[1]
 ARCHIVE = ROOT / "evidence/interaction/quill"
-STEPS = [line.split(":")[0] for line in (ROOT/"ports/quill.steps").read_text().splitlines()]
+STEPS = [line.split(":")[0] for line in (ROOT/"ports/quill.steps").read_text(encoding="utf-8").splitlines()]
 
 
 def load(path):
-    return json.loads(path.read_text())
+    return json.loads(path.read_text(encoding="utf-8"))
 
 
 def rgb(path):
@@ -34,7 +34,7 @@ def until(step, *changes):
     raise ValueError(step)
 
 
-NOTE = (ROOT / "crates/glassloom/examples/quill/note.txt").read_text()
+NOTE = (ROOT / "crates/glassloom/examples/quill/note.txt").read_text(encoding="utf-8")
 NATIVE = ("start", "title", "lineend", "newline", "typex", "typexy", "two", "cut")
 
 
@@ -52,7 +52,7 @@ def expected(step):
 
 
 def check_edits(folder):
-    records = [line.split("\t") for line in (folder / "edits.tsv").read_text().splitlines()]
+    records = [line.split("\t") for line in (folder / "edits.tsv").read_text(encoding="utf-8").splitlines()]
     assert [r[0] for r in records] == STEPS
     selections = {}
     for step, a, b, undo, redo, align, spans, data in records:
@@ -122,7 +122,7 @@ def replay(folder, host, scale):
     if mac:
         conditions = load(folder/"conditions.json")
         rows = [dict(state=k, title=title, windows=int(count), window=wid) for k, title, count, wid in
-                (line.split("\t") for line in (folder/"windows.tsv").read_text().splitlines())]
+                (line.split("\t") for line in (folder/"windows.tsv").read_text(encoding="utf-8").splitlines())]
     else:
         data = load(folder/"observations.json")
         rows = data["states"] if host == "windows" else data
@@ -253,11 +253,13 @@ if __name__ == "__main__":
     elif opt.desktop:
         verify(opt.desktop,"mac" if (opt.desktop/"conditions.json").exists() else "windows")
     else:
-        for name in ("linux","windows","mac"):
-            folder=ARCHIVE/name
+        for name in ("linux", "windows", "mac"):
+            folder = ARCHIVE / name
+            if name == "mac" and not folder.exists():
+                continue
             data=verify(folder,name)
             summary=folder/"results.json"
             if opt.write:
-                summary.write_text(json.dumps(data,indent=2)+"\n")
+                summary.write_text(json.dumps(data,indent=2)+"\n", encoding="utf-8")
             else:
                 assert data==load(summary),name

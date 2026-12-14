@@ -406,3 +406,4 @@ PY
 "$python" scripts/verify-daybreak.py
 "$python" scripts/verify-mesh-edges.py
 "$python" scripts/verify-almanac.py
+"$python" scripts/verify-quill.py
