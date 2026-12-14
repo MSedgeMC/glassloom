@@ -221,6 +221,13 @@ fn open(state: &Entity<State>, pressed: bool, w: &mut Window, cx: &mut App) {
 #[derive(Clone)]
 pub(crate) struct ToolbarMenu(Entity<State>);
 
+#[derive(Clone)]
+struct ToolbarTrigger {
+    diameter: gpui::Pixels,
+    material: crate::toolbar::ToolbarMaterial,
+    menu: ToolbarMenu,
+}
+
 impl ToolbarMenu {
     pub(crate) fn new(focus: &FocusHandle, window: &mut Window, cx: &mut App) -> Self {
         Self(
@@ -264,7 +271,7 @@ pub struct GlassMenu {
     disabled: bool,
     surface: GlassMenuSurface,
     trigger_backdrop: Option<gpui::Rgba>,
-    toolbar: Option<(gpui::Pixels, ToolbarMenu)>,
+    toolbar: Option<ToolbarTrigger>,
     accent: Option<Hsla>,
     preview_delay: Option<Duration>,
     popup: Option<(Entity<State>, gpui::Point<gpui::Pixels>)>,
@@ -297,11 +304,20 @@ impl GlassMenu {
     pub(crate) fn toolbar_trigger(
         mut self,
         diameter: gpui::Pixels,
+        material: crate::toolbar::ToolbarMaterial,
         menu: ToolbarMenu,
         commands: GlassMenuItems,
     ) -> Self {
         self.commands = commands;
-        self.toolbar = Some((diameter, menu));
+        self.surface = self
+            .surface
+            .strength(material.strength())
+            .opaque(material.opaque);
+        self.toolbar = Some(ToolbarTrigger {
+            diameter,
+            material,
+            menu,
+        });
         self
     }
 
@@ -474,7 +490,7 @@ impl RenderOnce for GlassMenu {
         let opaque = self.surface.is_opaque(window);
         let (state, position) = match (&self.popup, &self.toolbar) {
             (Some((state, point)), _) => (state.clone(), Some(*point)),
-            (_, Some((_, ToolbarMenu(state)))) => (state.clone(), None),
+            (_, Some(trigger)) => (trigger.menu.0.clone(), None),
             _ => (
                 window.use_keyed_state(self.id.clone(), cx, |w, cx| {
                     let focus = self.focus.unwrap_or_else(|| cx.focus_handle());
@@ -485,12 +501,12 @@ impl RenderOnce for GlassMenu {
         };
         let disabled = self.disabled || self.commands.items.is_empty();
         let items = self.commands.items;
-        let diameter = self.toolbar.map(|(diameter, _)| {
+        let diameter = self.toolbar.as_ref().map(|trigger| {
             let first = items.iter().position(model::Item::enabled);
             if state.read(cx).first_enabled != first {
                 state.update(cx, |s, _| s.first_enabled = first);
             }
-            diameter
+            trigger.diameter
         });
         if disabled || !state.read(cx).tracking.valid(&items) {
             dismiss(&state, cx);
@@ -534,17 +550,16 @@ impl RenderOnce for GlassMenu {
         let geometry = state.clone();
         let mut trigger = if position.is_some() {
             div().id(self.id).absolute().top_0().left_0().size_0()
-        } else if let Some(diameter) = diameter {
+        } else if let Some(trigger) = self.toolbar {
+            let diameter = trigger.diameter;
             let radius = diameter * 0.5;
-            let (surface, ink) = crate::GlassSurface::at_strength(self.surface.strength, radius)
-                .opaque(opaque)
-                .with_adaptive_foreground(window);
+            let ink = rgba(if dark { 0xffffffff } else { 0x000000ff });
             div()
                 .id(self.id)
                 .relative()
                 .flex_none()
                 .size(diameter)
-                .child(surface)
+                .child(trigger.material.face(diameter))
                 .child(
                     div()
                         .absolute()

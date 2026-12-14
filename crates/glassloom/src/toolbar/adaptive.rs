@@ -1,4 +1,5 @@
 //! One action definition drives the inline button and overflow command.
+use super::ToolbarMaterial;
 use crate::{
     GlassButton, GlassGeometryReader, GlassLayoutDirection, GlassMenu, GlassMenuItems, GlassSearch,
     GlassToolbarGroup, button::PressAction, menu::ToolbarMenu, search::SearchSlot,
@@ -80,8 +81,7 @@ pub struct GlassControlGroup {
     direction: GlassLayoutDirection,
     priority: i32,
     label: Option<SharedString>,
-    strength: f32,
-    opaque: bool,
+    material: ToolbarMaterial,
 }
 
 impl GlassControlGroup {
@@ -92,8 +92,7 @@ impl GlassControlGroup {
             direction: GlassLayoutDirection::default(),
             priority: 0,
             label: None,
-            strength: 0.5,
-            opaque: false,
+            material: ToolbarMaterial::default(),
         }
     }
 
@@ -148,12 +147,12 @@ impl GlassControlGroup {
     }
 
     pub fn strength(mut self, strength: f32) -> Self {
-        self.strength = strength;
+        self.material.strength = Some(strength);
         self
     }
 
     pub fn opaque(mut self, opaque: bool) -> Self {
-        self.opaque = opaque;
+        self.material.opaque = opaque;
         self
     }
 
@@ -166,9 +165,8 @@ impl GlassControlGroup {
             .layout_direction(self.direction)
             .capsule(metrics.diameter)
             .gap(metrics.action_gap)
-            .toolbar_highlight(true)
-            .strength(self.strength)
-            .opaque(self.opaque);
+            .toolbar_highlight(true);
+        group.material = self.material;
         for action in self.actions {
             let focus = handles.get(&action.id);
             group = group.button(action.button(focus));
@@ -374,8 +372,7 @@ pub struct GlassAdaptiveToolbar {
     more: SharedString,
     overflow_focus: Option<FocusHandle>,
     collapse_target: Option<FocusHandle>,
-    strength: Option<f32>,
-    opaque: bool,
+    material: ToolbarMaterial,
 }
 
 impl super::GlassToolbar {
@@ -430,8 +427,7 @@ impl GlassAdaptiveToolbar {
             more: "More".into(),
             overflow_focus: None,
             collapse_target: None,
-            strength: None,
-            opaque: false,
+            material: ToolbarMaterial::default(),
         }
     }
 
@@ -518,12 +514,12 @@ impl GlassAdaptiveToolbar {
 
     /// Override all inline surfaces, the overflow trigger and its menu.
     pub fn strength(mut self, strength: f32) -> Self {
-        self.strength = Some(strength);
+        self.material.strength = Some(strength);
         self
     }
 
     pub fn opaque(mut self, opaque: bool) -> Self {
-        self.opaque = opaque;
+        self.material.opaque = opaque;
         self
     }
 }
@@ -664,10 +660,7 @@ impl RenderOnce for Resolved {
                     let space = gap + if flexible { layout.extra } else { px(0.) };
                     tools = tools.child(div().flex_none().w(space));
                 }
-                if let Some(strength) = bar.strength {
-                    group.strength = strength;
-                }
-                group.opaque |= bar.opaque;
+                group.material = bar.material.over(group.material);
                 tools = tools.child(
                     group
                         .layout_direction(bar.direction)
@@ -696,9 +689,7 @@ impl RenderOnce for Resolved {
             tools = tools.child(
                 GlassMenu::new("adaptive-toolbar-more", bar.more)
                     .layout_direction(bar.direction)
-                    .strength(bar.strength.unwrap_or(0.5))
-                    .opaque(bar.opaque)
-                    .toolbar_trigger(bar.metrics.diameter, menu, commands),
+                    .toolbar_trigger(bar.metrics.diameter, bar.material, menu, commands),
             );
         }
         if !focused_command_collapsed {
@@ -740,8 +731,7 @@ impl RenderOnce for Resolved {
                 let slot = SearchSlot {
                     width: layout.leading - padding,
                     height: bar.metrics.diameter,
-                    strength: bar.strength.unwrap_or(0.5),
-                    opaque: bar.opaque,
+                    material: bar.material,
                 };
                 search
                     .update(cx, |search, cx| search.content(window, cx, Some(slot)))

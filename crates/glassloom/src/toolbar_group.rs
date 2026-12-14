@@ -1,5 +1,5 @@
 //! A row or column of equal circular buttons sharing one glass surface.
-use crate::{GlassButton, GlassLayoutDirection, GlassMaterial, GlassSurface};
+use crate::{GlassButton, GlassLayoutDirection, toolbar::ToolbarMaterial};
 use gpui::{App, Axis, ElementId, Pixels, Window, div, prelude::*, px};
 
 /// Groups circular actions without merging their hit areas, focus or labels.
@@ -16,8 +16,7 @@ pub struct GlassToolbarGroup {
     capsule_thickness: Option<Pixels>,
     axis: Axis,
     direction: GlassLayoutDirection,
-    strength: f32,
-    opaque: bool,
+    pub(crate) material: ToolbarMaterial,
     toolbar_highlight: bool,
     buttons: Vec<GlassButton>,
 }
@@ -37,8 +36,7 @@ impl GlassToolbarGroup {
             capsule_thickness: None,
             axis: Axis::Horizontal,
             direction: GlassLayoutDirection::default(),
-            strength: GlassMaterial::Regular.strength(),
-            opaque: false,
+            material: ToolbarMaterial::default(),
             toolbar_highlight: false,
             buttons: Vec::new(),
         }
@@ -84,12 +82,12 @@ impl GlassToolbarGroup {
     }
 
     pub fn strength(mut self, value: f32) -> Self {
-        self.strength = value;
+        self.material.strength = Some(value);
         self
     }
 
     pub fn opaque(mut self, opaque: bool) -> Self {
-        self.opaque = opaque;
+        self.material.opaque = opaque;
         self
     }
 
@@ -138,8 +136,7 @@ impl RenderOnce for GlassToolbarGroup {
             .then(crate::toolbar_highlight::PairLift::default);
         let thickness = self.capsule_thickness.unwrap_or(self.diameter);
         let cross = thickness.max(self.diameter);
-        let surface =
-            GlassSurface::at_strength(self.strength, self.diameter * 0.5).opaque(self.opaque);
+        let surface = self.material.face(self.diameter);
         row = match axis {
             Axis::Horizontal => row
                 .w(length)

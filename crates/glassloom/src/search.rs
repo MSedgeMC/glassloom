@@ -422,8 +422,7 @@ fn dark(w: &Window) -> bool {
 pub(crate) struct SearchSlot {
     pub width: gpui::Pixels,
     pub height: gpui::Pixels,
-    pub strength: f32,
-    pub opaque: bool,
+    pub material: crate::toolbar::ToolbarMaterial,
 }
 
 impl Render for GlassSearch {
@@ -452,7 +451,7 @@ impl GlassSearch {
         let width = slot.map_or(px(280.), |s| s.width);
         let compact = width < px(112.);
         let surface = match slot {
-            Some(s) => GlassSurface::at_strength(s.strength, height * 0.5).opaque(s.opaque),
+            Some(s) => s.material.face(height),
             None => GlassSurface::new(GlassMaterial::Regular, height * 0.5),
         };
         let text = rgba(if night { 0xffffffee } else { 0x000000dd });

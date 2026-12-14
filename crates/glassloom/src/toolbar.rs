@@ -7,6 +7,34 @@ pub use adaptive::{
 };
 use gpui::{AnyElement, App, ElementId, Window, div, prelude::*, px};
 
+/// Resolve the toolbar policy once. A bar can override the strength of
+/// individual groups, but must never undo a group's request for opacity.
+#[derive(Clone, Copy, Default)]
+pub(crate) struct ToolbarMaterial {
+    pub(crate) strength: Option<f32>,
+    pub(crate) opaque: bool,
+}
+
+impl ToolbarMaterial {
+    fn over(self, group: Self) -> Self {
+        Self {
+            strength: self.strength.or(group.strength),
+            opaque: self.opaque || group.opaque,
+        }
+    }
+
+    pub(crate) fn strength(self) -> f32 {
+        self.strength
+            .unwrap_or(crate::GlassMaterial::Regular.strength())
+    }
+
+    /// The field, grouped commands and overflow chevron all use window ink.
+    /// Keep the neutral solid face when any of them replaces another.
+    pub(crate) fn face(self, diameter: gpui::Pixels) -> crate::GlassSurface {
+        crate::GlassSurface::at_strength(self.strength(), diameter * 0.5).opaque(self.opaque)
+    }
+}
+
 /// Keeps the trailing items together as a resizable window changes width.
 /// Use a [`crate::GlassToolbarGroup`] for circular actions that share one glass surface.
 /// System titlebar buttons and toolbar overflow are managed separately.
@@ -136,5 +164,29 @@ mod titlebar {
         .absolute()
         .inset_0()
         .size_full()
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn toolbar_overrides_strength_without_clearing_local_opacity() {
+        let group = ToolbarMaterial {
+            strength: Some(0.25),
+            opaque: true,
+        };
+        let bar = ToolbarMaterial {
+            strength: Some(0.75),
+            opaque: false,
+        };
+        let inherited = ToolbarMaterial::default().over(group).face(px(36.));
+        assert_eq!(inherited.strength, 0.25);
+        let inline = bar.over(group).face(px(36.));
+        assert_eq!(inline.strength, bar.face(px(36.)).strength);
+        assert!(inline.opaque);
+        assert!(group.over(bar).face(px(36.)).opaque);
+        assert!(!bar.face(px(36.)).opaque);
     }
 }
