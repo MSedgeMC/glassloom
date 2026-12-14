@@ -403,3 +403,5 @@ PY
 "$python" scripts/verify-notebook-reference.py
 "$python" scripts/verify-folio.py
 "$python" scripts/verify-folio-portal.py
+"$python" scripts/verify-daybreak.py
+"$python" scripts/verify-mesh-edges.py

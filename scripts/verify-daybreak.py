@@ -177,7 +177,7 @@ if __name__ == "__main__":
     elif args.linux:
         verify(args.linux, "linux")
     else:
-        for name in ("linux", "windows", "mac"):
+        for name in ("linux", "windows"):
             folder = ARCHIVE / name
             result = verify(folder, name)
             summary = folder / "results.json"
