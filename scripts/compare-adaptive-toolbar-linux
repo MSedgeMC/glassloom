@@ -5,7 +5,10 @@ cd "$(dirname "$0")/.."
 driver=adaptive_toolbar.py
 mode=--study
 verify=verify-adaptive-toolbar.py
-if [[ ${1:-} == --edge ]]; then
+if [[ ${1:-} == --composition ]]; then
+    shift
+    verify=verify-toolbar-composition.py
+elif [[ ${1:-} == --edge ]]; then
     shift
     export GLASS_TOOLBAR_EDGE=1
     verify=verify-toolbar-edge.py
@@ -46,16 +49,22 @@ elif [[ ${1:-} == --focus ]]; then
 fi
 if [[ $# == 0 ]]; then
     ./scripts/prepare-linux
-    cargo build --locked --manifest-path ports/linux/Cargo.toml --example adaptive_toolbar --example fixture_pointer
+    helper=fixture_pointer
+    if [[ $verify == verify-toolbar-composition.py ]]; then helper=fixture_ime; fi
+    cargo build --locked --manifest-path ports/linux/Cargo.toml --example adaptive_toolbar --example "$helper"
 fi
 examples=${1:-${CARGO_TARGET_DIR:-ports/linux/target}/debug/examples}
 export GLASS_ADAPTIVE_TOOLBAR=1 GLASS_FIXTURE_POINTER
-GLASS_FIXTURE_POINTER=$(realpath "$examples/fixture_pointer")
+if [[ $verify == verify-toolbar-composition.py ]]; then
+    export GLASS_FIXTURE_IME
+    GLASS_FIXTURE_IME=$(realpath "$examples/fixture_ime")
+else
+    GLASS_FIXTURE_POINTER=$(realpath "$examples/fixture_pointer")
+fi
 unset DISPLAY WAYLAND_DISPLAY SWAYSOCK
 mkdir -p target
 run=$(mktemp -d "$PWD/target/adaptive-toolbar.XXXXXX")
 echo "Adaptive toolbar: $run"
-mkdir "$run/x11"
 homes=$(mktemp -d)
 trap 'rm -rf "$homes"' EXIT
 if [[ ${GLASS_TOOLBAR_RESIZE:-0} == 1 || ${GLASS_TOOLBAR_EDGE:-0} == 1 ]]; then
@@ -72,7 +81,10 @@ if [[ ${GLASS_TOOLBAR_RESIZE:-0} == 1 || ${GLASS_TOOLBAR_EDGE:-0} == 1 ]]; then
     "${PYTHON:-python3}" "scripts/$verify" --linux "$run"
     exit
 fi
-./scripts/run-x11-study "$examples/adaptive_toolbar" "ports/linux/$driver" "Adaptive toolbar" "$run/x11" "$mode"
+if [[ -z ${GLASS_FIXTURE_IME:-} ]]; then
+    mkdir "$run/x11"
+    ./scripts/run-x11-study "$examples/adaptive_toolbar" "ports/linux/$driver" "Adaptive toolbar" "$run/x11" "$mode"
+fi
 for theme in light dark; do
     for scale in 1 2; do
         out="$run/wayland/$theme/$scale"
