@@ -755,9 +755,9 @@ async function checkWindowPair(figure) {
   }));
 }
 
-async function checkWindowActions(page, id, pairs, hosts = ["mac", "windows", "wayland", "x11"]) {
+async function checkWindowActions(page, id, pairs) {
   const study = page.locator(id);
-  for (const host of hosts) {
+  for (const host of ["mac", "windows", "wayland", "x11"]) {
     await study.locator(`input[value="${host}"]`).check();
     for (const [before, after] of pairs) {
       await study.locator(`input[value="${before}"]`).check();
@@ -782,7 +782,19 @@ async function checkQuill(page) {
     ["cut", "paste"], ["third", "wrapped"], ["replace", "unreplace"], ["begin", "wheel"],
     ["press", "drag"], ["grapheme", "removeemoji"], ["wrapend", "wrapnext"], ["replacebox", "backfield"],
     ["square", "capsule"], ["clear", "frost"],
-  ], ["windows", "wayland", "x11"]);
+  ]);
+  const reference = page.locator("#quill .native-study");
+  await reference.locator("summary").click();
+  const crops = await reference.locator("svg:visible image").evaluateAll(nodes =>
+    Promise.all(nodes.map(async node => {
+      const img = new Image();
+      img.src = node.getAttribute("href");
+      await img.decode();
+      return [img.naturalWidth, img.naturalHeight, node.ownerSVGElement.getAttribute("viewBox")];
+    })));
+  assert.deepEqual(crops, Array.from({ length: 16 }, (_, i) =>
+    i % 2 ? [640, 520, "24 140 592 216"] : [592, 216, "0 0 592 216"]));
+  await reference.locator("summary").click();
   const fonts = page.locator("#quill .font-study");
   await fonts.locator("summary").click();
   const sources = await fonts.locator("svg:visible image").evaluateAll(nodes =>

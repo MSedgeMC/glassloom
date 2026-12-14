@@ -2870,7 +2870,9 @@ The [Quill study](../evidence/interaction/quill/README.md) follows 67 changes to
 
 The first X11 run reported Bold and Italic in the toolbar without changing any letters. Resolving the default font family before choosing a variant changed 638 and 1,160 pixels respectively in the first two lines at 1×. The [X11 and Wayland checks](../evidence/interaction/quill/linux/results.json) also compare the full text, selection and focus against AT-SPI. The last Blue match occupies UTF-16 units 253–257 and Unicode scalar positions 252–256 because the wave emoji precedes it.
 
-The long paragraph wraps at UTF-16 offset 147 on Linux and 154 on [Windows](../evidence/interaction/quill/windows/results.json). Both positions are valid. At the end of a wrapped row the right arrow moves the caret to the start of the next row without skipping a character. Live composition, bidirectional selections and assistive navigation across wrapped rows remain open.
+The [Mac recording](../evidence/interaction/quill/mac/results.json) matched SwiftUI’s text and selection across eight edits. Both editors occupied 592 × 216 pt. The title selection changed a 66 × 17 pt rectangle at (4, 0) in SwiftUI and a 65 × 20 pt rectangle at (11, 8) in Glassloom. The inset and row height still differ. The Mac had Reduce Transparency and Reduce Motion on.
+
+The long paragraph wraps at UTF-16 offset 147 on Mac and Linux and 154 on [Windows](../evidence/interaction/quill/windows/results.json). Both positions are valid. At the end of a wrapped row the right arrow moves the caret to the start of the next row without skipping a character. Live composition, bidirectional selections and assistive navigation across wrapped rows remain open.
 
 ### Calendar selection in Almanac
 

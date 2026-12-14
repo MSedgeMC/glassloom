@@ -322,6 +322,7 @@ export const sources = [
   { path: "evidence/interaction/scroll-glass/linux/dark/results.json", file: "scroll-glass-linux-dark", label: "Dark X11 and Wayland wheel measurements" },
   { path: "crates/glassloom/examples/quill/scene.rs", file: "quill.rs", label: "Quill example" },
   { path: "crates/glassloom/examples/almanac/scene.rs", file: "almanac.rs", label: "Almanac example" },
+  { path: "evidence/interaction/quill/mac/results.json", file: "quill-mac", label: "Quill on macOS" },
   { path: "evidence/interaction/almanac/mac/results.json", file: "almanac-mac", label: "Almanac on macOS" },
   { path: "evidence/interaction/quill/windows/results.json", file: "quill-windows", label: "Quill on Windows" },
   { path: "evidence/interaction/almanac/windows/results.json", file: "almanac-windows", label: "Almanac on Windows" },
