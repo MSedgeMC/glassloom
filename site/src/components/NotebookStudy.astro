@@ -39,7 +39,7 @@ const hosts = [["mac", "Mac"], ["wayland", "Linux · Wayland"], ["windows", "Win
   </fieldset>
   {(["light", "dark"] as const).map(theme => (
     <figure class={"capture-" + theme}>
-      <div class="pair">
+      <div class="window-pair">
         {["Before", "After"].map((caption, side) => <div>
           <strong>{caption}</strong>
           <div class="window-crop">
@@ -67,6 +67,9 @@ const hosts = [["mac", "Mac"], ["wayland", "Linux · Wayland"], ["windows", "Win
       </figcaption>
     </figure>
   ))}
+  <p>The <a href="/source/notebook-swiftui.txt">SwiftUI reference</a> matched all twelve shortcuts.
+    Its second inspector command kept the inspector open, and toolbar customization stayed available while hidden.
+    Field Notes closes the inspector and disables customization.</p>
   <div id="note-material">
     <h3>One slider, five glass surfaces</h3>
     <p>Adjust Glass strength in the inspector and reopen Notebook. Watch its panel, Pin Note, Details, Field Notes and Done.
@@ -91,17 +94,17 @@ const hosts = [["mac", "Mac"], ["wayland", "Linux · Wayland"], ["windows", "Win
   </div>
 </section>
 <style>
-  .air-segments { flex-wrap: wrap; }
-  .pair { display: grid; gap: var(--air-space-16); grid-template-columns: repeat(auto-fit, minmax(min(100%, 19rem), 1fr)); }
-  .pair strong { display: block; font-size: var(--air-text-label); margin-block-end: var(--air-space-8); }
+  .air-segment { flex: 1 0 auto; }
+  .window-pair { display: grid; gap: var(--air-space-16); grid-template-columns: repeat(auto-fit, minmax(min(100%, 16rem), 1fr)); }
+  .window-pair strong { display: block; font-size: var(--air-text-label); margin-block-end: var(--air-space-8); }
   #note-material img { width: min(100%, 800px); height: auto; border-radius: var(--air-radius-control); margin-block: var(--air-space-16); }
   #note-material:not(:has([value="clear"]:checked)) [data-strength="clear"],
   #note-material:not(:has([value="regular"]:checked)) [data-strength="regular"],
   #note-material:not(:has([value="frosted"]:checked)) [data-strength="frosted"],
   #note-material:not(:has([value="return"]:checked)) [data-strength="return"] { display: none; }
   .window-crop { aspect-ratio: 800 / 460; overflow: hidden; border-radius: var(--air-radius-control); }
-  .pair img { display: block; width: 100%; height: auto; }
-  .pair img[data-host="mac"] { margin-block-start: -4%; }
+  .window-pair img { display: block; width: 100%; height: auto; }
+  .window-pair img[data-host="mac"] { margin-block-start: -4%; }
   #notebook:not(:has([value="mac"]:checked)) [data-host="mac"],
   #notebook:not(:has([value="wayland"]:checked)) [data-host="wayland"],
   #notebook:not(:has([value="windows"]:checked)) [data-host="windows"],

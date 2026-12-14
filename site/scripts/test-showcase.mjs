@@ -744,6 +744,47 @@ async function checkStudyFrames(page, appearance, id, steps) {
   return active.locator("a").evaluateAll(nodes => nodes.map(a => a.href));
 }
 
+async function checkWindowPair(figure) {
+  // The homepage overlays its captures. These two studies need in-flow grids,
+  // otherwise the images can obscure the appearance picker and earlier sections.
+  assert(await figure.locator(".window-pair").evaluate(grid => {
+    const box = grid.getBoundingClientRect();
+    const parent = grid.closest("figure").getBoundingClientRect();
+    return box.height > 0 && box.left >= parent.left - 1 && box.right <= parent.right + 1
+      && box.top >= parent.top - 1 && box.bottom <= parent.bottom + 1;
+  }));
+}
+
+async function checkStudio(page) {
+  const study = page.locator("#studio");
+  for (const host of ["mac", "windows", "wayland", "x11"]) {
+    await study.locator(`input[value="${host}"]`).check();
+    for (const [before, after] of [
+      ["draft", "cut"], ["second", "paste"], ["paste", "undo"], ["save", "first"],
+      ["first", "restore"], ["back", "reopen"], ["minimum", "maximum"], ["maximum", "shown"],
+      ["review", "confirm"], ["destructive", "blocked"],
+    ]) {
+      await study.locator(`input[value="${before}"]`).check();
+      assert.equal(await study.locator("figure:visible").getAttribute("data-pair"), before);
+      await checkWindowPair(study.locator("figure:visible"));
+      const images = study.locator("img:visible");
+      assert.deepEqual(await images.evaluateAll(nodes => nodes.map(n => [n.dataset.host, n.dataset.step])),
+        [[host, before], [host, after]]);
+      for (const image of await images.all()) {
+        await decodeCapture(image);
+        assert(await image.evaluate(img => img.naturalWidth === Number(img.getAttribute("width"))
+          && img.naturalHeight === Number(img.getAttribute("height"))));
+      }
+    }
+  }
+  const report = await (await page.request.get("/source/studio-linux.txt")).json();
+  for (const scale of [1, 2]) {
+    assert.equal(report["wayland/" + scale].accessibilityTrees, 37);
+    assert.deepEqual(Object.keys(report["wayland/" + scale].focusGrants), []);
+    assert.deepEqual(Object.keys(report["urgent/" + scale].focusGrants), ["first", "back", "close", "remaining"]);
+  }
+}
+
 async function checkNotebook(page, appearance) {
   const study = page.locator("#notebook");
   const active = study.locator(":scope > figure:visible");
@@ -756,6 +797,7 @@ async function checkNotebook(page, appearance) {
       ["custom", "removed"], ["cut-choice", "cut"], ["undo-choice", "revert"], ["second", "paste"],
     ]) {
       await study.locator(`input[value="${before}"]`).check();
+      await checkWindowPair(active);
       const images = active.locator("img:visible");
       assert.deepEqual(await images.evaluateAll(nodes => nodes.map(n => [n.dataset.host, n.dataset.step])),
         [[host, before], [host, after]]);
@@ -1399,6 +1441,7 @@ async function checkCaptures(page) {
       assert.equal(report.max_offset_error, 0);
       assert.equal(report.viewport_height - report.states.projects.windows.highlight_bottom, 10);
     }
+    if (appearance === "light") await checkStudio(page);
     await checkNotebook(page, appearance);
     await checkPalette(page, appearance);
     await checkScrollBars(page, appearance);
