@@ -75,13 +75,16 @@ impl GlassSafeAreaBar {
                 } else {
                     handle.max_offset().along(axis) - offset
                 };
-                if depth <= px(0.) || style == GlassScrollEdgeStyle::Hidden {
+                // Under Reduce Transparency SwiftUI removes the edge effect
+                // and keeps the controls solid. An explicit opaque background
+                // remains an app choice, independent of the system preference.
+                if depth <= px(0.)
+                    || style == GlassScrollEdgeStyle::Hidden
+                    || (!opaque && crate::reduced_transparency(window))
+                {
                     return;
                 }
-                if style == GlassScrollEdgeStyle::Hard
-                    || opaque
-                    || crate::reduced_transparency(window)
-                {
+                if style == GlassScrollEdgeStyle::Hard || opaque {
                     GlassSurface::at_strength(strength, px(0.))
                         .opaque(opaque)
                         .refraction(false)

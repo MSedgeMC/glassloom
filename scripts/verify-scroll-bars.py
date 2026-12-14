@@ -49,6 +49,14 @@ def check_access(step, controls, width):
 
 
 def check_run(folder, dark, linux=False, expected_scale=None):
+    conditions = folder / "conditions.json"
+    mac = json.loads(conditions.read_text()) if conditions.exists() else None
+    reduced = mac and mac["middle.png"]["reduceTransparency"]
+    if (folder / "observations.json").exists():
+        states = json.loads((folder / "observations.json").read_text())["states"]
+        assert [row["state"] for row in states] == STEPS
+        assert all(row["dpi"] == 96 and row["size"] == [720, 400] and row["windows"] == 1
+                   for row in states), folder
     controls = {}
     if linux:
         history = json.loads((folder / "tree.json").read_text())
@@ -67,6 +75,13 @@ def check_run(folder, dark, linux=False, expected_scale=None):
     for step in steps:
         frame = rgb(folder / (step + ".png"))
         scale = frame.shape[1] / 720
+        if mac:
+            desc = mac[step + ".png"]
+            assert desc["keyWindow"] and desc["applicationActive"] and desc["scale"] == scale
+            assert desc["reduceTransparency"] == reduced and ("Dark" in desc["appearance"]) == dark
+            # AppKit includes the title bar above the captured content.
+            assert frame.shape[0] == 432 * scale, (folder, step, frame.shape)
+            frame = frame[int(32*scale):]
         assert frame.shape[0] == 400 * scale and (not expected_scale or scale == expected_scale), folder
 
         def pixel(x, y):
@@ -135,12 +150,16 @@ def check_run(folder, dark, linux=False, expected_scale=None):
     assert abs(edges["hidden"]-bare).max() <= 3, folder
     assert abs(edges["middle"]-edges["soft"]).max() <= 2, folder
     fade = (abs(edges["soft"]-bare).sum(axis=1) / abs(base-bare).sum(axis=1))
-    assert min(fade[0], fade[3]) > max(fade[1], fade[2]) + .25, (folder, fade)
     assert abs(edges["solid"]-edges["solid"][0]).max() <= 3, folder
-    for region in (slice(0, 2), slice(2, 4)):
-        hard = edges["hard"][region]
-        for other in ("soft", "hidden", "solid"):
-            assert abs(hard-edges[other][region]).max() > 8, (folder, other, region)
+    if reduced:
+        for name in ("middle", "hard", "soft", "clear"):
+            assert abs(edges[name]-bare).max() <= 3, (folder, name, edges[name])
+    else:
+        assert min(fade[0], fade[3]) > max(fade[1], fade[2]) + .25, (folder, fade)
+        for region in (slice(0, 2), slice(2, 4)):
+            hard = edges["hard"][region]
+            for other in ("soft", "hidden", "solid"):
+                assert abs(hard-edges[other][region]).max() > 8, (folder, other, region)
     if linux:
         for n in (0, 3):
             assert abs(edges["dense"][n]-base).sum()+10 < abs(edges["faint"][n]-base).sum(), folder
