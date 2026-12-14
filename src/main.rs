@@ -313,6 +313,7 @@ fn main() {
         && matches!(
             flag.as_str(),
             "--capture-quill"
+                | "--capture-atlas"
                 | "--capture-studio"
                 | "--capture-folio"
                 | "--capture-daybreak"
@@ -321,6 +322,7 @@ fn main() {
     {
         let study = match flag.as_str() {
             "--capture-folio" => studio_study::Study::Folio,
+            "--capture-atlas" => studio_study::Study::Atlas,
             "--capture-quill" => studio_study::Study::Quill,
             "--capture-almanac" => studio_study::Study::Almanac,
             "--capture-daybreak" => studio_study::Study::Daybreak,

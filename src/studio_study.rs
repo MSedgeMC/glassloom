@@ -2,6 +2,8 @@
 //! after the event loop settles, independently of the expected destination.
 #[path = "../crates/glassloom/examples/almanac/scene.rs"]
 mod almanac;
+#[path = "../crates/glassloom/examples/atlas/scene.rs"]
+mod atlas;
 #[path = "../crates/glassloom/examples/daybreak/scene.rs"]
 mod daybreak;
 #[path = "../crates/glassloom/examples/folio/scene.rs"]
@@ -39,6 +41,7 @@ pub enum Study {
     Folio,
     Daybreak,
     Almanac,
+    Atlas,
     Quill,
 }
 
@@ -46,8 +49,11 @@ pub fn run(dir: PathBuf, study: Study) {
     let files = matches!(study, Study::Folio);
     Application::new().run(move |cx: &mut App| {
         let configure = |w: &gpui::Window| crate::mac::set_capture_appearance(w, false);
-        let quill = matches!(study, Study::Quill);
-        let steps = if quill {
+        let record_edits = matches!(study, Study::Quill | Study::Atlas);
+        let steps = if matches!(study, Study::Atlas) {
+            atlas::install(cx, configure);
+            include_str!("../ports/atlas.steps")
+        } else if matches!(study, Study::Quill) {
             quill::install(cx, configure);
             include_str!("../ports/quill.steps")
         } else if matches!(study, Study::Almanac) {
@@ -133,7 +139,7 @@ pub fn run(dir: PathBuf, study: Study) {
                 .unwrap();
                 println!("{step} {title} {count}");
                 assert!(capture.await.unwrap());
-                if quill {
+                if record_edits {
                     let mut edits = std::fs::OpenOptions::new()
                         .create(true)
                         .append(true)

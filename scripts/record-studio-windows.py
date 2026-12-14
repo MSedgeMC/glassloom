@@ -16,8 +16,8 @@ if "--daybreak" in sys.argv[3:]:
 if "--almanac" in sys.argv[3:]:
     study = "almanac"
 out = Path(sys.argv[2]).resolve()
-if "--quill" in sys.argv[3:]:
-    study = "quill"
+if "--atlas" in sys.argv[3:] or "--quill" in sys.argv[3:]:
+    study = "atlas" if "--atlas" in sys.argv[3:] else "quill"
     os.environ["GLASS_QUILL_REPORT"] = str(out / "latest.tsv")
 if study == "folio":
     os.environ["GLASS_FOLIO_DIR"] = str(out / "sample")
@@ -39,7 +39,9 @@ with desktop(Path(sys.argv[1]), out) as (capture, key, click, pointer, _):
                 ctrl="ctrl" in mods, shift="shift" in mods)
         # The translucent scrim varies across the shadow. Sample its outer
         # corners instead of assuming a single flat fill covers the dialog.
-        if study in ("quill", "almanac"):
+        if study == "atlas":
+            witness = [((4, 20), (242, 244, 245))]
+        elif study in ("quill", "almanac"):
             witness = [((4, 476), (242, 244, 245))]
         elif study == "daybreak":
             witness = [((8, 308), (242, 244, 245))]
@@ -48,7 +50,7 @@ with desktop(Path(sys.argv[1]), out) as (capture, key, click, pointer, _):
         else:
             witness = [((8, 64), (242, 244, 245))]
         window = capture(step, title, int(count), witness_pixels=witness)
-        if study == "quill":
+        if study in ("atlas", "quill"):
             with (out / "edits.tsv").open("a") as trace:
                 print(step, (out / "latest.tsv").read_text(), sep="\t", file=trace)
         if study == "folio":

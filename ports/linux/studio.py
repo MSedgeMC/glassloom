@@ -18,6 +18,8 @@ app.set_cache_mask(Atspi.Cache.NONE)
 study = "folio" if os.getenv("GLASS_FOLIO") == "1" else "studio"
 if os.getenv("GLASS_DAYBREAK") == "1":
     study = "daybreak"
+if os.getenv("GLASS_ATLAS") == "1":
+    study = "atlas"
 if os.getenv("GLASS_QUILL") == "1":
     study = "quill"
 if os.getenv("GLASS_ALMANAC") == "1":
@@ -65,11 +67,13 @@ def tree():
     for node in descendants(app):
         node.clear_cache()
         role = node.get_role_name()
-        if role not in ("push button", "button", "toggle button", "check box", "radio button", "text", "entry", "slider", "dialog", "alert", "menu item") and not node.get_state_set().contains(Atspi.StateType.FOCUSED):
+        if not (study == "atlas" and role in ("page tab", "page tab list")) and role not in ("push button", "button", "toggle button", "check box", "radio button", "text", "entry", "slider", "dialog", "alert", "menu item") and not node.get_state_set().contains(Atspi.StateType.FOCUSED):
             continue
         state = node.get_state_set()
         row = dict(name=node.get_name(), role=role, focused=state.contains(Atspi.StateType.FOCUSED),
                    enabled=state.contains(Atspi.StateType.ENABLED))
+        if study == "atlas" and role == "page tab":
+            row["selected"] = state.contains(Atspi.StateType.SELECTED)
         if role in ("toggle button", "check box", "radio button"):
             row["checked"] = state.contains(Atspi.StateType.PRESSED if role == "toggle button" else Atspi.StateType.CHECKED)
         if role in ("entry", "text") and (t := node.get_text_iface()):
@@ -143,6 +147,15 @@ with fixture_pointer(backend, scale, lambda: geometry) as pointer:
         frame = out / (step + ".png")
         for retry in range(10):
             visible_snapshot(backend, geometry, frame)
+            if study == "atlas" and step == "route":
+                # The first chart can still be compiling while the tab is focused.
+                with Image.open(frame) as image:
+                    if image.getpixel((245 * scale, 470 * scale))[0] < 60:
+                        break
+                if not retry:
+                    frame.rename(out / "route-opening.png")
+                time.sleep(.2)
+                continue
             if study == "almanac" and step in ("help", "keyboard"):
                 # The dialog can be focused before its first paint. Wait for
                 # the calendar under its body to change, preserving a stale frame.
@@ -188,7 +201,7 @@ with fixture_pointer(backend, scale, lambda: geometry) as pointer:
         assert windows()[0] == active, step
         history.append(dict(state=step, window=active, title=title, windows=len(found), assisted=assisted, controls=tree()))
         (out / "observations.json").write_text(json.dumps(history, indent=2) + "\n")
-        if study == "quill":
+        if study in ("atlas", "quill"):
             with (out / "edits.tsv").open("a") as trace:
                 print(step, (out / "latest.tsv").read_text(), sep="\t", file=trace)
         if study == "folio":
