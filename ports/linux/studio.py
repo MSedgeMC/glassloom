@@ -135,6 +135,16 @@ with fixture_pointer(backend, scale, lambda: geometry) as pointer:
         frame = out / (step + ".png")
         for retry in range(10):
             visible_snapshot(backend, geometry, frame)
+            if study == "daybreak" and step in ("coast", "retry", "replaced", "pulled"):
+                # A worker can publish its result between AT-SPI and the compositor.
+                # Retain the first still when a request hasn't finished yet.
+                with Image.open(frame) as image:
+                    if image.getpixel((8 * scale, 440 * scale))[0] != 105:
+                        break
+                if not retry:
+                    frame.rename(out / (step + "-loading.png"))
+                time.sleep(.25)
+                continue
             if expected == "Folio Reader":
                 with Image.open(frame) as image:
                     body = image.convert("RGB").crop(tuple(int(scale*v) for v in (16, 72, 440, 132)))
