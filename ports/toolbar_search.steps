@@ -45,5 +45,5 @@ reopen:65:26
 water:90:69
 filtered:l
 pointer:70:95
-act-all:34:69
-act-lake:70:95
+act-all:access
+act-lake:access

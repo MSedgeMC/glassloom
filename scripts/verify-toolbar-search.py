@@ -57,15 +57,16 @@ def check_controls(state, platform):
     if platform == "mac":
         assert state["key"] and state["keyboardNavigation"]
     focused = [n["label"] for n in nodes if n["focused"]]
-    # The Mac field is observed through NSTextInputClient, not a synthetic AX node.
-    expected = [] if target is None or (platform == "mac" and target == FIELD) else [target]
-    if platform != "mac" and (name in SCOPES or name in HIGHLIGHTS):
+    expected = [] if target is None else [target]
+    if name in SCOPES or name in HIGHLIGHTS:
         if name in SCOPES:
             role, label = "radio button", SCOPES[name]
         else:
             role = "list item"
             label = "Lagoon" if EDITS[name] == "lag" else PLACES[HIGHLIGHTS[name]]
         expected = [label]
+        if platform == "mac":
+            role = {"radio button": "AXRadioButton", "list item": "AXRow"}[role]
         chosen = [n["label"] for n in nodes if n["role"] == role and n["chosen"]]
         assert chosen == expected, (role, chosen, expected)
     assert focused == expected, (focused, expected)
@@ -88,6 +89,11 @@ def check_controls(state, platform):
     start = 2 if name in SELECTED else 3 if name == "partial" else len(value)
     result = editor(state, platform)
     assert result == (value, start, len(value)), result
+    if platform == "mac":
+        field, = [n for n in nodes if n["role"] == "AXTextField"]
+        assert field["label"] == FIELD and field["subrole"] == "AXSearchField", field
+        assert (field["value"], *field["range"]) == result, field
+        assert field["selection"] == value[start:], field
 
 
 def check_pixels(frame, scale, name):

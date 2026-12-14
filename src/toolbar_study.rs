@@ -11,6 +11,7 @@ use std::{
 };
 
 unsafe extern "C" {
+    fn probe_toolbar_access(view: *mut c_void, step: *const c_char) -> bool;
     fn probe_toolbar_compose(view: *mut c_void, step: *const c_char) -> bool;
     fn probe_toolbar_record(
         view: *mut c_void,
@@ -44,7 +45,10 @@ undo:cmd-z
 redo:cmd-shift-z
 preedit:ime
 unmark:ime
-undo-unmark:cmd-z"
+undo-unmark:cmd-z
+ax-value:access
+ax-range:access
+ax-replace:g"
         } else if search {
             include_str!("../ports/toolbar_search.steps")
         } else if bidi {
@@ -103,6 +107,11 @@ undo-unmark:cmd-z"
                 let parts: Vec<_> = line.split(':').collect();
                 match &parts[..] {
                     [_] => {}
+                    [step, "access"] => {
+                        let host = handle.update(cx, |_, w, _| crate::mac::host(w)).unwrap();
+                        let step = CString::new(*step).unwrap();
+                        assert!(unsafe { probe_toolbar_access(host, step.as_ptr()) });
+                    }
                     [step, "ime"] => {
                         // Cocoa calls back into GPUI. End the window update first.
                         let host = handle.update(cx, |_, w, _| crate::mac::host(w)).unwrap();

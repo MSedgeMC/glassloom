@@ -29,6 +29,8 @@ on:
       - 'ports/toolbar_bidi.steps'
       - 'ports/toolbar_search.steps'
       - 'crates/glassloom/src/search.rs'
+      - 'crates/glassloom/src/search/**'
+      - 'crates/glassloom/src/editor/**'
       - 'crates/glassloom/src/editor.rs'
       - 'ports/windows/field_provider.py'
       - 'scripts/verify-toolbar-search.py'

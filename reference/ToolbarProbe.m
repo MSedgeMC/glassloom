@@ -5,8 +5,11 @@
 static void collect(id node, NSMutableArray *controls, NSUInteger depth) {
     if (!node || depth > 12 || ![node respondsToSelector:@selector(accessibilityRole)]) return;
     NSString *role = [node accessibilityRole];
-    if ([role isEqual:NSAccessibilityStaticTextRole] || [role isEqual:NSAccessibilityButtonRole] || [role isEqual:NSAccessibilityMenuButtonRole] ||
-        [role isEqual:NSAccessibilityMenuItemRole] || [role isEqual:NSAccessibilityRadioButtonRole]) {
+    if (([role isEqual:NSAccessibilityTextFieldRole] || [role isEqual:NSAccessibilityRowRole] ||
+         [role isEqual:NSAccessibilityRadioButtonRole]) && [node isAccessibilityElement]) {
+        [controls addObject:node];
+    } else if ([role isEqual:NSAccessibilityStaticTextRole] || [role isEqual:NSAccessibilityButtonRole] || [role isEqual:NSAccessibilityMenuButtonRole] ||
+        [role isEqual:NSAccessibilityMenuItemRole]) {
         [controls addObject:node];
     }
     if ([node respondsToSelector:@selector(accessibilityChildren)])
@@ -18,6 +21,30 @@ static NSString *label(id node) {
     NSString *name = [node accessibilityLabel];
     if (!name.length && [node respondsToSelector:@selector(accessibilityTitle)]) name = [node accessibilityTitle];
     return name ?: @"";
+}
+
+// Drive the same label-based actions as the external AT-SPI and UIA clients.
+bool probe_toolbar_access(void *view, const char *step) {
+    NSMutableArray *nodes = [NSMutableArray array];
+    collect((__bridge id)view, nodes, 0);
+    for (id node in nodes) {
+        NSString *role = [node accessibilityRole];
+        if (!strcmp(step, "act-all") && [role isEqual:NSAccessibilityRadioButtonRole] &&
+            [label(node) isEqual:@"All"]) return [node accessibilityPerformPress];
+        if (!strcmp(step, "act-lake") && [role isEqual:NSAccessibilityRowRole] &&
+            [label(node) isEqual:@"Lake"]) return [node accessibilityPerformPress];
+        if ([role isEqual:NSAccessibilityTextFieldRole] && [label(node) isEqual:@"Find places"]) {
+            if (!strcmp(step, "ax-value")) {
+                [node setAccessibilityValue:@"🌊Lake"];
+                return true;
+            }
+            if (!strcmp(step, "ax-range")) {
+                [node setAccessibilitySelectedTextRange:NSMakeRange(2, 4)];
+                return true;
+            }
+        }
+    }
+    return false;
 }
 
 // Exercise the real NSTextInputClient with synthetic input-method calls.
@@ -59,8 +86,19 @@ bool probe_toolbar_record(void *view, const char *directory, const char *step, b
     NSMutableArray *controls = [NSMutableArray array], *rows = [NSMutableArray array];
     collect(host, controls, 0);
     for (id node in controls) {
-        [rows addObject:@{@"role": [node accessibilityRole], @"label": label(node),
-                          @"enabled": @([node isAccessibilityEnabled]), @"focused": @([node isAccessibilityFocused])}];
+        NSString *role = [node accessibilityRole];
+        NSMutableDictionary *info = [@{@"role": role, @"label": label(node),
+             @"enabled": @([node isAccessibilityEnabled]), @"focused": @([node isAccessibilityFocused])} mutableCopy];
+        if ([role isEqual:NSAccessibilityTextFieldRole]) {
+            NSRange range = [node accessibilitySelectedTextRange];
+            info[@"subrole"] = [node accessibilitySubrole] ?: @"";
+            info[@"value"] = [node accessibilityValue] ?: @"";
+            info[@"range"] = @[@(range.location), @(NSMaxRange(range))];
+            info[@"selection"] = [node accessibilitySelectedText] ?: @"";
+        } else if ([role isEqual:NSAccessibilityRadioButtonRole] || [role isEqual:NSAccessibilityRowRole]) {
+            info[@"chosen"] = @([node isAccessibilitySelected]);
+        }
+        [rows addObject:info];
     }
     NSString *path = [[NSString stringWithUTF8String:directory] stringByAppendingPathComponent:@"tree.json"];
     NSData *old = [NSData dataWithContentsOfFile:path];
