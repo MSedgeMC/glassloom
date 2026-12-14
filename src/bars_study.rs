@@ -1,4 +1,6 @@
 //! Exercise the example with the same inputs as the other two ports.
+#[path = "../crates/glassloom/examples/palette/scene.rs"]
+mod palette;
 #[path = "../crates/glassloom/examples/scroll_bars/scene.rs"]
 mod scene;
 use gpui::{
@@ -7,8 +9,34 @@ use gpui::{
 use std::{path::PathBuf, time::Duration};
 
 pub fn run(dir: PathBuf, dark: bool) {
+    play(
+        dir,
+        dark,
+        size(px(720.), px(400.)),
+        include_str!("../ports/scroll_bars.steps"),
+        scene::Samples::new,
+    )
+}
+
+pub fn run_palette(dir: PathBuf, dark: bool) {
+    play(
+        dir,
+        dark,
+        size(px(760.), px(540.)),
+        include_str!("../ports/palette.steps"),
+        palette::Palette::new,
+    )
+}
+
+fn play<V: Render + 'static>(
+    dir: PathBuf,
+    dark: bool,
+    dimensions: gpui::Size<gpui::Pixels>,
+    steps: &'static str,
+    build: fn(&mut gpui::Window, &mut gpui::Context<V>) -> V,
+) {
     Application::new().run(move |cx: &mut App| {
-        let bounds = Bounds::centered(None, size(px(720.), px(400.)), cx);
+        let bounds = Bounds::centered(None, dimensions, cx);
         let handle = cx
             .open_window(
                 WindowOptions {
@@ -17,7 +45,7 @@ pub fn run(dir: PathBuf, dark: bool) {
                 },
                 |w, cx| {
                     crate::mac::set_capture_appearance(w, dark);
-                    cx.new(|cx| scene::Samples::new(w, cx))
+                    cx.new(|cx| build(w, cx))
                 },
             )
             .unwrap();
@@ -26,7 +54,7 @@ pub fn run(dir: PathBuf, dark: bool) {
             cx.background_executor()
                 .timer(Duration::from_millis(500))
                 .await;
-            for line in include_str!("../ports/scroll_bars.steps").lines() {
+            for line in steps.lines() {
                 let mut fields = line.split(':');
                 let name = fields.next().unwrap();
                 let args: Vec<_> = fields.collect();

@@ -7,6 +7,7 @@ binary=${3:-/build/debug/examples/linux_glass}
 title='GPUI Linux Glass'
 if [[ ${GLASS_TABLE:-0} == 1 ]]; then title="Glass table"; fi
 if [[ ${GLASS_ADAPTIVE_TOOLBAR:-0} == 1 ]]; then title="Adaptive toolbar"; fi
+if [[ ${GLASS_PALETTE:-0} == 1 ]]; then title="Tint studio"; fi
 if [[ ${GLASS_SCROLL_BARS:-0} == 1 ]]; then title="Color samples"; fi
 if [[ ${GLASS_TOOLBAR_MATERIAL:-0} == 1 ]]; then title="Glass sampler"; fi
 if [[ -n ${GLASS_PREPARATION:-} ]]; then title='Glass preparation'; fi
@@ -190,7 +191,7 @@ set_appearance() {
     echo "The desktop settings portal did not report $1" >&2
     return 1
 }
-if [[ ${GLASS_SCROLL_BARS:-0} == 1 || ${GLASS_ADAPTIVE_TOOLBAR:-0} == 1 || ${GLASS_TABLE:-0} == 1 || -n ${GLASS_PREFERENCES:-} || ${GLASS_LIBRARY:-0} == 1 || ${GLASS_SCROLL_GLASS:-0} == 1 || ${GLASS_SHAPES:-0} == 1 || ${GLASS_SIDEBAR:-0} == 1 || ${GLASS_COLLECTIONS:-0} == 1 || ${GLASS_FIELDS:-0} == 1 || ${GLASS_SEARCH:-0} == 1 || ${GLASS_NAVIGATION:-0} == 1 || ${GLASS_FORMS:-0} == 1 || ${GLASS_SPLITS:-0} == 1 || ${GLASS_IMAGES:-0} == 1 || ${GLASS_GRADIENTS:-0} == 1 || ${GLASS_PATHS:-0} == 1 || ${GLASS_ADAPTIVE:-0} == 1 || ${GLASS_STACKS:-0} == 1 || ${GLASS_CHECKBOX:-0} == 1 || ${GLASS_INDICATORS:-0} == 1 || ${GLASS_STEPPER:-0} == 1 || ${GLASS_OPAQUE_BUTTON:-0} == 1 || ${GLASS_SLIDER:-0} == 1 || ${GLASS_BUTTON_SIZES:-0} == 1 || ${GLASS_SHEET:-0} == 1 || -n ${GLASS_PREPARATION:-} || ${GLASS_MENU:-0} == 1 || ${GLASS_TOOLBAR:-0} == 1 || ${GLASS_SWITCH:-0} == 1 ]]; then
+if [[ ${GLASS_PALETTE:-0} == 1 || ${GLASS_SCROLL_BARS:-0} == 1 || ${GLASS_ADAPTIVE_TOOLBAR:-0} == 1 || ${GLASS_TABLE:-0} == 1 || -n ${GLASS_PREFERENCES:-} || ${GLASS_LIBRARY:-0} == 1 || ${GLASS_SCROLL_GLASS:-0} == 1 || ${GLASS_SHAPES:-0} == 1 || ${GLASS_SIDEBAR:-0} == 1 || ${GLASS_COLLECTIONS:-0} == 1 || ${GLASS_FIELDS:-0} == 1 || ${GLASS_SEARCH:-0} == 1 || ${GLASS_NAVIGATION:-0} == 1 || ${GLASS_FORMS:-0} == 1 || ${GLASS_SPLITS:-0} == 1 || ${GLASS_IMAGES:-0} == 1 || ${GLASS_GRADIENTS:-0} == 1 || ${GLASS_PATHS:-0} == 1 || ${GLASS_ADAPTIVE:-0} == 1 || ${GLASS_STACKS:-0} == 1 || ${GLASS_CHECKBOX:-0} == 1 || ${GLASS_INDICATORS:-0} == 1 || ${GLASS_STEPPER:-0} == 1 || ${GLASS_OPAQUE_BUTTON:-0} == 1 || ${GLASS_SLIDER:-0} == 1 || ${GLASS_BUTTON_SIZES:-0} == 1 || ${GLASS_SHEET:-0} == 1 || -n ${GLASS_PREPARATION:-} || ${GLASS_MENU:-0} == 1 || ${GLASS_TOOLBAR:-0} == 1 || ${GLASS_SWITCH:-0} == 1 ]]; then
     set_appearance "$appearance"
     gsettings set org.gnome.desktop.interface toolkit-accessibility true
     gdbus call --session --dest org.a11y.Bus --object-path /org/a11y/bus --method org.freedesktop.DBus.Properties.Set org.a11y.Status ScreenReaderEnabled '<true>' >/dev/null
@@ -228,7 +229,7 @@ elif [[ ${GLASS_TOOLBAR_CAPTIONS:-0} == 1 ]]; then
     options+=(--caption-study)
 elif [[ ${GLASS_TOOLBAR_FOCUS:-0} == 1 ]]; then
     options+=(--focus-study)
-elif [[ ${GLASS_TABLE:-0} == 1 || ${GLASS_ADAPTIVE_TOOLBAR:-0} == 1 || ${GLASS_SCROLL_BARS:-0} == 1 ]]; then
+elif [[ ${GLASS_TABLE:-0} == 1 || ${GLASS_ADAPTIVE_TOOLBAR:-0} == 1 || ${GLASS_SCROLL_BARS:-0} == 1 || ${GLASS_PALETTE:-0} == 1 ]]; then
     options+=(--study)
 fi
 if [[ ${GLASS_MENU_OPAQUE:-0} == 1 ]]; then options+=(--opaque); fi
@@ -281,9 +282,10 @@ for _ in {1..200}; do
     sleep .1
 done
 focus_fixture
-if [[ ${GLASS_TABLE:-0} == 1 || ${GLASS_ADAPTIVE_TOOLBAR:-0} == 1 || ${GLASS_SCROLL_BARS:-0} == 1 ]]; then
+if [[ ${GLASS_TABLE:-0} == 1 || ${GLASS_ADAPTIVE_TOOLBAR:-0} == 1 || ${GLASS_SCROLL_BARS:-0} == 1 || ${GLASS_PALETTE:-0} == 1 ]]; then
     driver=table.py
     if [[ ${GLASS_ADAPTIVE_TOOLBAR:-0} == 1 ]]; then driver=adaptive_toolbar.py; fi
+    if [[ ${GLASS_PALETTE:-0} == 1 ]]; then driver=palette.py; fi
     if [[ ${GLASS_SCROLL_BARS:-0} == 1 ]]; then driver=scroll_bars.py; fi
     if [[ ${GLASS_TOOLBAR_FOCUS:-0} == 1 ]]; then driver=toolbar_focus.py; fi
     if [[ ${GLASS_TOOLBAR_MATERIAL:-0} == 1 ]]; then driver=toolbar_material.py; fi
