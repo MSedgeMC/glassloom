@@ -88,7 +88,9 @@ def replay(folder, platform, scale):
         is_item = lambda n: n["role"] in ("AXMenuItem", "menu item")
         items = [n["label"] for n in nodes if is_item(n)]
         assert is_item(focused[0]) == popup and bool(items) == popup, (folder, step, nodes)
-        assert all(n["enabled"] == (n["label"] != "Copy") for n in nodes), (folder, step, nodes)
+        # Static text on macOS has no enabled action.
+        commands = (n for n in nodes if n["role"] != "AXStaticText")
+        assert all(n["enabled"] == (n["label"] != "Copy") for n in commands), (folder, step, nodes)
         if popup:
             assert {TOOLS, "Add"}.issubset(items) and (NAV in items) == (step in SMALL), (folder, step, items)
             if step in ("selected", "same-items", "choose-share"):

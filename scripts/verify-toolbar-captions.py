@@ -40,6 +40,18 @@ def title_bounds(frame, scale, limit):
         return [round(float(x[0]/scale), 1), round(float((x[-1]+1)/scale), 1)]
 
 
+def check_admission(row, commands, case):
+    assert row["thresholds"] == [388, 529, 537], row
+    widths = set()
+    for sample in row["samples"]:
+        w = sample["width"]
+        widths.add(w)
+        count = 6 if w >= 537 else 5 if w >= 529 else 2 if w >= 388 else 0
+        assert sample["inline"] == commands[:count], (case, sample)
+    assert {387, 388, 528, 529, 536, 537}.issubset(widths), widths
+    return widths
+
+
 def native(root):
     labels = {}
     ranges = {}
@@ -51,14 +63,7 @@ def native(root):
         assert len(set(commands)) == len(commands) == 6, commands
         labels[locale] = commands
         for index, row in enumerate(rows):
-            assert row["thresholds"] == [388, 529, 537], row
-            widths = set()
-            for sample in row["samples"]:
-                w = sample["width"]
-                widths.add(w)
-                count = 6 if w >= 537 else 5 if w >= 529 else 2 if w >= 388 else 0
-                assert sample["inline"] == commands[:count], (locale, index, sample)
-            assert {387, 388, 528, 529, 536, 537}.issubset(widths), widths
+            widths = check_admission(row, commands, (locale, index))
             spans = {}
             for w, limit in ((840, 520), (540, 255), (400, 255), (360, 310)):
                 assert w in widths
@@ -87,7 +92,12 @@ def selection(frame, scale):
         return None
     # Ignore colored glyph edges. Measure the contiguous blue fill itself.
     cols = np.flatnonzero(menu.sum(axis=0) > 12*scale)
-    band = max(np.split(cols, np.flatnonzero(np.diff(cols) > 1) + 1), key=len)
+    # A vertical stem can break the fill for a pixel. Keep the gap
+    # only when it contains no blue at all, or spans more than 2 pt.
+    breaks = np.flatnonzero(np.diff(cols) > 1)
+    cuts = [i + 1 for i in breaks if cols[i+1] - cols[i] > 2*scale + 1
+            or not menu[:, cols[i]+1:cols[i+1]].any()]
+    band = max(np.split(cols, cuts), key=len)
     # A long row of subpixel-antialiased glyphs can contain more than
     # 30 blue fragments, especially behind a translucent child panel.
     rows = np.flatnonzero(menu[:, band].sum(axis=1) > max(30*scale, len(band)*0.48))
@@ -113,7 +123,9 @@ def replay(folder, scale, labels, reference):
         expected = names[target] if child else {"nav": nav, "tools": tools, "more": more}[target]
         assert state.get("key", True), (folder, step)
         assert [n["label"] for n in nodes if n["focused"]] == [expected], (folder, step, nodes)
-        assert all(n["enabled"] == (n["label"] != names[3]) for n in nodes), (folder, step)
+        # Static text on macOS has no enabled action.
+        commands = (n for n in nodes if n["role"] != "AXStaticText")
+        assert all(n["enabled"] == (n["label"] != names[3]) for n in commands), (folder, step)
         items = [n["label"] for n in nodes if n["role"] in ("AXMenuItem", "menu item")]
         wanted = [nav, tools, names[5]] if y else []
         if child:

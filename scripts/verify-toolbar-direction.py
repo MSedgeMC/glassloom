@@ -105,7 +105,9 @@ def measure(folder, scale, dark, reference):
         label, y = target if popup else (target, None)
         controls = state["controls"]
         focused = [n["label"] for n in controls if n["focused"]]
-        assert state.get("key", True) and all(n["enabled"] == (n["label"] != "Copy") for n in controls), (folder, name)
+        # Static text on macOS has no enabled action.
+        commands = (n for n in controls if n["role"] != "AXStaticText")
+        assert state.get("key", True) and all(n["enabled"] == (n["label"] != "Copy") for n in commands), (folder, name)
         if label:
             assert focused == [label], (folder, name, focused, label)
         items = [n["label"] for n in controls if n["role"] in ("AXMenuItem", "menu item")]
