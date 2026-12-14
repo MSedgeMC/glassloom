@@ -8,16 +8,24 @@ import SwiftUI
     var count = 0
     var inspector = false
     var columns = NavigationSplitViewVisibility.all
-    var recording = false
+
 
     func record() async throws {
-        guard !recording else { return }
-        recording = true
-        print("Notebook appeared")
+        print("App windows", NSApp.windows.map(\.title), "menus", NSApp.mainMenu?.items.map(\.title) ?? [])
         NSApp.activate(ignoringOtherApps: true)
         try await Task.sleep(for: .seconds(1))
-        let root = URL(fileURLWithPath: CommandLine.arguments[1])
-        let window = NSApp.windows.first { $0.title == "Field Notes" } ?? NSApp.mainWindow!
+        let root = URL(fileURLWithPath: ProcessInfo.processInfo.environment["STUDY_OUT"]!)
+        if NSApp.mainWindow == nil, let file = NSApp.mainMenu?.item(withTitle: "File")?.submenu {
+            file.update()
+            if let i = file.items.firstIndex(where: { $0.keyEquivalent == "n" && $0.isEnabled }) {
+                file.performActionForItem(at: i)
+                try await Task.sleep(for: .seconds(1))
+            }
+        }
+        guard let window = NSApp.windows.first(where: { $0.title == "Field Notes" }) ?? NSApp.mainWindow else {
+            throw ReplayError(message: "Missing window, found \(NSApp.windows.map(\.title))")
+        }
+        window.makeKeyAndOrderFront(nil)
         var frames = [[String: Any]]()
         func pause() async throws { try await Task.sleep(for: .milliseconds(550)) }
         func menus() -> [NSMenu] {
@@ -84,9 +92,18 @@ import SwiftUI
 }
 
 @main private struct NotebookReference: App {
-    @State private var book = Notebook()
+    private let book: Notebook
     init() {
+        let model = Notebook()
+        book = model
         setbuf(stdout, nil)
+        print("Starting reference app")
+        DispatchQueue.main.asyncAfter(deadline: .now() + 2) {
+            Task { @MainActor in
+                do { try await model.record(); exit(0) }
+                catch { print(error); exit(1) }
+            }
+        }
         DispatchQueue.global().asyncAfter(deadline: .now() + 75) { exit(2) }
         NSApplication.shared.setActivationPolicy(.regular)
         NSApp.appearance = NSAppearance(named: .aqua)
@@ -111,12 +128,7 @@ import SwiftUI
             .toolbar(id: "notebook") {
                 ToolbarItem(id: "pin") { Button("Pin Note") { book.pinned.toggle() } }
             }
-            .onAppear {
-                Task { @MainActor in
-                    do { try await book.record(); exit(0) }
-                    catch { print(error); exit(1) }
-                }
-            }
+            .onAppear { NSApp.activate(ignoringOtherApps: true) }
         }
         .defaultSize(width: 800, height: 460)
         .restorationBehavior(.disabled)
