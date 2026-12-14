@@ -338,3 +338,29 @@ fn reject_ambiguous_shortcuts_even_across_different_menus() {
         Err(GlassCommandError::DuplicateGroup(_))
     ));
 }
+
+#[test]
+fn compose_a_window_menu_without_the_default_view_menu() {
+    use glassloom::{GlassCommand, GlassCommandGroup, GlassCommandMenu, GlassCommands};
+    // A host can rearrange the View commands and still install the standard
+    // editor bindings alongside them.
+    let window = GlassCommandMenu::new("Window")
+        .group(GlassCommandGroup::inspector())
+        .group(GlassCommandGroup::toolbar())
+        .group(GlassCommandGroup::sidebar());
+    let commands = GlassCommands::new([GlassCommandMenu::edit(), window]).unwrap();
+    let window = &commands.menus()[1];
+    assert_eq!(
+        window
+            .commands()
+            .map(GlassCommand::title)
+            .collect::<Vec<_>>(),
+        [
+            "Toggle Inspector",
+            "Toggle Toolbar",
+            "Customize Toolbar…",
+            "Toggle Sidebar"
+        ]
+    );
+    element(window.trigger("window").strength(0.25));
+}

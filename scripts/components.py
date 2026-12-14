@@ -20,7 +20,10 @@ def status(item):
 def load_catalog():
     groups = json.loads(CATALOG.read_text())
     api = (ROOT/"crates/glassloom/src/lib.rs").read_text()
-    consumer = (ROOT/"crates/glassloom/tests/api_0_1.rs").read_text()
+    # The released API stays frozen. Newly covered methods must also have a
+    # consumer, but use the development test until the next release.
+    consumer = "\n".join((ROOT/"crates/glassloom/tests"/test).read_text()
+                         for test in ("api_0_1.rs", "api_dev.rs"))
 
     def public_symbol(symbol):
         owner, _, method = symbol.partition("::")
