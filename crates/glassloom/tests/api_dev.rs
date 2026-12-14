@@ -278,3 +278,63 @@ fn collapsed_inspector_defers_panel_and_clamps_preferred_width() {
         panic!("collapsed inspector built its controls")
     }));
 }
+
+#[test]
+fn command_groups_preserve_anchors_and_drop_replaced_shortcuts() {
+    use glassloom::{
+        GlassCommand, GlassCommandGroup, GlassCommandMenu, GlassCommandPlacement::*, GlassCommands,
+        commands::*,
+    };
+    let entry =
+        |id: &'static str| GlassCommandGroup::new(id).item(GlassCommand::new(id, ToggleSidebar));
+    let menu = GlassCommandMenu::new("File")
+        .group(GlassCommandGroup::new("print").item(GlassCommand::shortcut(
+            "Old print",
+            ToggleToolbar,
+            "cmd-t",
+            "ctrl-t",
+        )))
+        .place("print", After, entry("after"))
+        .unwrap()
+        .place("print", Replace, entry("save"))
+        .unwrap()
+        .place("print", Before, entry("before"))
+        .unwrap()
+        .group(GlassCommandGroup::new("tools").item(GlassCommand::shortcut(
+            "Tools",
+            ToggleInspector,
+            "cmd-t",
+            "ctrl-t",
+        )));
+    let commands = GlassCommands::new([menu]).unwrap();
+    assert_eq!(
+        commands.menus()[0]
+            .commands()
+            .map(GlassCommand::title)
+            .collect::<Vec<_>>(),
+        ["before", "save", "after", "Tools"]
+    );
+}
+
+#[test]
+fn reject_ambiguous_shortcuts_even_across_different_menus() {
+    use glassloom::{
+        GlassCommand, GlassCommandError, GlassCommandGroup, GlassCommandMenu,
+        GlassCommandPlacement::Before, GlassCommands, commands::*,
+    };
+    let collision = GlassCommandMenu::new("File").group(GlassCommandGroup::new("saved").item(
+        GlassCommand::shortcut("Duplicate", ToggleToolbar, "cmd-shift-z", "shift-ctrl-z"),
+    ));
+    assert!(matches!(
+        GlassCommands::new([GlassCommandMenu::edit(), collision]),
+        Err(GlassCommandError::DuplicateShortcut(_))
+    ));
+    assert!(matches!(
+        GlassCommandMenu::view().place("missing", Before, GlassCommandGroup::sidebar()),
+        Err(GlassCommandError::MissingGroup(_))
+    ));
+    assert!(matches!(
+        GlassCommands::new([GlassCommandMenu::view().group(GlassCommandGroup::sidebar())]),
+        Err(GlassCommandError::DuplicateGroup(_))
+    ));
+}

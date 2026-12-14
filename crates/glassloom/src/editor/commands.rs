@@ -103,3 +103,31 @@ impl Editor {
         true
     }
 }
+
+#[cfg(test)]
+mod tests {
+    use super::{EditCommand::*, Editor};
+
+    #[test]
+    fn commands_track_selection_history_composition_and_secure_input() {
+        for masked in [false, true] {
+            let mut editor = Editor::new(masked);
+            editor.reset("North");
+            editor.select(0..5);
+            assert_eq!(editor.allows(Copy), !masked);
+            assert_eq!(editor.allows(Cut), !masked);
+            assert!(!editor.allows(Undo));
+            editor.replace_separately("Sweden");
+            assert!(!editor.allows(Copy));
+            assert_eq!(editor.allows(Undo), !masked);
+            editor.replay(false);
+            assert_eq!(editor.allows(Redo), !masked);
+            editor.marked = Some(0..1);
+            for op in [SelectAll, Copy, Cut, Paste, Undo, Redo] {
+                assert!(!editor.allows(op));
+            }
+            editor.marked = None;
+            assert!(editor.allows(Paste));
+        }
+    }
+}
