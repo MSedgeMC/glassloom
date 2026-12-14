@@ -376,13 +376,13 @@ fn search<T: 'static>(window: &mut Window, cx: &mut Context<T>) -> Entity<GlassS
 }
 ```
 
-Mount the entity with `.child(self.search.clone())`. Give it the full toolbar width and let the suggestion panel overlap the results. The field is right-aligned. The toolbar occupies 52 pt plus 36 pt when scopes are visible. Use `cx.observe` to rerender your results from `.query()` and `.scope()`. Subscribe to `GlassSearchSubmit` for an explicit search action. The [working scene](../crates/glassloom/examples/search/scene.rs) shows both callbacks and uses `GlassContentUnavailableView::search(query)` when no rows match.
+For a standalone search bar, mount the entity with `.child(self.search.clone())`. Give it the full toolbar width and let the suggestion panel overlap the results. The field is right-aligned. The toolbar occupies 52 pt plus 36 pt when scopes are visible. Use `cx.observe` to rerender your results from `.query()` and `.scope()`. Subscribe to `GlassSearchSubmit` for an explicit search action. The [working scene](../crates/glassloom/examples/search/scene.rs) shows both callbacks and uses `GlassContentUnavailableView::search(query)` when no rows match.
 
 Use a descriptive prompt such as “Find places”. Windows UI Automation exposes it as the edit control’s name. Setting its value updates the query and refreshes the open suggestions. Text clients can select a range for replacement, and Escape after a completion dismisses the field. [Windows search comparison](research.md#windows-search-and-nested-scrolling)
 
-The provider supplies up to eight visible suggestions. Call `.refresh(cx)` when the underlying data changes. `.set_query(text, cx)` replaces the text and closes suggestions without submitting. Keep expensive lookups outside the render path. Keyboard completion emits one submit event per Return. The [SwiftUI comparison](research.md#search-and-completion) records an extra callback in the native fixture.
+Glassloom displays up to eight suggestions from the provider. Call `.refresh(cx)` when the underlying data changes. `.set_query(text, cx)` replaces the text and closes suggestions without submitting. Keep expensive lookups outside the render path. Keyboard completion emits one submit event per Return. The [SwiftUI comparison](research.md#search-and-completion) records an extra callback in the native fixture.
 
-This preview draws in the content area of a fixed-size window. Text entry uses GPUI’s input handler. Full grapheme editing, clipboard commands, live IME composition and assistive navigation of scopes and suggestions still need comparison.
+To put search next to commands, pass the same entity to [an adaptive toolbar](#adapt-a-toolbar-to-available-width). Use `.selection_utf16()` to read the selected range or caret in platform text offsets. Both arrangements use GPUI’s input handler. Full grapheme editing, clipboard commands, live IME composition and assistive navigation of scopes and suggestions still need comparison.
 
 ## Navigate between views
 
@@ -1048,7 +1048,7 @@ On a 2× Mac with Keyboard Navigation off, use `./scripts/compare-button --promi
 
 ## Adapt a toolbar to available width
 
-Use `GlassToolbar::titled` for a window title or `GlassToolbar::adaptive` for custom leading content. Both keep commands reachable as a pane narrows. Define each command once with a stable ID, a label, an icon and an action. The icon appears in the row. The label supplies its accessible name and its text in the More menu.
+Use `GlassToolbar::titled` for a window title, `GlassToolbar::search` for an editable search field or `GlassToolbar::adaptive` for other leading content. All three keep commands reachable as a pane narrows. Define each command once with a stable ID, a label, an icon and an action. The icon appears in the row. The label supplies its accessible name and its text in the More menu.
 
 ```rust
 use glassloom::{
@@ -1082,6 +1082,35 @@ fn tools(
 Use a bounded parent at least one button diameter wide. By default the buttons are 36 pt wide and the bar is 52 pt high. Use unique command IDs across all groups. Each group shares one glass capsule. The toolbar's `.strength(...)` and `.opaque(true)` apply to the capsules, trigger and menu panels together.
 
 The single-line title uses a 232 pt budget when deciding which groups fit. Long titles shorten with an ellipsis. With `.trailing()`, the title can grow into free space at wide sizes. While More is visible, extra space goes before it so the remaining groups stay in place. For a different budget or a custom element, use `GlassToolbar::adaptive("tools", leading, px(120.))`.
+
+To keep an edit alive as commands move into More, create the [search entity](#search-a-collection) once in your view constructor. Pass it to the toolbar on each render. This example takes the same command group used above.
+
+```rust
+use glassloom::{GlassAdaptiveToolbar, GlassControlGroup, GlassSearch, GlassToolbar};
+use glassloom::gpui::{Entity, px};
+
+fn tools(search: &Entity<GlassSearch>, commands: GlassControlGroup) -> GlassAdaptiveToolbar {
+    GlassToolbar::search("tools", search, px(232.))
+        .trailing()
+        .group(commands)
+        .strength(0.5)
+}
+```
+
+The 232 pt budget reserves room for the editor before admitting command groups. The field can shrink once all groups are in More. Below 112 pt it drops the magnifier. Below 72 pt it drops the clear button too. The field shares the toolbar’s glass strength, opaque fallback and button diameter. Scopes and up to eight completions open over the content below. Down scrolls the highlighted suggestion into view and Return submits it.
+
+Try the Places example with `-- --search-study`. Type `lake`, hold Shift and press Left twice. F6, F5 and F8 narrow the pane to 520, 360 and 240 pt. F7 restores the full width. Type `g` to replace the selected letters. You should see `lag`. Press Down and F1 to see the same selection at 132 pt. Return chooses Lagoon. Tab reaches More and Shift-Tab returns to the editor. The [SwiftUI comparison](research.md#editing-search-during-toolbar-resizing) explains why focus differs in a native window toolbar.
+
+To tune the glass while the app runs, try the [search toolbar sampler](../crates/glassloom/examples/search_toolbar.rs). Type `s`, press Down twice and press Return to choose Sunrise. Drag the slider between Clear and Frosted and watch the stripes behind the editor and arrows. Turn on Opaque background to give both the same solid face. Turn it off, narrow the window and compare the editor with More. The [material recording](../evidence/interaction/adaptive-toolbar/search/README.md#shared-material) includes the measured color changes.
+
+```sh
+# macOS
+cargo run --locked -p glassloom --example search_toolbar
+# Windows
+cargo run --locked -p glassloom --features windows-glass --example search_toolbar
+# Linux
+cargo run --locked --manifest-path ports/linux/Cargo.toml --example search_toolbar
+```
 
 The leading inset defaults to zero. If your content runs under window controls, use `.leading_inset(px(96.))` to reserve part of the budget for them. The example value leaves 136 pt for text and puts it at x=108 after the standard 12 pt margin. Choose the value for your own window. A separate system titlebar usually needs no inset.
 
