@@ -27,3 +27,9 @@ The same example opens the inspector, then moves its slider from Regular to Clea
 With Notebook open, the verifier compares each pair of strengths in the panel and four individual buttons. Each must change by more than four levels in at least one channel over at least 500 square points. The preview and fields must stay identical at a fixed menu state. The menu's shadow reaches the top of the preview. Comparing it across open and closed states would include that shadow. The final Clear image must reproduce the entire initial Clear image exactly, with the menu open and closed. All eight runs passed. The sweep measures control response within Glassloom. It does not establish an optical match to Apple’s material.
 
 Run `./scripts/compare-scroll-bars-linux --notebook-tuning` to capture new data, or `python3 scripts/verify-notebook-tuning.py` to recheck the 72 saved states.
+
+## SwiftUI comparison
+
+The [corrected reference run](https://github.com/cloakyard/glassloom/actions/runs/49325880736) on macOS 26.7.3 uses a distinct application menu and checks the effects of Pin Note and Archive Copy. The older run selected a different menu with the same title. Use the [17 reference states](swiftui/frames.json) and [comparison](swiftui/results.json) with `python3 scripts/verify-notebook-reference.py`.
+
+The 12 shortcuts match after mapping the three Toggle labels to the initial SwiftUI verbs. The labels and availability still differ. SwiftUI changes Pin Note to Unpin Note. Its second inspector command was still Show Inspector and left the binding true. Customize Toolbar stayed enabled with the toolbar hidden. Glassloom uses stable labels, closes the inspector on the second invocation and disables customization while hidden. AppKit validation snapshots precede each Glassloom command. SwiftUI samples follow each action. These are programmatic menu checks on a single host.

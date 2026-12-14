@@ -2,15 +2,15 @@
 
 <!-- Generated from swiftui-components.json by scripts/progress.py --write. -->
 
-**0 of 134 verified on all three platforms. 95 partial and 39 planned.**
+**0 of 134 verified on all three platforms. 101 partial and 33 planned.**
 
-402 of 402 component–platform pairs still need verification (100.0% pending). 285 have evidence (70.9%), including 0 verified. 117 have no recorded comparison.
+402 of 402 component–platform pairs still need verification (100.0% pending). 303 have evidence (75.4%), including 0 verified. 99 have no recorded comparison.
 
 | Platform | Verified | Partial | Planned | Still to verify |
 | --- | ---: | ---: | ---: | ---: |
-| macOS | 0 | 95 | 39 | 134 |
-| Linux | 0 | 95 | 39 | 134 |
-| Windows | 0 | 95 | 39 | 134 |
+| macOS | 0 | 101 | 33 | 134 |
+| Linux | 0 | 101 | 33 | 134 |
+| Windows | 0 | 101 | 33 | 134 |
 
 Each target needs a separate check on each desktop OS. Partial results stay open. These counts measure verification coverage. The time needed varies by control and platform.
 
@@ -29,8 +29,8 @@ Must have covers the desktop workflows required for 1.0. Good to have can ship a
 | Priority | Components | Verified on all three | Pairs with evidence | Pairs still open |
 | --- | ---: | ---: | ---: | ---: |
 | Must have | 45 | 0 | 135/135 | 135 |
-| Good to have | 53 | 0 | 126/159 | 159 |
-| Post-1.0 | 36 | 0 | 24/108 | 108 |
+| Good to have | 53 | 0 | 129/159 | 159 |
+| Post-1.0 | 36 | 0 | 39/108 | 108 |
 
 ## Glass and grouping
 
@@ -219,17 +219,17 @@ Must have covers the desktop workflows required for 1.0. Good to have can ship a
 | Apple API | Priority | Rust | macOS | Linux | Windows | Next comparison |
 | --- | --- | --- | --- | --- | --- | --- |
 | [`WindowGroup`](https://developer.apple.com/documentation/swiftui/windows) | Must have | `GlassWindowGroup` | [Partial](../evidence/interaction/library-settings-return/results.json) | [Partial](../evidence/interaction/library-settings-return/linux/light/results.json) | [Partial](../evidence/interaction/library-settings-return/windows/light/results.json) | Verify restoration after relaunch, document identity, hardware display scaling, and Mac assistive focus on the reactivated editor. |
-| [`Window`](https://developer.apple.com/documentation/swiftui/windows) | Good to have | — | Planned | Planned | Planned | Match single-instance opening, sizing, title bar, focus and dismissal. |
-| [`UtilityWindow`](https://developer.apple.com/documentation/swiftui/windows) | Post-1.0 | — | Planned | Planned | Planned | Verify auxiliary window activation, floating behavior and lifetime. |
-| [`WindowVisibilityToggle`](https://developer.apple.com/documentation/swiftui/windows) | Post-1.0 | — | Planned | Planned | Planned | Match menu state and visibility across reopen and close. |
+| [`Window`](https://developer.apple.com/documentation/swiftui/windows) | Good to have | `GlassWindow` | [Partial](../evidence/interaction/studio/mac/results.json) | [Partial](../evidence/interaction/studio/linux/results.json) | [Partial](../evidence/interaction/studio/windows/results.json) | One instance survives repeated activation. Check sizing, title-bar closing, restoration and focus after minimization. |
+| [`UtilityWindow`](https://developer.apple.com/documentation/swiftui/windows) | Post-1.0 | `GlassWindow::utility` | [Partial](../evidence/interaction/studio/mac/results.json) | [Partial](../evidence/interaction/studio/linux/results.json) | [Partial](../evidence/interaction/studio/windows/results.json) | The tools window retains its shared value on reopen. Check floating order, deactivation and lifetime across applications. |
+| [`WindowVisibilityToggle`](https://developer.apple.com/documentation/swiftui/windows) | Post-1.0 | `GlassWindow::visibility_toggle` | [Partial](../evidence/interaction/studio/mac/results.json) | [Partial](../evidence/interaction/studio/linux/results.json) | [Partial](../evidence/interaction/studio/windows/results.json) | Show and Hide follow scene lifetime. Check minimized windows, native close and menu state. |
 | [`MenuBarExtra`](https://developer.apple.com/documentation/swiftui/windows) | Good to have | — | Planned | Planned | Planned | Compare menu and panel styles, activation, focus and dismissal. |
 | [`Settings`](https://developer.apple.com/documentation/swiftui/windows) | Must have | `GlassSettingsWindow` | [Partial](../evidence/interaction/library-settings/results.json) | [Partial](../evidence/interaction/library-speech/delivery/summary.json) | [Partial](../evidence/interaction/library-settings-access/windows/light/results.json) | Repeat Profile, close and return announcements with physical input. Compare pane navigation, reverse and conditional focus traversal, spoken updates and relaunch. |
 | [`SettingsLink`](https://developer.apple.com/documentation/swiftui/windows) | Good to have | `GlassSettingsWindow, GlassButton` | [Partial](../evidence/interaction/library-settings/results.json) | [Partial](../evidence/interaction/library-speech/keymap/summary.json) | [Partial](../evidence/interaction/library-settings-access/windows/light/results.json) | Compare keyboard activation from different requesters and spoken focus after closing Settings. Orca announced Profile through the Linux button. |
-| [`AlertScene`](https://developer.apple.com/documentation/swiftui/modal-presentations) | Post-1.0 | — | Planned | Planned | Planned | Check app-level alert presentation, action roles and dismissal. |
-| [`DocumentGroup`](https://developer.apple.com/documentation/swiftui/documents) | Post-1.0 | — | Planned | Planned | Planned | Match document lifecycle, duplicate windows, saving and restoration. |
+| [`AlertScene`](https://developer.apple.com/documentation/swiftui/modal-presentations) | Post-1.0 | `GlassAlertScene` | [Partial](../evidence/interaction/studio/mac/results.json) | [Partial](../evidence/interaction/studio/linux/results.json) | [Partial](../evidence/interaction/studio/windows/results.json) | Cancel, confirm and destructive Return are recorded. Compare native alert behavior, explicit destructive activation and announcements. |
+| [`DocumentGroup`](https://developer.apple.com/documentation/swiftui/documents) | Post-1.0 | `GlassDocumentGroup` | [Partial](../evidence/interaction/studio/mac/results.json) | [Partial](../evidence/interaction/studio/linux/results.json) | [Partial](../evidence/interaction/studio/windows/results.json) | Keyed in-memory documents keep independent undo history. Verify file identity, save conflicts, recovery and restoration. |
 | [`DocumentGroupLaunchScene`](https://developer.apple.com/documentation/swiftui/documents) | Post-1.0 | — | Planned | Planned | Planned | Compare recent documents, templates and creation using the supported Apple reference. |
 | [`DocumentLaunchView`](https://developer.apple.com/documentation/swiftui/documents) | Post-1.0 | — | Planned | Planned | Planned | Verify launch actions, template selection and accessible order. |
-| [`NewDocumentButton`](https://developer.apple.com/documentation/swiftui/documents) | Post-1.0 | — | Planned | Planned | Planned | Match new-document action, availability and focus. |
+| [`NewDocumentButton`](https://developer.apple.com/documentation/swiftui/documents) | Post-1.0 | `GlassDocumentGroup::new_document_button` | [Partial](../evidence/interaction/studio/mac/results.json) | [Partial](../evidence/interaction/studio/linux/results.json) | [Partial](../evidence/interaction/studio/windows/results.json) | A click opens a focused new editor. Check disabled states, assistive activation and cancellation of document creation. |
 
 ## Platform-specific references
 

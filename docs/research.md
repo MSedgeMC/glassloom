@@ -2856,6 +2856,14 @@ The [example](../crates/glassloom/examples/notebook/scene.rs) routes one set of 
 
 In the [strength sweep](../evidence/interaction/notebook/README.md#shared-glass-strength), all eight Linux configurations reproduced the complete Clear image exactly after a trip to Frosted and back. At 1× on light Wayland, switching from Clear to Frosted changed 10,143 square points of the menu region, 1,724 of Pin Note and 1,468 of Details. The sidebar and inspector buttons also responded. The note and both text fields stayed identical with the same menu state. These measurements cover software Vulkan.
 
+The [SwiftUI comparison](../evidence/interaction/notebook/README.md#swiftui-comparison) matches 12 keyboard equivalents, including modifiers. SwiftUI offered Show Inspector a second time and kept the inspector open. It allowed toolbar customization while hidden. Glassloom toggled the inspector closed and disabled customization. Verify these differences with physical input and a second keyboard layout before changing defaults.
+
+### Writing Desk windows
+
+A [37-step study](../evidence/interaction/studio/README.md) follows two editors, a shared utility and two application alerts in the [Writing Desk example](../crates/glassloom/examples/studio/scene.rs). Eight runs cover 296 frames. The verifier checks window identity and foreground counts, compares rendered titles independently of the selection, and measures the Tools slider and both alert outcomes. All 222 Linux AT-SPI snapshots have one focused control. The first draft retains its unsaved cut while the second saves a new title. Reopening the second keeps the saved title and resets its edit history.
+
+On Wayland, requesting activation after closing the source window lost the input serial. Sending the request while that surface is live restored automatic return to the desk under Sway's focus policy at 1× and 2×. Under the default policy, the compositor marked four destinations urgent per run and the harness granted focus. X11 needed no assistance. Mac and Windows each ran at 1×. The Mac host reduced transparency. File-backed saves, cross-app stacking, physical title-bar dismissal, spoken feedback and comparisons against native document scenes remain open.
+
 ### Desktop glass menu
 
 The [SwiftUI reference](../reference/interaction/MenuReference.swift) uses a four-command `Menu` with button menu style and glass button style. It sits over a solid teal background in a 360 × 340 pt window. The trigger draws like a compact rounded rectangle. Opening it darkens the trigger in Aqua and brightens it in Dark Aqua. A separate native popup appears below it. GPUI draws the [same menu](../crates/glassloom/src/menu.rs) in a deferred layer within the app window.

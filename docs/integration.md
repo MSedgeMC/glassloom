@@ -351,6 +351,29 @@ Run `cargo run --locked -p glassloom --example library` on Mac or `cargo run --l
 
 On Windows, give each switch, segmented picker and slider a name in its constructor. Store the value in the host and update it in the control’s callback. A UI Automation client can toggle the switch, read the picker’s selected item and set the slider through the standard range pattern. For example, a slider with range `0.0..=1.0` and `.step(0.05)` accepts `0.75` and advances to `0.80` on Right. In a form without its own Tab binding, attach `.on_key_down(GlassButton::handle_tab)` to the common container. The picker is one Tab stop. Left and Right move focus between segments and Space commits the focused segment. [Settings comparison](research.md#assistive-editing-in-settings)
 
+### Manage document and utility windows
+
+Keep a scene definition in application state. Each clone addresses the same instance. Calling `show(cx)` again during opening coalesces the requests. After a close the next show rebuilds the view. Use `is_open()` for the requested visibility and `handle()` when you need a constructed window. Minimized windows still count as open.
+
+```rust
+let tools = GlassWindow::utility(tool_options, build_tools);
+let drafts = GlassDocumentGroup::new(draft_options, build_editor);
+
+// In the desk's render method, with these definitions stored on self
+let strength = self.records.read(cx).strength;
+let records = self.records.clone();
+let new_draft = self.drafts
+    .new_document_button("new", "New Draft", move |cx| allocate(&records, cx))
+    .strength(strength);
+let toggle = self.tools.visibility_toggle("tools", "Tools").strength(strength);
+```
+
+- Use `GlassWindow::new` for a single ordinary window. A utility requests floating placement. The window manager decides stacking and activation. On Wayland give related windows the same app ID and request activation while the initiating input surface is alive.
+- Use `drafts.open(key, cx)` to return to a document. Both factories receive the key by reference. Keep saved contents in the model and undo history in the editor. Resolve file aliases and unsaved changes in the app before dismissing. Each close discards the view.
+- Use `GlassAlertScene::new(title, message, confirm, respond)` for a standalone modeless confirmation. Its callback receives a `SheetAction` and the app on release. Return accepts a normal action. Set `.destructive(true)` to require an explicit choice. Pass the current `.strength(value)` before showing a new alert. For a parent-bound prompt, use `GlassSheet`.
+
+Run the [Writing Desk example](../crates/glassloom/examples/studio/scene.rs) with `cargo run --locked -p glassloom --example studio` from the development checkout. Cut North from Draft 1, create a second draft, paste and save. Switch back to the first draft and undo. Change Glass strength in Tools and reopen the panel. The saved titles and strength last for this session. [Compare recorded windows](research.md#writing-desk-windows).
+
 ## Search a collection
 
 Run the [search example](../crates/glassloom/examples/search.rs) with `cargo run --locked -p glassloom --example search` on Mac, `cargo run --locked -p glassloom --features windows-glass --example search` on Windows, or `cargo run --locked --manifest-path ports/linux/Cargo.toml --example search` on Linux. Focus Find places, type `la`, press Down twice and press Return. Escape clears the completed query. Choose Water and type `laz` to see the empty state. Backspace restores the filtered results.
