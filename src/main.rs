@@ -2,6 +2,8 @@
 mod activation;
 #[cfg(target_os = "macos")]
 mod adaptive_study;
+#[cfg(target_os = "macos")]
+mod bars_study;
 mod chart;
 #[cfg(target_os = "macos")]
 mod collection_study;
@@ -415,6 +417,14 @@ fn main() {
         && matches!(appearance.as_str(), "light" | "dark")
     {
         table_study::run(path.into(), appearance == "dark", flag.ends_with("-access"));
+        return;
+    }
+    #[cfg(target_os = "macos")]
+    if let [flag, path, appearance] = args.as_slice()
+        && flag == "--capture-scroll-bars"
+        && matches!(appearance.as_str(), "light" | "dark")
+    {
+        bars_study::run(path.into(), appearance == "dark");
         return;
     }
     #[cfg(target_os = "macos")]
