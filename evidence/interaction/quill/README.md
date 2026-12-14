@@ -20,6 +20,13 @@ The [original X11 recording](before/) shows an active toolbar with unchanged tex
 | X11 and Wayland, 1× | 638 | 1160 | 147 |
 | X11 and Wayland, 2× | 539.75 | 977.75 | 147 |
 | Windows, 96 DPI | 512 | 581 | 154 |
+| Mac, 1× | 573 | 678 | 147 |
+
+## SwiftUI comparison
+
+The [Mac recording](mac/results.json) used macOS 26.7.3 and Xcode 26.6 at 1× with Reduce Motion and Reduce Transparency on. The AppKit view backing SwiftUI’s `TextEditor` received explicit selection and replacement ranges. The Glassloom probe dispatched keys and pointer events. The two paths produced identical text and UTF-16 selections for eight states from opening to deleting the first two lines. The reference never touches the pasteboard.
+
+Both editing regions measure 592 × 216 pt. Subtracting the opening frame from the selected title measures the changed area, including the removed caret. Its bounding rectangle in SwiftUI was (4, 0) with size 66 × 17 pt. Glassloom’s was (11, 8) with size 65 × 20 pt. The inset and row height differences accumulate over the document. The compact scroll thumb and system editor padding need further comparison. This Mac recording does not establish material parity with transparency enabled.
 
 ## Repeat the comparison
 

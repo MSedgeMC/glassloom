@@ -255,8 +255,6 @@ if __name__ == "__main__":
     else:
         for name in ("linux", "windows", "mac"):
             folder = ARCHIVE / name
-            if name == "mac" and not folder.exists():
-                continue
             data=verify(folder,name)
             summary=folder/"results.json"
             if opt.write:
