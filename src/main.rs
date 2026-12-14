@@ -396,7 +396,10 @@ fn main() {
     if let [flag, path, appearance] = args.as_slice()
         && matches!(
             flag.as_str(),
-            "--capture-adaptive-toolbar" | "--capture-toolbar-focus" | "--capture-toolbar-captions"
+            "--capture-adaptive-toolbar"
+                | "--capture-toolbar-focus"
+                | "--capture-toolbar-captions"
+                | "--capture-toolbar-direction"
         )
         && matches!(appearance.as_str(), "light" | "dark")
     {

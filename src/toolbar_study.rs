@@ -20,13 +20,16 @@ unsafe extern "C" {
 
 pub fn run(dir: PathBuf, dark: bool, mode: &str) {
     let captions = mode == "--capture-toolbar-captions";
-    let focus = captions || mode == "--capture-toolbar-focus";
+    let direction = mode == "--capture-toolbar-direction";
+    let focus = direction || captions || mode == "--capture-toolbar-focus";
     let steps = if focus {
         let old = dir.join("tree.json");
         if old.exists() {
             std::fs::remove_file(old).unwrap();
         }
-        if captions {
+        if direction {
+            include_str!("../ports/toolbar_direction.steps")
+        } else if captions {
             include_str!("../ports/toolbar_captions.steps")
         } else {
             include_str!("../ports/toolbar_focus.steps")
@@ -49,7 +52,9 @@ pub fn run(dir: PathBuf, dark: bool, mode: &str) {
                 |w, cx| {
                     crate::mac::set_capture_appearance(w, dark);
                     cx.new(|cx| {
-                        if captions {
+                        if direction {
+                            scene::Places::direction_study(w, cx)
+                        } else if captions {
                             scene::Places::caption_study(w, cx)
                         } else if focus {
                             scene::Places::focus_study(w, cx)

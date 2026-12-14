@@ -8,12 +8,12 @@ import comtypes.client
 from appearance import dark_apps
 from desktop import desktop
 
-keys = {"left": 0x25, "enter": 0x0d, "escape": 0x1b,
+keys = {"tab": 0x09, "left": 0x25, "enter": 0x0d, "escape": 0x1b,
         "space": 0x20, "down": 0x28, "right": 0x27, **{f"f{i}": 0x6f + i for i in range(1, 10)}}
 captions = "--captions" in sys.argv[3:]
-study = "captions" if captions else "focus"
+study = "direction" if "--direction" in sys.argv[3:] else "captions" if captions else "focus"
 steps = Path(__file__).parents[1] / f"toolbar_{study}.steps"
-mode = "--caption-study" if captions else "--focus-study"
+mode = "--caption-study" if captions else f"--{study}-study"
 ui = comtypes.client.GetModule("UIAutomationCore.dll")
 client = comtypes.client.CreateObject(ui.CUIAutomation, interface=ui.IUIAutomation)
 
@@ -37,12 +37,16 @@ for theme in ("light", "dark"):
     out = Path(sys.argv[2]) / theme / study
     color = (36, 36, 38) if theme == "dark" else (255, 255, 255)
     with dark_apps() if theme == "dark" else nullcontext():
-        with desktop(Path(sys.argv[1]), out, arguments=[mode]) as (capture, key, *_):
+        with desktop(Path(sys.argv[1]), out, arguments=[mode]) as (capture, key, click, *_):
             history = []
             for line in steps.read_text().splitlines():
                 step, *args = line.split(":")
-                for press in args:
-                    key(hwnd, keys[press])
-                hwnd = capture(step, "Adaptive toolbar", 1, witness_pixels=[((8, 230 if captions else 150), color)])
+                if len(args) == 2:
+                    click(hwnd, *map(int, args))
+                elif args == ["shift-tab"]:
+                    key(hwnd, keys["tab"], shift=True)
+                elif args:
+                    key(hwnd, keys[args[0]])
+                hwnd = capture(step, "Adaptive toolbar", 1, witness_pixels=[((8, 230 if captions or study == "direction" else 150), color)])
                 history.append(dict(step=step, controls=controls(hwnd)))
                 (out / "tree.json").write_text(json.dumps(history, indent=2) + "\n")

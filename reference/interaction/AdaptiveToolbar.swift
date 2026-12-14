@@ -269,11 +269,14 @@ struct AdaptiveToolbar: App {
             ("partial", 520, ""), ("wide", 640, ""), ("share", 640, "Share"),
             ("moved", 520, ""), ("more-items", 360, ""), ("restored", 640, "")]
         let keys: [String: (String, UInt16)] = ["left": ("\u{f702}", 123), "right": ("\u{f703}", 124),
-                                                "tab": ("\t", 48), "tab-again": ("\t", 48)]
+                                                "tab": ("\t", 48), "tab-again": ("\t", 48),
+                                                "backtab": ("\u{19}", 48)]
         if ProcessInfo.processInfo.environment["TOOLBAR_DIRECTION"] != nil {
-            stops += [("next-left", 640, "Next"), ("left", 640, ""),
+            stops += [("next-idle", 640, "Next"), ("idle", 640, ""),
+                      ("next-left", 640, "Next"), ("left", 640, ""),
                       ("next-right", 640, "Next"), ("right", 640, ""),
-                      ("next-tab", 640, "Next"), ("tab", 640, ""), ("tab-again", 640, "")]
+                      ("next-tab", 640, "Next"), ("tab", 640, ""), ("tab-again", 640, ""),
+                      ("backtab", 640, "")]
         }
         for (name, width, request) in stops {
             var rect = window.frame
@@ -282,7 +285,8 @@ struct AdaptiveToolbar: App {
             try await Task.sleep(for: .milliseconds(280))
             if let (character, code) = keys[name] {
                 let target = try await ControlRecording(windowID: window.windowNumber, scale: window.backingScaleFactor)
-                let flags: NSEvent.ModifierFlags = code == 48 ? [] : [.function, .numericPad]
+                var flags: NSEvent.ModifierFlags = code == 48 ? [] : [.function, .numericPad]
+                if name == "backtab" { flags.insert(.shift) }
                 target.key(true, character, code, modifiers: flags)
                 target.key(false, character, code, modifiers: flags)
                 try await Task.sleep(for: .milliseconds(250))

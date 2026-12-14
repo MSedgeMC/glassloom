@@ -1,5 +1,6 @@
 use glassloom::{
-    GlassButton, GlassControlGroup, GlassToolbar, GlassToolbarAction, GlassToolbarSpacer,
+    GlassButton, GlassControlGroup, GlassLayoutDirection, GlassToolbar, GlassToolbarAction,
+    GlassToolbarSpacer,
     gpui::{
         App, Context, FocusHandle, KeyDownEvent, PathBuilder, Render, Window, WindowAppearance,
         canvas, div, point, prelude::*, px, rgb, rgba, size,
@@ -24,6 +25,7 @@ struct FocusStudy {
     share: FocusHandle,
     outside: FocusHandle,
     captions: Option<(FocusHandle, bool)>,
+    direction: Option<GlassLayoutDirection>,
     remove: bool,
     reverse: bool,
 }
@@ -45,9 +47,16 @@ impl Places {
             share: cx.focus_handle(),
             outside: cx.focus_handle(),
             captions: None,
+            direction: None,
             remove: false,
             reverse: false,
         });
+        view
+    }
+
+    pub fn direction_study(w: &mut Window, cx: &mut Context<Self>) -> Self {
+        let mut view = Self::focus_study(w, cx);
+        view.study.as_mut().unwrap().direction = Some(GlassLayoutDirection::RightToLeft);
         view
     }
 
@@ -101,8 +110,16 @@ impl Places {
             "f5" => self.pane = Some(360),
             "f6" => self.pane = Some(520),
             "f7" => self.pane = Some(640),
+            "f8" if study.direction.is_some() => self.pane = Some(536),
             "f8" => self.pane = Some(400),
             "f9" => study.remove = !study.remove,
+            "f1" if study.direction.is_some() => {
+                study.direction = Some(if study.direction.unwrap().is_rtl() {
+                    GlassLayoutDirection::LeftToRight
+                } else {
+                    GlassLayoutDirection::RightToLeft
+                });
+            }
             "f1" => study.reverse = !study.reverse,
             _ => return,
         }
@@ -247,6 +264,8 @@ impl Render for Places {
                 .leading_inset(px(96.))
                 .track_overflow_focus(more)
                 .overflow_label(self.caption("More"))
+        } else if let Some(direction) = self.study.as_ref().and_then(|s| s.direction) {
+            toolbar.layout_direction(direction).leading_inset(px(96.))
         } else if let Some(sweep) = &self.sweep {
             let toolbar = toolbar.track_overflow_focus(&sweep.more);
             if sweep.use_window_root() {

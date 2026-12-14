@@ -13,6 +13,12 @@ elif [[ ${1:-} == --resize ]]; then
     shift
     export GLASS_TOOLBAR_RESIZE=1
     verify=verify-toolbar-resize.py
+elif [[ ${1:-} == --direction ]]; then
+    shift
+    export GLASS_TOOLBAR_DIRECTION=1 GLASS_TOOLBAR_FOCUS=1
+    driver=toolbar_focus.py
+    mode=--direction-study
+    verify=verify-toolbar-direction.py
 elif [[ ${1:-} == --captions ]]; then
     shift
     export GLASS_TOOLBAR_CAPTIONS=1 GLASS_TOOLBAR_FOCUS=1

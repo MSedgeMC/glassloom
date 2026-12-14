@@ -25,6 +25,9 @@ on:
       - 'crates/glassloom/examples/adaptive_toolbar/**'
       - 'ports/toolbar_focus.steps'
       - 'ports/toolbar_captions.steps'
+      - 'ports/toolbar_direction.steps'
+      - 'crates/glassloom/src/direction.rs'
+      - 'scripts/verify-toolbar-direction.py'
       - 'ports/windows/toolbar_focus.py'
       - 'reference/ToolbarProbe.*'
       - 'ports/adaptive_toolbar.steps'
@@ -196,6 +199,17 @@ jobs:
             mkdir -p "$root/$theme/captions"
             target/debug/glassloom-probe --capture-toolbar-captions "$root/$theme/captions" "$theme" | tee "$root/$theme/captions/app.log"
           done
+      - name: Follow the mirrored toolbar with Keyboard Navigation enabled
+        run: |
+          set -eo pipefail
+          run="$RUNNER_TEMP"
+          toggle=yes
+          . ./scripts/keyboard-navigation.sh
+          for theme in light dark; do
+            out="$PWD/target/adaptive-toolbar/$theme/direction"
+            mkdir -p "$out"
+            target/debug/glassloom-probe --capture-toolbar-direction "$out" "$theme" | tee "$out/app.log"
+          done
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
         if: always()
         with:
@@ -223,6 +237,7 @@ jobs:
             /ports/adaptive_toolbar.steps
             /ports/toolbar_focus.steps
             /ports/toolbar_captions.steps
+            /ports/toolbar_direction.steps
             /scripts/
             /src/
       - uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9
@@ -260,6 +275,8 @@ jobs:
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           python ports/windows/toolbar_focus.py target/debug/examples/adaptive_toolbar.exe target/toolbar
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          python ports/windows/toolbar_focus.py target/debug/examples/adaptive_toolbar.exe target/toolbar --direction
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           python ports/windows/toolbar_focus.py target/debug/examples/adaptive_toolbar.exe target/toolbar --captions
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
         if: always()
@@ -268,7 +285,7 @@ jobs:
           path: target/toolbar/
 
   compare:
-    needs: [titles, swiftui, mac, windows]
+    needs: [titles, direction, swiftui, mac, windows]
     runs-on: ubuntu-24.04
     timeout-minutes: 5
     steps:

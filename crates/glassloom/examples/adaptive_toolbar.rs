@@ -28,6 +28,8 @@ fn main() {
                 cx.new(|cx| {
                     if captions {
                         scene::Places::caption_study(window, cx)
+                    } else if std::env::args().any(|arg| arg == "--direction-study") {
+                        scene::Places::direction_study(window, cx)
                     } else if std::env::args().any(|arg| arg == "--edge-study") {
                         scene::Places::resize_study(window, cx, true)
                     } else if std::env::args().any(|arg| arg == "--resize-study") {
