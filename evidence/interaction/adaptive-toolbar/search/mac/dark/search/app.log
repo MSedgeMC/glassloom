@@ -32,6 +32,13 @@ frame back
 frame clear
 frame refocus
 frame again
+frame cycle
+frame water-end
+frame unfilter
+frame bottom
+frame cycle-back
+frame top
+frame wrap
 frame first
 frame second
 frame third
@@ -48,3 +55,6 @@ frame water
 frame filtered
 submit 1 Lake
 frame pointer
+frame act-all
+submit 0 Lake
+frame act-lake

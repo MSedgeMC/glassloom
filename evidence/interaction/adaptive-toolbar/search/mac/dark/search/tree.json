@@ -1,6 +1,20 @@
 [
   {
+    "clientWidth": 640,
     "controls": [
+      {
+        "enabled": true,
+        "focused": true,
+        "label": "Find places",
+        "range": [
+          0,
+          0
+        ],
+        "role": "AXTextField",
+        "selection": "",
+        "subrole": "AXSearchField",
+        "value": ""
+      },
       {
         "enabled": true,
         "focused": false,
@@ -42,6 +56,20 @@
         "focused": false,
         "label": "Library",
         "role": "AXButton"
+      },
+      {
+        "chosen": true,
+        "enabled": true,
+        "focused": false,
+        "label": "All",
+        "role": "AXRadioButton"
+      },
+      {
+        "chosen": false,
+        "enabled": true,
+        "focused": false,
+        "label": "Water",
+        "role": "AXRadioButton"
       }
     ],
     "editor": {
@@ -52,10 +80,30 @@
     "key": true,
     "keyboardNavigation": true,
     "responder": "GPUIView",
+    "selectionRect": [
+      46,
+      17,
+      1,
+      19
+    ],
     "step": "start"
   },
   {
+    "clientWidth": 640,
     "controls": [
+      {
+        "enabled": true,
+        "focused": true,
+        "label": "Find places",
+        "range": [
+          1,
+          1
+        ],
+        "role": "AXTextField",
+        "selection": "",
+        "subrole": "AXSearchField",
+        "value": "l"
+      },
       {
         "enabled": true,
         "focused": false,
@@ -97,6 +145,69 @@
         "focused": false,
         "label": "Library",
         "role": "AXButton"
+      },
+      {
+        "chosen": true,
+        "enabled": true,
+        "focused": false,
+        "label": "All",
+        "role": "AXRadioButton"
+      },
+      {
+        "chosen": false,
+        "enabled": true,
+        "focused": false,
+        "label": "Water",
+        "role": "AXRadioButton"
+      },
+      {
+        "chosen": false,
+        "enabled": true,
+        "focused": false,
+        "label": "Lake",
+        "role": "AXRow"
+      },
+      {
+        "chosen": false,
+        "enabled": true,
+        "focused": false,
+        "label": "Lagoon",
+        "role": "AXRow"
+      },
+      {
+        "chosen": false,
+        "enabled": true,
+        "focused": false,
+        "label": "Larch",
+        "role": "AXRow"
+      },
+      {
+        "chosen": false,
+        "enabled": true,
+        "focused": false,
+        "label": "Leeds",
+        "role": "AXRow"
+      },
+      {
+        "chosen": false,
+        "enabled": true,
+        "focused": false,
+        "label": "Lisbon",
+        "role": "AXRow"
+      },
+      {
+        "chosen": false,
+        "enabled": true,
+        "focused": false,
+        "label": "Lima",
+        "role": "AXRow"
+      },
+      {
+        "chosen": false,
+        "enabled": true,
+        "focused": false,
+        "label": "London",
+        "role": "AXRow"
       }
     ],
     "editor": {
@@ -107,10 +218,30 @@
     "key": true,
     "keyboardNavigation": true,
     "responder": "GPUIView",
+    "selectionRect": [
+      49.2119140625,
+      17,
+      1,
+      19
+    ],
     "step": "letter"
   },
   {
+    "clientWidth": 640,
     "controls": [
+      {
+        "enabled": true,
+        "focused": true,
+        "label": "Find places",
+        "range": [
+          2,
+          2
+        ],
+        "role": "AXTextField",
+        "selection": "",
+        "subrole": "AXSearchField",
+        "value": "la"
+      },
       {
         "enabled": true,
         "focused": false,
@@ -152,6 +283,41 @@
         "focused": false,
         "label": "Library",
         "role": "AXButton"
+      },
+      {
+        "chosen": true,
+        "enabled": true,
+        "focused": false,
+        "label": "All",
+        "role": "AXRadioButton"
+      },
+      {
+        "chosen": false,
+        "enabled": true,
+        "focused": false,
+        "label": "Water",
+        "role": "AXRadioButton"
+      },
+      {
+        "chosen": false,
+        "enabled": true,
+        "focused": false,
+        "label": "Lake",
+        "role": "AXRow"
+      },
+      {
+        "chosen": false,
+        "enabled": true,
+        "focused": false,
+        "label": "Lagoon",
+        "role": "AXRow"
+      },
+      {
+        "chosen": false,
+        "enabled": true,
+        "focused": false,
+        "label": "Larch",
+        "role": "AXRow"
       }
     ],
     "editor": {
@@ -162,10 +328,30 @@
     "key": true,
     "keyboardNavigation": true,
     "responder": "GPUIView",
+    "selectionRect": [
+      56.30859375,
+      17,
+      1,
+      19
+    ],
     "step": "prefix"
   },
   {
+    "clientWidth": 640,
     "controls": [
+      {
+        "enabled": true,
+        "focused": true,
+        "label": "Find places",
+        "range": [
+          3,
+          3
+        ],
+        "role": "AXTextField",
+        "selection": "",
+        "subrole": "AXSearchField",
+        "value": "lak"
+      },
       {
         "enabled": true,
         "focused": false,
@@ -207,6 +393,27 @@
         "focused": false,
         "label": "Library",
         "role": "AXButton"
+      },
+      {
+        "chosen": true,
+        "enabled": true,
+        "focused": false,
+        "label": "All",
+        "role": "AXRadioButton"
+      },
+      {
+        "chosen": false,
+        "enabled": true,
+        "focused": false,
+        "label": "Water",
+        "role": "AXRadioButton"
+      },
+      {
+        "chosen": false,
+        "enabled": true,
+        "focused": false,
+        "label": "Lake",
+        "role": "AXRow"
       }
     ],
     "editor": {
@@ -217,10 +424,30 @@
     "key": true,
     "keyboardNavigation": true,
     "responder": "GPUIView",
+    "selectionRect": [
+      63.291015625,
+      17,
+      1,
+      19
+    ],
     "step": "word"
   },
   {
+    "clientWidth": 640,
     "controls": [
+      {
+        "enabled": true,
+        "focused": true,
+        "label": "Find places",
+        "range": [
+          4,
+          4
+        ],
+        "role": "AXTextField",
+        "selection": "",
+        "subrole": "AXSearchField",
+        "value": "lake"
+      },
       {
         "enabled": true,
         "focused": false,
@@ -262,6 +489,27 @@
         "focused": false,
         "label": "Library",
         "role": "AXButton"
+      },
+      {
+        "chosen": true,
+        "enabled": true,
+        "focused": false,
+        "label": "All",
+        "role": "AXRadioButton"
+      },
+      {
+        "chosen": false,
+        "enabled": true,
+        "focused": false,
+        "label": "Water",
+        "role": "AXRadioButton"
+      },
+      {
+        "chosen": false,
+        "enabled": true,
+        "focused": false,
+        "label": "Lake",
+        "role": "AXRow"
       }
     ],
     "editor": {
@@ -272,10 +520,30 @@
     "key": true,
     "keyboardNavigation": true,
     "responder": "GPUIView",
+    "selectionRect": [
+      70.32421875,
+      17,
+      1,
+      19
+    ],
     "step": "typed"
   },
   {
+    "clientWidth": 640,
     "controls": [
+      {
+        "enabled": true,
+        "focused": true,
+        "label": "Find places",
+        "range": [
+          3,
+          4
+        ],
+        "role": "AXTextField",
+        "selection": "e",
+        "subrole": "AXSearchField",
+        "value": "lake"
+      },
       {
         "enabled": true,
         "focused": false,
@@ -317,6 +585,27 @@
         "focused": false,
         "label": "Library",
         "role": "AXButton"
+      },
+      {
+        "chosen": true,
+        "enabled": true,
+        "focused": false,
+        "label": "All",
+        "role": "AXRadioButton"
+      },
+      {
+        "chosen": false,
+        "enabled": true,
+        "focused": false,
+        "label": "Water",
+        "role": "AXRadioButton"
+      },
+      {
+        "chosen": false,
+        "enabled": true,
+        "focused": false,
+        "label": "Lake",
+        "role": "AXRow"
       }
     ],
     "editor": {
@@ -327,10 +616,30 @@
     "key": true,
     "keyboardNavigation": true,
     "responder": "GPUIView",
+    "selectionRect": [
+      62.9736328125,
+      17,
+      7.3505859375,
+      19
+    ],
     "step": "partial"
   },
   {
+    "clientWidth": 640,
     "controls": [
+      {
+        "enabled": true,
+        "focused": true,
+        "label": "Find places",
+        "range": [
+          2,
+          4
+        ],
+        "role": "AXTextField",
+        "selection": "ke",
+        "subrole": "AXSearchField",
+        "value": "lake"
+      },
       {
         "enabled": true,
         "focused": false,
@@ -372,6 +681,27 @@
         "focused": false,
         "label": "Library",
         "role": "AXButton"
+      },
+      {
+        "chosen": true,
+        "enabled": true,
+        "focused": false,
+        "label": "All",
+        "role": "AXRadioButton"
+      },
+      {
+        "chosen": false,
+        "enabled": true,
+        "focused": false,
+        "label": "Water",
+        "role": "AXRadioButton"
+      },
+      {
+        "chosen": false,
+        "enabled": true,
+        "focused": false,
+        "label": "Lake",
+        "role": "AXRow"
       }
     ],
     "editor": {
@@ -382,10 +712,30 @@
     "key": true,
     "keyboardNavigation": true,
     "responder": "GPUIView",
+    "selectionRect": [
+      56.30859375,
+      17,
+      14.015625,
+      19
+    ],
     "step": "selected"
   },
   {
+    "clientWidth": 640,
     "controls": [
+      {
+        "enabled": true,
+        "focused": true,
+        "label": "Find places",
+        "range": [
+          2,
+          4
+        ],
+        "role": "AXTextField",
+        "selection": "ke",
+        "subrole": "AXSearchField",
+        "value": "lake"
+      },
       {
         "enabled": true,
         "focused": false,
@@ -405,6 +755,27 @@
         "role": "AXButton"
       },
       {
+        "chosen": true,
+        "enabled": true,
+        "focused": false,
+        "label": "All",
+        "role": "AXRadioButton"
+      },
+      {
+        "chosen": false,
+        "enabled": true,
+        "focused": false,
+        "label": "Water",
+        "role": "AXRadioButton"
+      },
+      {
+        "chosen": false,
+        "enabled": true,
+        "focused": false,
+        "label": "Lake",
+        "role": "AXRow"
+      },
+      {
         "enabled": true,
         "focused": false,
         "label": "More",
@@ -419,15 +790,56 @@
     "key": true,
     "keyboardNavigation": true,
     "responder": "GPUIView",
+    "selectionRect": [
+      56.30859375,
+      17,
+      14.015625,
+      19
+    ],
     "step": "middle"
   },
   {
+    "clientWidth": 640,
     "controls": [
+      {
+        "enabled": true,
+        "focused": true,
+        "label": "Find places",
+        "range": [
+          2,
+          4
+        ],
+        "role": "AXTextField",
+        "selection": "ke",
+        "subrole": "AXSearchField",
+        "value": "lake"
+      },
       {
         "enabled": true,
         "focused": false,
         "label": "Library",
         "role": "AXButton"
+      },
+      {
+        "chosen": true,
+        "enabled": true,
+        "focused": false,
+        "label": "All",
+        "role": "AXRadioButton"
+      },
+      {
+        "chosen": false,
+        "enabled": true,
+        "focused": false,
+        "label": "Water",
+        "role": "AXRadioButton"
+      },
+      {
+        "chosen": false,
+        "enabled": true,
+        "focused": false,
+        "label": "Lake",
+        "role": "AXRow"
       },
       {
         "enabled": true,
@@ -444,15 +856,56 @@
     "key": true,
     "keyboardNavigation": true,
     "responder": "GPUIView",
+    "selectionRect": [
+      56.30859375,
+      17,
+      14.015625,
+      19
+    ],
     "step": "compact"
   },
   {
+    "clientWidth": 640,
     "controls": [
+      {
+        "enabled": true,
+        "focused": true,
+        "label": "Find places",
+        "range": [
+          2,
+          4
+        ],
+        "role": "AXTextField",
+        "selection": "ke",
+        "subrole": "AXSearchField",
+        "value": "lake"
+      },
       {
         "enabled": true,
         "focused": false,
         "label": "Library",
         "role": "AXButton"
+      },
+      {
+        "chosen": true,
+        "enabled": true,
+        "focused": false,
+        "label": "All",
+        "role": "AXRadioButton"
+      },
+      {
+        "chosen": false,
+        "enabled": true,
+        "focused": false,
+        "label": "Water",
+        "role": "AXRadioButton"
+      },
+      {
+        "chosen": false,
+        "enabled": true,
+        "focused": false,
+        "label": "Lake",
+        "role": "AXRow"
       },
       {
         "enabled": true,
@@ -469,15 +922,56 @@
     "key": true,
     "keyboardNavigation": true,
     "responder": "GPUIView",
+    "selectionRect": [
+      56.30859375,
+      17,
+      14.015625,
+      19
+    ],
     "step": "narrow"
   },
   {
+    "clientWidth": 640,
     "controls": [
+      {
+        "enabled": true,
+        "focused": true,
+        "label": "Find places",
+        "range": [
+          2,
+          4
+        ],
+        "role": "AXTextField",
+        "selection": "ke",
+        "subrole": "AXSearchField",
+        "value": "lake"
+      },
       {
         "enabled": true,
         "focused": false,
         "label": "Library",
         "role": "AXButton"
+      },
+      {
+        "chosen": true,
+        "enabled": true,
+        "focused": false,
+        "label": "All",
+        "role": "AXRadioButton"
+      },
+      {
+        "chosen": false,
+        "enabled": true,
+        "focused": false,
+        "label": "Water",
+        "role": "AXRadioButton"
+      },
+      {
+        "chosen": false,
+        "enabled": true,
+        "focused": false,
+        "label": "Lake",
+        "role": "AXRow"
       },
       {
         "enabled": true,
@@ -524,15 +1018,56 @@
     "key": true,
     "keyboardNavigation": true,
     "responder": "GPUIView",
+    "selectionRect": [
+      56.30859375,
+      17,
+      14.015625,
+      19
+    ],
     "step": "restored"
   },
   {
+    "clientWidth": 640,
     "controls": [
+      {
+        "enabled": true,
+        "focused": true,
+        "label": "Find places",
+        "range": [
+          3,
+          3
+        ],
+        "role": "AXTextField",
+        "selection": "",
+        "subrole": "AXSearchField",
+        "value": "lag"
+      },
       {
         "enabled": true,
         "focused": false,
         "label": "Library",
         "role": "AXButton"
+      },
+      {
+        "chosen": true,
+        "enabled": true,
+        "focused": false,
+        "label": "All",
+        "role": "AXRadioButton"
+      },
+      {
+        "chosen": false,
+        "enabled": true,
+        "focused": false,
+        "label": "Water",
+        "role": "AXRadioButton"
+      },
+      {
+        "chosen": false,
+        "enabled": true,
+        "focused": false,
+        "label": "Lagoon",
+        "role": "AXRow"
       },
       {
         "enabled": true,
@@ -579,15 +1114,56 @@
     "key": true,
     "keyboardNavigation": true,
     "responder": "GPUIView",
+    "selectionRect": [
+      64.154296875,
+      17,
+      1,
+      19
+    ],
     "step": "replace"
   },
   {
+    "clientWidth": 640,
     "controls": [
+      {
+        "enabled": true,
+        "focused": false,
+        "label": "Find places",
+        "range": [
+          3,
+          3
+        ],
+        "role": "AXTextField",
+        "selection": "",
+        "subrole": "AXSearchField",
+        "value": "lag"
+      },
       {
         "enabled": true,
         "focused": false,
         "label": "Library",
         "role": "AXButton"
+      },
+      {
+        "chosen": true,
+        "enabled": true,
+        "focused": false,
+        "label": "All",
+        "role": "AXRadioButton"
+      },
+      {
+        "chosen": false,
+        "enabled": true,
+        "focused": false,
+        "label": "Water",
+        "role": "AXRadioButton"
+      },
+      {
+        "chosen": true,
+        "enabled": true,
+        "focused": true,
+        "label": "Lagoon",
+        "role": "AXRow"
       },
       {
         "enabled": true,
@@ -634,15 +1210,56 @@
     "key": true,
     "keyboardNavigation": true,
     "responder": "GPUIView",
+    "selectionRect": [
+      64.154296875,
+      17,
+      1,
+      19
+    ],
     "step": "highlight"
   },
   {
+    "clientWidth": 640,
     "controls": [
+      {
+        "enabled": true,
+        "focused": false,
+        "label": "Find places",
+        "range": [
+          3,
+          3
+        ],
+        "role": "AXTextField",
+        "selection": "",
+        "subrole": "AXSearchField",
+        "value": "lag"
+      },
       {
         "enabled": true,
         "focused": false,
         "label": "Library",
         "role": "AXButton"
+      },
+      {
+        "chosen": true,
+        "enabled": true,
+        "focused": false,
+        "label": "All",
+        "role": "AXRadioButton"
+      },
+      {
+        "chosen": false,
+        "enabled": true,
+        "focused": false,
+        "label": "Water",
+        "role": "AXRadioButton"
+      },
+      {
+        "chosen": true,
+        "enabled": true,
+        "focused": true,
+        "label": "Lagoon",
+        "role": "AXRow"
       },
       {
         "enabled": true,
@@ -659,15 +1276,56 @@
     "key": true,
     "keyboardNavigation": true,
     "responder": "GPUIView",
+    "selectionRect": [
+      42.154296875,
+      17,
+      1,
+      19
+    ],
     "step": "tiny"
   },
   {
+    "clientWidth": 640,
     "controls": [
+      {
+        "enabled": true,
+        "focused": false,
+        "label": "Find places",
+        "range": [
+          3,
+          3
+        ],
+        "role": "AXTextField",
+        "selection": "",
+        "subrole": "AXSearchField",
+        "value": "lag"
+      },
       {
         "enabled": true,
         "focused": false,
         "label": "Library",
         "role": "AXButton"
+      },
+      {
+        "chosen": true,
+        "enabled": true,
+        "focused": false,
+        "label": "All",
+        "role": "AXRadioButton"
+      },
+      {
+        "chosen": false,
+        "enabled": true,
+        "focused": false,
+        "label": "Water",
+        "role": "AXRadioButton"
+      },
+      {
+        "chosen": true,
+        "enabled": true,
+        "focused": true,
+        "label": "Lagoon",
+        "role": "AXRow"
       },
       {
         "enabled": true,
@@ -684,15 +1342,49 @@
     "key": true,
     "keyboardNavigation": true,
     "responder": "GPUIView",
+    "selectionRect": [
+      64.154296875,
+      17,
+      1,
+      19
+    ],
     "step": "shrink"
   },
   {
+    "clientWidth": 640,
     "controls": [
+      {
+        "enabled": true,
+        "focused": true,
+        "label": "Find places",
+        "range": [
+          6,
+          6
+        ],
+        "role": "AXTextField",
+        "selection": "",
+        "subrole": "AXSearchField",
+        "value": "Lagoon"
+      },
       {
         "enabled": true,
         "focused": false,
         "label": "Library",
         "role": "AXButton"
+      },
+      {
+        "chosen": true,
+        "enabled": true,
+        "focused": false,
+        "label": "All",
+        "role": "AXRadioButton"
+      },
+      {
+        "chosen": false,
+        "enabled": true,
+        "focused": false,
+        "label": "Water",
+        "role": "AXRadioButton"
       },
       {
         "enabled": true,
@@ -709,6 +1401,12 @@
     "key": true,
     "keyboardNavigation": true,
     "responder": "GPUIView",
+    "selectionRect": [
+      90.966796875,
+      17,
+      1,
+      19
+    ],
     "step": "accept"
   },
   {
@@ -716,8 +1414,35 @@
       {
         "enabled": true,
         "focused": false,
+        "label": "Find places",
+        "range": [
+          6,
+          6
+        ],
+        "role": "AXTextField",
+        "selection": "",
+        "subrole": "AXSearchField",
+        "value": "Lagoon"
+      },
+      {
+        "enabled": true,
+        "focused": false,
         "label": "Library",
         "role": "AXButton"
+      },
+      {
+        "chosen": true,
+        "enabled": true,
+        "focused": false,
+        "label": "All",
+        "role": "AXRadioButton"
+      },
+      {
+        "chosen": false,
+        "enabled": true,
+        "focused": false,
+        "label": "Water",
+        "role": "AXRadioButton"
       },
       {
         "enabled": true,
@@ -733,6 +1458,19 @@
   },
   {
     "controls": [
+      {
+        "enabled": true,
+        "focused": false,
+        "label": "Find places",
+        "range": [
+          6,
+          6
+        ],
+        "role": "AXTextField",
+        "selection": "",
+        "subrole": "AXSearchField",
+        "value": "Lagoon"
+      },
       {
         "enabled": true,
         "focused": false,
@@ -774,6 +1512,19 @@
       {
         "enabled": true,
         "focused": false,
+        "label": "Find places",
+        "range": [
+          6,
+          6
+        ],
+        "role": "AXTextField",
+        "selection": "",
+        "subrole": "AXSearchField",
+        "value": "Lagoon"
+      },
+      {
+        "enabled": true,
+        "focused": false,
         "label": "Library",
         "role": "AXButton"
       },
@@ -790,7 +1541,21 @@
     "step": "dismiss"
   },
   {
+    "clientWidth": 640,
     "controls": [
+      {
+        "enabled": true,
+        "focused": true,
+        "label": "Find places",
+        "range": [
+          6,
+          6
+        ],
+        "role": "AXTextField",
+        "selection": "",
+        "subrole": "AXSearchField",
+        "value": "Lagoon"
+      },
       {
         "enabled": true,
         "focused": false,
@@ -802,6 +1567,20 @@
         "focused": false,
         "label": "More",
         "role": "AXMenuButton"
+      },
+      {
+        "chosen": true,
+        "enabled": true,
+        "focused": false,
+        "label": "All",
+        "role": "AXRadioButton"
+      },
+      {
+        "chosen": false,
+        "enabled": true,
+        "focused": false,
+        "label": "Water",
+        "role": "AXRadioButton"
       }
     ],
     "editor": {
@@ -812,15 +1591,49 @@
     "key": true,
     "keyboardNavigation": true,
     "responder": "GPUIView",
+    "selectionRect": [
+      90.966796875,
+      17,
+      1,
+      19
+    ],
     "step": "return"
   },
   {
+    "clientWidth": 640,
     "controls": [
+      {
+        "enabled": true,
+        "focused": true,
+        "label": "Find places",
+        "range": [
+          6,
+          6
+        ],
+        "role": "AXTextField",
+        "selection": "",
+        "subrole": "AXSearchField",
+        "value": "Lagoon"
+      },
       {
         "enabled": true,
         "focused": false,
         "label": "Library",
         "role": "AXButton"
+      },
+      {
+        "chosen": true,
+        "enabled": true,
+        "focused": false,
+        "label": "All",
+        "role": "AXRadioButton"
+      },
+      {
+        "chosen": false,
+        "enabled": true,
+        "focused": false,
+        "label": "Water",
+        "role": "AXRadioButton"
       },
       {
         "enabled": true,
@@ -867,6 +1680,12 @@
     "key": true,
     "keyboardNavigation": true,
     "responder": "GPUIView",
+    "selectionRect": [
+      90.966796875,
+      17,
+      1,
+      19
+    ],
     "step": "wide"
   },
   {
@@ -874,8 +1693,35 @@
       {
         "enabled": true,
         "focused": false,
+        "label": "Find places",
+        "range": [
+          6,
+          6
+        ],
+        "role": "AXTextField",
+        "selection": "",
+        "subrole": "AXSearchField",
+        "value": "Lagoon"
+      },
+      {
+        "enabled": true,
+        "focused": false,
         "label": "Library",
         "role": "AXButton"
+      },
+      {
+        "chosen": true,
+        "enabled": true,
+        "focused": false,
+        "label": "All",
+        "role": "AXRadioButton"
+      },
+      {
+        "chosen": false,
+        "enabled": true,
+        "focused": false,
+        "label": "Water",
+        "role": "AXRadioButton"
       },
       {
         "enabled": true,
@@ -920,12 +1766,40 @@
     "step": "tab"
   },
   {
+    "clientWidth": 640,
     "controls": [
+      {
+        "enabled": true,
+        "focused": true,
+        "label": "Find places",
+        "range": [
+          6,
+          6
+        ],
+        "role": "AXTextField",
+        "selection": "",
+        "subrole": "AXSearchField",
+        "value": "Lagoon"
+      },
       {
         "enabled": true,
         "focused": false,
         "label": "Library",
         "role": "AXButton"
+      },
+      {
+        "chosen": true,
+        "enabled": true,
+        "focused": false,
+        "label": "All",
+        "role": "AXRadioButton"
+      },
+      {
+        "chosen": false,
+        "enabled": true,
+        "focused": false,
+        "label": "Water",
+        "role": "AXRadioButton"
       },
       {
         "enabled": true,
@@ -972,10 +1846,29 @@
     "key": true,
     "keyboardNavigation": true,
     "responder": "GPUIView",
+    "selectionRect": [
+      90.966796875,
+      17,
+      1,
+      19
+    ],
     "step": "back"
   },
   {
     "controls": [
+      {
+        "enabled": true,
+        "focused": false,
+        "label": "Find places",
+        "range": [
+          0,
+          0
+        ],
+        "role": "AXTextField",
+        "selection": "",
+        "subrole": "AXSearchField",
+        "value": ""
+      },
       {
         "enabled": true,
         "focused": false,
@@ -1025,7 +1918,21 @@
     "step": "clear"
   },
   {
+    "clientWidth": 640,
     "controls": [
+      {
+        "enabled": true,
+        "focused": true,
+        "label": "Find places",
+        "range": [
+          0,
+          0
+        ],
+        "role": "AXTextField",
+        "selection": "",
+        "subrole": "AXSearchField",
+        "value": ""
+      },
       {
         "enabled": true,
         "focused": false,
@@ -1067,6 +1974,20 @@
         "focused": false,
         "label": "Add",
         "role": "AXButton"
+      },
+      {
+        "chosen": true,
+        "enabled": true,
+        "focused": false,
+        "label": "All",
+        "role": "AXRadioButton"
+      },
+      {
+        "chosen": false,
+        "enabled": true,
+        "focused": false,
+        "label": "Water",
+        "role": "AXRadioButton"
       }
     ],
     "editor": {
@@ -1077,10 +1998,30 @@
     "key": true,
     "keyboardNavigation": true,
     "responder": "GPUIView",
+    "selectionRect": [
+      46,
+      17,
+      1,
+      19
+    ],
     "step": "refocus"
   },
   {
+    "clientWidth": 640,
     "controls": [
+      {
+        "enabled": true,
+        "focused": true,
+        "label": "Find places",
+        "range": [
+          1,
+          1
+        ],
+        "role": "AXTextField",
+        "selection": "",
+        "subrole": "AXSearchField",
+        "value": "l"
+      },
       {
         "enabled": true,
         "focused": false,
@@ -1122,6 +2063,69 @@
         "focused": false,
         "label": "Add",
         "role": "AXButton"
+      },
+      {
+        "chosen": true,
+        "enabled": true,
+        "focused": false,
+        "label": "All",
+        "role": "AXRadioButton"
+      },
+      {
+        "chosen": false,
+        "enabled": true,
+        "focused": false,
+        "label": "Water",
+        "role": "AXRadioButton"
+      },
+      {
+        "chosen": false,
+        "enabled": true,
+        "focused": false,
+        "label": "Lake",
+        "role": "AXRow"
+      },
+      {
+        "chosen": false,
+        "enabled": true,
+        "focused": false,
+        "label": "Lagoon",
+        "role": "AXRow"
+      },
+      {
+        "chosen": false,
+        "enabled": true,
+        "focused": false,
+        "label": "Larch",
+        "role": "AXRow"
+      },
+      {
+        "chosen": false,
+        "enabled": true,
+        "focused": false,
+        "label": "Leeds",
+        "role": "AXRow"
+      },
+      {
+        "chosen": false,
+        "enabled": true,
+        "focused": false,
+        "label": "Lisbon",
+        "role": "AXRow"
+      },
+      {
+        "chosen": false,
+        "enabled": true,
+        "focused": false,
+        "label": "Lima",
+        "role": "AXRow"
+      },
+      {
+        "chosen": false,
+        "enabled": true,
+        "focused": false,
+        "label": "London",
+        "role": "AXRow"
       }
     ],
     "editor": {
@@ -1132,10 +2136,30 @@
     "key": true,
     "keyboardNavigation": true,
     "responder": "GPUIView",
+    "selectionRect": [
+      49.2119140625,
+      17,
+      1,
+      19
+    ],
     "step": "again"
   },
   {
+    "clientWidth": 640,
     "controls": [
+      {
+        "enabled": true,
+        "focused": false,
+        "label": "Find places",
+        "range": [
+          1,
+          1
+        ],
+        "role": "AXTextField",
+        "selection": "",
+        "subrole": "AXSearchField",
+        "value": "l"
+      },
       {
         "enabled": true,
         "focused": false,
@@ -1177,6 +2201,34 @@
         "focused": false,
         "label": "Add",
         "role": "AXButton"
+      },
+      {
+        "chosen": false,
+        "enabled": true,
+        "focused": false,
+        "label": "All",
+        "role": "AXRadioButton"
+      },
+      {
+        "chosen": true,
+        "enabled": true,
+        "focused": true,
+        "label": "Water",
+        "role": "AXRadioButton"
+      },
+      {
+        "chosen": false,
+        "enabled": true,
+        "focused": false,
+        "label": "Lake",
+        "role": "AXRow"
+      },
+      {
+        "chosen": false,
+        "enabled": true,
+        "focused": false,
+        "label": "Lagoon",
+        "role": "AXRow"
       }
     ],
     "editor": {
@@ -1187,10 +2239,884 @@
     "key": true,
     "keyboardNavigation": true,
     "responder": "GPUIView",
+    "selectionRect": [
+      49.2119140625,
+      17,
+      1,
+      19
+    ],
+    "step": "cycle"
+  },
+  {
+    "clientWidth": 640,
+    "controls": [
+      {
+        "enabled": true,
+        "focused": false,
+        "label": "Find places",
+        "range": [
+          1,
+          1
+        ],
+        "role": "AXTextField",
+        "selection": "",
+        "subrole": "AXSearchField",
+        "value": "l"
+      },
+      {
+        "enabled": true,
+        "focused": false,
+        "label": "Library",
+        "role": "AXButton"
+      },
+      {
+        "enabled": true,
+        "focused": false,
+        "label": "Previous",
+        "role": "AXButton"
+      },
+      {
+        "enabled": true,
+        "focused": false,
+        "label": "Next",
+        "role": "AXButton"
+      },
+      {
+        "enabled": true,
+        "focused": false,
+        "label": "Pin",
+        "role": "AXButton"
+      },
+      {
+        "enabled": false,
+        "focused": false,
+        "label": "Copy",
+        "role": "AXButton"
+      },
+      {
+        "enabled": true,
+        "focused": false,
+        "label": "Share",
+        "role": "AXButton"
+      },
+      {
+        "enabled": true,
+        "focused": false,
+        "label": "Add",
+        "role": "AXButton"
+      },
+      {
+        "chosen": false,
+        "enabled": true,
+        "focused": false,
+        "label": "All",
+        "role": "AXRadioButton"
+      },
+      {
+        "chosen": true,
+        "enabled": true,
+        "focused": false,
+        "label": "Water",
+        "role": "AXRadioButton"
+      },
+      {
+        "chosen": false,
+        "enabled": true,
+        "focused": false,
+        "label": "Lake",
+        "role": "AXRow"
+      },
+      {
+        "chosen": true,
+        "enabled": true,
+        "focused": true,
+        "label": "Lagoon",
+        "role": "AXRow"
+      }
+    ],
+    "editor": {
+      "end": 1,
+      "start": 1,
+      "value": "l"
+    },
+    "key": true,
+    "keyboardNavigation": true,
+    "responder": "GPUIView",
+    "selectionRect": [
+      49.2119140625,
+      17,
+      1,
+      19
+    ],
+    "step": "water-end"
+  },
+  {
+    "clientWidth": 640,
+    "controls": [
+      {
+        "enabled": true,
+        "focused": false,
+        "label": "Find places",
+        "range": [
+          1,
+          1
+        ],
+        "role": "AXTextField",
+        "selection": "",
+        "subrole": "AXSearchField",
+        "value": "l"
+      },
+      {
+        "enabled": true,
+        "focused": false,
+        "label": "Library",
+        "role": "AXButton"
+      },
+      {
+        "enabled": true,
+        "focused": false,
+        "label": "Previous",
+        "role": "AXButton"
+      },
+      {
+        "enabled": true,
+        "focused": false,
+        "label": "Next",
+        "role": "AXButton"
+      },
+      {
+        "enabled": true,
+        "focused": false,
+        "label": "Pin",
+        "role": "AXButton"
+      },
+      {
+        "enabled": false,
+        "focused": false,
+        "label": "Copy",
+        "role": "AXButton"
+      },
+      {
+        "enabled": true,
+        "focused": false,
+        "label": "Share",
+        "role": "AXButton"
+      },
+      {
+        "enabled": true,
+        "focused": false,
+        "label": "Add",
+        "role": "AXButton"
+      },
+      {
+        "chosen": true,
+        "enabled": true,
+        "focused": true,
+        "label": "All",
+        "role": "AXRadioButton"
+      },
+      {
+        "chosen": false,
+        "enabled": true,
+        "focused": false,
+        "label": "Water",
+        "role": "AXRadioButton"
+      },
+      {
+        "chosen": false,
+        "enabled": true,
+        "focused": false,
+        "label": "Lake",
+        "role": "AXRow"
+      },
+      {
+        "chosen": false,
+        "enabled": true,
+        "focused": false,
+        "label": "Lagoon",
+        "role": "AXRow"
+      },
+      {
+        "chosen": false,
+        "enabled": true,
+        "focused": false,
+        "label": "Larch",
+        "role": "AXRow"
+      },
+      {
+        "chosen": false,
+        "enabled": true,
+        "focused": false,
+        "label": "Leeds",
+        "role": "AXRow"
+      },
+      {
+        "chosen": false,
+        "enabled": true,
+        "focused": false,
+        "label": "Lisbon",
+        "role": "AXRow"
+      },
+      {
+        "chosen": false,
+        "enabled": true,
+        "focused": false,
+        "label": "Lima",
+        "role": "AXRow"
+      },
+      {
+        "chosen": false,
+        "enabled": true,
+        "focused": false,
+        "label": "London",
+        "role": "AXRow"
+      }
+    ],
+    "editor": {
+      "end": 1,
+      "start": 1,
+      "value": "l"
+    },
+    "key": true,
+    "keyboardNavigation": true,
+    "responder": "GPUIView",
+    "selectionRect": [
+      49.2119140625,
+      17,
+      1,
+      19
+    ],
+    "step": "unfilter"
+  },
+  {
+    "clientWidth": 640,
+    "controls": [
+      {
+        "enabled": true,
+        "focused": false,
+        "label": "Find places",
+        "range": [
+          1,
+          1
+        ],
+        "role": "AXTextField",
+        "selection": "",
+        "subrole": "AXSearchField",
+        "value": "l"
+      },
+      {
+        "enabled": true,
+        "focused": false,
+        "label": "Library",
+        "role": "AXButton"
+      },
+      {
+        "enabled": true,
+        "focused": false,
+        "label": "Previous",
+        "role": "AXButton"
+      },
+      {
+        "enabled": true,
+        "focused": false,
+        "label": "Next",
+        "role": "AXButton"
+      },
+      {
+        "enabled": true,
+        "focused": false,
+        "label": "Pin",
+        "role": "AXButton"
+      },
+      {
+        "enabled": false,
+        "focused": false,
+        "label": "Copy",
+        "role": "AXButton"
+      },
+      {
+        "enabled": true,
+        "focused": false,
+        "label": "Share",
+        "role": "AXButton"
+      },
+      {
+        "enabled": true,
+        "focused": false,
+        "label": "Add",
+        "role": "AXButton"
+      },
+      {
+        "chosen": false,
+        "enabled": true,
+        "focused": false,
+        "label": "Lake",
+        "role": "AXRow"
+      },
+      {
+        "chosen": false,
+        "enabled": true,
+        "focused": false,
+        "label": "Lagoon",
+        "role": "AXRow"
+      },
+      {
+        "chosen": false,
+        "enabled": true,
+        "focused": false,
+        "label": "Larch",
+        "role": "AXRow"
+      },
+      {
+        "chosen": false,
+        "enabled": true,
+        "focused": false,
+        "label": "Leeds",
+        "role": "AXRow"
+      },
+      {
+        "chosen": false,
+        "enabled": true,
+        "focused": false,
+        "label": "Lisbon",
+        "role": "AXRow"
+      },
+      {
+        "chosen": false,
+        "enabled": true,
+        "focused": false,
+        "label": "Lima",
+        "role": "AXRow"
+      },
+      {
+        "chosen": false,
+        "enabled": true,
+        "focused": false,
+        "label": "London",
+        "role": "AXRow"
+      },
+      {
+        "chosen": true,
+        "enabled": true,
+        "focused": true,
+        "label": "Lyon",
+        "role": "AXRow"
+      }
+    ],
+    "editor": {
+      "end": 1,
+      "start": 1,
+      "value": "l"
+    },
+    "key": true,
+    "keyboardNavigation": true,
+    "responder": "GPUIView",
+    "selectionRect": [
+      49.2119140625,
+      17,
+      1,
+      19
+    ],
+    "step": "bottom"
+  },
+  {
+    "clientWidth": 640,
+    "controls": [
+      {
+        "enabled": true,
+        "focused": false,
+        "label": "Find places",
+        "range": [
+          1,
+          1
+        ],
+        "role": "AXTextField",
+        "selection": "",
+        "subrole": "AXSearchField",
+        "value": "l"
+      },
+      {
+        "enabled": true,
+        "focused": false,
+        "label": "Library",
+        "role": "AXButton"
+      },
+      {
+        "enabled": true,
+        "focused": false,
+        "label": "Previous",
+        "role": "AXButton"
+      },
+      {
+        "enabled": true,
+        "focused": false,
+        "label": "Next",
+        "role": "AXButton"
+      },
+      {
+        "enabled": true,
+        "focused": false,
+        "label": "Pin",
+        "role": "AXButton"
+      },
+      {
+        "enabled": false,
+        "focused": false,
+        "label": "Copy",
+        "role": "AXButton"
+      },
+      {
+        "enabled": true,
+        "focused": false,
+        "label": "Share",
+        "role": "AXButton"
+      },
+      {
+        "enabled": true,
+        "focused": false,
+        "label": "Add",
+        "role": "AXButton"
+      },
+      {
+        "chosen": false,
+        "enabled": true,
+        "focused": false,
+        "label": "All",
+        "role": "AXRadioButton"
+      },
+      {
+        "chosen": true,
+        "enabled": true,
+        "focused": true,
+        "label": "Water",
+        "role": "AXRadioButton"
+      },
+      {
+        "chosen": false,
+        "enabled": true,
+        "focused": false,
+        "label": "Lake",
+        "role": "AXRow"
+      },
+      {
+        "chosen": false,
+        "enabled": true,
+        "focused": false,
+        "label": "Lagoon",
+        "role": "AXRow"
+      }
+    ],
+    "editor": {
+      "end": 1,
+      "start": 1,
+      "value": "l"
+    },
+    "key": true,
+    "keyboardNavigation": true,
+    "responder": "GPUIView",
+    "selectionRect": [
+      49.2119140625,
+      17,
+      1,
+      19
+    ],
+    "step": "cycle-back"
+  },
+  {
+    "clientWidth": 640,
+    "controls": [
+      {
+        "enabled": true,
+        "focused": false,
+        "label": "Find places",
+        "range": [
+          1,
+          1
+        ],
+        "role": "AXTextField",
+        "selection": "",
+        "subrole": "AXSearchField",
+        "value": "l"
+      },
+      {
+        "enabled": true,
+        "focused": false,
+        "label": "Library",
+        "role": "AXButton"
+      },
+      {
+        "enabled": true,
+        "focused": false,
+        "label": "Previous",
+        "role": "AXButton"
+      },
+      {
+        "enabled": true,
+        "focused": false,
+        "label": "Next",
+        "role": "AXButton"
+      },
+      {
+        "enabled": true,
+        "focused": false,
+        "label": "Pin",
+        "role": "AXButton"
+      },
+      {
+        "enabled": false,
+        "focused": false,
+        "label": "Copy",
+        "role": "AXButton"
+      },
+      {
+        "enabled": true,
+        "focused": false,
+        "label": "Share",
+        "role": "AXButton"
+      },
+      {
+        "enabled": true,
+        "focused": false,
+        "label": "Add",
+        "role": "AXButton"
+      },
+      {
+        "chosen": false,
+        "enabled": true,
+        "focused": false,
+        "label": "All",
+        "role": "AXRadioButton"
+      },
+      {
+        "chosen": true,
+        "enabled": true,
+        "focused": false,
+        "label": "Water",
+        "role": "AXRadioButton"
+      },
+      {
+        "chosen": true,
+        "enabled": true,
+        "focused": true,
+        "label": "Lake",
+        "role": "AXRow"
+      },
+      {
+        "chosen": false,
+        "enabled": true,
+        "focused": false,
+        "label": "Lagoon",
+        "role": "AXRow"
+      }
+    ],
+    "editor": {
+      "end": 1,
+      "start": 1,
+      "value": "l"
+    },
+    "key": true,
+    "keyboardNavigation": true,
+    "responder": "GPUIView",
+    "selectionRect": [
+      49.2119140625,
+      17,
+      1,
+      19
+    ],
+    "step": "top"
+  },
+  {
+    "clientWidth": 640,
+    "controls": [
+      {
+        "enabled": true,
+        "focused": false,
+        "label": "Find places",
+        "range": [
+          1,
+          1
+        ],
+        "role": "AXTextField",
+        "selection": "",
+        "subrole": "AXSearchField",
+        "value": "l"
+      },
+      {
+        "enabled": true,
+        "focused": false,
+        "label": "Library",
+        "role": "AXButton"
+      },
+      {
+        "enabled": true,
+        "focused": false,
+        "label": "Previous",
+        "role": "AXButton"
+      },
+      {
+        "enabled": true,
+        "focused": false,
+        "label": "Next",
+        "role": "AXButton"
+      },
+      {
+        "enabled": true,
+        "focused": false,
+        "label": "Pin",
+        "role": "AXButton"
+      },
+      {
+        "enabled": false,
+        "focused": false,
+        "label": "Copy",
+        "role": "AXButton"
+      },
+      {
+        "enabled": true,
+        "focused": false,
+        "label": "Share",
+        "role": "AXButton"
+      },
+      {
+        "enabled": true,
+        "focused": false,
+        "label": "Add",
+        "role": "AXButton"
+      },
+      {
+        "chosen": true,
+        "enabled": true,
+        "focused": true,
+        "label": "All",
+        "role": "AXRadioButton"
+      },
+      {
+        "chosen": false,
+        "enabled": true,
+        "focused": false,
+        "label": "Water",
+        "role": "AXRadioButton"
+      },
+      {
+        "chosen": false,
+        "enabled": true,
+        "focused": false,
+        "label": "Lake",
+        "role": "AXRow"
+      },
+      {
+        "chosen": false,
+        "enabled": true,
+        "focused": false,
+        "label": "Lagoon",
+        "role": "AXRow"
+      },
+      {
+        "chosen": false,
+        "enabled": true,
+        "focused": false,
+        "label": "Larch",
+        "role": "AXRow"
+      },
+      {
+        "chosen": false,
+        "enabled": true,
+        "focused": false,
+        "label": "Leeds",
+        "role": "AXRow"
+      },
+      {
+        "chosen": false,
+        "enabled": true,
+        "focused": false,
+        "label": "Lisbon",
+        "role": "AXRow"
+      },
+      {
+        "chosen": false,
+        "enabled": true,
+        "focused": false,
+        "label": "Lima",
+        "role": "AXRow"
+      },
+      {
+        "chosen": false,
+        "enabled": true,
+        "focused": false,
+        "label": "London",
+        "role": "AXRow"
+      }
+    ],
+    "editor": {
+      "end": 1,
+      "start": 1,
+      "value": "l"
+    },
+    "key": true,
+    "keyboardNavigation": true,
+    "responder": "GPUIView",
+    "selectionRect": [
+      49.2119140625,
+      17,
+      1,
+      19
+    ],
+    "step": "wrap"
+  },
+  {
+    "clientWidth": 640,
+    "controls": [
+      {
+        "enabled": true,
+        "focused": false,
+        "label": "Find places",
+        "range": [
+          1,
+          1
+        ],
+        "role": "AXTextField",
+        "selection": "",
+        "subrole": "AXSearchField",
+        "value": "l"
+      },
+      {
+        "enabled": true,
+        "focused": false,
+        "label": "Library",
+        "role": "AXButton"
+      },
+      {
+        "enabled": true,
+        "focused": false,
+        "label": "Previous",
+        "role": "AXButton"
+      },
+      {
+        "enabled": true,
+        "focused": false,
+        "label": "Next",
+        "role": "AXButton"
+      },
+      {
+        "enabled": true,
+        "focused": false,
+        "label": "Pin",
+        "role": "AXButton"
+      },
+      {
+        "enabled": false,
+        "focused": false,
+        "label": "Copy",
+        "role": "AXButton"
+      },
+      {
+        "enabled": true,
+        "focused": false,
+        "label": "Share",
+        "role": "AXButton"
+      },
+      {
+        "enabled": true,
+        "focused": false,
+        "label": "Add",
+        "role": "AXButton"
+      },
+      {
+        "chosen": true,
+        "enabled": true,
+        "focused": false,
+        "label": "All",
+        "role": "AXRadioButton"
+      },
+      {
+        "chosen": false,
+        "enabled": true,
+        "focused": false,
+        "label": "Water",
+        "role": "AXRadioButton"
+      },
+      {
+        "chosen": true,
+        "enabled": true,
+        "focused": true,
+        "label": "Lake",
+        "role": "AXRow"
+      },
+      {
+        "chosen": false,
+        "enabled": true,
+        "focused": false,
+        "label": "Lagoon",
+        "role": "AXRow"
+      },
+      {
+        "chosen": false,
+        "enabled": true,
+        "focused": false,
+        "label": "Larch",
+        "role": "AXRow"
+      },
+      {
+        "chosen": false,
+        "enabled": true,
+        "focused": false,
+        "label": "Leeds",
+        "role": "AXRow"
+      },
+      {
+        "chosen": false,
+        "enabled": true,
+        "focused": false,
+        "label": "Lisbon",
+        "role": "AXRow"
+      },
+      {
+        "chosen": false,
+        "enabled": true,
+        "focused": false,
+        "label": "Lima",
+        "role": "AXRow"
+      },
+      {
+        "chosen": false,
+        "enabled": true,
+        "focused": false,
+        "label": "London",
+        "role": "AXRow"
+      }
+    ],
+    "editor": {
+      "end": 1,
+      "start": 1,
+      "value": "l"
+    },
+    "key": true,
+    "keyboardNavigation": true,
+    "responder": "GPUIView",
+    "selectionRect": [
+      49.2119140625,
+      17,
+      1,
+      19
+    ],
     "step": "first"
   },
   {
+    "clientWidth": 640,
     "controls": [
+      {
+        "enabled": true,
+        "focused": false,
+        "label": "Find places",
+        "range": [
+          1,
+          1
+        ],
+        "role": "AXTextField",
+        "selection": "",
+        "subrole": "AXSearchField",
+        "value": "l"
+      },
       {
         "enabled": true,
         "focused": false,
@@ -1232,6 +3158,69 @@
         "focused": false,
         "label": "Add",
         "role": "AXButton"
+      },
+      {
+        "chosen": true,
+        "enabled": true,
+        "focused": false,
+        "label": "All",
+        "role": "AXRadioButton"
+      },
+      {
+        "chosen": false,
+        "enabled": true,
+        "focused": false,
+        "label": "Water",
+        "role": "AXRadioButton"
+      },
+      {
+        "chosen": false,
+        "enabled": true,
+        "focused": false,
+        "label": "Lake",
+        "role": "AXRow"
+      },
+      {
+        "chosen": true,
+        "enabled": true,
+        "focused": true,
+        "label": "Lagoon",
+        "role": "AXRow"
+      },
+      {
+        "chosen": false,
+        "enabled": true,
+        "focused": false,
+        "label": "Larch",
+        "role": "AXRow"
+      },
+      {
+        "chosen": false,
+        "enabled": true,
+        "focused": false,
+        "label": "Leeds",
+        "role": "AXRow"
+      },
+      {
+        "chosen": false,
+        "enabled": true,
+        "focused": false,
+        "label": "Lisbon",
+        "role": "AXRow"
+      },
+      {
+        "chosen": false,
+        "enabled": true,
+        "focused": false,
+        "label": "Lima",
+        "role": "AXRow"
+      },
+      {
+        "chosen": false,
+        "enabled": true,
+        "focused": false,
+        "label": "London",
+        "role": "AXRow"
       }
     ],
     "editor": {
@@ -1242,10 +3231,30 @@
     "key": true,
     "keyboardNavigation": true,
     "responder": "GPUIView",
+    "selectionRect": [
+      49.2119140625,
+      17,
+      1,
+      19
+    ],
     "step": "second"
   },
   {
+    "clientWidth": 640,
     "controls": [
+      {
+        "enabled": true,
+        "focused": false,
+        "label": "Find places",
+        "range": [
+          1,
+          1
+        ],
+        "role": "AXTextField",
+        "selection": "",
+        "subrole": "AXSearchField",
+        "value": "l"
+      },
       {
         "enabled": true,
         "focused": false,
@@ -1287,6 +3296,69 @@
         "focused": false,
         "label": "Add",
         "role": "AXButton"
+      },
+      {
+        "chosen": true,
+        "enabled": true,
+        "focused": false,
+        "label": "All",
+        "role": "AXRadioButton"
+      },
+      {
+        "chosen": false,
+        "enabled": true,
+        "focused": false,
+        "label": "Water",
+        "role": "AXRadioButton"
+      },
+      {
+        "chosen": false,
+        "enabled": true,
+        "focused": false,
+        "label": "Lake",
+        "role": "AXRow"
+      },
+      {
+        "chosen": false,
+        "enabled": true,
+        "focused": false,
+        "label": "Lagoon",
+        "role": "AXRow"
+      },
+      {
+        "chosen": true,
+        "enabled": true,
+        "focused": true,
+        "label": "Larch",
+        "role": "AXRow"
+      },
+      {
+        "chosen": false,
+        "enabled": true,
+        "focused": false,
+        "label": "Leeds",
+        "role": "AXRow"
+      },
+      {
+        "chosen": false,
+        "enabled": true,
+        "focused": false,
+        "label": "Lisbon",
+        "role": "AXRow"
+      },
+      {
+        "chosen": false,
+        "enabled": true,
+        "focused": false,
+        "label": "Lima",
+        "role": "AXRow"
+      },
+      {
+        "chosen": false,
+        "enabled": true,
+        "focused": false,
+        "label": "London",
+        "role": "AXRow"
       }
     ],
     "editor": {
@@ -1297,10 +3369,30 @@
     "key": true,
     "keyboardNavigation": true,
     "responder": "GPUIView",
+    "selectionRect": [
+      49.2119140625,
+      17,
+      1,
+      19
+    ],
     "step": "third"
   },
   {
+    "clientWidth": 640,
     "controls": [
+      {
+        "enabled": true,
+        "focused": false,
+        "label": "Find places",
+        "range": [
+          1,
+          1
+        ],
+        "role": "AXTextField",
+        "selection": "",
+        "subrole": "AXSearchField",
+        "value": "l"
+      },
       {
         "enabled": true,
         "focused": false,
@@ -1342,6 +3434,69 @@
         "focused": false,
         "label": "Add",
         "role": "AXButton"
+      },
+      {
+        "chosen": true,
+        "enabled": true,
+        "focused": false,
+        "label": "All",
+        "role": "AXRadioButton"
+      },
+      {
+        "chosen": false,
+        "enabled": true,
+        "focused": false,
+        "label": "Water",
+        "role": "AXRadioButton"
+      },
+      {
+        "chosen": false,
+        "enabled": true,
+        "focused": false,
+        "label": "Lake",
+        "role": "AXRow"
+      },
+      {
+        "chosen": false,
+        "enabled": true,
+        "focused": false,
+        "label": "Lagoon",
+        "role": "AXRow"
+      },
+      {
+        "chosen": false,
+        "enabled": true,
+        "focused": false,
+        "label": "Larch",
+        "role": "AXRow"
+      },
+      {
+        "chosen": true,
+        "enabled": true,
+        "focused": true,
+        "label": "Leeds",
+        "role": "AXRow"
+      },
+      {
+        "chosen": false,
+        "enabled": true,
+        "focused": false,
+        "label": "Lisbon",
+        "role": "AXRow"
+      },
+      {
+        "chosen": false,
+        "enabled": true,
+        "focused": false,
+        "label": "Lima",
+        "role": "AXRow"
+      },
+      {
+        "chosen": false,
+        "enabled": true,
+        "focused": false,
+        "label": "London",
+        "role": "AXRow"
       }
     ],
     "editor": {
@@ -1352,10 +3507,30 @@
     "key": true,
     "keyboardNavigation": true,
     "responder": "GPUIView",
+    "selectionRect": [
+      49.2119140625,
+      17,
+      1,
+      19
+    ],
     "step": "fourth"
   },
   {
+    "clientWidth": 640,
     "controls": [
+      {
+        "enabled": true,
+        "focused": false,
+        "label": "Find places",
+        "range": [
+          1,
+          1
+        ],
+        "role": "AXTextField",
+        "selection": "",
+        "subrole": "AXSearchField",
+        "value": "l"
+      },
       {
         "enabled": true,
         "focused": false,
@@ -1397,6 +3572,69 @@
         "focused": false,
         "label": "Add",
         "role": "AXButton"
+      },
+      {
+        "chosen": true,
+        "enabled": true,
+        "focused": false,
+        "label": "All",
+        "role": "AXRadioButton"
+      },
+      {
+        "chosen": false,
+        "enabled": true,
+        "focused": false,
+        "label": "Water",
+        "role": "AXRadioButton"
+      },
+      {
+        "chosen": false,
+        "enabled": true,
+        "focused": false,
+        "label": "Lake",
+        "role": "AXRow"
+      },
+      {
+        "chosen": false,
+        "enabled": true,
+        "focused": false,
+        "label": "Lagoon",
+        "role": "AXRow"
+      },
+      {
+        "chosen": false,
+        "enabled": true,
+        "focused": false,
+        "label": "Larch",
+        "role": "AXRow"
+      },
+      {
+        "chosen": false,
+        "enabled": true,
+        "focused": false,
+        "label": "Leeds",
+        "role": "AXRow"
+      },
+      {
+        "chosen": true,
+        "enabled": true,
+        "focused": true,
+        "label": "Lisbon",
+        "role": "AXRow"
+      },
+      {
+        "chosen": false,
+        "enabled": true,
+        "focused": false,
+        "label": "Lima",
+        "role": "AXRow"
+      },
+      {
+        "chosen": false,
+        "enabled": true,
+        "focused": false,
+        "label": "London",
+        "role": "AXRow"
       }
     ],
     "editor": {
@@ -1407,10 +3645,30 @@
     "key": true,
     "keyboardNavigation": true,
     "responder": "GPUIView",
+    "selectionRect": [
+      49.2119140625,
+      17,
+      1,
+      19
+    ],
     "step": "fifth"
   },
   {
+    "clientWidth": 640,
     "controls": [
+      {
+        "enabled": true,
+        "focused": false,
+        "label": "Find places",
+        "range": [
+          1,
+          1
+        ],
+        "role": "AXTextField",
+        "selection": "",
+        "subrole": "AXSearchField",
+        "value": "l"
+      },
       {
         "enabled": true,
         "focused": false,
@@ -1452,6 +3710,69 @@
         "focused": false,
         "label": "Add",
         "role": "AXButton"
+      },
+      {
+        "chosen": true,
+        "enabled": true,
+        "focused": false,
+        "label": "All",
+        "role": "AXRadioButton"
+      },
+      {
+        "chosen": false,
+        "enabled": true,
+        "focused": false,
+        "label": "Water",
+        "role": "AXRadioButton"
+      },
+      {
+        "chosen": false,
+        "enabled": true,
+        "focused": false,
+        "label": "Lake",
+        "role": "AXRow"
+      },
+      {
+        "chosen": false,
+        "enabled": true,
+        "focused": false,
+        "label": "Lagoon",
+        "role": "AXRow"
+      },
+      {
+        "chosen": false,
+        "enabled": true,
+        "focused": false,
+        "label": "Larch",
+        "role": "AXRow"
+      },
+      {
+        "chosen": false,
+        "enabled": true,
+        "focused": false,
+        "label": "Leeds",
+        "role": "AXRow"
+      },
+      {
+        "chosen": false,
+        "enabled": true,
+        "focused": false,
+        "label": "Lisbon",
+        "role": "AXRow"
+      },
+      {
+        "chosen": true,
+        "enabled": true,
+        "focused": true,
+        "label": "Lima",
+        "role": "AXRow"
+      },
+      {
+        "chosen": false,
+        "enabled": true,
+        "focused": false,
+        "label": "London",
+        "role": "AXRow"
       }
     ],
     "editor": {
@@ -1462,10 +3783,30 @@
     "key": true,
     "keyboardNavigation": true,
     "responder": "GPUIView",
+    "selectionRect": [
+      49.2119140625,
+      17,
+      1,
+      19
+    ],
     "step": "sixth"
   },
   {
+    "clientWidth": 640,
     "controls": [
+      {
+        "enabled": true,
+        "focused": false,
+        "label": "Find places",
+        "range": [
+          1,
+          1
+        ],
+        "role": "AXTextField",
+        "selection": "",
+        "subrole": "AXSearchField",
+        "value": "l"
+      },
       {
         "enabled": true,
         "focused": false,
@@ -1507,6 +3848,69 @@
         "focused": false,
         "label": "Add",
         "role": "AXButton"
+      },
+      {
+        "chosen": true,
+        "enabled": true,
+        "focused": false,
+        "label": "All",
+        "role": "AXRadioButton"
+      },
+      {
+        "chosen": false,
+        "enabled": true,
+        "focused": false,
+        "label": "Water",
+        "role": "AXRadioButton"
+      },
+      {
+        "chosen": false,
+        "enabled": true,
+        "focused": false,
+        "label": "Lake",
+        "role": "AXRow"
+      },
+      {
+        "chosen": false,
+        "enabled": true,
+        "focused": false,
+        "label": "Lagoon",
+        "role": "AXRow"
+      },
+      {
+        "chosen": false,
+        "enabled": true,
+        "focused": false,
+        "label": "Larch",
+        "role": "AXRow"
+      },
+      {
+        "chosen": false,
+        "enabled": true,
+        "focused": false,
+        "label": "Leeds",
+        "role": "AXRow"
+      },
+      {
+        "chosen": false,
+        "enabled": true,
+        "focused": false,
+        "label": "Lisbon",
+        "role": "AXRow"
+      },
+      {
+        "chosen": false,
+        "enabled": true,
+        "focused": false,
+        "label": "Lima",
+        "role": "AXRow"
+      },
+      {
+        "chosen": true,
+        "enabled": true,
+        "focused": true,
+        "label": "London",
+        "role": "AXRow"
       }
     ],
     "editor": {
@@ -1517,10 +3921,30 @@
     "key": true,
     "keyboardNavigation": true,
     "responder": "GPUIView",
+    "selectionRect": [
+      49.2119140625,
+      17,
+      1,
+      19
+    ],
     "step": "seventh"
   },
   {
+    "clientWidth": 640,
     "controls": [
+      {
+        "enabled": true,
+        "focused": false,
+        "label": "Find places",
+        "range": [
+          1,
+          1
+        ],
+        "role": "AXTextField",
+        "selection": "",
+        "subrole": "AXSearchField",
+        "value": "l"
+      },
       {
         "enabled": true,
         "focused": false,
@@ -1562,6 +3986,62 @@
         "focused": false,
         "label": "Add",
         "role": "AXButton"
+      },
+      {
+        "chosen": false,
+        "enabled": true,
+        "focused": false,
+        "label": "Lake",
+        "role": "AXRow"
+      },
+      {
+        "chosen": false,
+        "enabled": true,
+        "focused": false,
+        "label": "Lagoon",
+        "role": "AXRow"
+      },
+      {
+        "chosen": false,
+        "enabled": true,
+        "focused": false,
+        "label": "Larch",
+        "role": "AXRow"
+      },
+      {
+        "chosen": false,
+        "enabled": true,
+        "focused": false,
+        "label": "Leeds",
+        "role": "AXRow"
+      },
+      {
+        "chosen": false,
+        "enabled": true,
+        "focused": false,
+        "label": "Lisbon",
+        "role": "AXRow"
+      },
+      {
+        "chosen": false,
+        "enabled": true,
+        "focused": false,
+        "label": "Lima",
+        "role": "AXRow"
+      },
+      {
+        "chosen": false,
+        "enabled": true,
+        "focused": false,
+        "label": "London",
+        "role": "AXRow"
+      },
+      {
+        "chosen": true,
+        "enabled": true,
+        "focused": true,
+        "label": "Lyon",
+        "role": "AXRow"
       }
     ],
     "editor": {
@@ -1572,10 +4052,30 @@
     "key": true,
     "keyboardNavigation": true,
     "responder": "GPUIView",
+    "selectionRect": [
+      49.2119140625,
+      17,
+      1,
+      19
+    ],
     "step": "eighth"
   },
   {
+    "clientWidth": 640,
     "controls": [
+      {
+        "enabled": true,
+        "focused": true,
+        "label": "Find places",
+        "range": [
+          4,
+          4
+        ],
+        "role": "AXTextField",
+        "selection": "",
+        "subrole": "AXSearchField",
+        "value": "Lyon"
+      },
       {
         "enabled": true,
         "focused": false,
@@ -1617,6 +4117,20 @@
         "focused": false,
         "label": "Add",
         "role": "AXButton"
+      },
+      {
+        "chosen": true,
+        "enabled": true,
+        "focused": false,
+        "label": "All",
+        "role": "AXRadioButton"
+      },
+      {
+        "chosen": false,
+        "enabled": true,
+        "focused": false,
+        "label": "Water",
+        "role": "AXRadioButton"
       }
     ],
     "editor": {
@@ -1627,10 +4141,29 @@
     "key": true,
     "keyboardNavigation": true,
     "responder": "GPUIView",
+    "selectionRect": [
+      74.259765625,
+      17,
+      1,
+      19
+    ],
     "step": "last"
   },
   {
     "controls": [
+      {
+        "enabled": true,
+        "focused": false,
+        "label": "Find places",
+        "range": [
+          0,
+          0
+        ],
+        "role": "AXTextField",
+        "selection": "",
+        "subrole": "AXSearchField",
+        "value": ""
+      },
       {
         "enabled": true,
         "focused": false,
@@ -1680,7 +4213,21 @@
     "step": "reset"
   },
   {
+    "clientWidth": 640,
     "controls": [
+      {
+        "enabled": true,
+        "focused": true,
+        "label": "Find places",
+        "range": [
+          0,
+          0
+        ],
+        "role": "AXTextField",
+        "selection": "",
+        "subrole": "AXSearchField",
+        "value": ""
+      },
       {
         "enabled": true,
         "focused": false,
@@ -1722,6 +4269,20 @@
         "focused": false,
         "label": "Add",
         "role": "AXButton"
+      },
+      {
+        "chosen": true,
+        "enabled": true,
+        "focused": false,
+        "label": "All",
+        "role": "AXRadioButton"
+      },
+      {
+        "chosen": false,
+        "enabled": true,
+        "focused": false,
+        "label": "Water",
+        "role": "AXRadioButton"
       }
     ],
     "editor": {
@@ -1732,10 +4293,30 @@
     "key": true,
     "keyboardNavigation": true,
     "responder": "GPUIView",
+    "selectionRect": [
+      46,
+      17,
+      1,
+      19
+    ],
     "step": "reopen"
   },
   {
+    "clientWidth": 640,
     "controls": [
+      {
+        "enabled": true,
+        "focused": false,
+        "label": "Find places",
+        "range": [
+          0,
+          0
+        ],
+        "role": "AXTextField",
+        "selection": "",
+        "subrole": "AXSearchField",
+        "value": ""
+      },
       {
         "enabled": true,
         "focused": false,
@@ -1777,6 +4358,20 @@
         "focused": false,
         "label": "Add",
         "role": "AXButton"
+      },
+      {
+        "chosen": false,
+        "enabled": true,
+        "focused": false,
+        "label": "All",
+        "role": "AXRadioButton"
+      },
+      {
+        "chosen": true,
+        "enabled": true,
+        "focused": true,
+        "label": "Water",
+        "role": "AXRadioButton"
       }
     ],
     "editor": {
@@ -1787,10 +4382,30 @@
     "key": true,
     "keyboardNavigation": true,
     "responder": "GPUIView",
+    "selectionRect": [
+      46,
+      17,
+      1,
+      19
+    ],
     "step": "water"
   },
   {
+    "clientWidth": 640,
     "controls": [
+      {
+        "enabled": true,
+        "focused": true,
+        "label": "Find places",
+        "range": [
+          1,
+          1
+        ],
+        "role": "AXTextField",
+        "selection": "",
+        "subrole": "AXSearchField",
+        "value": "l"
+      },
       {
         "enabled": true,
         "focused": false,
@@ -1832,6 +4447,34 @@
         "focused": false,
         "label": "Add",
         "role": "AXButton"
+      },
+      {
+        "chosen": false,
+        "enabled": true,
+        "focused": false,
+        "label": "All",
+        "role": "AXRadioButton"
+      },
+      {
+        "chosen": true,
+        "enabled": true,
+        "focused": false,
+        "label": "Water",
+        "role": "AXRadioButton"
+      },
+      {
+        "chosen": false,
+        "enabled": true,
+        "focused": false,
+        "label": "Lake",
+        "role": "AXRow"
+      },
+      {
+        "chosen": false,
+        "enabled": true,
+        "focused": false,
+        "label": "Lagoon",
+        "role": "AXRow"
       }
     ],
     "editor": {
@@ -1842,10 +4485,30 @@
     "key": true,
     "keyboardNavigation": true,
     "responder": "GPUIView",
+    "selectionRect": [
+      49.2119140625,
+      17,
+      1,
+      19
+    ],
     "step": "filtered"
   },
   {
+    "clientWidth": 640,
     "controls": [
+      {
+        "enabled": true,
+        "focused": true,
+        "label": "Find places",
+        "range": [
+          4,
+          4
+        ],
+        "role": "AXTextField",
+        "selection": "",
+        "subrole": "AXSearchField",
+        "value": "Lake"
+      },
       {
         "enabled": true,
         "focused": false,
@@ -1887,6 +4550,20 @@
         "focused": false,
         "label": "Add",
         "role": "AXButton"
+      },
+      {
+        "chosen": false,
+        "enabled": true,
+        "focused": false,
+        "label": "All",
+        "role": "AXRadioButton"
+      },
+      {
+        "chosen": true,
+        "enabled": true,
+        "focused": false,
+        "label": "Water",
+        "role": "AXRadioButton"
       }
     ],
     "editor": {
@@ -1897,6 +4574,197 @@
     "key": true,
     "keyboardNavigation": true,
     "responder": "GPUIView",
+    "selectionRect": [
+      74.41845703125,
+      17,
+      1,
+      19
+    ],
     "step": "pointer"
+  },
+  {
+    "clientWidth": 640,
+    "controls": [
+      {
+        "enabled": true,
+        "focused": false,
+        "label": "Find places",
+        "range": [
+          4,
+          4
+        ],
+        "role": "AXTextField",
+        "selection": "",
+        "subrole": "AXSearchField",
+        "value": "Lake"
+      },
+      {
+        "enabled": true,
+        "focused": false,
+        "label": "Library",
+        "role": "AXButton"
+      },
+      {
+        "enabled": true,
+        "focused": false,
+        "label": "Previous",
+        "role": "AXButton"
+      },
+      {
+        "enabled": true,
+        "focused": false,
+        "label": "Next",
+        "role": "AXButton"
+      },
+      {
+        "enabled": true,
+        "focused": false,
+        "label": "Pin",
+        "role": "AXButton"
+      },
+      {
+        "enabled": false,
+        "focused": false,
+        "label": "Copy",
+        "role": "AXButton"
+      },
+      {
+        "enabled": true,
+        "focused": false,
+        "label": "Share",
+        "role": "AXButton"
+      },
+      {
+        "enabled": true,
+        "focused": false,
+        "label": "Add",
+        "role": "AXButton"
+      },
+      {
+        "chosen": true,
+        "enabled": true,
+        "focused": true,
+        "label": "All",
+        "role": "AXRadioButton"
+      },
+      {
+        "chosen": false,
+        "enabled": true,
+        "focused": false,
+        "label": "Water",
+        "role": "AXRadioButton"
+      },
+      {
+        "chosen": false,
+        "enabled": true,
+        "focused": false,
+        "label": "Lake",
+        "role": "AXRow"
+      }
+    ],
+    "editor": {
+      "end": 4,
+      "start": 4,
+      "value": "Lake"
+    },
+    "key": true,
+    "keyboardNavigation": true,
+    "responder": "GPUIView",
+    "selectionRect": [
+      74.41845703125,
+      17,
+      1,
+      19
+    ],
+    "step": "act-all"
+  },
+  {
+    "clientWidth": 640,
+    "controls": [
+      {
+        "enabled": true,
+        "focused": true,
+        "label": "Find places",
+        "range": [
+          4,
+          4
+        ],
+        "role": "AXTextField",
+        "selection": "",
+        "subrole": "AXSearchField",
+        "value": "Lake"
+      },
+      {
+        "enabled": true,
+        "focused": false,
+        "label": "Library",
+        "role": "AXButton"
+      },
+      {
+        "enabled": true,
+        "focused": false,
+        "label": "Previous",
+        "role": "AXButton"
+      },
+      {
+        "enabled": true,
+        "focused": false,
+        "label": "Next",
+        "role": "AXButton"
+      },
+      {
+        "enabled": true,
+        "focused": false,
+        "label": "Pin",
+        "role": "AXButton"
+      },
+      {
+        "enabled": false,
+        "focused": false,
+        "label": "Copy",
+        "role": "AXButton"
+      },
+      {
+        "enabled": true,
+        "focused": false,
+        "label": "Share",
+        "role": "AXButton"
+      },
+      {
+        "enabled": true,
+        "focused": false,
+        "label": "Add",
+        "role": "AXButton"
+      },
+      {
+        "chosen": true,
+        "enabled": true,
+        "focused": false,
+        "label": "All",
+        "role": "AXRadioButton"
+      },
+      {
+        "chosen": false,
+        "enabled": true,
+        "focused": false,
+        "label": "Water",
+        "role": "AXRadioButton"
+      }
+    ],
+    "editor": {
+      "end": 4,
+      "start": 4,
+      "value": "Lake"
+    },
+    "key": true,
+    "keyboardNavigation": true,
+    "responder": "GPUIView",
+    "selectionRect": [
+      74.41845703125,
+      17,
+      1,
+      19
+    ],
+    "step": "act-lake"
   }
 ]
