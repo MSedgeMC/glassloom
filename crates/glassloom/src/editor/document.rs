@@ -32,6 +32,7 @@ impl Row {
 struct View {
     text: SharedString,
     style: Option<TextRun>,
+    formats: Formats,
     rows: Vec<Row>,
     bounds: Bounds<Pixels>,
     offset: Pixels,
@@ -59,7 +60,13 @@ impl View {
         (px(HEIGHT * self.rows.len() as f32) - self.bounds.size.height).max(px(0.))
     }
     fn origin(&self, n: usize) -> Point<Pixels> {
-        self.bounds.origin + point(px(0.), px(n as f32 * HEIGHT) - self.offset)
+        let space = (self.bounds.size.width - px(6.) - self.rows[n].line.width).max(px(0.));
+        let x = match self.formats.align {
+            gpui::TextAlign::Left => px(0.),
+            gpui::TextAlign::Center => space * 0.5,
+            gpui::TextAlign::Right => space,
+        };
+        self.bounds.origin + point(x, px(n as f32 * HEIGHT) - self.offset)
     }
     fn cursor(&self, range: Range<usize>, viewport: Bounds<Pixels>) -> Option<Bounds<Pixels>> {
         if self.rows.is_empty() || viewport.is_empty() {
@@ -83,14 +90,13 @@ impl View {
         // boundaries. Keep blank paragraphs, including a final empty line.
         for paragraph in text.split('\n') {
             let body = SharedString::from(paragraph.replace('\t', " "));
-            let mut run = style.clone();
-            run.len = body.len();
+
             let mut cuts = vec![0];
             if !body.is_empty()
                 && let Ok(lines) = system.shape_text(
                     body.clone(),
                     px(14.),
-                    std::slice::from_ref(&run),
+                    &self.formats.runs(offset..offset + body.len(), &style),
                     Some(width.max(px(1.))),
                     None,
                 )
@@ -110,11 +116,13 @@ impl View {
             cuts.push(body.len());
             for pair in cuts.windows(2) {
                 let part = &body[pair[0]..pair[1]];
-                run.len = part.len();
+
                 let line = system.shape_line(
                     part.to_owned().into(),
                     px(14.),
-                    std::slice::from_ref(&run),
+                    &self
+                        .formats
+                        .runs(offset + pair[0]..offset + pair[1], &style),
                     None,
                 );
                 rows.push(Row {
@@ -147,7 +155,7 @@ impl Document {
         }
         let y = f32::from(p.y - v.bounds.top() + v.offset) / HEIGHT;
         let n = (y.floor() as usize).min(v.rows.len() - 1);
-        Some(v.rows[n].hit(text, p.x - v.bounds.left()))
+        Some(v.rows[n].hit(text, p.x - v.origin(n).x))
     }
     pub(crate) fn scroll(&self, delta: Pixels) -> bool {
         let mut v = self.0.borrow_mut();
@@ -184,7 +192,10 @@ impl Document {
                 let x = v
                     .preferred
                     .filter(|(head, _)| *head == editor.head)
-                    .map_or_else(|| v.rows[current].x(editor.head), |(_, x)| x);
+                    .map_or_else(
+                        || v.origin(current).x + v.rows[current].x(editor.head),
+                        |(_, x)| x,
+                    );
                 let index = if n == current {
                     if matches!(key, "up" | "pageup") {
                         0
@@ -192,7 +203,7 @@ impl Document {
                         editor.text.len()
                     }
                 } else {
-                    v.rows[n].hit(&editor.text, x)
+                    v.rows[n].hit(&editor.text, x - v.origin(n).x)
                 };
                 (index, Some((index, x)))
             }
@@ -222,6 +233,7 @@ impl Document {
         let marked = editor.marked.clone();
         let head = editor.head;
         let ink = editor.ink;
+        let formats = editor.formats.clone();
         canvas(
             |_, _, _| (),
             move |bounds, _, w, cx| {
@@ -239,9 +251,11 @@ impl Document {
                 let mut v = state.borrow_mut();
                 let reflow = v.bounds.size.width != bounds.size.width
                     || v.text != text
+                    || v.formats != formats
                     || v.style.as_ref() != Some(&run);
                 if reflow {
-                    v.shape(text, run.clone(), bounds.size.width, w);
+                    v.formats = formats;
+                    v.shape(text, run.clone(), bounds.size.width - px(6.), w);
                 }
                 let reveal = reflow || v.reveal || v.head != head || v.bounds.size != bounds.size;
                 v.bounds = bounds;
@@ -380,9 +394,16 @@ impl Editor {
             count += 1;
         }
         // Only record the affected portion of the document in the undo log.
-        let replacement = self.text[start..end].replace(query, value);
+        let value = value.replace("\r\n", "\n").replace('\r', "\n");
+        let replacement = self.text[start..end].replace(query, &value);
+        let ranges = self
+            .text
+            .match_indices(query)
+            .map(|(i, _)| i..i + query.len());
+        let formats = self.formats.replacing(&self.text, ranges, value.len());
         self.select(start..end);
-        self.replace_separately(&replacement);
+        self.replace_styled(None, &replacement, false, None, Some(formats));
+        self.break_group();
         count
     }
 }

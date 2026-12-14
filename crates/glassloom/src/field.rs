@@ -1,7 +1,7 @@
 //! Plain text editing and single-line fields. Masking limits disclosure in rendering and editing.
 //! It does not provide OS secure keyboard entry or protected memory.
 use crate::{
-    GlassSurface,
+    GlassSurface, GlassTextFormattingCommand,
     editor::{Document, EditCommand, Editor, Layout, impl_input},
     focus::focus,
 };
@@ -37,7 +37,7 @@ impl GlassTextInputBorderShape {
     }
 }
 
-/// A soft-wrapping, multiline plain text editor. Return inserts a paragraph,
+/// A soft-wrapping, multiline editor with styled selections. Return inserts a paragraph,
 /// Tab changes focus. Keep the entity alive to preserve selection and undo.
 pub type GlassTextEditor = GlassField<false, true>;
 
@@ -88,6 +88,22 @@ impl<const L: bool> GlassField<false, L> {
     }
 }
 impl GlassTextEditor {
+    /// Non-plain spans in UTF-8 byte order. The clipboard exports plain text.
+    pub fn spans(&self) -> &[crate::GlassTextSpan] {
+        &self.editor.formats.spans
+    }
+    pub fn command_state(&self, command: GlassTextFormattingCommand) -> crate::CheckState {
+        self.editor.formats.state(self.editor.selection(), command)
+    }
+    /// A mixed selection becomes uniform. Attribute commands need a selection.
+    pub fn format(&mut self, command: GlassTextFormattingCommand, cx: &mut Context<Self>) -> bool {
+        if !self.editor.format(command) {
+            return false;
+        }
+        self.refresh(cx);
+        true
+    }
+
     /// The editor owns its viewport. Heights below 40 points use 40 points.
     pub fn height(mut self, height: Pixels) -> Self {
         self.height = height.max(px(40.));
@@ -286,6 +302,14 @@ impl<const M: bool, const L: bool> GlassField<M, L> {
         }
         if primary {
             match key {
+                "b" | "i" | "u" if L && !mods.shift && !self.editor.selection().is_empty() => {
+                    let command = match key {
+                        "b" => GlassTextFormattingCommand::Bold,
+                        "i" => GlassTextFormattingCommand::Italic,
+                        _ => GlassTextFormattingCommand::Underline,
+                    };
+                    self.editor.format(command);
+                }
                 "home" | "end" | "up" | "down" if L => {
                     self.edge(matches!(key, "end" | "down"), mods.shift)
                 }

@@ -1,6 +1,6 @@
 //! Store replacements rather than whole field snapshots. Secure editors never
 //! create a history. A new edit discards the redo branch.
-use super::Editor;
+use super::{Editor, Formats};
 use std::collections::VecDeque;
 use std::ops::Range;
 
@@ -11,11 +11,14 @@ struct Edit {
     at: usize,
     removed: String,
     inserted: String,
+    before: Formats,
+    after: Formats,
+    style_range: Option<Range<usize>>,
 }
 
 impl Edit {
     fn bytes(&self) -> usize {
-        self.removed.len() + self.inserted.len()
+        self.removed.len() + self.inserted.len() + self.before.memory() + self.after.memory()
     }
 }
 
@@ -32,14 +35,42 @@ impl History {
         self.grouping = false;
     }
 
-    pub(super) fn record(&mut self, text: &str, range: Range<usize>, value: &str, composing: bool) {
-        let old = &text[range.clone()];
-        if old == value {
-            return;
-        }
+    fn discard_redo(&mut self) {
         for edit in self.redo.drain(..) {
             self.bytes -= edit.bytes();
         }
+    }
+    fn trim(&mut self) {
+        while self.undo.len() > MAX_EDITS || self.bytes > MAX_BYTES {
+            self.bytes -= self.undo.pop_front().unwrap().bytes();
+        }
+    }
+    pub(super) fn format(&mut self, range: Range<usize>, before: Formats, after: Formats) {
+        self.stop();
+        self.discard_redo();
+        let edit = Edit {
+            at: range.start,
+            removed: String::new(),
+            inserted: String::new(),
+            before,
+            after,
+            style_range: Some(range),
+        };
+        self.bytes += edit.bytes();
+        self.undo.push_back(edit);
+        self.trim();
+    }
+    pub(super) fn record(
+        &mut self,
+        text: &str,
+        range: Range<usize>,
+        value: &str,
+        composing: bool,
+        before: Formats,
+        after: &mut Formats,
+    ) {
+        let old = &text[range.clone()];
+        self.discard_redo();
         if old.len().saturating_add(value.len()) > MAX_BYTES {
             *self = Self::default();
             return;
@@ -69,6 +100,12 @@ impl History {
                     merged = true;
                 }
             }
+            if merged {
+                if composing && prev.inserted == prev.removed {
+                    *after = prev.before.clone();
+                }
+                prev.after = after.clone();
+            }
             self.bytes = self.bytes - bytes + prev.bytes();
             // An input method can replace its marked range with the original
             // text when cancelled. Do not leave an invisible step in Undo.
@@ -83,13 +120,14 @@ impl History {
                 at: range.start,
                 removed: old.to_owned(),
                 inserted: value.to_owned(),
+                before,
+                after: after.clone(),
+                style_range: None,
             });
-            self.bytes += old.len() + value.len();
+            self.bytes += self.undo.back().unwrap().bytes();
         }
         self.grouping = true;
-        while self.undo.len() > MAX_EDITS || self.bytes > MAX_BYTES {
-            self.bytes -= self.undo.pop_front().unwrap().bytes();
-        }
+        self.trim();
     }
 }
 
@@ -167,6 +205,11 @@ impl Editor {
                 .replace_range(edit.at..edit.at + edit.removed.len(), &edit.inserted);
             self.head = edit.at + edit.inserted.len();
             self.anchor = self.head;
+            self.formats = edit.after.clone();
+            if let Some(r) = &edit.style_range {
+                self.anchor = r.start;
+                self.head = r.end;
+            }
             history.undo.push_back(edit);
         } else {
             let Some(edit) = history.undo.pop_back() else {
@@ -176,6 +219,11 @@ impl Editor {
                 .replace_range(edit.at..edit.at + edit.inserted.len(), &edit.removed);
             self.anchor = edit.at;
             self.head = edit.at + edit.removed.len();
+            self.formats = edit.before.clone();
+            if let Some(r) = &edit.style_range {
+                self.anchor = r.start;
+                self.head = r.end;
+            }
             history.redo.push(edit);
         }
     }

@@ -50,6 +50,7 @@ pub use direction::GlassLayoutDirection;
 mod drawing;
 pub use drawing::{GlassCanvas, GlassContainerShape, GlassDrawing, GlassPath};
 mod editor;
+pub use editor::{GlassTextAttributes, GlassTextFormattingCommand, GlassTextSpan};
 mod field;
 mod files;
 pub use field::{

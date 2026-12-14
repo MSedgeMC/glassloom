@@ -11,8 +11,11 @@ use unicode_segmentation::UnicodeSegmentation;
 mod accessibility;
 mod commands;
 mod document;
+mod format;
 pub(crate) use commands::EditCommand;
 pub(crate) use document::Document;
+use format::Formats;
+pub use format::{GlassTextAttributes, GlassTextFormattingCommand, GlassTextSpan};
 mod history;
 #[cfg(any(target_os = "windows", test))]
 mod text_units;
@@ -24,6 +27,7 @@ pub(crate) struct Editor {
     history: Option<history::History>,
     pub(crate) document: Option<Document>,
     pub(crate) ink: Option<gpui::Rgba>,
+    pub(crate) formats: Formats,
     #[cfg(target_os = "windows")]
     windows_text: Option<Rc<windows_text::FieldText>>,
     pub(crate) text: String,
@@ -77,6 +81,16 @@ impl Editor {
         marking: bool,
         relative: Option<Range<usize>>,
     ) {
+        self.replace_styled(range, value, marking, relative, None);
+    }
+    fn replace_styled(
+        &mut self,
+        range: Option<Range<usize>>,
+        value: &str,
+        marking: bool,
+        relative: Option<Range<usize>>,
+        formats: Option<Formats>,
+    ) {
         let composing = self.marked.is_some();
         if (marking || range.is_some()) && !composing {
             self.break_group();
@@ -92,8 +106,22 @@ impl Editor {
         };
         let start = target.start;
         let end = start + value.len();
-        if let Some(history) = &mut self.history {
-            history.record(&self.text, target.clone(), &value, composing);
+        if self.text[target.clone()] != value {
+            let mut next = formats.unwrap_or_else(|| {
+                self.formats
+                    .replacing(&self.text, std::iter::once(target.clone()), value.len())
+            });
+            if let Some(history) = &mut self.history {
+                history.record(
+                    &self.text,
+                    target.clone(),
+                    &value,
+                    composing,
+                    self.formats.clone(),
+                    &mut next,
+                );
+            }
+            self.formats = next;
         }
         self.text.replace_range(target, &value);
         self.marked = (marking && !value.is_empty()).then_some(start..end);
