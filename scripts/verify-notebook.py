@@ -73,17 +73,35 @@ def check_tree(folder):
 
 def check_native(folder):
     """AppKit validates before each invocation. The snapshot precedes that action."""
+    # keyEquivalentModifierMask uses bits 17–20 for Shift, Control, Option, Command.
+    cmd, shift, ctrl, option = 1 << 20, 1 << 17, 1 << 18, 1 << 19
+    bindings = {
+        "Pin Note": ("p", cmd | shift), "Archive Copy": ("k", cmd | shift),
+        "Save Snapshot": ("p", cmd), "Toggle Sidebar": ("s", cmd | ctrl),
+        "Toggle Inspector": ("i", cmd | ctrl), "Toggle Toolbar": ("t", cmd | option),
+        "Undo": ("z", cmd), "Redo": ("z", cmd | shift), "Cut": ("x", cmd),
+        "Copy": ("c", cmd), "Paste": ("v", cmd), "Select All": ("a", cmd),
+    }
     available = {}
     for step in MAC:
         menu = read(folder / f"{step}.json")
+        items = {}
         for title, labels in MENUS.items():
-            assert [row["title"] for row in menu[title]] == labels, (step, menu[title])
-        items = {row["title"]: row for group in menu.values() for row in group}
+            rows = menu[title]
+            assert [row["title"] for row in rows[:len(labels)]] == labels, (step, rows)
+            # AppKit appends input services to Edit, including alternate key
+            # equivalents. Never count those as commands contributed by the app.
+            for extra in rows[len(labels):]:
+                assert title == "Edit" and extra["title"] in (
+                    "AutoFill", "Start Dictation…", "Emoji & Symbols"
+                ), (step, title, extra)
+            items.update((row["title"], row) for row in rows[:len(labels)])
         available[step] = [title for title, row in items.items() if row["enabled"]]
-        for title, letter in {"Pin Note": "p", "Archive Copy": "k", "Toggle Sidebar": "s",
-                              "Toggle Inspector": "i", "Toggle Toolbar": "t",
-                              "Undo": "z", "Copy": "c", "Save Snapshot": "p"}.items():
-            assert items[title]["key"].lower() == letter, (step, items[title])
+        for title, (key, flags) in bindings.items():
+            row = items[title]
+            assert (row["key"], row["flags"]) == (key, flags), (step, row)
+    assert "Paste" not in available["native-close"]  # inspector slider
+    assert "Paste" in available["native-toolbar"]  # editor restored
     assert "Archive Copy" not in available["native-disabled"]
     assert "Archive Copy" in available["native-archive"]
     assert "Customize Toolbar…" not in available["native-tools"]
@@ -216,7 +234,7 @@ if __name__ == "__main__":
     elif args.linux:
         verify(args.linux, "linux")
     else:
-        for name in ("linux", "windows"):
+        for name in ("linux", "windows", "mac"):
             folder = EVIDENCE / name
             results = verify(folder, name)
             if args.write:
