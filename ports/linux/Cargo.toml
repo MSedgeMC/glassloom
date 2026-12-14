@@ -210,3 +210,7 @@ path = "../../crates/glassloom/examples/daybreak.rs"
 [[example]]
 name = "almanac"
 path = "../../crates/glassloom/examples/almanac.rs"
+
+[[example]]
+name = "quill"
+path = "../../crates/glassloom/examples/quill.rs"
