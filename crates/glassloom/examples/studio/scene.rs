@@ -1,7 +1,7 @@
 use glassloom::{
     GlassAlertScene, GlassButton, GlassButtonStyle, GlassCommand, GlassCommandGroup,
-    GlassCommandMenu, GlassCommands, GlassDocumentGroup, GlassFieldClipboard, GlassSlider,
-    GlassTextField, GlassWindow, SheetAction,
+    GlassCommandMenu, GlassCommands, GlassDocumentGroup, GlassFieldClipboard, GlassMenu,
+    GlassSlider, GlassTextField, GlassWindow, SheetAction,
     gpui::{
         self, App, Bounds, Context, Div, Entity, FocusHandle, Focusable, FontWeight, Render,
         Window, WindowBounds, WindowOptions, div, prelude::*, px, rgb, size,
@@ -26,6 +26,8 @@ gpui::actions!(
     ]
 );
 
+const APP_ID: &str = "com.cloakyard.glassloom.WritingDesk";
+
 type Drafts = GlassDocumentGroup<usize, Editor>;
 type Panel = GlassWindow<Palette>;
 
@@ -43,6 +45,7 @@ fn options(width: f32, height: f32, cx: &App) -> WindowOptions {
     WindowOptions {
         window_bounds: Some(WindowBounds::Windowed(Bounds::centered(None, extent, cx))),
         window_min_size: Some(extent),
+        app_id: Some(APP_ID.into()),
         ..Default::default()
     }
 }
@@ -104,6 +107,17 @@ fn button_slot(b: GlassButton) -> Div {
         .items_center()
         .justify_center()
         .child(b)
+}
+
+// A closing native window can still be reported as the active window.
+// Return to a known scene without dispatching through that retiring window.
+struct DeskScene(GlassWindow<Home>);
+impl gpui::Global for DeskScene {}
+
+fn return_to_desk(w: &mut Window, cx: &mut App) {
+    let desk = cx.global::<DeskScene>().0.clone();
+    w.remove_window();
+    desk.show(cx);
 }
 
 struct Home {
@@ -186,6 +200,12 @@ impl Render for Home {
                     ),
             );
         }
+        let mut all = GlassMenu::new("drafts", "All Drafts").strength(strength);
+        for (&id, title) in &data.saved {
+            let docs = self.docs.clone();
+            let title = if title.is_empty() { "Untitled" } else { title };
+            all = all.item(format!("{id}   {title}"), move |_, cx| docs.open(id, cx));
+        }
         base()
             .child(heading(
                 "Writing desk",
@@ -205,7 +225,11 @@ impl Render for Home {
                     .px(px(24.))
                     .pt(px(8.))
                     .text_size(px(12.))
-                    .child("Use the Window commands to switch between open drafts."),
+                    .flex()
+                    .items_center()
+                    .gap(px(14.))
+                    .child(all)
+                    .child("Saved in memory for this session."),
             )
     }
 }
@@ -232,8 +256,7 @@ impl Render for Editor {
                 });
             }))
             .on_action(cx.listener(|_, _: &Close, w, cx| {
-                w.remove_window();
-                cx.defer(|cx| cx.dispatch_action(&Desk));
+                return_to_desk(w, cx);
             }))
             .child(heading(
                 format!("Draft {}", self.id),
@@ -304,8 +327,7 @@ impl Render for Palette {
         let owner = self.data.clone();
         base()
             .on_action(cx.listener(|_, _: &Close, w, cx| {
-                w.remove_window();
-                cx.defer(|cx| cx.dispatch_action(&Desk));
+                return_to_desk(w, cx);
             }))
             .child(heading(
                 "Tools",
@@ -458,6 +480,7 @@ pub fn install(cx: &mut App, configure: fn(&Window)) {
         },
     );
 
+    cx.set_global(DeskScene(home.clone()));
     let alert = |title, message, action, destructive| {
         let model = data.clone();
         let desk = home.clone();
@@ -472,6 +495,7 @@ pub fn install(cx: &mut App, configure: fn(&Window)) {
             });
             desk.show(cx);
         })
+        .app_id(APP_ID)
         .destructive(destructive)
     };
     let review = alert(

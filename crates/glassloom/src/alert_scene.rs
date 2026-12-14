@@ -48,6 +48,7 @@ pub struct GlassAlertScene {
     respond: Rc<Response>,
     destructive: bool,
     strength: Option<f32>,
+    app_id: Option<String>,
 }
 
 impl GlassAlertScene {
@@ -65,12 +66,19 @@ impl GlassAlertScene {
             respond: Rc::new(respond),
             destructive: false,
             strength: None,
+            app_id: None,
         }
     }
 
     /// Require explicit confirmation. Return by itself cannot accept this action.
     pub fn destructive(mut self, destructive: bool) -> Self {
         self.destructive = destructive;
+        self
+    }
+
+    /// Match the application's other windows when requesting activation on Wayland.
+    pub fn app_id(mut self, id: impl Into<String>) -> Self {
+        self.app_id = Some(id.into());
         self
     }
 
@@ -95,14 +103,16 @@ impl GlassAlertScene {
             respond,
             destructive,
             strength,
+            app_id,
             ..
         } = self.clone();
         self.scene.show(
             cx,
-            |cx| {
+            move |cx| {
                 let extent = size(px(420.), px(260.));
                 WindowOptions {
                     kind: WindowKind::Floating,
+                    app_id,
                     window_bounds: Some(WindowBounds::Windowed(Bounds::centered(None, extent, cx))),
                     window_min_size: Some(extent),
                     ..Default::default()
