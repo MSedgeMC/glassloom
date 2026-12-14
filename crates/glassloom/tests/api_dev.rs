@@ -258,3 +258,23 @@ fn toolbar_commands_move_as_a_unit_while_the_host_retains_its_state() {
             .overflow_label("More actions"),
     );
 }
+
+#[test]
+fn collapsed_inspector_defers_panel_and_clamps_preferred_width() {
+    use glassloom::{
+        GlassInspector, GlassSafeAreaBar, GlassScrollEdgeStyle, GlassScrollReader, GlassScrollView,
+        gpui::{Div, div, px},
+    };
+    let narrow = GlassInspector::new().column_width(px(130.), px(80.), px(240.));
+    assert_eq!(narrow.preferred_width(), px(130.));
+    let wide = GlassInspector::new().column_width(px(130.), px(300.), px(240.));
+    assert_eq!(wide.preferred_width(), px(240.));
+    let reader = GlassScrollReader::new();
+    let page = GlassScrollView::vertical("swatches", &reader, px(250.))
+        .start_bar(GlassSafeAreaBar::new(px(40.), div()).edge_style(GlassScrollEdgeStyle::Hard))
+        .end_bar(GlassSafeAreaBar::new(px(32.), div()).strength(0.25))
+        .content(px(320.), div());
+    element(wide.view("inspect", page, || -> Div {
+        panic!("collapsed inspector built its controls")
+    }));
+}

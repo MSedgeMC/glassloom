@@ -24,6 +24,8 @@ def controls():
             continue
         row = dict(name=name, role=node.get_role_name(),
                    focused=node.get_state_set().contains(Atspi.StateType.FOCUSED))
+        if name == "Glass strength" and (v := node.get_value_iface()):
+            row.update(value=v.get_current_value())
         if name == "Resize inspector" and (v := node.get_value_iface()):
             row.update(width=v.get_current_value(), minimum=v.get_minimum_value(),
                        maximum=v.get_maximum_value(), step=v.get_minimum_increment())
@@ -58,6 +60,18 @@ with fixture_pointer(backend, float(scale), window) as pointer:
             pointer("release")
             pointer("move", 710, 300)
         sample(step)
+        if step == "inspect":
+            # Change the actual slider, switch and edge-style control while
+            # retaining the same scroll position and sample selection.
+            for state, x, y in (("faint", 567, 153), ("dense", 673, 153),
+                                ("opaque", 686, 190), ("transparent", 686, 190),
+                                ("bounded", 620, 231), ("bare", 620, 231),
+                                ("fade", 620, 231), ("reset", 620, 153)):
+                pointer("move", x, y)
+                pointer("press")
+                pointer("release")
+                pointer("move", 710, 300)
+                sample(state)
 
     # The fixed bar must admit wheel movement while blocking clicks on
     # covered rows. Repeat with a variable-sized subtree and both axes.
