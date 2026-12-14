@@ -1,5 +1,6 @@
 """Record command availability, selection and focus on isolated X11 and Sway desktops."""
 import json
+import os
 from pathlib import Path
 import subprocess
 import sys
@@ -14,6 +15,7 @@ out = Path(out)
 app = example_application(int(pid))
 app.set_cache_mask(Atspi.Cache.NONE)
 history = []
+tuning = os.getenv("GLASS_NOTEBOOK_TUNING") == "1"
 
 
 def controls():
@@ -31,6 +33,8 @@ def controls():
             if Atspi.Text.get_n_selections(text):
                 span = Atspi.Text.get_selection(text, 0)
                 row["selection"] = [span.start_offset, span.end_offset]
+        if tuning and role == "slider" and (v := node.get_value_iface()):
+            row["value"] = v.get_current_value()
         rows.append(row)
     return rows
 
@@ -60,6 +64,24 @@ def key(code):
 eventually(controls, "No notebook controls")
 with fixture_pointer(backend, float(scale), window) as pointer:
     pointer("move", 710, 300)
+    if tuning:
+        sample("start")
+        key("ctrl-shift-i")
+        # No layout, command or selection changes during this sequence.
+        # Escape must restore slider focus before the next keyboard adjustment.
+        for state, direction in [("regular", None), ("clear", "home"), ("frosted", "end"), ("return", "home")]:
+            if direction:
+                key(direction)
+            sample(state)
+            pointer("move", 414, 28)
+            pointer("press")
+            pointer("release")
+            pointer("move", 710, 300)
+            sample(state + "-menu")
+            key("escape")
+            eventually(lambda: any(c["name"] == "Glass strength" and c["focused"] for c in controls()),
+                       "Dismissing the menu did not restore slider focus")
+        sys.exit(0)
     for line in (Path(__file__).parents[1] / "notebook.steps").read_text().splitlines():
         step, *args = line.split(":")
         if len(args) == 1:

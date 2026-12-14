@@ -9,7 +9,8 @@ if [[ ${1:-} == --palette ]]; then
     example=palette
     title='Tint studio'
     export GLASS_PALETTE=1
-elif [[ ${1:-} == --notebook ]]; then
+elif [[ ${1:-} == --notebook || ${1:-} == --notebook-tuning ]]; then
+    if [[ $1 == --notebook-tuning ]]; then export GLASS_NOTEBOOK_TUNING=1; fi
     shift
     example=notebook
     title="Field Notes"
@@ -18,6 +19,7 @@ else
     export GLASS_SCROLL_BARS=1
 fi
 study=${example//_/-}
+if [[ ${GLASS_NOTEBOOK_TUNING:-0} == 1 ]]; then study=notebook-tuning; fi
 if [[ $# == 0 ]]; then
     cargo build --locked --manifest-path ports/linux/Cargo.toml --example "$example" --example fixture_pointer
 fi
