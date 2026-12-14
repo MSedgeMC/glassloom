@@ -157,6 +157,38 @@ impl Document {
         let n = (y.floor() as usize).min(v.rows.len() - 1);
         Some(v.rows[n].hit(text, p.x - v.origin(n).x))
     }
+    pub(crate) fn pointer(&self, text: &str, p: Point<Pixels>) -> Option<usize> {
+        let i = self.index(text, p)?;
+        let mut v = self.0.borrow_mut();
+        let n = ((f32::from(p.y - v.bounds.top() + v.offset) / HEIGHT).floor() as usize)
+            .min(v.rows.len() - 1);
+        v.preferred = None;
+        v.upstream =
+            (v.rows[n].range.end == i && n + 1 < v.rows.len() && v.rows[n + 1].range.start == i)
+                .then_some(i);
+        v.reveal = true;
+        Some(i)
+    }
+    // Both edges of a soft wrap refer to the same byte. Cross that visual
+    // edge before consuming a character, while Shift continues to select text.
+    pub(crate) fn cross_wrap(&self, head: usize, right: bool) -> bool {
+        let mut v = self.0.borrow_mut();
+        if v.rows.is_empty() {
+            return false;
+        }
+        let n = v.row_at(head);
+        let cross = if right {
+            n + 1 < v.rows.len() && v.rows[n].range.end == head && v.rows[n + 1].range.start == head
+        } else {
+            n > 0 && v.rows[n].range.start == head && v.rows[n - 1].range.end == head
+        };
+        if cross {
+            v.upstream = (!right).then_some(head);
+            v.preferred = None;
+            v.reveal = true;
+        }
+        cross
+    }
     pub(crate) fn scroll(&self, delta: Pixels) -> bool {
         let mut v = self.0.borrow_mut();
         let offset = (v.offset - delta).clamp(px(0.), v.limit());
@@ -247,6 +279,16 @@ impl Document {
                 );
                 let color = ink.unwrap_or_else(|| rgba(if dark { 0xffffffee } else { 0x000000dd }));
                 let mut run = w.text_style().to_run(text.len());
+                // When a virtual Linux family is missing, GPUI falls back to a
+                // complete regular Font. Resolve the family *before* requesting
+                // variants so bold and italic select the actual installed faces.
+                #[cfg(target_os = "linux")]
+                if let Some(resolved) = w
+                    .text_system()
+                    .get_font_for_id(w.text_system().resolve_font(&run.font))
+                {
+                    run.font.family = resolved.family;
+                }
                 run.color = color.into();
                 let mut v = state.borrow_mut();
                 let reflow = v.bounds.size.width != bounds.size.width

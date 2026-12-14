@@ -257,6 +257,13 @@ impl<const M: bool, const L: bool> GlassField<M, L> {
         self.refresh(cx);
     }
 
+    fn pointer_index(&self, p: gpui::Point<Pixels>) -> Option<usize> {
+        if let Some(doc) = &self.editor.document {
+            doc.pointer(&self.editor.text, p)
+        } else {
+            self.editor.index(&self.layout, p, M)
+        }
+    }
     fn key(&mut self, event: &KeyDownEvent, w: &mut Window, cx: &mut Context<Self>) {
         let key = event.keystroke.key.as_str();
         let mods = event.keystroke.modifiers;
@@ -286,6 +293,21 @@ impl<const M: bool, const L: bool> GlassField<M, L> {
             && (primary || (!mods.control && !mods.platform))
         {
             doc.navigate(&mut self.editor, row_key, mods.shift);
+            w.prevent_default();
+            cx.stop_propagation();
+            cx.notify();
+            return;
+        }
+        if mods == Default::default()
+            && matches!(key, "left" | "right")
+            && self.editor.selection().is_empty()
+            && self
+                .editor
+                .document
+                .as_ref()
+                .is_some_and(|doc| doc.cross_wrap(self.editor.head, key == "right"))
+        {
+            self.editor.break_group();
             w.prevent_default();
             cx.stop_propagation();
             cx.notify();
@@ -442,7 +464,7 @@ where
                     field.pointer_focus = !field.focus.is_focused(w);
                     focus(&field.focus, w, cx);
                     field.dragging = e.click_count == 1;
-                    if let Some(i) = field.editor.index(&field.layout, e.position, M) {
+                    if let Some(i) = field.pointer_index(e.position) {
                         field.editor.pointer(i, e.click_count, e.modifiers.shift, M);
                     }
                     cx.notify();
@@ -451,7 +473,7 @@ where
             .on_mouse_move(cx.listener(|field, e: &MouseMoveEvent, _, cx| {
                 if field.dragging
                     && e.pressed_button == Some(MouseButton::Left)
-                    && let Some(i) = field.editor.index(&field.layout, e.position, M)
+                    && let Some(i) = field.pointer_index(e.position)
                 {
                     field.editor.head = i;
                     cx.notify();
