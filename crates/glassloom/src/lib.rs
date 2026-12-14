@@ -23,6 +23,8 @@ pub use checkbox::{CheckState, GlassCheckbox};
 pub use collection::{
     GlassGrid, GlassGridRow, GlassScrollAnchor, GlassScrollReader, GlassScrollView,
 };
+mod direction;
+pub use direction::GlassLayoutDirection;
 mod drawing;
 pub use drawing::{GlassCanvas, GlassContainerShape, GlassDrawing, GlassPath};
 mod editor;

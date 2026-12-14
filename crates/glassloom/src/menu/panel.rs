@@ -3,6 +3,7 @@ use super::{model::Item, *};
 use gpui::{Bounds, Pixels, Point};
 
 pub(super) struct Panels {
+    pub direction: GlassLayoutDirection,
     pub state: Entity<State>,
     pub width: Pixels,
     pub trigger_height: Pixels,
@@ -105,7 +106,8 @@ impl Panels {
         }
         .map(|alpha| rgba(if dark { 0xffffff00 | alpha } else { alpha }));
         let viewport = window.viewport_size();
-        let mut left = false;
+        let rtl = self.direction.is_rtl();
+        let mut left = rtl;
         #[cfg(any(target_os = "windows", target_os = "macos", gpui_accesskit))]
         let focus = state.read(cx).input().clone();
         for depth in 0..=tracking.path.len() {
@@ -306,11 +308,12 @@ impl Panels {
                 } else {
                     disabled
                 };
-                let right = if branch { px(24.) } else { px(8.) };
+                let trailing = if branch { px(24.) } else { px(8.) };
+                let (start, end) = self.direction.edges(px(11.), trailing);
                 let caption = crate::label::fit_line(
                     window,
                     &item.label,
-                    panel_width - px(10.) - px(11.) - right,
+                    panel_width - px(10.) - start - end,
                     px(13.),
                     None,
                 );
@@ -321,8 +324,9 @@ impl Panels {
                     .h(px(24.))
                     .flex_none()
                     .rounded(px(7.))
-                    .pl(px(11.))
-                    .pr(right)
+                    .pl(start)
+                    .pr(end)
+                    .when(rtl, |el| el.text_right())
                     .text_size(px(13.))
                     .line_height(px(24.))
                     .text_color(color)
@@ -381,16 +385,23 @@ impl Panels {
                                 move |bounds, _, w, _| {
                                     let c = bounds.center();
                                     let mut arrow = PathBuilder::stroke(px(1.5));
-                                    arrow.move_to(c + point(px(-1.7), px(-3.5)));
-                                    arrow.line_to(c + point(px(1.7), px(0.)));
-                                    arrow.line_to(c + point(px(-1.7), px(3.5)));
+                                    let tip = px(if rtl { -1.7 } else { 1.7 });
+                                    arrow.move_to(c + point(-tip, px(-3.5)));
+                                    arrow.line_to(c + point(tip, px(0.)));
+                                    arrow.line_to(c + point(-tip, px(3.5)));
                                     if let Ok(path) = arrow.build() {
                                         w.paint_path(path, color);
                                     }
                                 },
                             )
                             .absolute()
-                            .right(px(8.))
+                            .map(|el| {
+                                if rtl {
+                                    el.left(px(8.))
+                                } else {
+                                    el.right(px(8.))
+                                }
+                            })
                             .top_0()
                             .w(px(9.))
                             .h_full(),
@@ -508,17 +519,20 @@ impl Panels {
                         .child(row),
                 );
             }
+            // Only the root uses a logical anchor. child_position already
+            // returned a physical top-left point after fitting the window.
             let popup = anchored()
-                .anchor(if flip {
-                    Anchor::BottomLeft
-                } else {
-                    Anchor::TopLeft
+                .anchor(match (rtl && depth == 0, flip) {
+                    (false, false) => Anchor::TopLeft,
+                    (false, true) => Anchor::BottomLeft,
+                    (true, false) => Anchor::TopRight,
+                    (true, true) => Anchor::BottomRight,
                 })
                 .snap_to_window_with_margin(px(MARGIN));
             let popup = match position {
                 Some(point) => popup.position(point),
                 None => popup.offset(point(
-                    px(-5.),
+                    if rtl { self.width + px(5.) } else { px(-5.) },
                     if flip {
                         px(-3.)
                     } else {

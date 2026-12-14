@@ -3,7 +3,7 @@ mod aim;
 mod model;
 mod panel;
 mod surface;
-use crate::button::PressAction;
+use crate::{GlassLayoutDirection, button::PressAction};
 #[cfg(gpui_accesskit)]
 use gpui::Anchor;
 #[cfg(not(gpui_accesskit))]
@@ -259,6 +259,7 @@ pub struct GlassMenu {
     id: ElementId,
     label: SharedString,
     commands: GlassMenuItems,
+    direction: GlassLayoutDirection,
     focus: Option<FocusHandle>,
     disabled: bool,
     surface: GlassMenuSurface,
@@ -275,6 +276,7 @@ impl GlassMenu {
             id: id.into(),
             label: label.into(),
             commands: GlassMenuItems::default(),
+            direction: GlassLayoutDirection::default(),
             focus: None,
             disabled: false,
             surface: GlassMenuSurface::default(),
@@ -285,6 +287,13 @@ impl GlassMenu {
             popup: None,
         }
     }
+    /// Mirror the trigger, panel alignment, branch arrows and submenu keys
+    /// together. A child can still open on the other side near a window edge.
+    pub fn layout_direction(mut self, direction: GlassLayoutDirection) -> Self {
+        self.direction = direction;
+        self
+    }
+
     pub(crate) fn toolbar_trigger(
         mut self,
         diameter: gpui::Pixels,
@@ -328,7 +337,7 @@ impl GlassMenu {
         self
     }
 
-    /// Add a nested panel. Hover, Right or an accessibility click opens it.
+    /// Add a nested panel. Hover, the forward arrow or an accessibility click opens it.
     /// The parent stays highlighted until the user returns or chooses a sibling.
     pub fn submenu(
         mut self,
@@ -340,7 +349,7 @@ impl GlassMenu {
     }
 
     /// Show the child after pausing on a branch with arrows or typeahead.
-    /// Defaults to 200 ms. Pass `None` to require explicit entry. Right,
+    /// Defaults to 200 ms. Pass `None` to require explicit entry. The forward arrow,
     /// Return, pointer and assistive activation never wait for the timer.
     pub fn submenu_delay(mut self, delay: Option<Duration>) -> Self {
         self.preview_delay = delay;
@@ -519,6 +528,9 @@ impl RenderOnce for GlassMenu {
             };
             [rgba(tint), rgba(if dark { 0xffffffff } else { 0x000000ff })]
         };
+        let direction = self.direction;
+        let rtl = direction.is_rtl();
+        let (back, forward) = direction.edges("left", "right");
         let geometry = state.clone();
         let mut trigger = if position.is_some() {
             div().id(self.id).absolute().top_0().left_0().size_0()
@@ -549,10 +561,11 @@ impl RenderOnce for GlassMenu {
                             record_top(&geometry, bounds.top(), cx);
                             let center = bounds.center();
                             let mut path = PathBuilder::stroke(px(1.6));
+                            let sign = if rtl { -1. } else { 1. };
                             for x in [-6., 1.] {
-                                path.move_to(center + point(px(x), px(-6.)));
-                                path.line_to(center + point(px(x + 6.), px(0.)));
-                                path.line_to(center + point(px(x), px(6.)));
+                                path.move_to(center + point(px(x * sign), px(-6.)));
+                                path.line_to(center + point(px((x + 6.) * sign), px(0.)));
+                                path.line_to(center + point(px(x * sign), px(6.)));
                             }
                             if let Ok(path) = path.build() {
                                 w.paint_path(path, ink);
@@ -586,7 +599,17 @@ impl RenderOnce for GlassMenu {
                 .line_height(px(24.))
                 .text_color(foreground)
                 .when(disabled, |el| el.opacity(0.45))
-                .child(div().pl(px(12.)).child(self.label.clone()))
+                .child(
+                    div()
+                        .map(|el| {
+                            if rtl {
+                                el.pr(px(12.)).text_right()
+                            } else {
+                                el.pl(px(12.))
+                            }
+                        })
+                        .child(self.label.clone()),
+                )
                 .child(
                     canvas(
                         |_, _, _| (),
@@ -607,7 +630,13 @@ impl RenderOnce for GlassMenu {
                         },
                     )
                     .absolute()
-                    .right(px(8.))
+                    .map(|el| {
+                        if rtl {
+                            el.left(px(8.))
+                        } else {
+                            el.right(px(8.))
+                        }
+                    })
                     .top_0()
                     .w(px(10.))
                     .h_full(),
@@ -693,6 +722,7 @@ impl RenderOnce for GlassMenu {
         }
         if tracking.open {
             let panels = panel::Panels {
+                direction,
                 state: state.clone(),
                 width,
                 trigger_height: diameter.unwrap_or(px(24.)),
@@ -779,12 +809,12 @@ impl RenderOnce for GlassMenu {
                             toggle(w, cx);
                         }
                     }
-                    "right" if next.open => {
+                    _ if next.open && key == forward => {
                         if next.enter(current) {
                             state.update(cx, |s, cx| s.navigate(next, cx));
                         }
                     }
-                    "left" | "escape" if next.open => {
+                    _ if next.open && (key == back || key == "escape") => {
                         if next.back() {
                             state.update(cx, |s, cx| s.navigate(next, cx));
                         } else if key == "escape" {

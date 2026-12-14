@@ -1,7 +1,7 @@
 //! One action definition drives the inline button and overflow command.
 use crate::{
-    GlassButton, GlassGeometryReader, GlassMenu, GlassMenuItems, GlassToolbarGroup,
-    button::PressAction, menu::ToolbarMenu,
+    GlassButton, GlassGeometryReader, GlassLayoutDirection, GlassMenu, GlassMenuItems,
+    GlassToolbarGroup, button::PressAction, menu::ToolbarMenu,
 };
 use gpui::{
     AnyElement, App, ElementId, FocusHandle, FontWeight, Pixels, SharedString, Window, div,
@@ -77,6 +77,7 @@ impl GlassToolbarAction {
 pub struct GlassControlGroup {
     id: ElementId,
     actions: Vec<GlassToolbarAction>,
+    direction: GlassLayoutDirection,
     priority: i32,
     label: Option<SharedString>,
     strength: f32,
@@ -88,11 +89,18 @@ impl GlassControlGroup {
         Self {
             id: id.into(),
             actions: vec![],
+            direction: GlassLayoutDirection::default(),
             priority: 0,
             label: None,
             strength: 0.5,
             opaque: false,
         }
+    }
+
+    /// Set the standalone group direction. Adaptive toolbars supply their own direction.
+    pub fn layout_direction(mut self, direction: GlassLayoutDirection) -> Self {
+        self.direction = direction;
+        self
     }
 
     pub fn action(mut self, action: GlassToolbarAction) -> Self {
@@ -155,6 +163,7 @@ impl GlassControlGroup {
         metrics: GlassToolbarMetrics,
     ) -> GlassToolbarGroup {
         let mut group = GlassToolbarGroup::new(self.id, metrics.diameter)
+            .layout_direction(self.direction)
             .capsule(metrics.diameter)
             .gap(metrics.action_gap)
             .toolbar_highlight(true)
@@ -354,6 +363,7 @@ enum Leading {
 pub struct GlassAdaptiveToolbar {
     id: ElementId,
     leading: Leading,
+    direction: GlassLayoutDirection,
     leading_inset: Pixels,
     title_width: Pixels,
     metrics: GlassToolbarMetrics,
@@ -398,6 +408,7 @@ impl GlassAdaptiveToolbar {
         Self {
             id,
             leading,
+            direction: GlassLayoutDirection::default(),
             leading_inset: px(0.),
             title_width,
             metrics: GlassToolbarMetrics::default(),
@@ -410,6 +421,13 @@ impl GlassAdaptiveToolbar {
             strength: None,
             opaque: false,
         }
+    }
+
+    /// Arrange the title, groups, buttons and overflow menu in reading order.
+    /// Admission priority, Tab order and command identities are unchanged.
+    pub fn layout_direction(mut self, direction: GlassLayoutDirection) -> Self {
+        self.direction = direction;
+        self
     }
 
     /// Leave space inside the leading slot for window controls. Defaults
@@ -567,7 +585,13 @@ impl RenderOnce for Resolved {
             bar.metrics.restore_margin = bar.metrics.live_restore_margin;
         }
         let layout = bar.arrange(width - inset, focus.read(cx).collapsed_at);
-        let mut tools = div().relative().flex_none().flex().items_center();
+        let rtl = bar.direction.is_rtl();
+        let mut tools = div()
+            .relative()
+            .flex_none()
+            .flex()
+            .items_center()
+            .when(rtl, |el| el.flex_row_reverse());
         #[cfg(target_os = "macos")]
         if !bar.slots.is_empty() {
             tools = tools.child(super::titlebar::area());
@@ -632,7 +656,11 @@ impl RenderOnce for Resolved {
                     group.strength = strength;
                 }
                 group.opaque |= bar.opaque;
-                tools = tools.child(group.inline(&inline, bar.metrics));
+                tools = tools.child(
+                    group
+                        .layout_direction(bar.direction)
+                        .inline(&inline, bar.metrics),
+                );
                 have_group = true;
             } else {
                 for action in &group.actions {
@@ -655,6 +683,7 @@ impl RenderOnce for Resolved {
             }
             tools = tools.child(
                 GlassMenu::new("adaptive-toolbar-more", bar.more)
+                    .layout_direction(bar.direction)
                     .strength(bar.strength.unwrap_or(0.5))
                     .opaque(bar.opaque)
                     .toolbar_trigger(bar.metrics.diameter, menu, commands),
@@ -691,6 +720,8 @@ impl RenderOnce for Resolved {
             crate::focus::focus(&target, window, cx);
         }
         let padding = bar.leading_inset.min(layout.leading);
+        let (left, right) = bar.direction.edges(inset * 0.375, inset * 0.25);
+        let (start, end) = bar.direction.edges(padding, px(0.));
         let leading = match bar.leading {
             Leading::Custom(element) => element,
             Leading::Title(title) => {
@@ -715,14 +746,17 @@ impl RenderOnce for Resolved {
             .size_full()
             .flex()
             .items_center()
-            .pl(inset * 0.375)
-            .pr(inset * 0.25)
+            .when(rtl, |el| el.flex_row_reverse())
+            .pl(left)
+            .pr(right)
             .gap(inset * 0.375)
             .child(
                 div()
                     .flex_none()
                     .w(layout.leading)
-                    .pl(padding)
+                    .pl(start)
+                    .pr(end)
+                    .when(rtl, |el| el.text_right())
                     .overflow_hidden()
                     .child(leading),
             )

@@ -1,5 +1,6 @@
 //! A content toolbar with leading content and trailing actions.
 mod adaptive;
+use crate::GlassLayoutDirection;
 pub use adaptive::{
     GlassAdaptiveToolbar, GlassControlGroup, GlassToolbarAction, GlassToolbarMetrics,
     GlassToolbarSpacer,
@@ -13,6 +14,7 @@ use gpui::{AnyElement, App, ElementId, Window, div, prelude::*, px};
 pub struct GlassToolbar {
     id: ElementId,
     leading: AnyElement,
+    direction: GlassLayoutDirection,
     items: Vec<AnyElement>,
 }
 
@@ -21,8 +23,15 @@ impl GlassToolbar {
         Self {
             id: id.into(),
             leading: leading.into_any_element(),
+            direction: GlassLayoutDirection::default(),
             items: Vec::new(),
         }
+    }
+
+    /// Place the leading view and trailing actions in reading order.
+    pub fn layout_direction(mut self, direction: GlassLayoutDirection) -> Self {
+        self.direction = direction;
+        self
     }
 
     pub fn item(mut self, item: impl IntoElement) -> Self {
@@ -33,14 +42,17 @@ impl GlassToolbar {
 
 impl RenderOnce for GlassToolbar {
     fn render(self, _: &mut Window, _: &mut App) -> impl IntoElement {
+        let rtl = self.direction.is_rtl();
+        let (left, right) = self.direction.edges(px(12.), px(4.));
         let bar = div()
             .id(self.id)
             .w_full()
             .h(px(52.))
             .flex_none()
             .flex()
-            .pl(px(12.))
-            .pr(px(4.))
+            .when(rtl, |bar| bar.flex_row_reverse())
+            .pl(left)
+            .pr(right)
             .gap(px(12.))
             .items_center();
         #[cfg(gpui_accesskit)]
@@ -50,6 +62,7 @@ impl RenderOnce for GlassToolbar {
             .flex_none()
             .flex()
             .items_center()
+            .when(rtl, |items| items.flex_row_reverse())
             .gap(px(8.));
         #[cfg(target_os = "macos")]
         let items = if self.items.is_empty() {
@@ -61,6 +74,7 @@ impl RenderOnce for GlassToolbar {
             div()
                 .flex_1()
                 .min_w_0()
+                .when(rtl, |el| el.text_right())
                 .overflow_hidden()
                 .child(self.leading),
         )
