@@ -406,3 +406,167 @@ fn constructing_scene_controls_does_not_allocate_documents_or_open_windows() {
     assert!(!tools.is_open() && tools.handle().is_none());
     assert!(!alert.is_open());
 }
+
+mod file_operations {
+    use glassloom::{GlassFileExporter, GlassFileImporter, GlassFileMover};
+    use std::{
+        fs,
+        io::ErrorKind,
+        path::PathBuf,
+        sync::{
+            Barrier,
+            atomic::{AtomicUsize, Ordering},
+        },
+        thread,
+    };
+
+    struct Scratch(PathBuf);
+    impl Scratch {
+        fn new() -> Self {
+            static NEXT: AtomicUsize = AtomicUsize::new(0);
+            let dir = std::env::temp_dir().join(format!(
+                "glassloom-files-{}-{}",
+                std::process::id(),
+                NEXT.fetch_add(1, Ordering::Relaxed)
+            ));
+            fs::create_dir(&dir).unwrap();
+            Self(dir)
+        }
+    }
+    impl Drop for Scratch {
+        fn drop(&mut self) {
+            fs::remove_dir_all(&self.0).unwrap();
+        }
+    }
+
+    #[test]
+    fn import_checks_every_item_and_preserves_first_selection_order() {
+        let dir = Scratch::new();
+        let (a, b, c) = (
+            dir.0.join("café.MD"),
+            dir.0.join("β.txt"),
+            dir.0.join("image.png"),
+        );
+        for p in [&a, &b, &c] {
+            fs::write(p, b"body").unwrap();
+        }
+        let single = GlassFileImporter::new(["txt", "md"]);
+        assert!(single.finish(None).unwrap().is_none());
+        assert!(single.finish(Some(vec![a.clone(), b.clone()])).is_err());
+        let many = single.multiple(true);
+        for bad in [c, dir.0.clone(), dir.0.join("missing.txt")] {
+            assert!(many.finish(Some(vec![a.clone(), bad])).is_err());
+        }
+        let files = many
+            .finish(Some(vec![b.clone(), a.clone(), dir.0.join("./β.txt")]))
+            .unwrap()
+            .unwrap();
+        assert_eq!(
+            files,
+            [b.canonicalize().unwrap(), a.canonicalize().unwrap()]
+        );
+    }
+
+    #[test]
+    fn export_race_publishes_one_complete_payload_and_cleans_staging() {
+        let dir = Scratch::new();
+        let out = dir.0.join("note");
+        let export = GlassFileExporter::new(&dir.0, "New.txt").unwrap();
+        assert!(export.finish(None, b"cancelled").unwrap().is_none());
+        assert!(
+            export
+                .finish(Some(out.with_extension("bin")), b"wrong format")
+                .is_err()
+        );
+        assert_eq!(fs::read_dir(&dir.0).unwrap().count(), 0);
+        let gate = Barrier::new(2);
+        let write = |value: u8| {
+            let data = vec![value; 65537];
+            gate.wait();
+            match export.finish(Some(out.clone()), &data) {
+                Ok(Some(path)) => {
+                    assert_eq!(path, out.with_extension("txt"));
+                    assert_eq!(fs::read(path).unwrap(), data);
+                    true
+                }
+                Err(e) => {
+                    assert_eq!(e.kind(), ErrorKind::AlreadyExists);
+                    false
+                }
+                Ok(None) => panic!("lost a confirmed export"),
+            }
+        };
+        thread::scope(|s| {
+            let first = s.spawn(|| write(1));
+            let second = write(2);
+            assert_ne!(first.join().unwrap(), second);
+        });
+        assert_eq!(fs::read_dir(&dir.0).unwrap().count(), 1);
+    }
+
+    #[test]
+    fn failed_move_preserves_both_files_and_rename_stays_in_its_folder() {
+        let dir = Scratch::new();
+        let src = dir.0.join("map.txt");
+        let dest = dir.0.join("archive");
+        fs::create_dir(&dest).unwrap();
+        fs::write(&src, b"original").unwrap();
+        fs::write(dest.join("map.txt"), b"other").unwrap();
+        let op = GlassFileMover::new(&src);
+        assert!(op.finish(None).unwrap().is_none());
+        for invalid in [
+            "..",
+            "../map",
+            "a/b",
+            "a\\b",
+            "NUL.txt",
+            "a:b",
+            "trailing.",
+            "",
+        ] {
+            assert_eq!(
+                op.rename(invalid).unwrap_err().kind(),
+                ErrorKind::InvalidInput
+            );
+        }
+        assert_eq!(
+            op.finish(Some(dest.clone())).unwrap_err().kind(),
+            ErrorKind::AlreadyExists
+        );
+        assert_eq!(fs::read(dest.join("map.txt")).unwrap(), b"other");
+        assert_eq!(fs::read(&src).unwrap(), b"original");
+        let renamed = op.rename("京都.txt").unwrap();
+        assert!(!src.exists());
+        let moved = GlassFileMover::new(&renamed)
+            .finish(Some(dest.clone()))
+            .unwrap()
+            .unwrap();
+        assert_eq!(moved, dest.join("京都.txt"));
+        assert!(!renamed.exists());
+        assert_eq!(fs::read(moved).unwrap(), b"original");
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn symlinks_are_neither_imported_nor_followed_on_publish() {
+        let dir = Scratch::new();
+        let real = dir.0.join("real.txt");
+        let link = dir.0.join("alias.txt");
+        fs::write(&real, b"original").unwrap();
+        std::os::unix::fs::symlink(&real, &link).unwrap();
+        assert!(
+            GlassFileImporter::default()
+                .finish(Some(vec![link.clone()]))
+                .is_err()
+        );
+        assert!(GlassFileMover::new(&link).rename("other.txt").is_err());
+        assert!(
+            GlassFileExporter::new(&dir.0, "file.txt")
+                .unwrap()
+                .finish(Some(link.clone()), b"replace")
+                .is_err()
+        );
+        assert!(link.is_symlink());
+        assert_eq!(fs::read(real).unwrap(), b"original");
+    }
+}

@@ -41,6 +41,8 @@ mod drawing;
 pub use drawing::{GlassCanvas, GlassContainerShape, GlassDrawing, GlassPath};
 mod editor;
 mod field;
+mod files;
+pub use files::{GlassFileExporter, GlassFileImporter, GlassFileMover, GlassFileResult};
 pub use field::{
     GlassField, GlassFieldClipboard, GlassFieldSubmit, GlassSecureField, GlassTextField,
 };
