@@ -775,6 +775,54 @@ async function checkWindowActions(page, id, pairs) {
   }
 }
 
+async function checkDaybreak(page) {
+  await checkWindowActions(page, "#daybreak", [
+    ["dawn", "dusk"], ["rising", "noon"], ["reverse", "midway"],
+    ["paused", "held"], ["reduce", "jump"], ["manual", "coast"],
+    ["loading", "cancelled"], ["broken", "retry"], ["pending", "late"],
+    ["armed", "retreat"], ["ready", "pulled"], ["clear", "frost"],
+  ]);
+  const reference = page.locator("#daybreak .native-study");
+  await reference.locator("summary").click();
+  const sizes = await reference.locator("svg:visible image").evaluateAll(nodes =>
+    Promise.all(nodes.map(async node => {
+      const img = new Image();
+      img.src = node.getAttribute("href");
+      await img.decode();
+      return [img.naturalWidth, img.naturalHeight];
+    })));
+  assert.deepEqual(sizes, Array.from({ length: 10 }, (_, i) => [704, i % 2 ? 516 : 304]));
+  await reference.locator("summary").click();
+  const detail = page.locator("#daybreak .edge-study");
+  await detail.locator("summary").click();
+  const strips = await detail.locator("svg:visible image").evaluateAll(async nodes => {
+    const canvas = document.createElement("canvas");
+    canvas.width = 16;
+    canvas.height = 12;
+    const ctx = canvas.getContext("2d");
+    return Promise.all(nodes.map(async node => {
+      const img = new Image();
+      img.src = node.getAttribute("href");
+      await img.decode();
+      ctx.drawImage(img, ...node.ownerSVGElement.getAttribute("viewBox").split(" ").map(Number), 0, 0, 16, 12);
+      return Array.from(ctx.getImageData(0, 0, 16, 12).data);
+    }));
+  });
+  assert.equal(strips.length, 4);
+  assert.notDeepEqual(strips[0], strips[1]);
+  assert.deepEqual(strips[2], strips[3]);
+  await detail.locator("summary").click();
+  const report = await (await page.request.get("/source/daybreak-linux.txt")).json();
+  for (const display of ["wayland", "x11"]) {
+    for (const scale of [1, 2]) {
+      const run = report[display + "/" + scale];
+      assert.equal(run.accessibilityTrees, 36);
+      assert.deepEqual(run.sunCentersPt.paused, run.sunCentersPt.held);
+      assert.deepEqual(run.pullWidthsPt, { partial: 352, armed: 704, retreat: 242, aborted: 0, ready: 704, pulled: 0 });
+    }
+  }
+}
+
 async function checkFolio(page) {
   await checkWindowActions(page, "#folio", [
     ["start", "plan"], ["export", "saved"], ["repeat", "conflict"],
@@ -1464,6 +1512,7 @@ async function checkCaptures(page) {
       assert.equal(report.viewport_height - report.states.projects.windows.highlight_bottom, 10);
     }
     if (appearance === "light") {
+      await checkDaybreak(page);
       await checkFolio(page);
       await checkStudio(page);
     }

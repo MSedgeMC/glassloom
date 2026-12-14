@@ -2864,6 +2864,18 @@ A [37-step study](../evidence/interaction/studio/README.md) follows two editors,
 
 On Wayland, requesting activation after closing the source window lost the input serial. Sending the request while that surface is live restored automatic return to the desk under Sway's focus policy at 1× and 2×. Under the default policy, the compositor marked four destinations urgent per run and the harness granted focus. X11 needed no assistance. Mac and Windows each ran at 1×. The Mac host reduced transparency. File-backed saves, cross-app stacking, physical title-bar dismissal, spoken feedback and comparisons against native document scenes remain open.
 
+### Daybreak playback
+
+In the [Daybreak study](../evidence/interaction/daybreak/README.md), five paused positions move a mesh vertex and a sun on the same clock. At noon, Back starts a new track at the displayed position. Two steps return through the same middle frame to dawn. The recorder also checks a timed pause, resume, the final redraw and a reduced-motion jump.
+
+The first Linux replay found a strip along the right edge. Returning to the same coordinates changed 304 pixels at 1× and 1,824 at 2×. Of those, 304 and 1,216 respectively changed by more than 12 levels in at least one channel. The scaled sprite was sampling an adjacent atlas entry. Replicating one texel around the mesh and clipping it to the requested bounds removed the difference. All four Linux runs returned to identical sky pixels. The test includes both vertical edges. At five positions, the exposed mesh on Mac, Windows and the four Linux configurations differed from X11 at 1× by at most one channel level out of 255.
+
+The [SwiftUI comparison](../evidence/interaction/daybreak/mac/results.json) used the same Mac at 1× with Reduce Motion and Reduce Transparency. All five disk centers matched. The mean of the largest channel difference per exposed sky pixel ranged from 1.09 to 1.82 out of 255. The 95th percentile reached 7 at noon. A strip inside the label differed by 6.00 to 6.48 on average. Repeat with transparency enabled before calibrating the optical pass.
+
+An image refresh retains the coastline while waiting, after cancellation and after a decoding error. A successful request replaces the coast with peaks. The next request is superseded and its original deadline passes without replacing the peaks. The pointer then travels past the refresh threshold and retreats before release. Only the second pull completes. The comparison measures the progress bar separately from the landscape below the pointer.
+
+At both strength endpoints the same setting feeds the label and all 16 buttons. On Linux and Windows, at least 1,080 of 1,612 square points changed in every ordinary button region, including disabled Cancel. The prominent Reduce button kept its blue accent and changed by at most one channel level. Clear and Frost changed selection. None of the backdrop pixels to the right of the label changed.
+
 ### File operations in Folio
 
 The [Folio example](../crates/glassloom/examples/folio/scene.rs) uses the same launch controls and file operations for its sample picker and native dialogs. In [six recordings](../evidence/interaction/folio/README.md), the same 40 actions produced the same files on Mac, Windows, X11 and Wayland. Repeating the export left the first file unchanged. Renaming Plan to 2 and moving it to Archive preserved the bytes. A mixed selection left Recents untouched. Forgetting River removed only the shortcut. Pasting Ridge into a new draft and exporting the clipping reproduced its contents.

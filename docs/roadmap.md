@@ -1,9 +1,9 @@
 ## Where the project stands
 
 <!-- progress:start -->
-**[SwiftUI component parity](components.md)** · 0 of 134 verified on all three platforms. 109 partial and 25 planned.
+**[SwiftUI component parity](components.md)** · 0 of 134 verified on all three platforms. 115 partial and 19 planned.
 
-402 of 402 component–platform pairs still need verification (100.0% pending). 327 have evidence (81.3%), including 0 verified. 75 have no recorded comparison.
+402 of 402 component–platform pairs still need verification (100.0% pending). 345 have evidence (85.8%), including 0 verified. 57 have no recorded comparison.
 
 **1.0 must-haves** · 0 of 45 components verified on all three platforms. 135/135 pairs have evidence (100.0%). 135 pairs still need verification.
 
@@ -31,6 +31,7 @@ The Linux and Windows preview checks use software graphics. Physical GPU validat
 | Shared material calibration | The [workbench](integration.md#calibrate-a-shared-glass-profile) pairs SwiftUI and Metal recordings with a live [slider](integration.md#replay-slider-motion), [switch](integration.md#replay-switch-motion) or [striped toolbar](integration.md#measure-group-refraction). [Layers](integration.md#compare-overlapping-toolbars) uses the [paired profile](integration.md#tune-glass-by-appearance) on photographs and raster text. All [288 live crops](https://github.com/cloakyard/glassloom/blob/dev/evidence/linux/calibration/README.md#paired-layer-sweep) matched across X11 and Wayland. An independent [group shadow](https://github.com/cloakyard/glassloom/blob/dev/evidence/linux/calibration/README.md#group-shadow) reduced error below the outer arcs in all 18 matched photos. Some overlaps regressed. All three settings remain opt-in. | Run the [native layer sweep](integration.md#capture-a-native-layer-sweep) on a 2× Mac. Compare the default, paired and shadow-only profiles over text and photos, changing gaps and reversing paint order. Repeat the 1 pt sweep and [held switch measurements](https://github.com/cloakyard/glassloom/blob/dev/evidence/linux/calibration/README.md#switch-motion-playback) on native Metal, D3D11 and physical GPUs. Apply the [parity criteria](#the-parity-test) before changing defaults. |
 | First 0.1.x parity pass | Finish the must-have window → navigation → settings workflow. Mac, Linux X11 and Wayland, and Windows at 96 DPI matched the SwiftUI filter and keyboard routing after two window closes. Orca announced the Places list and Pine on X11 and Wayland. Orca announced the selected profile, the library after closing Settings and the restored query. [Compare native Wayland key delivery](research.md#orca-key-delivery-and-focus-after-settings) on a physical desktop with compositor support for accessibility. Record VoiceOver and Narrator. | Paired SwiftUI and Glassloom observations on each desktop, including the control that regains focus. Update the affected rows in the [component inventory](components.md). |
 | Next 0.1.x pass | The [linked controls](research.md#linked-range-controls) now cover interrupted edits and reverse drags at four software scales on X11 and Windows. Recheck slider and switch drag, interruption and final redraws on hardware. Repeat the [2× Wayland presentation trace](research.md#wayland-slider-presentation) on a physical display and test Windows display scaling and physical input. | Adapter, scale, input method, drag and release frames, and comparison with the native reference. Run the [performance measurements](#performance-before-release) separately. |
+| Animated glass backdrops | [Daybreak](research.md#daybreak-playback) exercises a moving mesh, a retained image and a shared material setting. Replay rapid reversals, refresh during scroll and reduced motion with a physical pointer. | Separate material response from the accent, mesh sampling errors and the time to present a new frame. Include a native capture with transparency enabled. |
 | GPUI 0.3 compatibility | Port the glass paint operation to the standalone upstream on an isolated branch. Start with scene order and the Metal and wgpu backdrop passes, then exercise the D3D11 implementation. [Port investigation](research.md#standalone-gpui-03) | Compare the moving backdrop to SwiftUI, replay focus on each platform and rerun the single-dependency package checks before changing release pins. |
 | Toward 1.0 | Work through the remaining must-have pairs in [workflow order](#component-priorities-for-10). Pick up good-to-have controls as their checks pass. Keep specialized components in the post-1.0 tier. | Promote a pair only when its [parity criteria](#the-parity-test) pass. Keep the [launch film](#launch-video) tied to demonstrated parity. |
 
@@ -188,6 +189,8 @@ A [follow-up on release](research.md#switch-release-and-final-pixels) brought me
 ### Background colors and gradients
 
 [Adaptive color and gradients](research.md#adaptive-color-and-gradients) covers sRGB swatches and six linear, radial and angular fills in both appearances. The Windows 96 DPI replay now includes the same six fills and three swatches. Compare gamut, half-opacity blends, angular seams at 1× and animated backgrounds on hardware. Measure the effect of a changing backdrop on the glass pass.
+
+[Daybreak](research.md#daybreak-playback) adds convex mesh fills, timed phases, interruptible keyframes, async images and pull-to-refresh. It checks the complete scene after a reversal, including the atlas edges. Compare curves and scheduling under hardware load, then exercise image providers, cancellation and scroll handoff.
 
 ### Bitmap images
 

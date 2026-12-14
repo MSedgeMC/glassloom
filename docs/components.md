@@ -2,15 +2,15 @@
 
 <!-- Generated from swiftui-components.json by scripts/progress.py --write. -->
 
-**0 of 134 verified on all three platforms. 109 partial and 25 planned.**
+**0 of 134 verified on all three platforms. 115 partial and 19 planned.**
 
-402 of 402 component–platform pairs still need verification (100.0% pending). 327 have evidence (81.3%), including 0 verified. 75 have no recorded comparison.
+402 of 402 component–platform pairs still need verification (100.0% pending). 345 have evidence (85.8%), including 0 verified. 57 have no recorded comparison.
 
 | Platform | Verified | Partial | Planned | Still to verify |
 | --- | ---: | ---: | ---: | ---: |
-| macOS | 0 | 109 | 25 | 134 |
-| Linux | 0 | 109 | 25 | 134 |
-| Windows | 0 | 109 | 25 | 134 |
+| macOS | 0 | 115 | 19 | 134 |
+| Linux | 0 | 115 | 19 | 134 |
+| Windows | 0 | 115 | 19 | 134 |
 
 Each target needs a separate check on each desktop OS. Partial results stay open. These counts measure verification coverage. The time needed varies by control and platform.
 
@@ -29,8 +29,8 @@ Must have covers the desktop workflows required for 1.0. Good to have can ship a
 | Priority | Components | Verified on all three | Pairs with evidence | Pairs still open |
 | --- | ---: | ---: | ---: | ---: |
 | Must have | 45 | 0 | 135/135 | 135 |
-| Good to have | 53 | 0 | 135/159 | 159 |
-| Post-1.0 | 36 | 0 | 57/108 | 108 |
+| Good to have | 53 | 0 | 141/159 | 159 |
+| Post-1.0 | 36 | 0 | 69/108 | 108 |
 
 ## Glass and grouping
 
@@ -154,7 +154,7 @@ Must have covers the desktop workflows required for 1.0. Good to have can ship a
 | [`ForEach`](https://developer.apple.com/documentation/swiftui/view-groupings) | Must have | `GlassListSection` | [Partial](../evidence/interaction/sidebar/results.json) | [Partial](../evidence/interaction/sidebar/linux/light/results.json) | [Partial](../evidence/interaction/sidebar/windows/light/results.json) | Check focused edits, selection deletion, transition timing and non-list identity. |
 | [`Group`](https://developer.apple.com/documentation/swiftui/view-groupings) | Must have | `GlassGroup` | [Partial](../evidence/interaction/forms/results.json) | [Partial](../evidence/interaction/forms/linux/light/results.json) | [Partial](../evidence/interaction/forms/windows/light/results.json) | Check conditional children, modifier order, identity and accessibility grouping. |
 | [`badge`](https://developer.apple.com/documentation/swiftui/lists) | Good to have | `GlassListRow` | [Partial](../evidence/interaction/sidebar/results.json) | [Partial](../evidence/interaction/sidebar/linux/light/results.json) | [Partial](../evidence/interaction/sidebar/windows/light/results.json) | Check text badges, tab placement, dynamic count updates and announcements. |
-| [`refreshable`](https://developer.apple.com/documentation/swiftui/lists) | Good to have | — | Planned | Planned | Planned | Compare pull threshold, progress, cancellation and completion. |
+| [`refreshable`](https://developer.apple.com/documentation/swiftui/lists) | Good to have | `GlassRefreshable` | [Partial](../evidence/interaction/daybreak/mac/results.json) | [Partial](../evidence/interaction/daybreak/linux/results.json) | [Partial](../evidence/interaction/daybreak/windows/results.json) | Pull to arm, retreat to cancel and release to refresh. Check scroll handoff, trackpads and assistive alternatives. |
 | [`swipeActions`](https://developer.apple.com/documentation/swiftui/lists) | Post-1.0 | — | Planned | Planned | Planned | Match edge actions, full swipe, cancellation and alternate keyboard actions. |
 | [`Table`](https://developer.apple.com/documentation/swiftui/tables) | Good to have | `GlassTable` | [Partial](../evidence/interaction/table/mac/light/gpui/results.json) | [Partial](../evidence/interaction/table/x11/1/results.json) | [Partial](../evidence/interaction/table/windows/light/results.json) | Check redraw after drops, screen reader speech across the viewport, column reordering and native drag timing. |
 | [`TableColumn`](https://developer.apple.com/documentation/swiftui/tables) | Good to have | `GlassTableColumn` | [Partial](../evidence/interaction/table/mac/light/gpui/results.json) | [Partial](../evidence/interaction/table/x11/1/results.json) | [Partial](../evidence/interaction/table/windows/light/results.json) | Compare header, sorting, widths, resizing, alignment and visibility. |
@@ -188,16 +188,16 @@ Must have covers the desktop workflows required for 1.0. Good to have can ship a
 | Apple API | Priority | Rust | macOS | Linux | Windows | Next comparison |
 | --- | --- | --- | --- | --- | --- | --- |
 | [`Image`](https://developer.apple.com/documentation/swiftui/images) | Must have | `GlassImage` | [Partial](../evidence/interaction/images/results.json) | [Partial](../evidence/interaction/images/linux/light/results.json) | [Partial](../evidence/interaction/images/windows/light/results.json) | Check symbols, cap insets, tiling, interpolation, named assets and accessible labels. Check fractional Windows display scales. |
-| [`AsyncImage`](https://developer.apple.com/documentation/swiftui/images) | Good to have | — | Planned | Planned | Planned | Match loading, failure, cancellation, replacement and transition behavior. |
+| [`AsyncImage`](https://developer.apple.com/documentation/swiftui/images) | Good to have | `GlassAsyncImage` | [Partial](../evidence/interaction/daybreak/mac/results.json) | [Partial](../evidence/interaction/daybreak/linux/results.json) | [Partial](../evidence/interaction/daybreak/windows/results.json) | Keep a loaded image through error and cancellation. Check replacement, transitions, caching and network failures. |
 | [`Canvas`](https://developer.apple.com/documentation/swiftui/drawing-and-graphics) | Good to have | `GlassCanvas` | [Partial](../evidence/interaction/paths/results.json) | [Partial](../evidence/interaction/paths/linux/light/results.json) | [Partial](../evidence/interaction/paths/windows/light/results.json) | Compare symbols, blend modes, nonrectangular clips, transforms and accessibility. |
-| [`TimelineView`](https://developer.apple.com/documentation/swiftui/drawing-and-graphics) | Post-1.0 | — | Planned | Planned | Planned | Match update schedules, pauses and reduced cadence. |
-| [`PhaseAnimator`](https://developer.apple.com/documentation/swiftui/animations) | Post-1.0 | — | Planned | Planned | Planned | Verify phase progression, triggers, interruption and reduced motion. |
-| [`KeyframeAnimator`](https://developer.apple.com/documentation/swiftui/animations) | Post-1.0 | — | Planned | Planned | Planned | Check duration, timing curves and retargeting of independent tracks. |
+| [`TimelineView`](https://developer.apple.com/documentation/swiftui/drawing-and-graphics) | Post-1.0 | `GlassTimelineView` | [Partial](../evidence/interaction/daybreak/mac/results.json) | [Partial](../evidence/interaction/daybreak/linux/results.json) | [Partial](../evidence/interaction/daybreak/windows/results.json) | Sample a periodic timeline, pause and resume to its final frame. Check clock changes, long idle periods and hardware cadence. |
+| [`PhaseAnimator`](https://developer.apple.com/documentation/swiftui/animations) | Post-1.0 | `GlassPhaseAnimator` | [Partial](../evidence/interaction/daybreak/mac/results.json) | [Partial](../evidence/interaction/daybreak/linux/results.json) | [Partial](../evidence/interaction/daybreak/windows/results.json) | Share elapsed time between three phase labels and a moving background. Compare repeats, interruption and Reduce Motion. |
+| [`KeyframeAnimator`](https://developer.apple.com/documentation/swiftui/animations) | Post-1.0 | `GlassKeyframeAnimator` | [Partial](../evidence/interaction/daybreak/mac/results.json) | [Partial](../evidence/interaction/daybreak/linux/results.json) | [Partial](../evidence/interaction/daybreak/windows/results.json) | Retarget four synchronized values without a positional jump. Compare independent curves, velocity and interruptions. |
 | [`Color`](https://developer.apple.com/documentation/swiftui/drawing-and-graphics) | Must have | `GlassColor` | [Partial](../evidence/interaction/gradients/results.json) | [Partial](../evidence/interaction/gradients/linux/light/results.json) | [Partial](../evidence/interaction/gradients/windows/light/results.json) | Compare wide gamut, system colors, contrast changes and translucent blending over glass. |
 | [`LinearGradient`](https://developer.apple.com/documentation/swiftui/drawing-and-graphics) | Good to have | `GlassGradient::linear` | [Partial](../evidence/interaction/gradients/results.json) | [Partial](../evidence/interaction/gradients/linux/light/results.json) | [Partial](../evidence/interaction/gradients/windows/light/results.json) | Check repeated stops, alternate interpolation spaces, dynamic updates and compositing over glass. |
 | [`RadialGradient`](https://developer.apple.com/documentation/swiftui/drawing-and-graphics) | Good to have | `GlassGradient::radial` | [Partial](../evidence/interaction/gradients/results.json) | [Partial](../evidence/interaction/gradients/linux/light/results.json) | [Partial](../evidence/interaction/gradients/windows/light/results.json) | Compare animated centers, reversed radii and clipped or transformed gradients. |
 | [`AngularGradient`](https://developer.apple.com/documentation/swiftui/drawing-and-graphics) | Post-1.0 | `GlassGradient::angular` | [Partial](../evidence/interaction/gradients/results.json) | [Partial](../evidence/interaction/gradients/linux/light/results.json) | [Partial](../evidence/interaction/gradients/windows/light/results.json) | Resolve single-pixel seam differences at 1× and compare multiple turns and animated angles. |
-| [`MeshGradient`](https://developer.apple.com/documentation/swiftui/drawing-and-graphics) | Post-1.0 | — | Planned | Planned | Planned | Match moving control points, edge colors and interpolation. |
+| [`MeshGradient`](https://developer.apple.com/documentation/swiftui/drawing-and-graphics) | Post-1.0 | `GlassMeshGradient` | [Partial](../evidence/interaction/daybreak/mac/results.json) | [Partial](../evidence/interaction/daybreak/linux/results.json) | [Partial](../evidence/interaction/daybreak/windows/results.json) | Move the interior of a convex mesh and check seams and edge colors. Compare native curved patches, transparency and dark appearance. |
 
 ## Shapes and masks
 

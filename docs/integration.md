@@ -628,6 +628,45 @@ Stops are sorted and clamped to 0–1. A single color fills the frame. Empty sto
 
 Run the [glass backdrop example](../crates/glassloom/examples/gradients.rs) with `cargo run --locked -p glassloom --example gradients` on Mac or `cargo run --locked --manifest-path ports/linux/Cargo.toml --example gradients` on Linux. Press C to cycle through the fills. Append `-- --study` to see the [SwiftUI comparison](research.md#adaptive-color-and-gradients).
 
+### Animate a mesh behind a control
+
+The [Daybreak example](../crates/glassloom/examples/daybreak/scene.rs) combines a sky, a moving sun and an image with a transparent background. A `GlassSurface` sits above the scenery. Its phase label and the glass buttons read the same strength. Use Clear and Frost to compare both ends of the range.
+
+```rust
+use glassloom::{GlassColor, GlassMeshGradient, gpui::point};
+
+let sky = GlassMeshGradient::new(2, 2, [
+    (point(0., 0.), GlassColor::rgb(0x192955)),
+    (point(1., 0.), GlassColor::rgb(0x3979a3)),
+    (point(0., 1.), GlassColor::rgb(0xff907a)),
+    (point(1., 1.), GlassColor::rgb(0xffda8c)),
+]).expect("convex mesh").max_raster_edge(256);
+```
+
+Supply points in row order. Keep the outer edges on the unit square. With three or more rows and columns you can move the interior points. The constructor rejects folded cells. The optional raster limit trades detail for less CPU work while moving. A repeated border keeps magnified pixels from picking up another image in the GPU atlas.
+
+### Play and interrupt a timeline
+
+Keep one clock in view state. Start it in an action with `clock.play(Instant::now())` and notify the view. Call `clock.tick(reduce, window, cx)` once per render. Sample every track with that frame’s `elapsed` time.
+
+```rust
+use glassloom::{GlassInterpolation::Smooth, GlassKeyframeAnimator,
+    GlassPhaseAnimator, GlassTimelineView};
+use std::time::Duration;
+
+let half = Duration::from_millis(600);
+let path = GlassKeyframeAnimator::new([112., 158.])
+    .then([352., 80.], half, Smooth)
+    .then([592., 158.], half, Smooth);
+let phases = GlassPhaseAnimator::new("Rising", half).then("Setting", half);
+let mut clock = GlassTimelineView::new(path.duration());
+clock.set_interval(Some(Duration::from_millis(50)));
+```
+
+The clock skips missed ticks. Pausing stores the elapsed time. Seeking while paused lets people inspect intermediate frames even with Reduce Motion. Automatic playback settles at the last frame when motion is reduced. For a reversal use `path.retarget(frame.elapsed, destination, duration, Smooth)`. Start the returned track at zero with its own duration. Its first value is the previous position. The new easing curve starts at zero velocity.
+
+[Compare Daybreak frames](research.md#daybreak-playback) for the paused position, reversal and final redraw.
+
 ## Draw a bitmap behind glass
 
 Prepare a `GlassImage` in your view state from decoded, tightly packed sRGB RGBA bytes with straight alpha. Supply the asset’s pixel dimensions and its pixels per logical point. The constructor returns `None` for an invalid scale, empty dimensions or a byte count that disagrees with the dimensions. This example takes a 64 × 40 source at 2×, with an intrinsic size of 32 × 20 pt.
@@ -659,6 +698,25 @@ To give people control over the glass, pass a value from your appearance setting
 To compare sizes on the same backdrop, run `cargo run --locked -p glassloom --example images -- --clear-chart` on Mac. On Linux use `cargo run --locked --manifest-path ports/linux/Cargo.toml --example images -- --clear-chart`. Press C to cycle through the bare chart, Clear, quarter strength, Regular, Frosted and back to Clear. [Clear capsule size study](research.md#clear-refraction-across-capsule-sizes)
 
 On Linux CPU adapters, a window whose first glass frame contains only ordinary active surfaces automatically uses a smaller pipeline. The [standalone shader](research.md#immediate-menu-opening-during-shader-preparation) comes from the shared WGSL. Changes to strength, highlight, halo, rim width and saturation reuse the same pipeline. A later button, group or inactive surface can require the general shader on first use. To measure the first draw on your Linux setup, run `./scripts/compare-linux --images --clear-chart --first-draw` with the repository’s software Vulkan fixture. [Native and Linux timings](research.md#first-clear-draw-on-software-vulkan)
+
+### Load and refresh an image
+
+Create `cx.new(|_| GlassAsyncImage::default())` once. Render the entity to fit the image in its parent, or observe it and read `phase()`, `image()` and `error()` to show your own states.
+
+```rust
+artwork.update(cx, |image, cx| {
+    image.load(async move {
+        let bytes = std::fs::read(path)?;
+        GlassImageData::from_encoded(&bytes, 1.)
+    }, cx);
+});
+```
+
+The future runs on the background executor. Encoded input uses the image formats enabled in the application and accepts the first frame up to 4096 pixels on each axis. For generated content use `GlassImageData::from_rgba8`. Keep network policy, timeouts and source caching in the app.
+
+- Use `load` to replace the current request and clear the previous image. An obsolete result cannot overwrite the new one.
+- Use `refresh` to keep the last good image visible. It returns false while busy. Failure and cancellation leave that image intact.
+- Wrap the viewport with `GlassRefreshable::new(id, content, refresh)`. The content closure receives pull progress from zero to one. Enable the gesture only at the top of the scroll range while idle. Releasing below the 64-point default threshold or outside the viewport cancels. Route an accessible button to the same action.
 
 ## Draw a path in a canvas
 
