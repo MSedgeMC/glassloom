@@ -2,15 +2,15 @@
 
 <!-- Generated from swiftui-components.json by scripts/progress.py --write. -->
 
-**0 of 134 verified on all three platforms. 84 partial and 50 planned.**
+**0 of 134 verified on all three platforms. 87 partial and 47 planned.**
 
-402 of 402 component–platform pairs still need verification (100.0% pending). 252 have evidence (62.7%), including 0 verified. 150 have no recorded comparison.
+402 of 402 component–platform pairs still need verification (100.0% pending). 261 have evidence (64.9%), including 0 verified. 141 have no recorded comparison.
 
 | Platform | Verified | Partial | Planned | Still to verify |
 | --- | ---: | ---: | ---: | ---: |
-| macOS | 0 | 84 | 50 | 134 |
-| Linux | 0 | 84 | 50 | 134 |
-| Windows | 0 | 84 | 50 | 134 |
+| macOS | 0 | 87 | 47 | 134 |
+| Linux | 0 | 87 | 47 | 134 |
+| Windows | 0 | 87 | 47 | 134 |
 
 Each target needs a separate check on each desktop OS. Partial results stay open. These counts measure verification coverage. The time needed varies by control and platform.
 
@@ -29,7 +29,7 @@ Must have covers the desktop workflows required for 1.0. Good to have can ship a
 | Priority | Components | Verified on all three | Pairs with evidence | Pairs still open |
 | --- | ---: | ---: | ---: | ---: |
 | Must have | 45 | 0 | 135/135 | 135 |
-| Good to have | 53 | 0 | 99/159 | 159 |
+| Good to have | 53 | 0 | 108/159 | 159 |
 | Post-1.0 | 36 | 0 | 18/108 | 108 |
 
 ## Glass and grouping
@@ -110,7 +110,7 @@ Must have covers the desktop workflows required for 1.0. Good to have can ship a
 | [`Tab`](https://developer.apple.com/documentation/swiftui/navigation) | Must have | `GlassTab` | [Partial](../evidence/interaction/navigation/results.json) | [Partial](../evidence/interaction/navigation/linux/light/results.json) | [Partial](../evidence/interaction/navigation/windows/light/results.json) | Check badges, roles, custom labels, focus and accessible selection. |
 | [`tabViewBottomAccessory`](https://developer.apple.com/documentation/swiftui/navigation) | Post-1.0 | — | Planned | Planned | Planned | Verify expanded and inline accessory placement when a tab bar minimizes. |
 | [`TabSection`](https://developer.apple.com/documentation/swiftui/navigation) | Post-1.0 | — | Planned | Planned | Planned | Compare tab grouping, headers, visibility and reordering. |
-| [`inspector`](https://developer.apple.com/documentation/swiftui/navigation) | Good to have | — | Planned | Planned | Planned | Compare trailing detail presentation, resizing, dismissal and focus return. |
+| [`inspector`](https://developer.apple.com/documentation/swiftui/navigation) | Good to have | `GlassInspector` | [Partial](../evidence/interaction/scroll-bars/mac/results.json) | [Partial](../evidence/interaction/scroll-bars/linux/results.json) | [Partial](../evidence/interaction/scroll-bars/windows/results.json) | Compared the trailing width, mirrored drags and keyboard focus return on Linux. Compare native resize, focus and compact presentation. |
 | [`searchable`](https://developer.apple.com/documentation/swiftui/search) | Must have | `GlassSearch` | [Partial](../evidence/interaction/adaptive-toolbar/search/composition/mac/light/composition/tree.json) | [Partial](../evidence/interaction/adaptive-toolbar/search/composition/wayland/light/1/tree.json) | [Partial](../evidence/interaction/adaptive-toolbar/search/windows/light/search/tree.json) | Measured focus through overflow, composition on Mac and Wayland and X11 Pinyin candidate placement during resizing. Compare Windows composition, continuous resizing, native placement, tokens and submit counts. |
 | [`searchSuggestions`](https://developer.apple.com/documentation/swiftui/search) | Good to have | `GlassSearch::suggestions` | [Partial](../evidence/interaction/adaptive-toolbar/search/mac/light/search/tree.json) | [Partial](../evidence/interaction/adaptive-toolbar/search/speech/wayland-2/results.json) | [Partial](../evidence/interaction/adaptive-toolbar/search/windows/light/search/tree.json) | Tested scrolling, keyboard, pointer and accessibility activation, plus Orca speech. Compare custom rows, VoiceOver and Narrator. |
 | [`searchScopes`](https://developer.apple.com/documentation/swiftui/search) | Good to have | `GlassSearch::scopes` | [Partial](../evidence/interaction/adaptive-toolbar/search/mac/light/search/tree.json) | [Partial](../evidence/interaction/adaptive-toolbar/search/speech/x11-2/results.json) | [Partial](../evidence/interaction/adaptive-toolbar/search/windows/light/search/tree.json) | Tested keyboard cycling, radio actions and Orca speech. Resolve native highlight differences and compare VoiceOver and Narrator. |
@@ -126,8 +126,8 @@ Must have covers the desktop workflows required for 1.0. Good to have can ship a
 | [`ToolbarTitleMenu`](https://developer.apple.com/documentation/swiftui/toolbars) | Post-1.0 | — | Planned | Planned | Planned | Compare title activation, menu alignment and dismissal. |
 | [`ToolbarOverflowMenu`](https://developer.apple.com/documentation/swiftui/toolbars) | Good to have | `GlassAdaptiveToolbar, GlassMenu` | [Partial](../evidence/interaction/adaptive-toolbar/mac/results.json) | [Partial](../evidence/interaction/adaptive-toolbar/linux/results.json) | [Partial](../evidence/interaction/adaptive-toolbar/windows/results.json) | Checked translated submenus and Tab travel between search and More. Compare custom menu content, VoiceOver and Narrator. |
 | [`DefaultToolbarItem`](https://developer.apple.com/documentation/swiftui/toolbars) | Post-1.0 | — | Planned | Planned | Planned | Check placement, removal and replacement of system-provided items. |
-| [`safeAreaBar`](https://developer.apple.com/documentation/swiftui/layout-adjustments) | Good to have | — | Planned | Planned | Planned | Compare content insets, edge backgrounds and scroll overlap. |
-| [`scrollEdgeEffectStyle`](https://developer.apple.com/documentation/swiftui/scroll-views) | Good to have | — | Planned | Planned | Planned | Match soft, hard and hidden edge treatments as content moves under chrome. |
+| [`safeAreaBar`](https://developer.apple.com/documentation/swiftui/layout-adjustments) | Good to have | `GlassSafeAreaBar` | [Partial](../evidence/interaction/scroll-bars/mac/results.json) | [Partial](../evidence/interaction/scroll-bars/linux/results.json) | [Partial](../evidence/interaction/scroll-bars/windows/results.json) | Measured vertical insets and anchors on all three desktops. Compare horizontal safe areas, changing bar heights and nested scrolling. |
+| [`scrollEdgeEffectStyle`](https://developer.apple.com/documentation/swiftui/scroll-views) | Good to have | `GlassScrollEdgeStyle` | [Partial](../evidence/interaction/scroll-bars/mac/results.json) | [Partial](../evidence/interaction/scroll-bars/linux/results.json) | [Partial](../evidence/interaction/scroll-bars/windows/results.json) | Compared reduced transparency on Mac. Measure the regular soft and hard profiles, movement and direction changes against SwiftUI. |
 
 ## Presentations and files
 
