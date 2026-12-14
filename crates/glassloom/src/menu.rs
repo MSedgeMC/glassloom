@@ -674,6 +674,9 @@ impl RenderOnce for GlassMenu {
                 .flex_none()
                 .w(width)
                 .h(trigger_height)
+                // The toolbar clips its leading slot. Reserve space for
+                // the ring outside the title on all four sides.
+                .when(self.title, |el| el.m(px(4.)))
                 .rounded(if self.title { px(16.) } else { px(6.) })
                 .map(|el| {
                     if self.title {

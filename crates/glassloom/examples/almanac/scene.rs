@@ -43,7 +43,7 @@ impl Almanac {
             limited: false,
             strength: 0.5,
             title,
-            help: GlassPopover::new(size(px(306.), px(202.))).label("Calendar help"),
+            help: GlassPopover::new(size(px(306.), px(222.))).label("Calendar help"),
             opener: cx.focus_handle().tab_stop(true),
             done: cx.focus_handle().tab_stop(true),
         }
@@ -208,7 +208,7 @@ impl Render for Almanac {
                 div().size_full().flex().flex_col().p(px(18.)).justify_between()
                     .child(GlassText::new("title","Plan your visit"))
                     .child(GlassText::new("copy","Choose one arrival and any number of sessions. Faded dates are unavailable."))
-                    .child(GlassText::new("keys","Use arrows to move and Space to select. Page Up and Page Down change months."))
+                    .child(GlassText::new("keys","Move with arrows. Press Space to select. Page Up and Page Down change months."))
                     .child(GlassButton::new("done","Done",move |w,cx|close.dismiss(w,cx))
                         .track_focus(&self.done).strength(strength))
             }))
