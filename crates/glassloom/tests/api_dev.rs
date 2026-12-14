@@ -744,3 +744,44 @@ fn calendar_round_trips_a_full_gregorian_cycle_and_checks_the_endpoints() {
         GlassDate::new(2023, 2, 28)
     );
 }
+
+#[test]
+fn measure_a_custom_tab_bar_without_constructing_its_views() {
+    use glassloom::{
+        GlassTab,
+        GlassTabAccessoryPlacement::*,
+        GlassTabBarMetrics, GlassTabSection, GlassTabView,
+        gpui::{Div, px},
+    };
+    let tabs = |visible| {
+        GlassTabView::new("tabs", 7usize, |_, _, _| unreachable!())
+            .section(
+                GlassTabSection::new("Library")
+                    .visible(visible)
+                    .tab(GlassTab::new(7, "Saved", || -> Div { unreachable!() })),
+            )
+            .bar_metrics(GlassTabBarMetrics {
+                tab_height: px(38.),
+                header_height: px(24.),
+                accessory_height: px(47.),
+                padding: px(5.),
+                content_gap: px(9.),
+                ..Default::default()
+            })
+    };
+    let with_player =
+        |visible| GlassTabView::bottom_accessory(tabs(visible), |_| -> Div { unreachable!() });
+    let bar = with_player(true);
+    let expanded = bar.bar_layout().unwrap();
+    assert_eq!(expanded.accessory, Some(Expanded));
+    assert_eq!(expanded.height, px(119.));
+    assert_eq!(expanded.content_inset, px(128.));
+    let compact = bar.minimized(true).bar_layout().unwrap();
+    assert_eq!(compact.accessory, Some(Inline));
+    assert_eq!(compact.header_height, px(0.));
+    assert_eq!(compact.content_inset, px(57.));
+    let accessory = with_player(false).minimized(true).bar_layout().unwrap();
+    assert_eq!(accessory.accessory, Some(Expanded));
+    assert_eq!(accessory.height, px(57.));
+    assert_eq!(tabs(false).bar_layout().unwrap().content_inset, px(0.));
+}

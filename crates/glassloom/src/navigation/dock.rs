@@ -55,6 +55,7 @@ pub(super) struct Dock {
     accessory: Option<Accessory>,
     focus: Option<FocusHandle>,
     minimized: bool,
+    metrics: GlassTabBarMetrics,
     strength: f32,
     opaque: bool,
 }
@@ -66,6 +67,7 @@ impl Default for Dock {
             accessory: None,
             focus: None,
             minimized: false,
+            metrics: GlassTabBarMetrics::default(),
             strength: 0.5,
             opaque: false,
         }
@@ -119,6 +121,56 @@ impl<K: Eq + Clone + Into<ElementId> + 'static> GlassTabView<K> {
         self
     }
 
+    /// Tune the bar without changing the selected key or rebuilding the accessory.
+    /// Nonfinite inputs use the default. Row and header heights are at least
+    /// 22 and 16 pt respectively to keep room for the built-in labels.
+    pub fn bar_metrics(mut self, metrics: GlassTabBarMetrics) -> Self {
+        self.dock.get_or_insert_default().metrics = metrics.resolved();
+        self
+    }
+
+    /// Inspect the exact bottom inset without building destinations or the
+    /// accessory. A flat tab view has no bottom bar and returns None.
+    pub fn bar_layout(&self) -> Option<GlassTabBarLayout> {
+        use GlassTabAccessoryPlacement::*;
+        let dock = self.dock.as_ref()?;
+        let m = dock.metrics;
+        let empty = self.tabs.is_empty();
+        let header_height = if dock.minimized || dock.sections.is_empty() {
+            px(0.)
+        } else {
+            m.header_height
+        };
+        let accessory = dock.accessory.as_ref().map(|_| {
+            if dock.minimized && !empty {
+                Inline
+            } else {
+                Expanded
+            }
+        });
+        let mut height = px(0.);
+        if !empty {
+            height += m.tab_height + header_height;
+        }
+        if accessory == Some(Expanded) {
+            height += m.accessory_height;
+        }
+        let visible = !empty || accessory.is_some();
+        if visible {
+            height += m.padding * 2.;
+        }
+        Some(GlassTabBarLayout {
+            height,
+            content_inset: if visible {
+                height + m.content_gap
+            } else {
+                px(0.)
+            },
+            header_height,
+            accessory,
+        })
+    }
+
     /// One shared surface behind the tabs, headers and accessory.
     pub fn strength(mut self, strength: f32) -> Self {
         self.dock.get_or_insert_default().strength = strength;
@@ -155,7 +207,9 @@ impl<K: Eq + Clone + Into<ElementId> + 'static> GlassTabView<K> {
 
     pub(super) fn render_dock(mut self, w: &mut Window, cx: &mut App) -> impl IntoElement + use<K> {
         let selected = self.visible_selection().cloned();
+        let layout = self.bar_layout().unwrap();
         let dock = self.dock.take().unwrap();
+        let m = dock.metrics;
         let handle = dock
             .focus
             .unwrap_or_else(|| {
@@ -165,7 +219,7 @@ impl<K: Eq + Clone + Into<ElementId> + 'static> GlassTabView<K> {
             })
             .tab_stop(true);
         let active = handle.is_focused(w);
-        let (surface, ink) = GlassSurface::at_strength(dock.strength, px(16.))
+        let (surface, ink) = GlassSurface::at_strength(dock.strength, m.radius)
             .opaque(dock.opaque)
             .with_adaptive_foreground(w);
         let keys: Vec<K> = self.tabs.iter().map(|t| t.key.clone()).collect();
@@ -173,28 +227,23 @@ impl<K: Eq + Clone + Into<ElementId> + 'static> GlassTabView<K> {
             .iter()
             .position(|k| Some(k) == selected.as_ref())
             .unwrap_or_default();
-        let labels = !dock.minimized && !dock.sections.is_empty();
         let tabs_h = if keys.is_empty() {
-            0.
-        } else if labels {
-            54.
+            px(0.)
         } else {
-            32.
+            m.tab_height + layout.header_height
         };
-        let above = dock.accessory.is_some() && (!dock.minimized || keys.is_empty());
-        let height = 12. + tabs_h + if above { 40. } else { 0. };
         let mut body = div()
             .absolute()
             .top_0()
             .left_0()
             .right_0()
-            .bottom(px(height + 8.))
+            .bottom(layout.content_inset)
             .overflow_hidden();
         let mut strip = div()
             .flex()
             .w_full()
-            .h(px(tabs_h))
-            .gap(px(8.))
+            .h(tabs_h)
+            .gap(m.section_gap)
             .items_center();
         let mut tabs = self.tabs.into_iter().enumerate().peekable();
         while let Some((start, _)) = tabs.peek() {
@@ -219,13 +268,13 @@ impl<K: Eq + Clone + Into<ElementId> + 'static> GlassTabView<K> {
                 .flex_1()
                 .min_w(px(0.))
                 .h_full();
-            if labels {
+            if layout.header_height > px(0.) {
                 group = group.child(
                     div()
                         .w_full()
-                        .h(px(22.))
+                        .h(layout.header_height)
                         .text_size(px(11.))
-                        .line_height(px(20.))
+                        .line_height(layout.header_height - px(2.))
                         .text_center()
                         .overflow_hidden()
                         .opacity(0.8)
@@ -249,9 +298,9 @@ impl<K: Eq + Clone + Into<ElementId> + 'static> GlassTabView<K> {
                 .relative()
                 .flex()
                 .w_full()
-                .h(px(32.))
-                .gap(px(3.))
-                .rounded(px(11.))
+                .h(m.tab_height)
+                .gap(m.tab_gap)
+                .rounded(m.section_radius)
                 .bg(rgba(0x76839820));
             while let Some((index, tab)) = tabs.next_if(|(i, _)| *i < end) {
                 let chosen = index == current;
@@ -269,8 +318,8 @@ impl<K: Eq + Clone + Into<ElementId> + 'static> GlassTabView<K> {
                     .h_full()
                     .text_center()
                     .text_size(px(13.))
-                    .line_height(px(28.))
-                    .rounded(px(10.))
+                    .line_height(m.tab_height - px(4.))
+                    .rounded(m.selection_radius)
                     .border(px(2.))
                     .border_color(if active && chosen {
                         rgb(0xb9e7ff)
@@ -334,17 +383,17 @@ impl<K: Eq + Clone + Into<ElementId> + 'static> GlassTabView<K> {
             .flex_col()
             .flex_none()
             .w_full()
-            .h(px(height))
-            .p(px(6.))
-            .rounded(px(16.))
+            .h(layout.height)
+            .p(m.padding)
+            .rounded(m.radius)
             .text_color(ink)
             .child(surface);
         if let Some(build) = dock.accessory {
-            if above {
+            if layout.accessory == Some(GlassTabAccessoryPlacement::Expanded) {
                 panel = panel.child(
                     div()
                         .w_full()
-                        .h(px(40.))
+                        .h(m.accessory_height)
                         .child(build(GlassTabAccessoryPlacement::Expanded)),
                 );
             } else {

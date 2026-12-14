@@ -6,7 +6,9 @@ use gpui::{
 };
 use std::rc::Rc;
 mod dock;
+mod metrics;
 pub use dock::{GlassTabAccessoryPlacement, GlassTabSection};
+pub use metrics::{GlassTabBarLayout, GlassTabBarMetrics};
 
 /// A typed path above an implicit root. Repeated destinations are valid.
 #[derive(Clone, Debug, PartialEq, Eq)]
