@@ -775,6 +775,38 @@ async function checkWindowActions(page, id, pairs) {
   }
 }
 
+async function checkAlmanac(page) {
+  await checkWindowActions(page, "#almanac", [
+    ["reset", "desktop"], ["winter", "browse"], ["return", "leap"], ["leave", "reenter"],
+    ["back", "earlier"], ["first", "commit"], ["remove", "add"], ["session", "retained"],
+    ["week", "mirror"], ["mirrored", "toggle"], ["toggle", "narrow"], ["clear", "frost"],
+    ["help", "dismiss"], ["keyboard", "outside"], ["find", "spring"], ["today", "pickToday"],
+  ]);
+  const reference = page.locator("#almanac .native-study");
+  await reference.locator("summary").click();
+  const crops = await reference.locator("svg:visible image").evaluateAll(nodes =>
+    Promise.all(nodes.map(async node => {
+      const img = new Image();
+      img.src = node.getAttribute("href");
+      await img.decode();
+      return [img.naturalWidth, img.naturalHeight, node.ownerSVGElement.getAttribute("viewBox")];
+    })));
+  assert.deepEqual(crops, Array.from({ length: 18 }, (_, i) =>
+    i % 3 ? [688, 516, "24 120 308 328"] : [308, 328, "0 0 308 328"]));
+  await reference.locator("summary").click();
+  const report = await (await page.request.get("/source/almanac-linux.txt")).json();
+  for (const display of ["wayland", "x11"]) {
+    for (const scale of [1, 2]) {
+      const run = report[display + "/" + scale];
+      assert.equal(run.focus.reenter, "February 29, 2024");
+      assert.equal(run.focus.dismiss, "Calendar help");
+      assert.deepEqual(run.visibleDates.smallLeap.arrival, ["2024-02-29"]);
+      assert.deepEqual(run.visibleDates.expand, run.visibleDates.smallRemove);
+      assert.deepEqual(run.visibleDates.expand.sessions, ["2024-02-21"]);
+    }
+  }
+}
+
 async function checkDaybreak(page) {
   await checkWindowActions(page, "#daybreak", [
     ["dawn", "dusk"], ["rising", "noon"], ["reverse", "midway"],
@@ -1512,6 +1544,7 @@ async function checkCaptures(page) {
       assert.equal(report.viewport_height - report.states.projects.windows.highlight_bottom, 10);
     }
     if (appearance === "light") {
+      await checkAlmanac(page);
       await checkDaybreak(page);
       await checkFolio(page);
       await checkStudio(page);
