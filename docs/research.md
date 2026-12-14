@@ -2864,6 +2864,14 @@ A [37-step study](../evidence/interaction/studio/README.md) follows two editors,
 
 On Wayland, requesting activation after closing the source window lost the input serial. Sending the request while that surface is live restored automatic return to the desk under Sway's focus policy at 1× and 2×. Under the default policy, the compositor marked four destinations urgent per run and the harness granted focus. X11 needed no assistance. Mac and Windows each ran at 1×. The Mac host reduced transparency. File-backed saves, cross-app stacking, physical title-bar dismissal, spoken feedback and comparisons against native document scenes remain open.
 
+### Calendar selection in Almanac
+
+The [Almanac study](../evidence/interaction/almanac/README.md) follows one arrival and a set of sessions through leap day. Changing months moves focus without committing a selection. A restricted range, reversed columns and a switch to a smaller layout exercise the same two picker instances. The Help popover and title menu use the same strength setting as the calendars.
+
+The [Mac comparison](../evidence/interaction/almanac/mac/results.json) placed SwiftUI and Glassloom in matching 308 × 328 pt slots. SwiftUI centered a much smaller calendar inside the slot. The Desktop layout follows its 18 pt week spacing. Across six selections the measured centers differed by at most 0.38 pt horizontally and 0.17 pt vertically. SwiftUI painted a gray selection and Glassloom used a blue accent. The 1× Mac had Reduce Motion and Reduce Transparency enabled.
+
+[Windows](../evidence/interaction/almanac/windows/results.json) ran at 96 DPI. [X11 and Wayland](../evidence/interaction/almanac/linux/results.json) ran at 1× and 2×. All six runs checked 60 visible states. The 240 Linux accessibility trees also track focus and the named days, including disabled dates. Native input behavior, speech, multiple selection on iOS and other calendar systems remain open.
+
 ### Daybreak playback
 
 In the [Daybreak study](../evidence/interaction/daybreak/README.md), five paused positions move a mesh vertex and a sun on the same clock. At noon, Back starts a new track at the displayed position. Two steps return through the same middle frame to dawn. The recorder also checks a timed pause, resume, the final redraw and a reduced-motion jump.

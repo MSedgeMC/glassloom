@@ -2,15 +2,15 @@
 
 <!-- Generated from swiftui-components.json by scripts/progress.py --write. -->
 
-**0 of 134 verified on all three platforms. 115 partial and 19 planned.**
+**0 of 134 verified on all three platforms. 119 partial and 15 planned.**
 
-402 of 402 component–platform pairs still need verification (100.0% pending). 345 have evidence (85.8%), including 0 verified. 57 have no recorded comparison.
+402 of 402 component–platform pairs still need verification (100.0% pending). 357 have evidence (88.8%), including 0 verified. 45 have no recorded comparison.
 
 | Platform | Verified | Partial | Planned | Still to verify |
 | --- | ---: | ---: | ---: | ---: |
-| macOS | 0 | 115 | 19 | 134 |
-| Linux | 0 | 115 | 19 | 134 |
-| Windows | 0 | 115 | 19 | 134 |
+| macOS | 0 | 119 | 15 | 134 |
+| Linux | 0 | 119 | 15 | 134 |
+| Windows | 0 | 119 | 15 | 134 |
 
 Each target needs a separate check on each desktop OS. Partial results stay open. These counts measure verification coverage. The time needed varies by control and platform.
 
@@ -29,8 +29,8 @@ Must have covers the desktop workflows required for 1.0. Good to have can ship a
 | Priority | Components | Verified on all three | Pairs with evidence | Pairs still open |
 | --- | ---: | ---: | ---: | ---: |
 | Must have | 45 | 0 | 135/135 | 135 |
-| Good to have | 53 | 0 | 141/159 | 159 |
-| Post-1.0 | 36 | 0 | 69/108 | 108 |
+| Good to have | 53 | 0 | 144/159 | 159 |
+| Post-1.0 | 36 | 0 | 78/108 | 108 |
 
 ## Glass and grouping
 
@@ -53,7 +53,7 @@ Must have covers the desktop workflows required for 1.0. Good to have can ship a
 | [`Link`](https://developer.apple.com/documentation/swiftui/controls-and-indicators) | Must have | `GlassLink` | [Partial](../evidence/interaction/links/results.json) | [Partial](../evidence/interaction/links/linux/light/results.json) | [Partial](../evidence/interaction/links/windows/light/results.json) | Match URL activation, keyboard navigation, hover and disabled behavior. |
 | [`SharePreview`](https://developer.apple.com/documentation/swiftui/controls-and-indicators) | Good to have | — | Planned | Planned | Planned | Match preview title, image, icon and fallback for shared items. |
 | [`ShareLink`](https://developer.apple.com/documentation/swiftui/controls-and-indicators) | Good to have | — | Planned | Planned | Planned | Provide a share preview, native destination choice and cancellation. |
-| [`HelpLink`](https://developer.apple.com/documentation/swiftui/controls-and-indicators) | Post-1.0 | — | Planned | Planned | Planned | Compare help affordance, activation and accessibility label. |
+| [`HelpLink`](https://developer.apple.com/documentation/swiftui/controls-and-indicators) | Post-1.0 | `GlassHelpLink` | [Partial](../evidence/interaction/almanac/mac/results.json) | [Partial](../evidence/interaction/almanac/linux/results.json) | [Partial](../evidence/interaction/almanac/windows/results.json) | Open contextual help by pointer and keyboard and check focus after dismissal. Compare native help routing, labels and focus rings. |
 | [`PasteButton`](https://developer.apple.com/documentation/swiftui/controls-and-indicators) | Post-1.0 | `GlassFieldClipboard::paste_button` | [Partial](../evidence/interaction/folio/mac/results.json) | [Partial](../evidence/interaction/folio/linux/results.json) | [Partial](../evidence/interaction/folio/windows/results.json) | Enable paste from an app-local text clipboard. Check system clipboard types, permission denial and multiple items. |
 | [`RenameButton`](https://developer.apple.com/documentation/swiftui/controls-and-indicators) | Post-1.0 | `GlassRenameButton` | [Partial](../evidence/interaction/folio/mac/results.json) | [Partial](../evidence/interaction/folio/linux/results.json) | [Partial](../evidence/interaction/folio/windows/results.json) | Select the stem and return focus on Return or Escape. Check invalid names, conflicts and assistive activation. |
 | [`EditButton`](https://developer.apple.com/documentation/swiftui/controls-and-indicators) | Post-1.0 | `GlassButton::edit` | [Partial](../evidence/interaction/folio/mac/results.json) | [Partial](../evidence/interaction/folio/linux/results.json) | [Partial](../evidence/interaction/folio/windows/results.json) | Toggle Edit and Done, select recents and forget one without deleting its file. Compare the supported iOS reference. |
@@ -66,8 +66,8 @@ Must have covers the desktop workflows required for 1.0. Good to have can ship a
 | [`Picker`](https://developer.apple.com/documentation/swiftui/controls-and-indicators) | Must have | `GlassSegmentedPicker` | [Partial](../evidence/interaction/picker/results.json) | [Partial](../evidence/interaction/picker/linux-atspi.json) | [Partial](../evidence/interaction/library-settings-access/windows/light/results.json) | Extend segmented selection to menu, inline, radio group, palette, navigation link and wheel variants. |
 | [`Slider`](https://developer.apple.com/documentation/swiftui/controls-and-indicators) | Must have | `GlassSlider` | [Partial](../evidence/interaction/slider/stepped/results.json) | [Partial](../evidence/interaction/slider/presentation/summary.json) | [Partial](../evidence/interaction/slider/windows/light/results.json) | Measure fast turns and the 2× Wayland trace on hardware. Check physical Windows display changes, Mac focus after disabling and spoken values. |
 | [`Stepper`](https://developer.apple.com/documentation/swiftui/controls-and-indicators) | Good to have | `GlassStepper` | [Partial](../evidence/interaction/stepper/results.json) | [Partial](../evidence/interaction/stepper/linux/light/results.json) | [Partial](../evidence/interaction/stepper/windows/light/results.json) | Check Mac focus during a disabled hold, spoken values and repeat timing on a physical high-DPI Windows display. |
-| [`DatePicker`](https://developer.apple.com/documentation/swiftui/controls-and-indicators) | Good to have | — | Planned | Planned | Planned | Compare field, compact, graphical and wheel presentations with locale, calendar and range changes. |
-| [`MultiDatePicker`](https://developer.apple.com/documentation/swiftui/controls-and-indicators) | Post-1.0 | — | Planned | Planned | Planned | Compare multiple selection, calendar navigation and disabled dates using an iOS reference. |
+| [`DatePicker`](https://developer.apple.com/documentation/swiftui/controls-and-indicators) | Good to have | `GlassDatePicker` | [Partial](../evidence/interaction/almanac/mac/results.json) | [Partial](../evidence/interaction/almanac/linux/results.json) | [Partial](../evidence/interaction/almanac/windows/results.json) | Compare graphical selection in two sizes, leap days and range changes. Check field, compact, wheel and time entry, locales and other calendars. |
+| [`MultiDatePicker`](https://developer.apple.com/documentation/swiftui/controls-and-indicators) | Post-1.0 | `GlassMultiDatePicker` | [Partial](../evidence/interaction/almanac/mac/results.json) | [Partial](../evidence/interaction/almanac/linux/results.json) | [Partial](../evidence/interaction/almanac/windows/results.json) | Toggle sessions across months, skip blocked days and narrow the range. Compare with iOS, including accessible announcements. |
 | [`ColorPicker`](https://developer.apple.com/documentation/swiftui/controls-and-indicators) | Good to have | `GlassColorPicker` | [Partial](../evidence/interaction/palette/mac/results.json) | [Partial](../evidence/interaction/palette/linux/results.json) | [Partial](../evidence/interaction/palette/windows/results.json) | Compared live sRGB previews and alpha over black and white. Tested commit and rollback. Compare wider color spaces, panel behavior and accessibility. |
 
 ## Text and indicators
@@ -123,7 +123,7 @@ Must have covers the desktop workflows required for 1.0. Good to have can ship a
 | [`ToolbarItemGroup`](https://developer.apple.com/documentation/swiftui/toolbars) | Must have | `GlassToolbarGroup` | [Partial](../evidence/interaction/library-toolbar-capsule/results.json) | [Partial](../evidence/interaction/library-toolbar-capsule/linux-contour.json) | [Partial](../evidence/interaction/library-toolbar-capsule/windows-contour.json) | The navigation pair has outline, rim, face, collapse and keyboard measurements. Compare reduced motion, semantic grouping and spoken feedback. |
 | [`ToolbarSpacer`](https://developer.apple.com/documentation/swiftui/toolbars) | Good to have | `GlassToolbarSpacer` | [Partial](../evidence/interaction/adaptive-toolbar/mac/results.json) | [Partial](../evidence/interaction/adaptive-toolbar/linux/results.json) | [Partial](../evidence/interaction/adaptive-toolbar/windows/results.json) | Fixed and flexible gaps have live and programmed resize measurements. Compare additional placements, custom spacing and transition timing. |
 | [`toolbar`](https://developer.apple.com/documentation/swiftui/toolbars) | Must have | `GlassToolbar` | [Partial](../evidence/interaction/library/results.json) | [Partial](../evidence/interaction/library/linux/light/results.json) | [Partial](../evidence/interaction/library/windows/light/results.json) | Measured resizing, mixed-script titles, accessible names and search editing through reflow. Compare live composition, release latency, background visibility and customization. |
-| [`ToolbarTitleMenu`](https://developer.apple.com/documentation/swiftui/toolbars) | Post-1.0 | — | Planned | Planned | Planned | Compare title activation, menu alignment and dismissal. |
+| [`ToolbarTitleMenu`](https://developer.apple.com/documentation/swiftui/toolbars) | Post-1.0 | `GlassMenu::toolbar_title` | [Partial](../evidence/interaction/almanac/mac/results.json) | [Partial](../evidence/interaction/almanac/linux/results.json) | [Partial](../evidence/interaction/almanac/windows/results.json) | Check typeahead, cancellation and title changes. Compare alignment, keyboard access and dismissal in a native title bar. |
 | [`ToolbarOverflowMenu`](https://developer.apple.com/documentation/swiftui/toolbars) | Good to have | `GlassAdaptiveToolbar, GlassMenu` | [Partial](../evidence/interaction/adaptive-toolbar/mac/results.json) | [Partial](../evidence/interaction/adaptive-toolbar/linux/results.json) | [Partial](../evidence/interaction/adaptive-toolbar/windows/results.json) | Checked translated submenus and Tab travel between search and More. Compare custom menu content, VoiceOver and Narrator. |
 | [`DefaultToolbarItem`](https://developer.apple.com/documentation/swiftui/toolbars) | Post-1.0 | — | Planned | Planned | Planned | Check placement, removal and replacement of system-provided items. |
 | [`safeAreaBar`](https://developer.apple.com/documentation/swiftui/layout-adjustments) | Good to have | `GlassSafeAreaBar` | [Partial](../evidence/interaction/scroll-bars/mac/results.json) | [Partial](../evidence/interaction/scroll-bars/linux/results.json) | [Partial](../evidence/interaction/scroll-bars/windows/results.json) | Measured vertical insets and anchors on all three desktops. Compare horizontal safe areas, changing bar heights and nested scrolling. |

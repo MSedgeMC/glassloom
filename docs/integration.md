@@ -1563,6 +1563,56 @@ Changing the target during a transition starts a new smooth spring from the last
 
 Use `./scripts/compare-groups --motion` under the same conditions as the settled comparison. With the desktop preference off, `--reduced` exercises an app-level request for immediate changes in both windows. With macOS Reduce Motion already enabled, `--system-reduced` checks the system preference and the SwiftUI environment. Set `PYTHON` to an environment with NumPy and Pillow with WebP support. To grade the saved frames again, run `python3 scripts/verify-group-motion.py evidence/interaction/group-motion/retarget`. Run `python3 scripts/verify-group-motion.py evidence/interaction/group-motion/reduced-system --system-reduced` to check the saved system replay without changing any settings. Add `--video` to regenerate the quarter-speed clips with FFmpeg and a recent Pillow version. [Motion measurements](research.md#toolbar-motion-and-interruption)
 
+## Choose calendar dates
+
+Use `GlassDatePicker` for one required date. Use `GlassMultiDatePicker` for a set that can span months. Both show a Gregorian month on one glass surface. The day buttons share the surface, so you can tune the whole grid with `.strength(fraction)` or request a solid background with `.opaque(true)`.
+
+In a view with an `arrival: GlassDate` field, keep the control’s ID stable and store the new date in the callback. A `GlassDate` is a civil day in years 1 through 9999. Its constructor returns `None` for invalid dates.
+
+```rust
+use glassloom::{GlassCalendarSize, GlassDate, GlassDatePicker, GlassDateRange};
+
+let day = |n| GlassDate::new(2024, 2, n).unwrap();
+let open = GlassDateRange::new(day(1)..=day(29)).excluding([day(14), day(28)]);
+let view = cx.weak_entity();
+let arrival = GlassDatePicker::new("arrival", self.arrival, move |date, _, cx| {
+    let _ = view.update(cx, |view, cx| {
+        view.arrival = date;
+        cx.notify();
+    });
+})
+.range(open)
+.size(GlassCalendarSize::Desktop)
+.first_weekday(1)
+.today(day(12))
+.strength(0.65);
+```
+
+For several dates, store a `BTreeSet<GlassDate>`. The second argument is a starting day. Keep it stable to retain the page while the selection changes. Change it to reveal another month. The callback receives the entire updated set, including choices on other pages.
+
+```rust
+use glassloom::GlassMultiDatePicker;
+
+let view = cx.weak_entity();
+let sessions = GlassMultiDatePicker::new(
+    "sessions", day(6), self.sessions.clone(),
+    move |dates, _, cx| {
+        let _ = view.update(cx, |view, cx| {
+            view.sessions = dates;
+            cx.notify();
+        });
+    },
+);
+```
+
+Both sizes use the same selection and focus state. The default `Large` layout measures 308 × 328 pt. `Desktop` measures 138 × 148 pt and shows the neighboring dates as context. Supply a local date with `.today(date)` to mark it. The dot between the Desktop month arrows moves focus to that date if available. The host owns time zone conversion and decides what to retain when a range shrinks.
+
+Tab visits one day in the grid. Arrow keys move by day or week, skipping unavailable dates. Home and End go to the first and last available dates in the month. Page Up and Page Down change months. Hold Shift to change years. Space or Return commits the focused day. January 31 can page through February and back to a 31-day month without losing the preferred day.
+
+Pass `GlassCalendarLabels` to `.labels(...)` for translated month names, abbreviated headings, weekday labels and navigation actions. Supply weekdays in Sunday-first order, even with `.first_weekday(1)` for Monday. Use `.layout_direction(GlassLayoutDirection::RightToLeft)` to reverse the columns, arrows and horizontal keys together.
+
+The [Almanac example](../crates/glassloom/examples/almanac/scene.rs) uses `GlassMenu::toolbar_title` to change terms and `GlassHelpLink::new` to open a popover. Give Help a descriptive name such as “Calendar help” and track the opener’s focus so dismissal can return to it. [Compare calendar selections](research.md#calendar-selection-in-almanac) across the two sizes and SwiftUI.
+
 ## Add a segmented picker
 
 `GlassSegmentedPicker` shows one choice from a list of text labels. Give it a stable ID, an accessible group name, the options in display order, and the selected index. Store the index in your view. The callback receives the new index once per change.

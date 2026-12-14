@@ -21,6 +21,7 @@ export const groups = [
     ["choose-a-default-action", "Default actions"], ["emphasize-an-action", "Prominent actions"],
     ["adapt-a-toolbar-to-available-width", "Adaptive toolbars"],
     ["group-two-toolbar-buttons", "Grouped toolbars"], ["add-a-segmented-picker", "Segmented pickers"],
+    ["choose-calendar-dates", "Calendar dates"],
     ["add-a-checkbox", "Checkboxes"], ["add-a-toggle-button", "Toggle buttons"],
     ["add-a-glass-switch", "Switches"], ["add-a-glass-slider", "Sliders"],
     ["add-slider-drag-feedback", "Drag feedback"], ["add-a-stepper", "Steppers"],
