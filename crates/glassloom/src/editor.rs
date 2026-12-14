@@ -229,6 +229,27 @@ impl Line {
             Self::Mask(count) => px(index.min(*count) as f32 * ADVANCE),
         }
     }
+    // The shaped line scrolls behind the clip. A candidate panel anchored
+    // to a long marked range must stay beside the visible part of the edit.
+    pub(crate) fn input_bounds(
+        &self,
+        origin: Point<Pixels>,
+        viewport: Bounds<Pixels>,
+        range: Range<usize>,
+    ) -> Option<Bounds<Pixels>> {
+        if viewport.is_empty() {
+            return None;
+        }
+        let a = origin.x + self.x_for_index(range.start);
+        let b = origin.x + self.x_for_index(range.end);
+        let caret = px(1.).min(viewport.size.width);
+        let left = a.min(b).clamp(viewport.left(), viewport.right() - caret);
+        let right = a.max(b).min(viewport.right());
+        Some(Bounds::new(
+            point(left, viewport.top()),
+            size((right - left).max(caret), viewport.size.height),
+        ))
+    }
     fn closest_index_for_x(&self, x: Pixels) -> usize {
         match self {
             Self::Text(line) => line.closest_index_for_x(x),
@@ -316,7 +337,7 @@ impl Editor {
                 let scroll = (caret - bounds.size.width + px(2.)).max(px(0.));
                 let origin = bounds.origin - point(scroll, px(0.));
                 let adjusted = Bounds::new(origin, bounds.size);
-                w.handle_input(&focus_handle, ElementInputHandler::new(adjusted, owner), cx);
+                w.handle_input(&focus_handle, ElementInputHandler::new(bounds, owner), cx);
                 let quad = |range: Range<usize>, y, h| {
                     let start = line.x_for_index(range.start);
                     Bounds::new(
@@ -428,7 +449,7 @@ macro_rules! impl_input {
             fn bounds_for_range(
                 &mut self,
                 range: std::ops::Range<usize>,
-                _: gpui::Bounds<gpui::Pixels>,
+                viewport: gpui::Bounds<gpui::Pixels>,
                 _: &mut Window,
                 _: &mut Context<Self>,
             ) -> Option<gpui::Bounds<gpui::Pixels>> {
@@ -436,14 +457,7 @@ macro_rules! impl_input {
                 let r = self.editor.display_range(r, $masked);
                 let layout = self.layout.borrow();
                 let (bounds, line) = layout.as_ref()?;
-                let start = line.x_for_index(r.start);
-                Some(gpui::Bounds::new(
-                    bounds.origin + gpui::point(start, px(0.)),
-                    gpui::size(
-                        (line.x_for_index(r.end) - start).max(px(1.)),
-                        bounds.size.height,
-                    ),
-                ))
+                line.input_bounds(bounds.origin, viewport, r)
             }
             fn character_index_for_point(
                 &mut self,
@@ -522,6 +536,23 @@ mod tests {
         e.replace(None, "駅", false, None);
         assert_eq!(e.text, "x駅y");
         assert!(e.marked.is_none());
+    }
+
+    #[test]
+    fn candidate_anchor_tracks_the_visible_part_of_a_scrolled_edit() {
+        let line = Line::Mask(16);
+        let viewport = Bounds::new(point(px(40.), px(9.)), size(px(34.), px(19.)));
+        let origin = point(px(-56.), px(9.)); // first twelve cells have scrolled out
+        let rect = |range| line.input_bounds(origin, viewport, range).unwrap();
+        assert_eq!(rect(0..16).origin, viewport.origin);
+        assert_eq!(rect(0..16).size.width, px(32.));
+        assert_eq!(rect(2..2).left(), px(40.));
+        assert_eq!(rect(16..16).left(), px(72.));
+        let start = viewport.origin;
+        let clipped = line.input_bounds(start, viewport, 12..16).unwrap();
+        assert_eq!(clipped.right(), viewport.right());
+        assert_eq!(clipped.size.width, px(1.));
+        assert!(line.input_bounds(start, Bounds::default(), 0..0).is_none());
     }
 
     #[test]
