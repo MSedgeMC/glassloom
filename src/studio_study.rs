@@ -1,5 +1,7 @@
 //! Target only the front window. Capture actual title, window ID and count
 //! after the event loop settles, independently of the expected destination.
+#[path = "../crates/glassloom/examples/almanac/scene.rs"]
+mod almanac;
 #[path = "../crates/glassloom/examples/daybreak/scene.rs"]
 mod daybreak;
 #[path = "../crates/glassloom/examples/folio/scene.rs"]
@@ -34,13 +36,17 @@ pub enum Study {
     Studio,
     Folio,
     Daybreak,
+    Almanac,
 }
 
 pub fn run(dir: PathBuf, study: Study) {
     let files = matches!(study, Study::Folio);
     Application::new().run(move |cx: &mut App| {
         let configure = |w: &gpui::Window| crate::mac::set_capture_appearance(w, false);
-        let steps = if matches!(study, Study::Daybreak) {
+        let steps = if matches!(study, Study::Almanac) {
+            almanac::install(cx, configure);
+            include_str!("../ports/almanac.steps")
+        } else if matches!(study, Study::Daybreak) {
             daybreak::install(cx, configure);
             include_str!("../ports/daybreak.steps")
         } else if files {

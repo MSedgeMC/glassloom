@@ -312,11 +312,12 @@ fn main() {
     if let [flag, output] = args.as_slice()
         && matches!(
             flag.as_str(),
-            "--capture-studio" | "--capture-folio" | "--capture-daybreak"
+            "--capture-studio" | "--capture-folio" | "--capture-daybreak" | "--capture-almanac"
         )
     {
         let study = match flag.as_str() {
             "--capture-folio" => studio_study::Study::Folio,
+            "--capture-almanac" => studio_study::Study::Almanac,
             "--capture-daybreak" => studio_study::Study::Daybreak,
             _ => studio_study::Study::Studio,
         };

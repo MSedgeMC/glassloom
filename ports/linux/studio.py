@@ -1,4 +1,4 @@
-"""Exercise the Writing Desk, Folio and Daybreak examples on a private X11 or Wayland display."""
+"""Exercise the Writing Desk, Folio, Daybreak and Almanac examples on a private X11 or Wayland display."""
 import json
 import os
 from pathlib import Path
@@ -18,6 +18,8 @@ app.set_cache_mask(Atspi.Cache.NONE)
 study = "folio" if os.getenv("GLASS_FOLIO") == "1" else "studio"
 if os.getenv("GLASS_DAYBREAK") == "1":
     study = "daybreak"
+if os.getenv("GLASS_ALMANAC") == "1":
+    study = "almanac"
 steps = [line.split(":") for line in (Path(__file__).parents[1] / (study + ".steps")).read_text().splitlines()]
 titles = {line[1] for line in steps}
 
@@ -81,7 +83,8 @@ def tree():
 
 def key(action):
     *mods, code = action.split("-")
-    code = {"enter": "Return", "escape": "Escape", "home": "Home", "end": "End"}.get(code, code)
+    code = {"enter": "Return", "escape": "Escape", "home": "Home", "end": "End",
+            "left": "Left", "right": "Right", "pageup": "Page_Up", "pagedown": "Page_Down", "tab": "Tab"}.get(code, code)
     if backend == "x11":
         command("xdotool", "key", "+".join(mods + [code]))
     else:

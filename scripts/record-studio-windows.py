@@ -8,10 +8,13 @@ ports = Path(__file__).resolve().parents[1] / "ports"
 sys.path.insert(0, str(ports / "windows"))
 from desktop import desktop
 
-special = {"home": 0x24, "end": 0x23, "enter": 0x0D, "escape": 0x1B}
+special = {"home": 0x24, "end": 0x23, "enter": 0x0D, "escape": 0x1B,
+           "left": 0x25, "right": 0x27, "space": 0x20, "pageup": 0x21, "pagedown": 0x22, "tab": 0x09}
 study = "folio" if "--folio" in sys.argv[3:] else "studio"
 if "--daybreak" in sys.argv[3:]:
     study = "daybreak"
+if "--almanac" in sys.argv[3:]:
+    study = "almanac"
 out = Path(sys.argv[2]).resolve()
 if study == "folio":
     os.environ["GLASS_FOLIO_DIR"] = str(out / "sample")
@@ -31,7 +34,9 @@ with desktop(Path(sys.argv[1]), out) as (capture, key, click, pointer, _):
                 ctrl="ctrl" in mods, shift="shift" in mods)
         # The translucent scrim varies across the shadow. Sample its outer
         # corners instead of assuming a single flat fill covers the dialog.
-        if study == "daybreak":
+        if study == "almanac":
+            witness = [((4, 476), (242, 244, 245))]
+        elif study == "daybreak":
             witness = [((8, 308), (242, 244, 245))]
         elif title in ("Review drafts", "Clear reviews"):
             witness = [((x, 4), (137, 143, 150)) for x in (4, 415)]

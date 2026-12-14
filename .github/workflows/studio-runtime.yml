@@ -12,6 +12,12 @@ on:
       - 'ports/studio.steps'
       - 'ports/folio.steps'
       - 'ports/daybreak.steps'
+      - 'ports/almanac.steps'
+      - 'crates/glassloom/examples/almanac*'
+      - 'crates/glassloom/examples/almanac/**'
+      - 'crates/glassloom/src/calendar.rs'
+      - 'crates/glassloom/src/calendar/**'
+      - 'reference/interaction/AlmanacReference.swift'
       - 'reference/interaction/DaybreakReference.swift'
       - 'reference/interaction/ControlRecording.swift'
       - 'scripts/verify-daybreak.py'
@@ -65,6 +71,20 @@ jobs:
           ./scripts/prepare
           cargo build --locked -p glassloom-probe
           cargo test --locked -p glassloom --test api_dev
+      - name: Replay the calendar and record SwiftUI dates
+        run: |
+          set -eo pipefail
+          mkdir -p target/almanac/swiftui
+          { sw_vers; xcodebuild -version; uname -m; git rev-parse HEAD; } >target/almanac/host.txt
+          target/debug/glassloom-probe --capture-almanac "$PWD/target/almanac" | tee target/almanac/window.log
+          xcrun swiftc reference/interaction/{ControlRecording,AlmanacReference}.swift \
+            -target "$(uname -m)-apple-macos26.0" -o target/native-calendar
+          target/native-calendar "$PWD/target/almanac/swiftui"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        if: always()
+        with:
+          name: mac-almanac-${{ github.run_attempt }}
+          path: target/almanac/
       - name: Play shared pointer and keyboard steps
         run: |
           set -eo pipefail
@@ -134,6 +154,7 @@ jobs:
             /ports/studio.steps
             /ports/folio.steps
             /ports/daybreak.steps
+            /ports/almanac.steps
             /scripts/
             /src/
       - uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9
@@ -147,7 +168,7 @@ jobs:
         shell: bash
         run: |
           ./scripts/prepare
-          cargo build --locked -p glassloom --features windows-glass --example studio --example folio --example daybreak
+          cargo build --locked -p glassloom --features windows-glass --example studio --example folio --example daybreak --example almanac
           cargo test --locked -p glassloom --features windows-glass --test api_dev
       - name: Play shared pointer and keyboard steps
         shell: pwsh
@@ -156,6 +177,17 @@ jobs:
           New-Item -ItemType Directory -Force target/studio | Out-Null
           Get-CimInstance Win32_OperatingSystem | Select-Object Caption, BuildNumber | ConvertTo-Json | Set-Content target/studio/host.json
           python scripts/record-studio-windows.py target/debug/examples/studio.exe target/studio
+      - name: Replay the calendar with desktop keys and clicks
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Force target/almanac | Out-Null
+          Copy-Item target/studio/host.json target/almanac/
+          python scripts/record-studio-windows.py target/debug/examples/almanac.exe target/almanac --almanac
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        if: always()
+        with:
+          name: windows-almanac-${{ github.run_attempt }}
+          path: target/almanac/
       - name: Exercise Folio against a fresh sample folder
         shell: pwsh
         run: |
