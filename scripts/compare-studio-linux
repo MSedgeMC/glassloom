@@ -1,0 +1,30 @@
+#!/usr/bin/env bash
+set -euo pipefail
+cd "$(dirname "$0")/.."
+if [[ $# == 0 ]]; then
+    cargo build --locked --manifest-path ports/linux/Cargo.toml --example studio --example fixture_pointer
+fi
+examples=${1:-${CARGO_TARGET_DIR:-ports/linux/target}/debug/examples}
+export GLASS_STUDIO=1 GLASS_FIXTURE_POINTER
+GLASS_FIXTURE_POINTER=$(realpath "$examples/fixture_pointer")
+unset DISPLAY WAYLAND_DISPLAY SWAYSOCK
+dir=$(mktemp -d "$PWD/target/studio.XXXXXX")
+echo "Writing Desk: $dir"
+homes=$(mktemp -d)
+trap 'rm -rf "$homes"' EXIT
+for display in x11 wayland urgent; do
+    backend=$display
+    export GLASS_STUDIO_URGENT=0
+    if [[ $display == urgent ]]; then
+        backend=wayland
+        export GLASS_STUDIO_URGENT=1
+    fi
+    for scale in 1 2; do
+        dest="$dir/$display/$scale"
+        mkdir -p "$dest" "$homes/$display-$scale"
+        HOME="$homes/$display-$scale" GLASS_SCALE="$scale" GLASS_APPEARANCE=light \
+            dbus-run-session -- ports/linux/capture "$backend" "$dest" "$examples/studio" \
+            >"$dest/session.log" 2>&1 || { tail -15 "$dest/session.log"; exit 1; }
+    done
+done
+"${PYTHON:-python3}" scripts/verify-studio.py --linux "$dir"

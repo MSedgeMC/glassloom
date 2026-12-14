@@ -364,3 +364,45 @@ fn compose_a_window_menu_without_the_default_view_menu() {
     );
     element(window.trigger("window").strength(0.25));
 }
+
+#[test]
+fn constructing_scene_controls_does_not_allocate_documents_or_open_windows() {
+    use glassloom::{GlassAlertScene, GlassDocumentGroup, GlassWindow, gpui::*};
+
+    struct Draft;
+    impl Render for Draft {
+        fn render(&mut self, _: &mut Window, _: &mut Context<Self>) -> impl IntoElement {
+            div()
+        }
+    }
+
+    let documents = GlassDocumentGroup::new(
+        |_: &u64, _| panic!("requested options during render"),
+        |_, _, _| -> Entity<Draft> { panic!("created document during render") },
+    );
+    let tools = GlassWindow::utility(
+        |_| panic!("requested utility options during render"),
+        |_, _| -> Entity<Draft> { panic!("opened tools during render") },
+    );
+    let alert = GlassAlertScene::new("Discard?", "Cannot undo.", "Discard", |_, _| {
+        panic!("answered before presentation")
+    })
+    .destructive(true)
+    .strength(0.35);
+    for _ in 0..2 {
+        element(GlassDocumentGroup::new_document_button(
+            &documents.clone(),
+            "new",
+            "New draft",
+            |_| panic!("allocated a key before the user clicked"),
+        ));
+        element(GlassWindow::visibility_toggle(
+            &tools.clone(),
+            "tools",
+            "Tools",
+        ));
+    }
+    assert!(!documents.is_open(&1) && documents.handle(&1).is_none());
+    assert!(!tools.is_open() && tools.handle().is_none());
+    assert!(!alert.is_open());
+}

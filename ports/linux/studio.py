@@ -1,0 +1,135 @@
+"""Exercise the Writing Desk example on a private X11 or Wayland display."""
+import json
+from pathlib import Path
+import subprocess
+import sys
+import time
+
+from atspi_fixture import Atspi, descendants, example_application
+from gi.repository import GLib
+from PIL import Image
+from pointer_fixture import fixture_pointer, visible_snapshot
+
+pid, backend, scale, out = sys.argv[1:]
+pid, scale, out = int(pid), int(scale), Path(out)
+app = example_application(pid)
+app.set_cache_mask(Atspi.Cache.NONE)
+steps = [line.split(":") for line in (Path(__file__).parents[1] / "studio.steps").read_text().splitlines()]
+titles = {line[1] for line in steps}
+
+
+def command(*args):
+    return subprocess.check_output(args, text=True).strip()
+
+
+urgent = set()
+
+
+def windows():
+    urgent.clear()
+    visible = {}
+    if backend == "x11":
+        ids = command("xdotool", "search", "--onlyvisible", "--name", "^(" + "|".join(sorted(titles)) + ")$")
+        for wid in ids.split():
+            visible[wid] = (command("xdotool", "getwindowname", wid), wid)
+        return command("xdotool", "getactivewindow"), visible
+    active = None
+    def visit(node):
+        nonlocal active
+        if node.get("pid") == pid and node.get("name") in titles:
+            wid = str(node["id"])
+            visible[wid] = (node["name"], json.dumps(node["rect"]))
+            if node.get("urgent"):
+                urgent.add(wid)
+            if node["focused"]:
+                active = wid
+        for child in node["nodes"] + node["floating_nodes"]:
+            visit(child)
+    visit(json.loads(command("swaymsg", "-t", "get_tree")))
+    return active, visible
+
+
+def tree():
+    context = GLib.MainContext.default()
+    while context.pending():
+        context.iteration(False)
+    controls = []
+    for node in descendants(app):
+        node.clear_cache()
+        role = node.get_role_name()
+        if role not in ("push button", "button", "text", "entry", "slider", "dialog", "alert", "menu item") and not node.get_state_set().contains(Atspi.StateType.FOCUSED):
+            continue
+        state = node.get_state_set()
+        row = dict(name=node.get_name(), role=role, focused=state.contains(Atspi.StateType.FOCUSED),
+                   enabled=state.contains(Atspi.StateType.ENABLED))
+        if role in ("entry", "text") and (t := node.get_text_iface()):
+            row["value"] = Atspi.Text.get_text(t, 0, -1)
+            if Atspi.Text.get_n_selections(t):
+                span = Atspi.Text.get_selection(t, 0)
+                row["selection"] = [span.start_offset, span.end_offset]
+        if role == "slider" and (v := node.get_value_iface()):
+            row["value"] = v.get_current_value()
+        controls.append(row)
+    return controls
+
+
+def key(action):
+    *mods, code = action.split("-")
+    code = {"enter": "Return", "escape": "Escape", "home": "Home", "end": "End"}.get(code, code)
+    if backend == "x11":
+        command("xdotool", "key", "+".join(mods + [code]))
+    else:
+        args = ["wtype"]
+        for mod in mods:
+            args += ["-M", mod]
+        args += ["-k", code]
+        for mod in reversed(mods):
+            args += ["-m", mod]
+        command(*args)
+
+
+history = []
+geometry = None
+with fixture_pointer(backend, scale, lambda: geometry) as pointer:
+    for step, expected, count, action in steps:
+        if "," in action:
+            pointer("move", *map(int, action.split(",")))
+            pointer("press")
+            pointer("release")
+        elif action:
+            key(action)
+        time.sleep(.85 if not action or step in ("review", "destructive", "prompt", "cancel", "confirm", "escape") else .38)
+        assisted = None
+        for attempt in range(15):
+            active, found = windows()
+            if len(found) == int(count) and found.get(active, ("",))[0] == expected:
+                break
+            # On a default Sway desktop activation only raises the urgency
+            # flag. An explicit user switch may then grant keyboard focus.
+            if backend == "wayland" and attempt == 4:
+                requests = [wid for wid in urgent if found[wid][0] == expected]
+                if len(requests) == 1:
+                    assisted = dict(previous=found[active][0], requested=expected)
+                    command("swaymsg", "[con_id=" + requests[0] + "] focus")
+            time.sleep(.12)
+        print(step, active, found, flush=True)
+        assert len(found) == int(count) and found.get(active, ("",))[0] == expected, (step, active, found)
+        title, geometry = found[active]
+        # A newly mapped surface can have focus before its first frame.
+        if backend == "wayland":
+            time.sleep(.35)
+            assert windows()[0] == active, step
+        frame = out / (step + ".png")
+        for retry in range(10):
+            visible_snapshot(backend, geometry, frame)
+            if expected not in ("Review drafts", "Clear reviews"):
+                break
+            with Image.open(frame) as image:
+                if abs(image.getpixel((10 * scale, 10 * scale))[0] - 137) <= 2:
+                    break
+            time.sleep(.2)
+        else:
+            raise RuntimeError("Unsettled alert scrim at " + step)
+        assert windows()[0] == active, step
+        history.append(dict(state=step, window=active, title=title, windows=len(found), assisted=assisted, controls=tree()))
+        (out / "observations.json").write_text(json.dumps(history, indent=2) + "\n")

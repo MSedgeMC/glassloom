@@ -7,6 +7,7 @@ on:
       - '.github/workflows/studio-runtime.yml'
       - 'src/studio_study.rs'
       - 'scripts/record-studio-windows.py'
+      - 'scripts/verify-studio.py'
       - 'ports/studio.steps'
       - 'crates/glassloom/examples/studio*'
       - 'crates/glassloom/examples/studio/**'
@@ -57,6 +58,11 @@ jobs:
         with:
           name: mac-studio-${{ github.run_attempt }}
           path: target/studio/
+      - name: Check foreground windows, document history and alert outcomes
+        run: |
+          python3 -m venv "$RUNNER_TEMP/check"
+          "$RUNNER_TEMP/check/bin/pip" install pillow numpy
+          "$RUNNER_TEMP/check/bin/python" scripts/verify-studio.py --desktop target/studio
   windows:
     runs-on: windows-2022
     timeout-minutes: 30
@@ -102,3 +108,5 @@ jobs:
         with:
           name: windows-studio-${{ github.run_attempt }}
           path: target/studio/
+      - name: Check foreground windows, document history and alert outcomes
+        run: python scripts/verify-studio.py --desktop target/studio

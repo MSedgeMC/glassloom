@@ -116,20 +116,16 @@ impl gpui::Global for DeskScene {}
 
 fn return_to_desk(w: &mut Window, cx: &mut App) {
     let desk = cx.global::<DeskScene>().0.clone();
-    w.remove_window();
-    // Let the compositor finish choosing a fallback for the closed surface
-    // before requesting activation of a different one.
+    // Wayland activation needs the keypress serial and its live source.
+    // Submit the request before retiring that surface.
     #[cfg(gpui_accesskit)]
     if let Some(target) = desk.handle()
-        && target
-            .update(cx, |_, w, _| {
-                w.on_next_frame(|w, _| w.activate_window());
-                w.refresh();
-            })
-            .is_ok()
+        && target.update(cx, |_, w, _| w.activate_window()).is_ok()
     {
+        w.remove_window();
         return;
     }
+    w.remove_window();
     desk.show(cx);
 }
 
