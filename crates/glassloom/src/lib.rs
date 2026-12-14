@@ -59,6 +59,8 @@ pub use indicators::{GlassGauge, GlassProgressView};
 mod frame;
 pub use frame::{GlassBuffering, request_glass_frame};
 mod label;
+mod launch;
+pub use launch::{GlassDocumentLaunchView, GlassRenameButton, GlassRenameEvent};
 pub use label::{GlassLabel, GlassLabelStyle, GlassText};
 mod list;
 #[cfg(all(target_os = "macos", not(gpui_accesskit)))]

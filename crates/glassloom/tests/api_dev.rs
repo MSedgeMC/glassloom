@@ -402,6 +402,25 @@ fn constructing_scene_controls_does_not_allocate_documents_or_open_windows() {
             "Tools",
         ));
     }
+    let launcher = GlassDocumentGroup::launch_scene(
+        &documents,
+        |_| panic!("options during construction"),
+        |_, _, _| -> Entity<Draft> { panic!("launcher built before show") },
+    );
+    let board = glassloom::GlassFieldClipboard::default();
+    element(
+        glassloom::GlassDocumentLaunchView::new("Recent", div())
+            .edit_control(glassloom::GlassButton::edit("edit", false, |_, _, _| {
+                panic!("edited while rendering")
+            }))
+            .template(glassloom::GlassFieldClipboard::paste_button(
+                &board,
+                "paste",
+                |_, _, _| panic!("empty clipboard"),
+            ))
+            .strength(0.5),
+    );
+    assert!(!launcher.is_open() && launcher.handle().is_none());
     assert!(!documents.is_open(&1) && documents.handle(&1).is_none());
     assert!(!tools.is_open() && tools.handle().is_none());
     assert!(!alert.is_open());
