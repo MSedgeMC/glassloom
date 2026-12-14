@@ -57,7 +57,7 @@ pub use form::{GlassForm, GlassGroup, GlassGroupBox, GlassLabeledContent};
 mod bitmap;
 pub use bitmap::GlassImage;
 mod gradient;
-pub use gradient::{GlassColor, GlassGradient};
+pub use gradient::{GlassColor, GlassGradient, GlassMeshError, GlassMeshGradient};
 mod indicators;
 mod progress_timer;
 pub use indicators::{GlassGauge, GlassProgressView};

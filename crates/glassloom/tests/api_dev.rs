@@ -649,3 +649,35 @@ mod playback {
         assert_eq!(path.sample(ms(501)), [0., -2.]);
     }
 }
+
+#[test]
+fn mesh_rejects_folds_and_out_of_bounds_vertices_before_render() {
+    use glassloom::{GlassColor, GlassMeshError, GlassMeshGradient, gpui::point};
+    let mut grid: Vec<_> = (0..9)
+        .map(|i| {
+            (
+                point((i % 3) as f32 * 0.5, (i / 3) as f32 * 0.5),
+                GlassColor::adaptive(0xfea400, 0x320047),
+            )
+        })
+        .collect();
+    element(
+        GlassMeshGradient::new(3, 3, grid.clone())
+            .unwrap()
+            .max_raster_edge(192),
+    );
+    grid[4].0 = point(0.1, 0.1);
+    assert!(matches!(
+        GlassMeshGradient::new(3, 3, grid.clone()),
+        Err(GlassMeshError::FoldedCell(0))
+    ));
+    grid[4].0 = point(f32::NAN, 0.4);
+    assert!(matches!(
+        GlassMeshGradient::new(3, 3, grid.clone()),
+        Err(GlassMeshError::InvalidPoint(4))
+    ));
+    assert!(matches!(
+        GlassMeshGradient::new(usize::MAX, 2, grid),
+        Err(GlassMeshError::Dimensions)
+    ));
+}
