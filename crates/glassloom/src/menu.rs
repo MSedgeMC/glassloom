@@ -285,6 +285,7 @@ pub struct GlassMenu {
     focus: Option<FocusHandle>,
     disabled: bool,
     surface: GlassMenuSurface,
+    title: bool,
     trigger_backdrop: Option<gpui::Rgba>,
     toolbar: Option<ToolbarTrigger>,
     accent: Option<Hsla>,
@@ -303,6 +304,7 @@ impl GlassMenu {
             focus: None,
             disabled: false,
             surface: GlassMenuSurface::default(),
+            title: false,
             trigger_backdrop: None,
             toolbar: None,
             accent: None,
@@ -310,6 +312,16 @@ impl GlassMenu {
             popup: None,
         }
     }
+    /// A content toolbar title and disclosure chevron sharing one glass
+    /// capsule. The full title opens the menu. Use it as the leading view
+    /// of a [crate::GlassToolbar] and keep its ID stable when renaming it.
+    pub fn toolbar_title(id: impl Into<ElementId>, title: impl Into<SharedString>) -> Self {
+        Self {
+            title: true,
+            ..Self::new(id, title)
+        }
+    }
+
     /// Mirror the trigger, panel alignment, branch arrows and submenu keys
     /// together. A child can still open on the other side near a window edge.
     pub fn layout_direction(mut self, direction: GlassLayoutDirection) -> Self {
@@ -569,7 +581,21 @@ impl RenderOnce for GlassMenu {
         } else {
             measure(window, &self.label) + px(48.)
         };
-        let [tint, foreground] = if opaque {
+        let trigger_height = diameter.unwrap_or(px(if self.title { 32. } else { 24. }));
+        let (backplate, title_ink) =
+            crate::GlassSurface::at_strength(self.surface.strength, px(16.))
+                .opaque(opaque)
+                .with_adaptive_foreground(window);
+        let [tint, foreground] = if self.title {
+            [
+                if tracking.open {
+                    rgba(0x88888833)
+                } else {
+                    rgba(0)
+                },
+                title_ink,
+            ]
+        } else if opaque {
             crate::GlassProfiles::current(cx).opaque_menu_trigger_colors(
                 window.appearance(),
                 self.trigger_backdrop.or(self.surface.backdrop),
@@ -647,11 +673,19 @@ impl RenderOnce for GlassMenu {
                 .relative()
                 .flex_none()
                 .w(width)
-                .h(px(24.))
-                .rounded(px(6.))
-                .bg(tint)
+                .h(trigger_height)
+                .rounded(if self.title { px(16.) } else { px(6.) })
+                .map(|el| {
+                    if self.title {
+                        el.child(backplate)
+                            .child(div().absolute().inset_0().rounded_full().bg(tint))
+                            .font_weight(gpui::FontWeight::SEMIBOLD)
+                    } else {
+                        el.bg(tint)
+                    }
+                })
                 .text_size(px(13.))
-                .line_height(px(24.))
+                .line_height(trigger_height)
                 .text_color(foreground)
                 .when(disabled, |el| el.opacity(0.45))
                 .child(
@@ -703,7 +737,7 @@ impl RenderOnce for GlassMenu {
                             .inset(px(-3.))
                             .border(px(3.))
                             .border_color(rgba(0x2484ff82))
-                            .rounded(px(9.)),
+                            .rounded(if self.title { px(19.) } else { px(9.) }),
                     )
                 })
         };
@@ -780,7 +814,7 @@ impl RenderOnce for GlassMenu {
                 direction,
                 state: state.clone(),
                 width,
-                trigger_height: diameter.unwrap_or(px(24.)),
+                trigger_height,
                 position,
                 dark,
                 surface: self.surface,

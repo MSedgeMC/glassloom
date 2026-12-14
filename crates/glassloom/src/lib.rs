@@ -18,6 +18,11 @@ mod alert_scene;
 pub use alert_scene::GlassAlertScene;
 mod adaptive;
 pub use adaptive::{GlassGeometry, GlassGeometryReader, GlassViewThatFits};
+mod calendar;
+pub use calendar::{
+    GlassCalendarLabels, GlassCalendarPicker, GlassDate, GlassDatePicker, GlassDateRange,
+    GlassMultiDatePicker,
+};
 mod calibration;
 use calibration::{Environment, Lens};
 pub use calibration::{GlassCalibration, GlassParameter, GlassProfiles};
@@ -120,7 +125,7 @@ mod toolbar_highlight;
 mod window_group;
 #[cfg(target_os = "windows")]
 mod windows_access;
-pub use button::{GlassButton, GlassButtonSize, GlassButtonStyle, GlassLink};
+pub use button::{GlassButton, GlassButtonSize, GlassButtonStyle, GlassHelpLink, GlassLink};
 pub use gpui;
 use gpui::{Axis, Bounds, Canvas, IntoElement, Pixels, Styled, Window, canvas, fill, px, rgb};
 pub use settings_window::{GlassSettingsWindow, GlassWindow};

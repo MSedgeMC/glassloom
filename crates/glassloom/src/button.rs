@@ -286,6 +286,66 @@ fn link_ink(dark: bool, pressed: bool, disabled: bool) -> u32 {
     }
 }
 
+/// A compact Help affordance. The visible question mark and the descriptive
+/// accessible name invoke the same action. The host can open local help, a
+/// popover or an external URL. No network request is made by the control.
+#[derive(IntoElement)]
+pub struct GlassHelpLink {
+    button: GlassButton,
+    strength: f32,
+    opaque: bool,
+}
+
+impl GlassHelpLink {
+    pub fn new(
+        id: impl Into<ElementId>,
+        label: impl Into<SharedString>,
+        show: impl Fn(&mut Window, &mut App) + 'static,
+    ) -> Self {
+        Self {
+            button: GlassButton::new(id, label, show),
+            strength: 0.5,
+            opaque: false,
+        }
+    }
+    pub fn strength(mut self, value: f32) -> Self {
+        self.strength = value;
+        self
+    }
+    pub fn opaque(mut self, opaque: bool) -> Self {
+        self.opaque = opaque;
+        self
+    }
+    pub fn track_focus(mut self, handle: &FocusHandle) -> Self {
+        self.button = self.button.track_focus(handle);
+        self
+    }
+    pub fn disabled(mut self, disabled: bool) -> Self {
+        self.button = self.button.disabled(disabled);
+        self
+    }
+}
+
+impl RenderOnce for GlassHelpLink {
+    fn render(self, w: &mut Window, _: &mut App) -> impl IntoElement {
+        let (face, ink) = GlassSurface::at_strength(self.strength, px(14.))
+            .opaque(self.opaque)
+            .with_adaptive_foreground(w);
+        let glyph = div()
+            .text_color(ink)
+            .text_size(px(17.))
+            .font_weight(gpui::FontWeight::SEMIBOLD)
+            .when(self.button.disabled, |d| d.opacity(0.42))
+            .child("?");
+        div()
+            .relative()
+            .flex_none()
+            .size(px(28.))
+            .child(face)
+            .child(self.button.on_shared_circle(px(28.)).content(glyph))
+    }
+}
+
 /// An ordinary desktop action button. Provide a stable ID unique among its siblings.
 #[derive(IntoElement)]
 pub struct GlassButton {
@@ -305,6 +365,7 @@ pub struct GlassButton {
     opaque: bool,
     strength: Option<f32>,
     circular: bool,
+    tab_stop: bool,
     pub(crate) toolbar_highlight: bool,
     pub(crate) toolbar_lift: Option<(crate::toolbar_highlight::PairLift, usize)>,
     compact: bool,
@@ -415,6 +476,7 @@ impl GlassButton {
             strength: None,
             shared_size: None,
             circular: false,
+            tab_stop: true,
             toolbar_highlight: false,
             toolbar_lift: None,
             compact: false,
@@ -497,6 +559,13 @@ impl GlassButton {
     #[cfg(target_os = "windows")]
     pub(crate) fn windows_parent(mut self, parent: gpui::windows_accesskit::NodeId) -> Self {
         self.windows_parent = Some(parent);
+        self
+    }
+
+    // Preserve direct and accessibility focus while the enclosing grid
+    // owns the single position in the window's Tab order.
+    pub(crate) fn grid_stop(mut self, active: bool) -> Self {
+        self.tab_stop = active;
         self
     }
 
@@ -721,8 +790,10 @@ impl RenderOnce for GlassButton {
             window.blur();
         }
         let retained = self.disabled && self.presenting.is_none() && focus.is_focused(window);
-        if focus.tab_stop == self.disabled {
-            focus = focus.tab_stop(!self.disabled);
+        let tab_stop = self.tab_stop && !self.disabled;
+        if focus.tab_stop != tab_stop {
+            focus = focus.tab_stop(tab_stop);
+            state.update(cx, |s, _| s.focus = focus.clone());
         }
         let tracking = state.read(cx).tracking;
         let pressed = matches!(tracking, Tracking::Pointer { inside: true });
@@ -1163,7 +1234,7 @@ impl RenderOnce for GlassButton {
             let press = self.press.clone();
             button
                 .track_focus(&focus)
-                .tab_stop(true)
+                .tab_stop(tab_stop)
                 .when(self.sheet_opener, |button| {
                     let reopen = self.press.clone();
                     button.on_action(move |_: &crate::sheet::ReopenSheet, w, cx| {
