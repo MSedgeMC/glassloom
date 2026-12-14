@@ -156,6 +156,10 @@ name = "navigation"
 path = "../../crates/glassloom/examples/navigation.rs"
 
 [[example]]
+name = "search_toolbar"
+path = "../../crates/glassloom/examples/search_toolbar.rs"
+
+[[example]]
 name = "search"
 path = "../../crates/glassloom/examples/search.rs"
 
