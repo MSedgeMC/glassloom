@@ -66,6 +66,8 @@ capsule=evidence/interaction/library-toolbar-capsule
 "$python" scripts/verify-toolbar-direction.py
 "$python" scripts/verify-toolbar-bidi.py
 "$python" scripts/verify-toolbar-search.py
+"$python" scripts/verify-toolbar-composition.py
+"$python" scripts/verify-toolbar-speech.py --search
 "$python" scripts/verify-toolbar-material.py
 "$python" scripts/verify-toolbar-speech.py
 "$python" scripts/verify-toolbar-edge.py

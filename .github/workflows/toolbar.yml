@@ -34,6 +34,7 @@ on:
       - 'crates/glassloom/src/editor.rs'
       - 'ports/windows/field_provider.py'
       - 'scripts/verify-toolbar-search.py'
+      - 'scripts/verify-toolbar-composition.py'
       - 'scripts/verify-toolbar-bidi.py'
       - 'patches/gpui-0.2.2-windows-bidi.patch'
       - 'crates/glassloom/src/direction.rs'
@@ -372,5 +373,6 @@ jobs:
             --native target/titles-toolbar --mac target/mac-toolbar --windows target/windows-toolbar
           "$RUNNER_TEMP/verify/bin/python" scripts/verify-toolbar-search.py \
             --native target/direction-toolbar/search --mac target/mac-toolbar --windows target/windows-toolbar
+          "$RUNNER_TEMP/verify/bin/python" scripts/verify-toolbar-composition.py --mac target/mac-toolbar
           "$RUNNER_TEMP/verify/bin/python" scripts/verify-toolbar-edge.py \
             --native target/swiftui-toolbar --mac target/mac-toolbar --windows target/windows-toolbar
