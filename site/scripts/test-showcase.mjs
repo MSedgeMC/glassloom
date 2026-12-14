@@ -745,7 +745,7 @@ async function checkStudyFrames(page, appearance, id, steps) {
 }
 
 async function checkWindowPair(figure) {
-  // The homepage overlays its captures. These two studies need in-flow grids,
+  // The homepage overlays its captures. These studies need in-flow grids,
   // otherwise the images can obscure the appearance picker and earlier sections.
   assert(await figure.locator(".window-pair").evaluate(grid => {
     const box = grid.getBoundingClientRect();
@@ -755,15 +755,11 @@ async function checkWindowPair(figure) {
   }));
 }
 
-async function checkStudio(page) {
-  const study = page.locator("#studio");
+async function checkWindowActions(page, id, pairs) {
+  const study = page.locator(id);
   for (const host of ["mac", "windows", "wayland", "x11"]) {
     await study.locator(`input[value="${host}"]`).check();
-    for (const [before, after] of [
-      ["draft", "cut"], ["second", "paste"], ["paste", "undo"], ["save", "first"],
-      ["first", "restore"], ["back", "reopen"], ["minimum", "maximum"], ["maximum", "shown"],
-      ["review", "confirm"], ["destructive", "blocked"],
-    ]) {
+    for (const [before, after] of pairs) {
       await study.locator(`input[value="${before}"]`).check();
       assert.equal(await study.locator("figure:visible").getAttribute("data-pair"), before);
       await checkWindowPair(study.locator("figure:visible"));
@@ -777,6 +773,32 @@ async function checkStudio(page) {
       }
     }
   }
+}
+
+async function checkFolio(page) {
+  await checkWindowActions(page, "#folio", [
+    ["start", "plan"], ["export", "saved"], ["repeat", "conflict"],
+    ["rename", "escape"], ["typed", "renamed"], ["relocate", "archived"],
+    ["archived", "reader"], ["invalid", "rejected"], ["ridge", "imported"],
+    ["mark", "forget"], ["recent", "paste"], ["notes", "restore"],
+  ]);
+  const report = await (await page.request.get("/source/folio-linux.txt")).json();
+  for (const display of ["wayland", "x11"]) {
+    for (const scale of [1, 2]) {
+      const run = report[display + "/" + scale];
+      assert.equal(run.frames, 40);
+      assert.equal(run.accessibilityTrees, 40);
+      assert.deepEqual(run.fileChanges.clipped, ["Archive/2.txt", "Shelf/Clipping.txt"]);
+    }
+  }
+}
+
+async function checkStudio(page) {
+  await checkWindowActions(page, "#studio", [
+    ["draft", "cut"], ["second", "paste"], ["paste", "undo"], ["save", "first"],
+    ["first", "restore"], ["back", "reopen"], ["minimum", "maximum"], ["maximum", "shown"],
+    ["review", "confirm"], ["destructive", "blocked"],
+  ]);
   const report = await (await page.request.get("/source/studio-linux.txt")).json();
   for (const scale of [1, 2]) {
     assert.equal(report["wayland/" + scale].accessibilityTrees, 37);
@@ -1441,7 +1463,10 @@ async function checkCaptures(page) {
       assert.equal(report.max_offset_error, 0);
       assert.equal(report.viewport_height - report.states.projects.windows.highlight_bottom, 10);
     }
-    if (appearance === "light") await checkStudio(page);
+    if (appearance === "light") {
+      await checkFolio(page);
+      await checkStudio(page);
+    }
     await checkNotebook(page, appearance);
     await checkPalette(page, appearance);
     await checkScrollBars(page, appearance);

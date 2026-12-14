@@ -1,10 +1,7 @@
 ---
+import WindowStudy from "./WindowStudy.astro";
 const captures = import.meta.glob<string>("../../../evidence/interaction/studio/{mac,windows,linux/{wayland,x11}/1}/{draft,cut,second,paste,undo,save,first,restore,back,reopen,minimum,maximum,shown,review,confirm,destructive,blocked}.png",
   { eager: true, query: "?url", import: "default" });
-const hosts = [
-  ["mac", "Mac", "mac"], ["windows", "Windows", "windows"],
-  ["wayland", "Wayland", "linux/wayland/1"], ["x11", "X11", "linux/x11/1"],
-] as const;
 const pairs = [
   ["Cut", "draft", "cut", "Draft 1 · Saved", "Draft 1 · Edited", "Cut North. The title preview falls back to Untitled and the green header turns brown."],
   ["Paste", "second", "paste", "Draft 2 · Lake", "Draft 2 · North", "New Draft opens a separate editor. Paste replaces its selected title with the text cut from Draft 1."],
@@ -24,66 +21,11 @@ function dimensions(step: string) {
   return [480, 300];
 }
 ---
-<section id="studio" tabindex="-1" class="measurement-study">
-  <h2>Windows in Writing Desk</h2>
-  <p>Follow two drafts through an edit, then try the shared Tools panel and the two alert actions. These recordings use light appearance at 1×. The Mac retains its title bar and uses Reduce Transparency.</p>
-  <fieldset class="picker">
-    <legend>Action</legend>
-    <div class="air-segments">
-      {pairs.map(([title, key]) => <label class="air-segment">
-        <input type="radio" name="studio-action" value={key} checked={key === "save"} /><span>{title}</span>
-      </label>)}
-    </div>
-  </fieldset>
-  <fieldset class="picker">
-    <legend>Recorded on</legend>
-    <div class="air-segments">
-      {hosts.map(([key, title]) => <label class="air-segment">
-        <input type="radio" name="studio-host" value={key} checked={key === "mac"} /><span>{title}</span>
-      </label>)}
-    </div>
-  </fieldset>
-  {pairs.map(([, before, after, left, right, detail]) => <figure data-pair={before}>
-    <div class="window-pair">
-      {[before, after].map((step, i) => <div>
-        <strong>{i ? right : left}</strong>
-        {hosts.map(([key, host, folder]) => {
-          const [width, height] = dimensions(step);
-          const src = captures["../../../evidence/interaction/studio/" + folder + "/" + step + ".png"];
-          if (!src) throw new Error("Missing Writing Desk capture " + folder + "/" + step);
-          return <img width={width} height={height + (key === "mac" ? 32 : 0)} data-host={key} data-step={step}
-            loading="lazy" src={src} alt={host + " · " + (i ? right : left) + ". " + detail} />;
-        })}
-      </div>)}
-    </div>
-    <figcaption>{detail}</figcaption>
-  </figure>)}
+<WindowStudy id="studio" title="Windows in Writing Desk" initial="save" {pairs} {captures} {dimensions}>
+  <p slot="intro">Follow two drafts through an edit, then try the shared Tools panel and the two alert actions. These recordings use light appearance at 1×. The Mac retains its title bar and uses Reduce Transparency.</p>
   <p>On Wayland, Sway granted the activation requests in these frames. With its default policy four switches needed an explicit focus grant. The Linux results include both policies at 1× and 2×.</p>
-  <div class="study-links">
+  <Fragment slot="links">
     <a href="/docs/share-a-settings-window/#manage-document-and-utility-windows">Use window scenes</a>
     <a href="/source/studio.rs.txt">Writing Desk source</a>
-    <a href="/source/studio-mac.txt">Mac results</a>
-    <a href="/source/studio-windows.txt">Windows results</a>
-    <a href="/source/studio-linux.txt">Linux results</a>
-  </div>
-</section>
-<style>
-  .air-segment { flex: 1 0 auto; }
-  .window-pair { display: grid; gap: var(--air-space-16); grid-template-columns: repeat(auto-fit, minmax(min(100%, 16rem), 1fr)); }
-  .window-pair strong { display: block; font-size: var(--air-text-label); margin-block-end: var(--air-space-8); }
-  .window-pair img { display: block; max-width: 100%; height: auto; border-radius: var(--air-radius-control); }
-  #studio:not(:has([value="mac"]:checked)) [data-host="mac"],
-  #studio:not(:has([value="wayland"]:checked)) [data-host="wayland"],
-  #studio:not(:has([value="windows"]:checked)) [data-host="windows"],
-  #studio:not(:has([value="x11"]:checked)) [data-host="x11"],
-  #studio:not(:has([value="draft"]:checked)) [data-pair="draft"],
-  #studio:not(:has([value="second"]:checked)) [data-pair="second"],
-  #studio:not(:has([value="paste"]:checked)) [data-pair="paste"],
-  #studio:not(:has([value="save"]:checked)) [data-pair="save"],
-  #studio:not(:has([value="first"]:checked)) [data-pair="first"],
-  #studio:not(:has([value="back"]:checked)) [data-pair="back"],
-  #studio:not(:has([value="minimum"]:checked)) [data-pair="minimum"],
-  #studio:not(:has([value="maximum"]:checked)) [data-pair="maximum"],
-  #studio:not(:has([value="review"]:checked)) [data-pair="review"],
-  #studio:not(:has([value="destructive"]:checked)) [data-pair="destructive"] { display: none; }
-</style>
+  </Fragment>
+</WindowStudy>
