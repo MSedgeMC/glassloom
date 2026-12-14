@@ -7,6 +7,7 @@ on:
       - '.github/workflows/palette-runtime.yml'
       - 'src/bars_study.rs'
       - 'scripts/record-palette-windows.py'
+      - 'scripts/verify-palette.py'
       - 'ports/palette.steps'
       - 'crates/glassloom/examples/palette*'
       - 'crates/glassloom/examples/palette/**'
@@ -60,6 +61,11 @@ jobs:
         with:
           name: mac-palette-${{ github.run_attempt }}
           path: target/palette/
+      - name: Check panel geometry, compositing and dismissal
+        run: |
+          python3 -m venv "$RUNNER_TEMP/check"
+          "$RUNNER_TEMP/check/bin/pip" install pillow numpy
+          "$RUNNER_TEMP/check/bin/python" scripts/verify-palette.py --desktop target/palette
   windows:
     runs-on: windows-2022
     timeout-minutes: 30
@@ -105,3 +111,5 @@ jobs:
         with:
           name: windows-palette-${{ github.run_attempt }}
           path: target/palette/
+      - name: Check panel geometry, compositing and dismissal
+        run: python scripts/verify-palette.py --desktop target/palette

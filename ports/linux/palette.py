@@ -5,6 +5,8 @@ import subprocess
 import sys
 import time
 
+from PIL import Image
+
 from atspi_fixture import Atspi, descendants, eventually, example_application
 from pointer_fixture import fixture_pointer, visible_snapshot
 
@@ -33,7 +35,18 @@ def controls():
 
 def sample(step):
     time.sleep(.4)
-    visible_snapshot(backend, window, out / f"{step}.png")
+    path = out / f"{step}.png"
+    if step == "below":
+        # The first glass draw can still be compiling when AT-SPI has
+        # already received focus. Wait for the swatch above the preview.
+        def painted():
+            visible_snapshot(backend, window, path)
+            with Image.open(path) as image:
+                point = (int(380 * float(scale)), int(182 * float(scale)))
+                return max(abs(a - b) for a, b in zip(image.convert('RGB').getpixel(point), (34, 126, 146))) <= 2
+        eventually(painted, "First popover did not reach the display")
+    else:
+        visible_snapshot(backend, window, path)
     history.append(dict(step=step, controls=controls()))
     (out / "tree.json").write_text(json.dumps(history, indent=2) + "\n")
 

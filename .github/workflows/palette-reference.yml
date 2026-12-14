@@ -16,7 +16,10 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
           persist-credentials: false
-          sparse-checkout: reference/interaction
+          sparse-checkout: |
+            reference/interaction
+            scripts
+            ports/windows/renderer
       - name: Record the four preferred edges and the color binding
         run: |
           xcrun swiftc reference/interaction/{ControlRecording,PalettePopover}.swift \
@@ -30,3 +33,8 @@ jobs:
         with:
           name: swiftui-palette-${{ github.run_attempt }}
           path: target/native/
+      - name: Verify AppKit content geometry and SwiftUI live changes
+        run: |
+          python3 -m venv "$RUNNER_TEMP/check"
+          "$RUNNER_TEMP/check/bin/pip" install pillow numpy
+          "$RUNNER_TEMP/check/bin/python" scripts/verify-palette.py --swiftui target/native
