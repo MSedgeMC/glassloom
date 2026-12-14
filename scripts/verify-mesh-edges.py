@@ -11,7 +11,7 @@ from PIL import Image
 PLAYBACK = runpy.run_path(str(Path(__file__).with_name("verify-daybreak.py")))
 ROOT = PLAYBACK["ARCHIVE"]
 BEFORE = ROOT / "before"
-RUNS = ["windows", "linux/x11/1", "linux/x11/2", "linux/wayland/1", "linux/wayland/2"]
+RUNS = ["mac", "windows", "linux/x11/1", "linux/x11/2", "linux/wayland/1", "linux/wayland/2"]
 
 
 def compare(folder, run):
@@ -67,9 +67,6 @@ if __name__ == "__main__":
     args = parser.parse_args()
     results = {run: verify(run) for run in RUNS}
     mesh_colors(results)
-    original = compare(BEFORE, "mac")
-    assert original["over12"] == 304 and original["awayFromRightEdge"] == 0
-    results["mac"] = dict(before=original, after=None)
     summary = BEFORE / "results.json"
     if args.write:
         summary.write_text(json.dumps(results, indent=2) + "\n")

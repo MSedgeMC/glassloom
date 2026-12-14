@@ -162,5 +162,74 @@
     "label": 366.0,
     "strength": 4734.0
   },
+  "glassResponse": {
+    "backdropChangedPixels": 0,
+    "controls": {
+      "Dawn": {
+        "changedAreaPt2": 1283.0,
+        "maxChannelDelta": 16
+      },
+      "Noon": {
+        "changedAreaPt2": 1281.0,
+        "maxChannelDelta": 16
+      },
+      "Dusk": {
+        "changedAreaPt2": 1182.0,
+        "maxChannelDelta": 16
+      },
+      "Back": {
+        "changedAreaPt2": 1130.0,
+        "maxChannelDelta": 16
+      },
+      "Play": {
+        "changedAreaPt2": 1080.0,
+        "maxChannelDelta": 16
+      },
+      "Pause": {
+        "changedAreaPt2": 1291.0,
+        "maxChannelDelta": 16
+      },
+      "Step": {
+        "changedAreaPt2": 1108.0,
+        "maxChannelDelta": 16
+      },
+      "Reduce": {
+        "changedAreaPt2": 0.0,
+        "maxChannelDelta": 1
+      },
+      "Coast": {
+        "changedAreaPt2": 1273.0,
+        "maxChannelDelta": 16
+      },
+      "Peaks": {
+        "changedAreaPt2": 1278.0,
+        "maxChannelDelta": 16
+      },
+      "Slow": {
+        "changedAreaPt2": 1170.0,
+        "maxChannelDelta": 16
+      },
+      "Cancel": {
+        "changedAreaPt2": 1420.0,
+        "maxChannelDelta": 16
+      },
+      "Missing": {
+        "changedAreaPt2": 1401.0,
+        "maxChannelDelta": 16
+      },
+      "Refresh": {
+        "changedAreaPt2": 1396.0,
+        "maxChannelDelta": 16
+      },
+      "Clear": {
+        "changedAreaPt2": 1444.0,
+        "maxChannelDelta": 255
+      },
+      "Frost": {
+        "changedAreaPt2": 1418.0,
+        "maxChannelDelta": 255
+      }
+    }
+  },
   "accessibilityTrees": 0
 }

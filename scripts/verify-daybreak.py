@@ -51,6 +51,28 @@ def observations(folder, platform):
     return rows["states"] if platform == "windows" else rows
 
 
+def glass_response(clear, frost, scale):
+    """Measure the same controls at both endpoints, away from pointer selection."""
+    delta = abs(clear.astype(np.int16) - frost).max(axis=2)
+    # The artwork directly alongside the badge must stay unchanged.
+    backdrop = int(np.count_nonzero(delta[:304*scale, 190*scale:]))
+    assert backdrop == 0, backdrop
+    labels = (("Dawn", "Noon", "Dusk", "Back", "Play", "Pause", "Step", "Reduce"),
+              ("Coast", "Peaks", "Slow", "Cancel", "Missing", "Refresh", "Clear", "Frost"))
+    regions = {}
+    for row, names in enumerate(labels):
+        for col, name in enumerate(names):
+            x, y = 44 + 88*col, 334 + 60*row
+            area = delta[(y-13)*scale:(y+13)*scale, (x-31)*scale:(x+31)*scale]
+            changed = float((area > 3).sum()) / scale**2
+            regions[name] = dict(changedAreaPt2=changed, maxChannelDelta=int(area.max()))
+            # The accent covers Reduce. Clear and Frost swap selection, so
+            # those three cannot independently demonstrate material response.
+            if name not in ("Reduce", "Clear", "Frost"):
+                assert changed > 62*26/2, (name, changed)
+    return dict(backdropChangedPixels=backdrop, controls=regions)
+
+
 def replay(folder, platform, scale):
     print(platform, scale, flush=True)
     rows = observations(folder, platform)
@@ -122,7 +144,8 @@ def replay(folder, platform, scale):
     assert min(changes["landscape"], changes["firstLoad"]) > 20000, changes
     assert changes["mesh"] > 500 and changes["label"] > 50 and changes["strength"] > 100, changes
     return dict(frames=len(frames), scale=scale, sunCentersPt=sun, pullWidthsPt=bars,
-                changedAreaPt2=changes, accessibilityTrees=len(rows) if "controls" in rows[0] else 0)
+                changedAreaPt2=changes, glassResponse=glass_response(frames["clear"], frames["frost"], scale),
+                accessibilityTrees=len(rows) if "controls" in rows[0] else 0)
 
 
 def compare_native(folder):
@@ -177,7 +200,7 @@ if __name__ == "__main__":
     elif args.linux:
         verify(args.linux, "linux")
     else:
-        for name in ("linux", "windows"):
+        for name in ("linux", "windows", "mac"):
             folder = ARCHIVE / name
             result = verify(folder, name)
             summary = folder / "results.json"

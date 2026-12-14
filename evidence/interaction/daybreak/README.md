@@ -20,14 +20,23 @@ The 36 steps use logical window coordinates. Consecutive holds and reversals are
 
 ## Capture conditions
 
+- [Mac](mac/results.json) used a foreground app on macOS 26.7.3 at 1× with Reduce Motion and Reduce Transparency. [Run 49349043823](https://github.com/cloakyard/glassloom/actions/runs/49349043823) includes the probe and SwiftUI reference.
 - [Linux](linux/results.json) uses software Vulkan in X11 and Wayland at 1× and 2×. Each of the 144 snapshots preserves enabled states and keyboard focus through AT-SPI. The pointer remains visible in some Wayland drag frames. The artwork check covers the width below the pointer. The sky check includes both vertical edges.
 - [Windows](windows/results.json) uses desktop pointer events on Windows Server 2022 at 96 DPI. [Run 49349043823](https://github.com/cloakyard/glassloom/actions/runs/49349043823) recorded the window in the foreground.
 
+## Shared glass strength
+
+For Clear and Frost, the label and all 16 buttons receive the same strength. The report’s `glassResponse` measures the 62 × 26 pt center of every button. More than half of each ordinary region must change by over three levels in at least one channel. This includes disabled Cancel. Clear and Frost trade the selected appearance. Reduce stays prominent. The report keeps these three measurements separate from the 13 ordinary buttons. The artwork to the right of the label must stay byte-identical.
+
 ## Mesh sampling
 
-[Run 49347704569](https://github.com/cloakyard/glassloom/actions/runs/49347704569) recorded the original Mac and Windows frames. The [earlier pairs](before/) also include the Linux replay before the atlas fix. Compare Noon and Back within each run. The time and artwork match, so even the outermost columns should be identical. The right edge changed on Mac and Linux. Windows had no visible strip. The original Mac capture used macOS 26.7.3 at 1× with Reduce Motion and Reduce Transparency. Its 304 changed pixels are evidence of the defect. The corrected Mac comparison is pending, so its after value is null and it is excluded from coverage. The [measurements](before/results.json) count all pixel changes and separately count differences above 12 in at least one channel.
+[Run 49347704569](https://github.com/cloakyard/glassloom/actions/runs/49347704569) recorded the original Mac and Windows frames. The [earlier pairs](before/) also include the Linux replay before the atlas fix. Compare Noon and Back within each run. The time and artwork match, so even the outermost columns should be identical. The right edge changed on Mac and Linux. Windows had no visible strip. The original Mac capture used macOS 26.7.3 at 1× with Reduce Motion and Reduce Transparency. Its 304 changed pixels are evidence of the defect. The corrected Mac capture returned to the same sky with zero changed pixels. The [measurements](before/results.json) count all pixel changes and separately count differences above 12 in at least one channel.
 
-The [mesh check](../../../scripts/verify-mesh-edges.py) also compares each of the five positions with X11 at 1× in sRGB. It averages 2 × 2 samples at 2×, removes the sun and badge area and includes the edges. A second check samples the predicted moving mesh vertex against its assigned gold. Each check allows a maximum difference of three levels per channel out of 255. On Windows, X11 and Wayland the exposed sky differed by at most one level between displays.
+The [mesh check](../../../scripts/verify-mesh-edges.py) also compares each of the five positions with X11 at 1× in sRGB. It averages 2 × 2 samples at 2×, removes the sun and badge area and includes the edges. A second check samples the predicted moving mesh vertex against its assigned gold. Each check allows a maximum difference of three levels per channel out of 255. On Mac, Windows, X11 and Wayland the exposed sky differed by at most one level between displays.
+
+## Native reference
+
+The [SwiftUI reference](../../../reference/interaction/DaybreakReference.swift) samples a cubic keyframe timeline at the five positions. The [native captures](mac/swiftui/) and the app use the same display settings, content size, control points and colors. The center of the disk matched at each sample. In the exposed interior sky, the mean of the largest absolute RGB difference per pixel ranged from 1.09 to 1.82 out of 255. The 95th percentile peaked at 7 at noon. The four-pixel border and a narrow strip inside the top of the badge are measured separately. The badge strip differed by 6.00 to 6.48 on average with Reduce Transparency enabled. Check a live transparent material separately.
 
 ## Reproduction
 
