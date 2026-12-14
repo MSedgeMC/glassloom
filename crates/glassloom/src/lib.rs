@@ -21,7 +21,8 @@ mod checkbox;
 mod collection;
 pub use checkbox::{CheckState, GlassCheckbox};
 pub use collection::{
-    GlassGrid, GlassGridRow, GlassScrollAnchor, GlassScrollReader, GlassScrollView,
+    GlassGrid, GlassGridRow, GlassSafeAreaBar, GlassScrollAnchor, GlassScrollEdgeStyle,
+    GlassScrollReader, GlassScrollView,
 };
 mod direction;
 pub use direction::GlassLayoutDirection;

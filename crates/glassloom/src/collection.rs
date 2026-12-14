@@ -1,4 +1,6 @@
 //! Single-axis scrolling and fixed-cell collections. Persistent item state belongs to the host view.
+mod bar;
+pub use bar::{GlassSafeAreaBar, GlassScrollEdgeStyle};
 #[cfg(gpui_accesskit)]
 use gpui::ScrollEvent as Wheel;
 #[cfg(not(gpui_accesskit))]
@@ -142,6 +144,7 @@ pub struct GlassScrollView {
     reader: GlassScrollReader,
     axis: Axis,
     length: f32,
+    bars: bar::Bars,
     lanes: usize,
     gap: f32,
 }
@@ -153,6 +156,7 @@ impl GlassScrollView {
             reader: reader.clone(),
             axis: Axis::Vertical,
             length: dimension(height, 0.),
+            bars: bar::Bars::default(),
             lanes: 1,
             gap: 0.,
         }
@@ -163,6 +167,20 @@ impl GlassScrollView {
             axis: Axis::Horizontal,
             ..Self::vertical(id, reader, width)
         }
+    }
+
+    /// Reserve space for a pinned top or left bar. Its inset scrolls away
+    /// with the first item. An oversized start bar takes precedence.
+    pub fn start_bar(mut self, bar: GlassSafeAreaBar) -> Self {
+        self.bars.start = Some(bar);
+        self
+    }
+
+    /// Reserve space for a pinned bottom or right bar. End-aligned items
+    /// stop at its inner edge, including a partially filled grid track.
+    pub fn end_bar(mut self, bar: GlassSafeAreaBar) -> Self {
+        self.bars.end = Some(bar);
+        self
     }
 
     /// Columns for a vertical grid or rows for a horizontal grid. One lane is a stack.
@@ -200,15 +218,16 @@ impl GlassScrollView {
             Axis::Horizontal => (length, cross),
             Axis::Vertical => (cross, length),
         };
+        let (start, end) = self.bars.insets(self.length);
         let child = div().flex_none().overflow_hidden().flex();
         let (viewport, child) = match axis {
             Axis::Horizontal => (
                 self.viewport(width, height).flex_row(),
-                child.h(cross).flex_row(),
+                child.h(cross).flex_row().pl(px(start)).pr(px(end)),
             ),
             Axis::Vertical => (
                 self.viewport(width, height).flex_col(),
-                child.w(cross).flex_col(),
+                child.w(cross).flex_col().pt(px(start)).pb(px(end)),
             ),
         };
         let route = Rc::new(OnceCell::new());
@@ -282,7 +301,8 @@ impl GlassScrollView {
         let viewport = viewport.on_scroll(scroll);
         #[cfg(not(gpui_accesskit))]
         let viewport = viewport.on_scroll_wheel(scroll);
-        viewport
+        self.bars
+            .wrap(viewport, axis, width, height, &self.reader.handle)
     }
 
     /// Build only visible cells, including partially visible edges. The callback
@@ -341,15 +361,18 @@ impl GlassScrollView {
         let (cw, ch) = xy(tracks.cell, breadth);
         // The leading padding scrolls with the content, so the outgoing row
         // can pass underneath a pinned header. Keep jump math in row space.
-        let leading = dimension(start_inset, 0.).min(self.length);
-        let available = self.length - leading;
+        let (start_bar, end_bar) = self.bars.insets(self.length);
+        let leading = (start_bar + dimension(start_inset, 0.)).min(self.length - end_bar);
+        // Keep the bar inset separate from the last-row breathing room
+        // used by lists. Every jump must respect both fixed edges.
+        let available = (self.length - leading - end_bar).max(0.);
         // A list that already fits can reveal every row without scrolling.
         let end_inset = if tracks.extent() > available {
             dimension(end_inset, 0.)
         } else {
             0.
         };
-        let (full_w, full_h) = xy(leading + tracks.extent() + end_inset, across);
+        let (full_w, full_h) = xy(leading + tracks.extent() + end_inset + end_bar, across);
         let handle = &self.reader.handle;
         let current = handle.offset();
         let offset = tracks.offset(
@@ -369,7 +392,7 @@ impl GlassScrollView {
         };
         // Use the live content mask during prepaint. Wheel motion and parent clips
         // can both change the range after the host view has rendered.
-        viewport.child(
+        let viewport = viewport.child(
             canvas(
                 move |bounds, window, cx| {
                     let mask = window.content_mask().bounds;
@@ -432,7 +455,8 @@ impl GlassScrollView {
             .flex_none()
             .w(full_w)
             .h(full_h),
-        )
+        );
+        self.bars.wrap(viewport, self.axis, w, h, handle)
     }
 }
 
