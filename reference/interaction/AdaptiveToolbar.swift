@@ -358,7 +358,10 @@ extension AdaptiveToolbar {
             capture.key(false, text, code, modifiers: modifiers)
             try await Task.sleep(for: .milliseconds(120))
         }
-        searching = true
+        // Like a real user, click the visible editor. Assigning FocusState
+        // alone does not make this navigation item the first responder.
+        capture.mouse(.leftMouseDown, 155, 26)
+        capture.mouse(.leftMouseUp, 155, 26)
         try await record("start")
         try await key("l", 37)
         try await key("a", 0)

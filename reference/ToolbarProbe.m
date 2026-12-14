@@ -20,7 +20,7 @@ static NSString *label(id node) {
     return name ?: @"";
 }
 
-bool probe_toolbar_record(void *view, const char *directory, const char *step) {
+bool probe_toolbar_record(void *view, const char *directory, const char *step, bool search) {
     id host = (__bridge id)view;
     NSWindow *window = [host window];
     NSMutableArray *controls = [NSMutableArray array], *rows = [NSMutableArray array];
@@ -32,9 +32,22 @@ bool probe_toolbar_record(void *view, const char *directory, const char *step) {
     NSString *path = [[NSString stringWithUTF8String:directory] stringByAppendingPathComponent:@"tree.json"];
     NSData *old = [NSData dataWithContentsOfFile:path];
     NSMutableArray *result = old ? [NSJSONSerialization JSONObjectWithData:old options:NSJSONReadingMutableContainers error:nil] : [NSMutableArray array];
-    [result addObject:@{@"step": [NSString stringWithUTF8String:step], @"controls": rows,
+    NSMutableDictionary *row = [@{@"step": [NSString stringWithUTF8String:step], @"controls": rows,
                         @"key": @(window.isKeyWindow), @"keyboardNavigation": @(NSApp.isFullKeyboardAccessEnabled),
-                        @"responder": NSStringFromClass(window.firstResponder.class) ?: @""}];
+                        @"responder": NSStringFromClass(window.firstResponder.class) ?: @""} mutableCopy];
+    if (search) {
+        // Only the synthetic Find places example requests input data.
+        id<NSTextInputClient> client = host;
+        NSRange selected = [client selectedRange];
+        if (selected.location != NSNotFound && selected.location <= 64) {
+            NSRange actual = NSMakeRange(0, 0);
+            NSAttributedString *value = [client attributedSubstringForProposedRange:NSMakeRange(0, 64)
+                                                                        actualRange:&actual];
+            row[@"editor"] = @{@"value": value.string ?: @"", @"start": @(selected.location),
+                               @"end": @(NSMaxRange(selected))};
+        }
+    }
+    [result addObject:row];
     NSData *data = [NSJSONSerialization dataWithJSONObject:result options:NSJSONWritingPrettyPrinted | NSJSONWritingSortedKeys error:nil];
     return [data writeToFile:path atomically:YES];
 }

@@ -15,20 +15,24 @@ unsafe extern "C" {
         view: *mut c_void,
         directory: *const c_char,
         step: *const c_char,
+        search: bool,
     ) -> bool;
 }
 
 pub fn run(dir: PathBuf, dark: bool, mode: &str) {
+    let search = mode == "--capture-toolbar-search";
     let bidi = mode == "--capture-toolbar-bidi";
     let captions = mode == "--capture-toolbar-captions";
     let direction = mode == "--capture-toolbar-direction";
-    let focus = bidi || direction || captions || mode == "--capture-toolbar-focus";
+    let focus = search || bidi || direction || captions || mode == "--capture-toolbar-focus";
     let steps = if focus {
         let old = dir.join("tree.json");
         if old.exists() {
             std::fs::remove_file(old).unwrap();
         }
-        if bidi {
+        if search {
+            include_str!("../ports/toolbar_search.steps")
+        } else if bidi {
             include_str!("../ports/toolbar_bidi.steps")
         } else if direction {
             include_str!("../ports/toolbar_direction.steps")
@@ -55,7 +59,9 @@ pub fn run(dir: PathBuf, dark: bool, mode: &str) {
                 |w, cx| {
                     crate::mac::set_capture_appearance(w, dark);
                     cx.new(|cx| {
-                        if bidi {
+                        if search {
+                            scene::Places::search_study(w, cx)
+                        } else if bidi {
                             scene::Places::bidi_study(w, cx)
                         } else if direction {
                             scene::Places::direction_study(w, cx)
@@ -116,19 +122,18 @@ pub fn run(dir: PathBuf, dark: bool, mode: &str) {
                         .timer(Duration::from_millis(800))
                         .await;
                 }
+                if focus {
+                    let path = CString::new(dir.as_os_str().as_encoded_bytes()).unwrap();
+                    let step = CString::new(name).unwrap();
+                    // NSTextInputClient re-enters GPUI to read the selection.
+                    // Release the window borrow before querying the live NSView.
+                    let host = handle.update(cx, |_, w, _| crate::mac::host(w)).unwrap();
+                    assert!(unsafe {
+                        probe_toolbar_record(host, path.as_ptr(), step.as_ptr(), search)
+                    });
+                }
                 let capture = handle
                     .update(cx, |_, w, _| {
-                        if focus {
-                            let path = CString::new(dir.as_os_str().as_encoded_bytes()).unwrap();
-                            let step = CString::new(name).unwrap();
-                            assert!(unsafe {
-                                probe_toolbar_record(
-                                    crate::mac::host(w),
-                                    path.as_ptr(),
-                                    step.as_ptr(),
-                                )
-                            });
-                        }
                         crate::mac::capture(w, &dir.join(format!("{name}.png")))
                     })
                     .unwrap();

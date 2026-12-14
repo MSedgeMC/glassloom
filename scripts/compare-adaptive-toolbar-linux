@@ -19,6 +19,12 @@ elif [[ ${1:-} == --direction ]]; then
     driver=toolbar_focus.py
     mode=--direction-study
     verify=verify-toolbar-direction.py
+elif [[ ${1:-} == --search ]]; then
+    shift
+    export GLASS_TOOLBAR_SEARCH=1 GLASS_TOOLBAR_FOCUS=1
+    driver=toolbar_focus.py
+    mode=--search-study
+    verify=verify-toolbar-search.py
 elif [[ ${1:-} == --bidi ]]; then
     shift
     export GLASS_TOOLBAR_BIDI=1 GLASS_TOOLBAR_FOCUS=1

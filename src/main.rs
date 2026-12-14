@@ -401,6 +401,7 @@ fn main() {
                 | "--capture-toolbar-captions"
                 | "--capture-toolbar-direction"
                 | "--capture-toolbar-bidi"
+                | "--capture-toolbar-search"
         )
         && matches!(appearance.as_str(), "light" | "dark")
     {

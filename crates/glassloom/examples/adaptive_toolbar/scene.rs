@@ -1,9 +1,9 @@
 use glassloom::{
-    GlassButton, GlassControlGroup, GlassLayoutDirection, GlassToolbar, GlassToolbarAction,
-    GlassToolbarSpacer,
+    GlassButton, GlassControlGroup, GlassLayoutDirection, GlassSearch, GlassSearchSubmit,
+    GlassToolbar, GlassToolbarAction, GlassToolbarSpacer,
     gpui::{
-        App, Context, FocusHandle, KeyDownEvent, PathBuilder, Render, Window, WindowAppearance,
-        canvas, div, point, prelude::*, px, rgb, rgba, size,
+        App, Context, Entity, FocusHandle, Focusable, KeyDownEvent, PathBuilder, Render, Window,
+        WindowAppearance, canvas, div, point, prelude::*, px, rgb, rgba, size,
     },
 };
 
@@ -14,6 +14,7 @@ const WIDTHS: [usize; 11] = [640, 560, 540, 520, 440, 400, 360, 320, 280, 240, 2
 
 pub struct Places {
     root: FocusHandle,
+    search: Option<Entity<GlassSearch>>,
     pane: Option<usize>,
     last: &'static str,
     study: Option<FocusStudy>,
@@ -72,6 +73,26 @@ impl Places {
             remove: false,
             reverse: false,
         });
+        view
+    }
+
+    pub fn search_study(w: &mut Window, cx: &mut Context<Self>) -> Self {
+        let mut view = Self::focus_study(w, cx);
+        let search = cx.new(|cx| {
+            GlassSearch::new("Find places", w, cx).suggestions(|query, _| {
+                ["Lake", "Lagoon", "Larch"]
+                    .into_iter()
+                    .filter(|place| place.to_lowercase().starts_with(&query.to_lowercase()))
+                    .map(Into::into)
+                    .collect()
+            })
+        });
+        cx.subscribe(&search, |_, _, event: &GlassSearchSubmit, _| {
+            println!("submit {}", event.query);
+        })
+        .detach();
+        focus(&search.focus_handle(cx), w, cx);
+        view.search = Some(search);
         view
     }
 
@@ -166,6 +187,7 @@ impl Places {
             "f5" => self.pane = Some(360),
             "f6" => self.pane = Some(520),
             "f7" => self.pane = Some(640),
+            "f8" if self.search.is_some() => self.pane = Some(240),
             "f8" if study.direction.is_some() => self.pane = Some(536),
             "f8" => self.pane = Some(400),
             "f9" => study.remove = !study.remove,
@@ -186,6 +208,7 @@ impl Places {
 
     pub fn new(cx: &mut Context<Self>, study: bool) -> Self {
         Self {
+            search: None,
             root: cx.focus_handle().tab_stop(false),
             pane: study.then_some(WIDTHS[0]),
             last: "Places",
@@ -307,13 +330,16 @@ impl Render for Places {
             &[&[(-6, 0), (6, 0)], &[(0, -6), (0, 6)]],
             cx,
         ));
-        let toolbar = GlassToolbar::titled("tools", self.caption("Places"))
-            .trailing()
-            .group(navigation)
-            .spacer(GlassToolbarSpacer::Flexible)
-            .group(organize)
-            .spacer(GlassToolbarSpacer::Fixed(px(16.)))
-            .group(create);
+        let toolbar = match &self.search {
+            Some(search) => GlassToolbar::search("tools", search, px(232.)),
+            None => GlassToolbar::titled("tools", self.caption("Places")),
+        }
+        .trailing()
+        .group(navigation)
+        .spacer(GlassToolbarSpacer::Flexible)
+        .group(organize)
+        .spacer(GlassToolbarSpacer::Fixed(px(16.)))
+        .group(create);
         let toolbar = if let Some(study) = &self.study
             && let Some((more, _)) = &study.captions
         {

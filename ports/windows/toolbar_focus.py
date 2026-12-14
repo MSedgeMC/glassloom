@@ -7,11 +7,12 @@ import sys
 import comtypes.client
 from appearance import dark_apps
 from desktop import desktop
+from field_provider import FieldProvider
 
-keys = {"tab": 0x09, "left": 0x25, "enter": 0x0d, "escape": 0x1b,
+keys = {**{letter: ord(letter.upper()) for letter in "lakeg"}, "tab": 0x09, "left": 0x25, "enter": 0x0d, "escape": 0x1b,
         "space": 0x20, "down": 0x28, "right": 0x27, **{f"f{i}": 0x6f + i for i in range(1, 10)}}
 captions = "--captions" in sys.argv[3:]
-study = next((s for s in ("direction", "bidi", "captions") if f"--{s}" in sys.argv[3:]), "focus")
+study = next((s for s in ("search", "direction", "bidi", "captions") if f"--{s}" in sys.argv[3:]), "focus")
 steps = Path(__file__).parents[1] / f"toolbar_{study}.steps"
 mode = "--caption-study" if captions else f"--{study}-study"
 ui = comtypes.client.GetModule("UIAutomationCore.dll")
@@ -26,7 +27,7 @@ def controls(hwnd):
     nodes = root.FindAll(ui.TreeScope_Descendants, client.CreateTrueCondition())
     for i in range(nodes.Length):
         node = nodes.GetElement(i)
-        role = {50020: "text", 50000: "button", 50011: "menu item", 50009: "menu"}.get(node.CurrentControlType)
+        role = {50004: "entry", 50020: "text", 50000: "button", 50011: "menu item", 50009: "menu"}.get(node.CurrentControlType)
         if role and node.CurrentName not in ("Close", "Minimize", "Maximize", "Restore", "System"):
             rows.append(dict(label=node.CurrentName, role=role, enabled=bool(node.CurrentIsEnabled),
                              focused=bool(node.CurrentHasKeyboardFocus)))
@@ -43,10 +44,13 @@ for theme in ("light", "dark"):
                 step, *args = line.split(":")
                 if len(args) == 2:
                     click(hwnd, *map(int, args))
-                elif args == ["shift-tab"]:
-                    key(hwnd, keys["tab"], shift=True)
+                elif args and args[0].startswith("shift-"):
+                    key(hwnd, keys[args[0].removeprefix("shift-")], shift=True)
                 elif args:
                     key(hwnd, keys[args[0]])
                 hwnd = capture(step, "Adaptive toolbar", 1, witness_pixels=[((8, 230 if study != "focus" else 150), color)])
-                history.append(dict(step=step, controls=controls(hwnd)))
+                row = dict(step=step, controls=controls(hwnd))
+                if study == "search":
+                    row["editor"] = FieldProvider(hwnd, "Find places", None).read()
+                history.append(row)
                 (out / "tree.json").write_text(json.dumps(history, indent=2) + "\n")

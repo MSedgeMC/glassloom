@@ -27,7 +27,9 @@ fn main() {
             move |window, cx| {
                 window.set_window_title("Adaptive toolbar");
                 cx.new(|cx| {
-                    if bidi {
+                    if std::env::args().any(|arg| arg == "--search-study") {
+                        scene::Places::search_study(window, cx)
+                    } else if bidi {
                         scene::Places::bidi_study(window, cx)
                     } else if captions {
                         scene::Places::caption_study(window, cx)

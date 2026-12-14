@@ -27,6 +27,11 @@ on:
       - 'ports/toolbar_captions.steps'
       - 'ports/toolbar_direction.steps'
       - 'ports/toolbar_bidi.steps'
+      - 'ports/toolbar_search.steps'
+      - 'crates/glassloom/src/search.rs'
+      - 'crates/glassloom/src/editor.rs'
+      - 'ports/windows/field_provider.py'
+      - 'scripts/verify-toolbar-search.py'
       - 'scripts/verify-toolbar-bidi.py'
       - 'patches/gpui-0.2.2-windows-bidi.patch'
       - 'crates/glassloom/src/direction.rs'
@@ -221,6 +226,9 @@ jobs:
             out="$PWD/target/adaptive-toolbar/$theme/direction"
             mkdir -p "$out"
             target/debug/glassloom-probe --capture-toolbar-direction "$out" "$theme" | tee "$out/app.log"
+            out="$PWD/target/adaptive-toolbar/$theme/search"
+            mkdir -p "$out"
+            target/debug/glassloom-probe --capture-toolbar-search "$out" "$theme" | tee "$out/app.log"
           done
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
         if: always()
@@ -251,6 +259,7 @@ jobs:
             /ports/toolbar_captions.steps
             /ports/toolbar_direction.steps
             /ports/toolbar_bidi.steps
+            /ports/toolbar_search.steps
             /scripts/
             /src/
       - uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9
@@ -293,6 +302,8 @@ jobs:
           python ports/windows/toolbar_focus.py target/debug/examples/adaptive_toolbar.exe target/toolbar --captions
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           python ports/windows/toolbar_focus.py target/debug/examples/adaptive_toolbar.exe target/toolbar --bidi
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          python ports/windows/toolbar_focus.py target/debug/examples/adaptive_toolbar.exe target/toolbar --search
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
         if: always()
         with:

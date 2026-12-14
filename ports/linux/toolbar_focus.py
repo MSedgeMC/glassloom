@@ -20,34 +20,41 @@ def controls():
     nodes = []
     for node in descendants(app):
         role = node.get_role_name()
-        if role not in ("label", "static", "push button", "button", "menu item", "menu"):
+        if role not in ("entry", "text", "label", "static", "push button", "button", "menu item", "menu"):
             continue
         states = node.get_state_set()
         nodes.append(dict(label=node.get_name(), role=role,
                           enabled=states.contains(Atspi.StateType.ENABLED),
                           focused=states.contains(Atspi.StateType.FOCUSED)))
+        if role in ("entry", "text") and node.get_name() == "Find places":
+            text = node.get_text_iface()
+            nodes[-1].update(value=Atspi.Text.get_text(text, 0, -1),
+                             caret=Atspi.Text.get_caret_offset(text),
+                             selections=[[r.start_offset, r.end_offset]
+                                         for i in range(Atspi.Text.get_n_selections(text))
+                                         for r in [Atspi.Text.get_selection(text, i)]])
     return nodes
 
 
 eventually(controls, "No toolbar controls")
 history = []
-direction = os.getenv("GLASS_TOOLBAR_DIRECTION") == "1"
-study = next((s for s in ("direction", "bidi", "captions") if os.getenv(f"GLASS_TOOLBAR_{s.upper()}") == "1"), "focus")
+study = next((s for s in ("search", "direction", "bidi", "captions") if os.getenv(f"GLASS_TOOLBAR_{s.upper()}") == "1"), "focus")
 steps = f"toolbar_{study}.steps"
-with fixture_pointer(backend, float(scale), window) if direction else nullcontext() as pointer:
+with fixture_pointer(backend, float(scale), window) if study in ("direction", "search") else nullcontext() as pointer:
     for line in (Path(__file__).parents[1] / steps).read_text().splitlines():
         step, *keys = line.split(":")
         if len(keys) == 2:
             pointer("move", *map(int, keys))
             pointer("press")
             pointer("release")
-        elif keys == ["shift-tab"]:
-            command = (["wtype", "-M", "shift", "-k", "Tab", "-m", "shift"] if backend == "wayland"
-                       else ["xdotool", "key", "shift+Tab"])
+        elif keys and keys[0].startswith("shift-"):
+            key = keys[0].removeprefix("shift-").capitalize()
+            command = (["wtype", "-M", "shift", "-k", key, "-m", "shift"] if backend == "wayland"
+                       else ["xdotool", "key", f"shift+{key}"])
             subprocess.run(command, check=True)
         elif keys:
             key = keys[0]
-            key = {"space": "space", "enter": "Return"}.get(key, key.capitalize())
+            key = {"space": "space", "enter": "Return"}.get(key, key if len(key) == 1 else key.capitalize())
             command = ["wtype", "-k", key] if backend == "wayland" else ["xdotool", "key", key]
             subprocess.run(command, check=True)
         time.sleep(.32)
