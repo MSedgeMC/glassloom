@@ -1,8 +1,8 @@
 //! Adaptive sRGB fills and cached, multi-stop perceptual gradients.
 mod mesh;
 use gpui::{
-    App, Global, Pixels, Point, RenderImage, Rgba, Window, WindowAppearance, canvas, div,
-    prelude::*, rgb,
+    App, Bounds, ContentMask, Global, Pixels, Point, RenderImage, Rgba, Window, WindowAppearance,
+    canvas, div, point, prelude::*, rgb, size,
 };
 use image::{Frame, RgbaImage};
 pub use mesh::{GlassMeshError, GlassMeshGradient};
@@ -227,6 +227,14 @@ impl Raster {
             Fill::Ramp(geometry, stops) => self.paint_ramp(*geometry, stops, &mut pixels),
             Fill::Mesh { columns, vertices } => mesh::paint(*columns, vertices, &mut pixels),
         }
+        // A bilinear sample at the edge of a magnified atlas tile can pick
+        // up an unrelated neighbor. Replicate the outermost texels and draw
+        // the extra texel on each side outside the content mask.
+        if matches!(self.fill, Fill::Mesh { .. }) {
+            pixels = RgbaImage::from_fn(self.width + 2, self.height + 2, |x, y| {
+                *pixels.get_pixel(x.clamp(1, self.width) - 1, y.clamp(1, self.height) - 1)
+            });
+        }
         Arc::new(RenderImage::new([Frame::new(pixels)]))
     }
 
@@ -289,7 +297,12 @@ impl Raster {
     }
 
     fn bytes(&self) -> usize {
-        self.width as usize * self.height as usize * 4
+        let pad = if matches!(self.fill, Fill::Mesh { .. }) {
+            2
+        } else {
+            0
+        };
+        (self.width + pad) as usize * (self.height + pad) as usize * 4
     }
 }
 
@@ -354,11 +367,23 @@ fn surface(fill: Fill, limit: u32) -> impl IntoElement {
                 return;
             }
             // Limit memory and atlas dimensions for oversized windows.
-            let scale = w
-                .scale_factor()
-                .min(limit as f32 / logical[0].max(logical[1]));
-            let [width, height] =
-                logical.map(|v| (v * scale).round().clamp(1., limit as f32) as u32);
+            let mesh = matches!(fill, Fill::Mesh { .. });
+            let cap = if mesh { limit.min(2046) } else { limit } as f32;
+            let mut scale = w.scale_factor();
+            if mesh {
+                scale = scale.min(cap / logical[0].max(logical[1]));
+            }
+            let [width, height] = logical.map(|v| (v * scale).round().clamp(1., cap) as u32);
+            let dest = if mesh {
+                let dx = bounds.size.width / width as f32;
+                let dy = bounds.size.height / height as f32;
+                Bounds::new(
+                    bounds.origin - point(dx, dy),
+                    bounds.size + size(dx * 2., dy * 2.),
+                )
+            } else {
+                bounds
+            };
             let image = Cache::get(
                 Raster {
                     fill,
@@ -368,10 +393,12 @@ fn surface(fill: Fill, limit: u32) -> impl IntoElement {
                 },
                 cx,
             );
-            #[cfg(gpui_accesskit)]
-            let _ = w.paint_image(bounds, bounds, Default::default(), image, 0, false);
-            #[cfg(not(gpui_accesskit))]
-            let _ = w.paint_image(bounds, Default::default(), image, 0, false);
+            w.with_content_mask(mesh.then_some(ContentMask { bounds }), |w| {
+                #[cfg(gpui_accesskit)]
+                let _ = w.paint_image(bounds, dest, Default::default(), image, 0, false);
+                #[cfg(not(gpui_accesskit))]
+                let _ = w.paint_image(dest, Default::default(), image, 0, false);
+            });
         },
     )
     .size_full()

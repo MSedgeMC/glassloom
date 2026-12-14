@@ -139,7 +139,7 @@ with fixture_pointer(backend, scale, lambda: geometry) as pointer:
                 # A worker can publish its result between AT-SPI and the compositor.
                 # Retain the first still when a request hasn't finished yet.
                 with Image.open(frame) as image:
-                    if image.getpixel((8 * scale, 440 * scale))[0] != 105:
+                    if image.getpixel((8 * scale, 440 * scale))[0] == 32:
                         break
                 if not retry:
                     frame.rename(out / (step + "-loading.png"))
