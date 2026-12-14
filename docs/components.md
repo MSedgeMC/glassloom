@@ -2,15 +2,15 @@
 
 <!-- Generated from swiftui-components.json by scripts/progress.py --write. -->
 
-**0 of 134 verified on all three platforms. 101 partial and 33 planned.**
+**0 of 134 verified on all three platforms. 109 partial and 25 planned.**
 
-402 of 402 component–platform pairs still need verification (100.0% pending). 303 have evidence (75.4%), including 0 verified. 99 have no recorded comparison.
+402 of 402 component–platform pairs still need verification (100.0% pending). 327 have evidence (81.3%), including 0 verified. 75 have no recorded comparison.
 
 | Platform | Verified | Partial | Planned | Still to verify |
 | --- | ---: | ---: | ---: | ---: |
-| macOS | 0 | 101 | 33 | 134 |
-| Linux | 0 | 101 | 33 | 134 |
-| Windows | 0 | 101 | 33 | 134 |
+| macOS | 0 | 109 | 25 | 134 |
+| Linux | 0 | 109 | 25 | 134 |
+| Windows | 0 | 109 | 25 | 134 |
 
 Each target needs a separate check on each desktop OS. Partial results stay open. These counts measure verification coverage. The time needed varies by control and platform.
 
@@ -29,8 +29,8 @@ Must have covers the desktop workflows required for 1.0. Good to have can ship a
 | Priority | Components | Verified on all three | Pairs with evidence | Pairs still open |
 | --- | ---: | ---: | ---: | ---: |
 | Must have | 45 | 0 | 135/135 | 135 |
-| Good to have | 53 | 0 | 129/159 | 159 |
-| Post-1.0 | 36 | 0 | 39/108 | 108 |
+| Good to have | 53 | 0 | 135/159 | 159 |
+| Post-1.0 | 36 | 0 | 57/108 | 108 |
 
 ## Glass and grouping
 
@@ -54,9 +54,9 @@ Must have covers the desktop workflows required for 1.0. Good to have can ship a
 | [`SharePreview`](https://developer.apple.com/documentation/swiftui/controls-and-indicators) | Good to have | — | Planned | Planned | Planned | Match preview title, image, icon and fallback for shared items. |
 | [`ShareLink`](https://developer.apple.com/documentation/swiftui/controls-and-indicators) | Good to have | — | Planned | Planned | Planned | Provide a share preview, native destination choice and cancellation. |
 | [`HelpLink`](https://developer.apple.com/documentation/swiftui/controls-and-indicators) | Post-1.0 | — | Planned | Planned | Planned | Compare help affordance, activation and accessibility label. |
-| [`PasteButton`](https://developer.apple.com/documentation/swiftui/controls-and-indicators) | Post-1.0 | — | Planned | Planned | Planned | Check availability by clipboard type, permission denial and multiple items. |
-| [`RenameButton`](https://developer.apple.com/documentation/swiftui/controls-and-indicators) | Post-1.0 | — | Planned | Planned | Planned | Start inline renaming and restore focus on commit or cancellation. |
-| [`EditButton`](https://developer.apple.com/documentation/swiftui/controls-and-indicators) | Post-1.0 | — | Planned | Planned | Planned | Reproduce the Edit and Done transition with list selection using an iOS reference. |
+| [`PasteButton`](https://developer.apple.com/documentation/swiftui/controls-and-indicators) | Post-1.0 | `GlassFieldClipboard::paste_button` | [Partial](../evidence/interaction/folio/mac/results.json) | [Partial](../evidence/interaction/folio/linux/results.json) | [Partial](../evidence/interaction/folio/windows/results.json) | Enable paste from an app-local text clipboard. Check system clipboard types, permission denial and multiple items. |
+| [`RenameButton`](https://developer.apple.com/documentation/swiftui/controls-and-indicators) | Post-1.0 | `GlassRenameButton` | [Partial](../evidence/interaction/folio/mac/results.json) | [Partial](../evidence/interaction/folio/linux/results.json) | [Partial](../evidence/interaction/folio/windows/results.json) | Select the stem and return focus on Return or Escape. Check invalid names, conflicts and assistive activation. |
+| [`EditButton`](https://developer.apple.com/documentation/swiftui/controls-and-indicators) | Post-1.0 | `GlassButton::edit` | [Partial](../evidence/interaction/folio/mac/results.json) | [Partial](../evidence/interaction/folio/linux/results.json) | [Partial](../evidence/interaction/folio/windows/results.json) | Toggle Edit and Done, select recents and forget one without deleting its file. Compare the supported iOS reference. |
 
 ## Values and selection
 
@@ -139,9 +139,9 @@ Must have covers the desktop workflows required for 1.0. Good to have can ship a
 | [`confirmationDialog`](https://developer.apple.com/documentation/swiftui/modal-presentations) | Must have | `GlassSheet` | [Partial](../evidence/interaction/library-actions/results.json) | [Partial](../evidence/interaction/library-actions/linux/light/results.json) | [Partial](../evidence/interaction/library-actions/windows/light/results.json) | Check multiple destructive choices, other anchors, varying window sizes, assistive navigation and interrupted presentation. |
 | [`fullScreenCover`](https://developer.apple.com/documentation/swiftui/modal-presentations) | Post-1.0 | — | Planned | Planned | Planned | Compare full-window presentation, interruption and focus restoration using an iOS reference. |
 | [`presentationDetents`](https://developer.apple.com/documentation/swiftui/modal-presentations) | Post-1.0 | — | Planned | Planned | Planned | Compare selectable heights, dragging through stops, scroll handoff and settling. |
-| [`fileImporter`](https://developer.apple.com/documentation/swiftui/documents) | Good to have | — | Planned | Planned | Planned | Map host file selection, multiple items, type restrictions and cancellation. |
-| [`fileExporter`](https://developer.apple.com/documentation/swiftui/documents) | Good to have | — | Planned | Planned | Planned | Verify file names, formats, overwrite confirmation and completion. |
-| [`fileMover`](https://developer.apple.com/documentation/swiftui/documents) | Post-1.0 | — | Planned | Planned | Planned | Match destination selection, permissions, errors and cancellation. |
+| [`fileImporter`](https://developer.apple.com/documentation/swiftui/documents) | Good to have | `GlassFileImporter` | [Partial](../evidence/interaction/folio/mac/results.json) | [Partial](../evidence/interaction/folio/linux/results.json) | [Partial](../evidence/interaction/folio/windows/results.json) | Validate regular files and reject a mixed selection as a unit. Check native type filtering, permissions and cancellation on each desktop. |
+| [`fileExporter`](https://developer.apple.com/documentation/swiftui/documents) | Good to have | `GlassFileExporter` | [Partial](../evidence/interaction/folio/mac/results.json) | [Partial](../evidence/interaction/folio/linux/results.json) | [Partial](../evidence/interaction/folio/windows/results.json) | Publish complete bytes without replacing an existing file. Check native format selection, overwrite confirmation and provider errors. |
+| [`fileMover`](https://developer.apple.com/documentation/swiftui/documents) | Post-1.0 | `GlassFileMover` | [Partial](../evidence/interaction/folio/mac/results.json) | [Partial](../evidence/interaction/folio/linux/results.json) | [Partial](../evidence/interaction/folio/windows/results.json) | Move a regular file to a folder on the same filesystem. Check cross-volume behavior, conflicts and provider permissions. |
 
 ## Lists and tables
 
@@ -227,8 +227,8 @@ Must have covers the desktop workflows required for 1.0. Good to have can ship a
 | [`SettingsLink`](https://developer.apple.com/documentation/swiftui/windows) | Good to have | `GlassSettingsWindow, GlassButton` | [Partial](../evidence/interaction/library-settings/results.json) | [Partial](../evidence/interaction/library-speech/keymap/summary.json) | [Partial](../evidence/interaction/library-settings-access/windows/light/results.json) | Compare keyboard activation from different requesters and spoken focus after closing Settings. Orca announced Profile through the Linux button. |
 | [`AlertScene`](https://developer.apple.com/documentation/swiftui/modal-presentations) | Post-1.0 | `GlassAlertScene` | [Partial](../evidence/interaction/studio/mac/results.json) | [Partial](../evidence/interaction/studio/linux/results.json) | [Partial](../evidence/interaction/studio/windows/results.json) | Cancel, confirm and destructive Return are recorded. Compare native alert behavior, explicit destructive activation and announcements. |
 | [`DocumentGroup`](https://developer.apple.com/documentation/swiftui/documents) | Post-1.0 | `GlassDocumentGroup` | [Partial](../evidence/interaction/studio/mac/results.json) | [Partial](../evidence/interaction/studio/linux/results.json) | [Partial](../evidence/interaction/studio/windows/results.json) | Keyed in-memory documents keep independent undo history. Verify file identity, save conflicts, recovery and restoration. |
-| [`DocumentGroupLaunchScene`](https://developer.apple.com/documentation/swiftui/documents) | Post-1.0 | — | Planned | Planned | Planned | Compare recent documents, templates and creation using the supported Apple reference. |
-| [`DocumentLaunchView`](https://developer.apple.com/documentation/swiftui/documents) | Post-1.0 | — | Planned | Planned | Planned | Verify launch actions, template selection and accessible order. |
+| [`DocumentGroupLaunchScene`](https://developer.apple.com/documentation/swiftui/documents) | Post-1.0 | `GlassDocumentGroup::launch_scene` | [Partial](../evidence/interaction/folio/mac/results.json) | [Partial](../evidence/interaction/folio/linux/results.json) | [Partial](../evidence/interaction/folio/windows/results.json) | Reuse a launch window and open a keyed reader. Compare native creation, restoration and recent-file identity. |
+| [`DocumentLaunchView`](https://developer.apple.com/documentation/swiftui/documents) | Post-1.0 | `GlassDocumentLaunchView` | [Partial](../evidence/interaction/folio/mac/results.json) | [Partial](../evidence/interaction/folio/linux/results.json) | [Partial](../evidence/interaction/folio/windows/results.json) | Choose two templates, preview files and edit recents. Compare native layout, adaptive sizing and accessibility. |
 | [`NewDocumentButton`](https://developer.apple.com/documentation/swiftui/documents) | Post-1.0 | `GlassDocumentGroup::new_document_button` | [Partial](../evidence/interaction/studio/mac/results.json) | [Partial](../evidence/interaction/studio/linux/results.json) | [Partial](../evidence/interaction/studio/windows/results.json) | A click opens a focused new editor. Check disabled states, assistive activation and cancellation of document creation. |
 
 ## Platform-specific references

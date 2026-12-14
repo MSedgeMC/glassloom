@@ -374,6 +374,40 @@ let toggle = self.tools.visibility_toggle("tools", "Tools").strength(strength);
 
 Run the [Writing Desk example](../crates/glassloom/examples/studio/scene.rs) with `cargo run --locked -p glassloom --example studio` from the development checkout. Cut North from Draft 1, create a second draft, paste and save. Switch back to the first draft and undo. Change Glass strength in Tools and reopen the panel. The saved titles and strength last for this session. [Compare recorded windows](research.md#writing-desk-windows).
 
+### Import and organize documents
+
+The [Folio example](../crates/glassloom/examples/folio/scene.rs) uses a fresh sample folder on each launch. Select Plan, export it, then rename or move the file. Choose Browse… to open the host's chooser. The other actions use the app's own picker. Both paths use the same file operations.
+
+```rust
+let launch = documents.launch_scene(options, |group, window, cx| {
+    cx.new(|cx| Library::new(group, window, cx))
+});
+launch.show(cx);
+
+// In the launch window's render method
+let view = GlassDocumentLaunchView::new("Recent", preview)
+    .edit_control(GlassButton::edit("edit", editing, change_mode))
+    .recent(open_last)
+    .template(new_note)
+    .strength(0.65);
+```
+
+Keep the scene and the recent-file model in app state. The view applies one glass strength to its recent, template and edit buttons. Pass the same setting to controls inside your preview. A `GlassRenameButton` entity selects the current name on entry. Handle `GlassRenameEvent::Submitted` by validating the new name and updating the model after a successful rename. Return and Escape both restore button focus. Use `GlassFieldClipboard::paste_button` for one app-local text value and render again when it changes.
+
+```rust
+let import = GlassFileImporter::new(["txt", "md"]).multiple(true).prompt(cx);
+let export = GlassFileExporter::new(shelf, "Plan.txt")?.prompt(bytes, cx);
+let relocate = GlassFileMover::new(source).prompt(cx);
+```
+
+Start one task from its corresponding action. Await it and distinguish `Ok(Some(value))`, `Ok(None)` for cancellation and `Err(error)`. With a custom picker call the synchronous `finish` on a worker. Pass selected paths to the importer, a destination path and bytes to the exporter, or a directory to the mover. Use `rename` for a single filename in the current folder.
+
+- Import checks extensions after selection. It rejects the whole batch for a directory, a file symlink or an unsupported extension. Validate the contents in your app.
+- Export stages the bytes beside the destination. It adds the suggested extension if missing and rejects a conflicting extension. An existing file stays intact even if the chooser offers to replace it.
+- Move and rename require the same filesystem and a free destination name. Report failures and keep the old model intact.
+
+[Compare file operations](research.md#file-operations-in-folio) across the recorded desktops.
+
 ## Search a collection
 
 Run the [search example](../crates/glassloom/examples/search.rs) with `cargo run --locked -p glassloom --example search` on Mac, `cargo run --locked -p glassloom --features windows-glass --example search` on Windows, or `cargo run --locked --manifest-path ports/linux/Cargo.toml --example search` on Linux. Focus Find places, type `la`, press Down twice and press Return. Escape clears the completed query. Choose Water and type `laz` to see the empty state. Backspace restores the filtered results.

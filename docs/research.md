@@ -2864,6 +2864,12 @@ A [37-step study](../evidence/interaction/studio/README.md) follows two editors,
 
 On Wayland, requesting activation after closing the source window lost the input serial. Sending the request while that surface is live restored automatic return to the desk under Sway's focus policy at 1× and 2×. Under the default policy, the compositor marked four destinations urgent per run and the harness granted focus. X11 needed no assistance. Mac and Windows each ran at 1×. The Mac host reduced transparency. File-backed saves, cross-app stacking, physical title-bar dismissal, spoken feedback and comparisons against native document scenes remain open.
 
+### File operations in Folio
+
+The [Folio example](../crates/glassloom/examples/folio/scene.rs) uses the same launch controls and file operations for its sample picker and native dialogs. In [six recordings](../evidence/interaction/folio/README.md), the same 40 actions produced the same files on Mac, Windows, X11 and Wayland. Repeating the export left the first file unchanged. Renaming Plan to 2 and moving it to Archive preserved the bytes. A mixed selection left Recents untouched. Forgetting River removed only the shortcut. Pasting Ridge into a new draft and exporting the clipping reproduced its contents.
+
+The Linux runs include 160 AT-SPI snapshots. In a separate X11 run the GTK portal cancelled all three requests, then completed each kind of operation. The Mac uses Reduce Transparency. These recordings leave native Mac and Windows panel behavior, provider access, persistence across launches and SwiftUI comparisons open.
+
 ### Desktop glass menu
 
 The [SwiftUI reference](../reference/interaction/MenuReference.swift) uses a four-command `Menu` with button menu style and glass button style. It sits over a solid teal background in a 360 × 340 pt window. The trigger draws like a compact rounded rectangle. Opening it darkens the trigger in Aqua and brightens it in Dark Aqua. A separate native popup appears below it. GPUI draws the [same menu](../crates/glassloom/src/menu.rs) in a deferred layer within the app window.

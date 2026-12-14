@@ -1,9 +1,9 @@
 ## Where the project stands
 
 <!-- progress:start -->
-**[SwiftUI component parity](components.md)** · 0 of 134 verified on all three platforms. 101 partial and 33 planned.
+**[SwiftUI component parity](components.md)** · 0 of 134 verified on all three platforms. 109 partial and 25 planned.
 
-402 of 402 component–platform pairs still need verification (100.0% pending). 303 have evidence (75.4%), including 0 verified. 99 have no recorded comparison.
+402 of 402 component–platform pairs still need verification (100.0% pending). 327 have evidence (81.3%), including 0 verified. 75 have no recorded comparison.
 
 **1.0 must-haves** · 0 of 45 components verified on all three platforms. 135/135 pairs have evidence (100.0%). 135 pairs still need verification.
 
@@ -219,7 +219,9 @@ The [shape study](research.md#shape-outlines-and-glass) compares six filled shap
 
 [Field Notes](research.md#commands-in-field-notes) shares actions across glass menus, toolbar controls and shortcuts. Mac, Linux and Windows recordings cover named menus, group placement, sidebar and inspector toggles, toolbar customization and focused text editing. The Mac replay also dispatches through AppKit and checks keyboard equivalents. The SwiftUI comparison matches 12 shortcuts. Inspector dismissal, hidden-toolbar customization, spoken feedback and shortcut localization remain open.
 
-[Writing Desk](research.md#writing-desk-windows) covers single-instance windows, a utility and visibility control, keyed documents, new-document activation and modeless alerts. Eight runs cover 296 states across three platforms. Under Sway's default activation policy four requests per run needed a focus grant. Next, compare native document scenes, file-backed saves and relaunch, title-bar close and floating-window behavior.
+[Writing Desk](research.md#writing-desk-windows) covers single-instance windows, a utility and visibility control, keyed documents, new-document activation and modeless alerts. Eight runs cover 296 states across three platforms. Under Sway's default activation policy four requests per run needed a focus grant. Next, compare native document scenes and relaunch, title-bar close and floating-window behavior.
+
+[Folio](research.md#file-operations-in-folio) adds a launch window, recent files, templates, inline rename, edit and local paste actions. Six runs check import, export, move and cancellation against real files. X11 also exercises native GTK panels. Next, compare Mac and Windows panels, re-open saved documents after relaunch and test file-provider permissions and recovery.
 
 ### Popovers and color editing
 
