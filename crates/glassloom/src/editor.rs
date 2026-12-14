@@ -9,6 +9,8 @@ use unicode_segmentation::UnicodeSegmentation;
 
 #[cfg(gpui_accesskit)]
 mod accessibility;
+mod commands;
+pub(crate) use commands::EditCommand;
 mod history;
 #[cfg(any(target_os = "windows", test))]
 mod text_units;

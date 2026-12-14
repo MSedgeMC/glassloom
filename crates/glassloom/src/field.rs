@@ -1,13 +1,12 @@
 //! Single-line fields. Masking limits disclosure in rendering and editing.
 //! It does not provide OS secure keyboard entry or protected memory.
 use crate::{
-    editor::{Editor, Layout, impl_input},
+    editor::{EditCommand, Editor, Layout, impl_input},
     focus::focus,
 };
 use gpui::{
-    App, ClipboardItem, Context, EventEmitter, FocusHandle, Focusable, KeyDownEvent, MouseButton,
-    MouseDownEvent, MouseMoveEvent, Render, SharedString, Window, WindowAppearance, div,
-    prelude::*, px, rgba,
+    App, Context, EventEmitter, FocusHandle, Focusable, KeyDownEvent, MouseButton, MouseDownEvent,
+    MouseMoveEvent, Render, SharedString, Window, WindowAppearance, div, prelude::*, px, rgba,
 };
 use std::{cell::RefCell, ops::Range, rc::Rc};
 
@@ -114,29 +113,11 @@ impl<const M: bool> GlassField<M> {
     fn refresh(&mut self, cx: &mut Context<Self>) {
         cx.notify();
     }
-    fn copy(&mut self, cut: bool, cx: &mut Context<Self>) {
-        let range = self.editor.selection();
-        if M || range.is_empty() {
-            return;
-        }
-        let text = self.editor.text[range].to_owned();
-        match &self.clipboard {
-            Some(board) => board.set_text(Some(text)),
-            None => cx.write_to_clipboard(ClipboardItem::new_string(text)),
-        }
-        if cut {
-            self.editor.replace_separately("");
-        }
+    fn edit(&mut self, command: EditCommand, cx: &mut Context<Self>) {
+        self.editor.execute(command, self.clipboard.as_ref(), cx);
+        cx.notify();
     }
-    fn paste(&mut self, cx: &mut Context<Self>) {
-        let value = match &self.clipboard {
-            Some(board) => board.text(),
-            None => cx.read_from_clipboard().and_then(|item| item.text()),
-        };
-        if let Some(value) = value {
-            self.editor.replace_separately(&value);
-        }
-    }
+
     fn key(&mut self, event: &KeyDownEvent, w: &mut Window, cx: &mut Context<Self>) {
         let key = event.keystroke.key.as_str();
         let mods = event.keystroke.modifiers;
@@ -166,8 +147,9 @@ impl<const M: bool> GlassField<M> {
         if primary {
             match key {
                 "a" => self.select_all(cx),
-                "c" | "x" => self.copy(key == "x", cx),
-                "v" => self.paste(cx),
+                "c" => self.edit(EditCommand::Copy, cx),
+                "x" => self.edit(EditCommand::Cut, cx),
+                "v" => self.edit(EditCommand::Paste, cx),
                 "left" | "right" if cfg!(target_os = "macos") => {
                     self.edge(key == "right", mods.shift)
                 }
@@ -269,6 +251,7 @@ where
                 )
             })
             .track_focus(&self.focus)
+            .map(|el| self.editor.with_commands(el, cx, Self::edit))
             .on_key_down(cx.listener(Self::key))
             .on_mouse_down(
                 MouseButton::Left,

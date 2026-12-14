@@ -1,7 +1,7 @@
 //! A single-line platform input handler and a keyboard-driven search toolbar.
 #[cfg(all(target_os = "macos", not(gpui_accesskit)))]
 mod mac;
-use crate::editor::{Editor, Layout, impl_input};
+use crate::editor::{EditCommand, Editor, Layout, impl_input};
 use crate::{GlassMaterial, GlassSurface, focus::focus};
 use gpui::{
     App, Context, EventEmitter, FocusHandle, Focusable, FontWeight, KeyDownEvent, MouseButton,
@@ -219,6 +219,7 @@ impl GlassSearch {
             row.aria_label(label.clone())
                 .when(self.cursor == Some(choice), |row| {
                     row.track_focus(&self.focus)
+                        .map(|el| self.editor.with_commands(el, cx, Self::edit))
                         .on_key_down(cx.listener(Self::key))
                 })
                 .on_a11y_action(gpui::AccessibleAction::Click, move |_, w, cx| {
@@ -251,6 +252,14 @@ impl GlassSearch {
             }))
         };
         row
+    }
+
+    fn edit(&mut self, command: EditCommand, cx: &mut Context<Self>) {
+        if self.editor.execute(command, None, cx) {
+            self.refresh(cx);
+        } else {
+            cx.notify();
+        }
     }
 
     fn key(&mut self, event: &KeyDownEvent, w: &mut Window, cx: &mut Context<Self>) {
@@ -478,6 +487,7 @@ impl GlassSearch {
             .cursor_text()
             .when(!cfg!(gpui_accesskit) || self.cursor.is_none(), |el| {
                 el.track_focus(&self.focus)
+                    .map(|el| self.editor.with_commands(el, cx, Self::edit))
                     .on_key_down(cx.listener(Self::key))
             })
             .on_mouse_down(

@@ -138,7 +138,17 @@ impl Editor {
         true
     }
 
-    fn replay(&mut self, redo: bool) {
+    pub(super) fn can_replay(&self, redo: bool) -> bool {
+        self.history.as_ref().is_some_and(|history| {
+            if redo {
+                !history.redo.is_empty()
+            } else {
+                !history.undo.is_empty()
+            }
+        })
+    }
+
+    pub(super) fn replay(&mut self, redo: bool) {
         if self.marked.is_some() {
             return;
         }
