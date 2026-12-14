@@ -109,6 +109,9 @@ struct AdaptiveToolbar: App {
             try await resize(window, bar, folder)
             return
         }
+        let direction = ProcessInfo.processInfo.environment["TOOLBAR_DIRECTION"]
+        let rtl = NSApp.userInterfaceLayoutDirection == .rightToLeft
+        var inputs = [[String: Any]]()
         let menus = MenuLog()
         let token = NotificationCenter.default.addObserver(forName: NSMenu.willSendActionNotification,
             object: nil, queue: .main) { notification in
@@ -119,7 +122,9 @@ struct AdaptiveToolbar: App {
         }
         defer { NotificationCenter.default.removeObserver(token) }
         var result = [[String: Any]]()
-        for (step, width) in [640, 560, 540, 520, 440, 400, 360, 320, 280, 240, 200, 640].enumerated() {
+        let widths = direction == nil ? [640, 560, 540, 520, 440, 400, 360, 320, 280, 240, 200, 640]
+                                      : [640, 537, 536, 529, 528, 520, 388, 387, 360, 640]
+        for (step, width) in widths.enumerated() {
             NSLog("Toolbar window at %d", width)
             var rect = window.frame
             rect.size.width = CGFloat(width)
@@ -127,7 +132,43 @@ struct AdaptiveToolbar: App {
             try await Task.sleep(for: .milliseconds(420))
             let capture = try await ControlRecording(windowID: window.windowNumber, scale: window.backingScaleFactor)
             try await capture.capture(to: folder.appendingPathComponent("frame-\(step).png"))
-            if [520, 360].contains(width) {
+            if direction != nil {
+                func save(_ input: String, _ previous: Int) throws {
+                    inputs.append(["input": input, "width": width, "rtl": rtl,
+                                   "actions": Array(actions.dropFirst(previous))])
+                    try JSONSerialization.data(withJSONObject: inputs, options: [.prettyPrinted, .sortedKeys])
+                        .write(to: folder.appendingPathComponent("inputs.json"))
+                }
+                if width == 360 || width == 520 {
+                    for key in (width == 360 ? ["left", "right"] : ["down"]) {
+                        let previous = actions.count
+                        let down = ("\u{f701}", 125)
+                        let arrow = key == "left" ? ("\u{f702}", 123) : ("\u{f703}", 124)
+                        let sequence = width == 520 ? [down, down] : [down, arrow, down]
+                        // Exercise both arrows without presuming which one enters a submenu.
+                        DispatchQueue.global().asyncAfter(deadline: .now() + 0.35) {
+                            for (text, code) in sequence + [("\r", 36), ("\u{1b}", 53), ("\u{1b}", 53)] {
+                                capture.key(true, text, UInt16(code))
+                                capture.key(false, text, UInt16(code))
+                                Thread.sleep(forTimeInterval: 0.16)
+                            }
+                        }
+                        capture.mouse(.leftMouseDown, rtl ? 26 : CGFloat(width - 26), 26)
+                        capture.mouse(.leftMouseUp, rtl ? 26 : CGFloat(width - 26), 26)
+                        try await Task.sleep(for: .milliseconds(1800))
+                        try save(key, previous)
+                    }
+                } else if width == 640 && step > 0 {
+                    for offset in [264, 219, 167, 122, 78, 26] {
+                        let previous = actions.count
+                        let x = CGFloat(rtl ? offset : width - offset)
+                        capture.mouse(.leftMouseDown, x, 26)
+                        capture.mouse(.leftMouseUp, x, 26)
+                        try await Task.sleep(for: .milliseconds(300))
+                        try save("click-\(Int(x))", previous)
+                    }
+                }
+            } else if [520, 360].contains(width) {
                 let previousCount = actions.count
                 let down = ("\u{f701}", 125)
                 let sequence = width == 520 ? [down, down] : [down, ("\u{f703}", 124), down]
@@ -224,13 +265,28 @@ struct AdaptiveToolbar: App {
         try FileManager.default.createDirectory(at: focus, withIntermediateDirectories: true)
         let file = focus.appendingPathComponent("tree.json")
         if FileManager.default.fileExists(atPath: file.path) { try FileManager.default.removeItem(at: file) }
-        for (name, width, request) in [("start", 640, "Next"), ("collapsed", 360, ""),
+        var stops = [("start", 640, "Next"), ("collapsed", 360, ""),
             ("partial", 520, ""), ("wide", 640, ""), ("share", 640, "Share"),
-            ("moved", 520, ""), ("more-items", 360, ""), ("restored", 640, "")] {
+            ("moved", 520, ""), ("more-items", 360, ""), ("restored", 640, "")]
+        let keys: [String: (String, UInt16)] = ["left": ("\u{f702}", 123), "right": ("\u{f703}", 124),
+                                                "tab": ("\t", 48), "tab-again": ("\t", 48)]
+        if ProcessInfo.processInfo.environment["TOOLBAR_DIRECTION"] != nil {
+            stops += [("next-left", 640, "Next"), ("left", 640, ""),
+                      ("next-right", 640, "Next"), ("right", 640, ""),
+                      ("next-tab", 640, "Next"), ("tab", 640, ""), ("tab-again", 640, "")]
+        }
+        for (name, width, request) in stops {
             var rect = window.frame
             rect.size.width = CGFloat(width)
             window.setFrame(rect, display: true)
             try await Task.sleep(for: .milliseconds(280))
+            if let (character, code) = keys[name] {
+                let target = try await ControlRecording(windowID: window.windowNumber, scale: window.backingScaleFactor)
+                let flags: NSEvent.ModifierFlags = code == 48 ? [] : [.function, .numericPad]
+                target.key(true, character, code, modifiers: flags)
+                target.key(false, character, code, modifiers: flags)
+                try await Task.sleep(for: .milliseconds(250))
+            }
             let executable = ProcessInfo.processInfo.environment["TOOLBAR_AX_CLIENT"]!
             let arguments = [String(getpid()), file.path, name, request, NSApp.isFullKeyboardAccessEnabled ? "1" : "0"]
             // Keep the main actor responsive to the external AX client.

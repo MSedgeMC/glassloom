@@ -35,6 +35,38 @@ permissions:
   contents: read
 
 jobs:
+  direction:
+    runs-on: macos-26
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+          sparse-checkout: |
+            reference
+            scripts
+      - name: Compare toolbar placement and keyboard routes in both layout directions
+        run: |
+          set -eo pipefail
+          root="$PWD/target/direction"
+          run="$RUNNER_TEMP"
+          mkdir -p "$root"/{ltr,rtl}
+          { sw_vers; xcodebuild -version; uname -m; git rev-parse HEAD; } > "$root/host.txt"
+          export TOOLBAR_AX_CLIENT="$run/toolbar-ax"
+          xcrun swiftc reference/interaction/AdaptiveToolbarAX.swift -o "$TOOLBAR_AX_CLIENT"
+          xcrun swiftc reference/interaction/{ControlRecording,AdaptiveToolbar,AdaptiveToolbarTitles}.swift \
+            -target "$(uname -m)-apple-macos26.0" -o "$run/native"
+          toggle=yes
+          . ./scripts/keyboard-navigation.sh
+          TOOLBAR_DIRECTION=ltr STUDY_DIR="$root/ltr" "$run/native" -NSQuitAlwaysKeepsWindows NO
+          TOOLBAR_DIRECTION=rtl STUDY_DIR="$root/rtl" "$run/native" -NSQuitAlwaysKeepsWindows NO \
+            -AppleTextDirection YES -NSForceRightToLeftWritingDirection YES
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        if: always()
+        with:
+          name: direction-toolbar
+          path: target/direction/
+
   titles:
     runs-on: macos-26
     timeout-minutes: 5
