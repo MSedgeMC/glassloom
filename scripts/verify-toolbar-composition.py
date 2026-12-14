@@ -21,9 +21,13 @@ def underline(folder, step, scale, dark):
     with Image.open(folder / f"{step}.png") as source:
         pixels = np.asarray(source.convert("L"))[-240*scale:]
     assert pixels.shape == (240*scale, WIDTHS.get(step, 640)*scale), (folder, step, pixels.shape)
+    return mark_span(pixels, scale, dark)
+
+
+def mark_span(pixels, scale, dark):
     # Read the continuous baseline below the glyphs. A focus ring, an emoji
     # or an insertion caret may contribute a few isolated pixels.
-    ink = pixels[34*scale:36*scale, :310*scale]
+    ink = pixels[round(34*scale):round(36*scale), :round(310*scale)]
     ink = ink > 150 if dark else ink < 150
     row = ink[ink.sum(axis=1).argmax()]
     edges = np.flatnonzero(np.diff(np.r_[False, row, False])).reshape(-1, 2)

@@ -63,7 +63,8 @@ def compare(folder, scale, dark=False):
 
 
 def compare_desktops(root, scale):
-    # The activation state can differ on launch. Report that frame separately.
+    # The original captures predate the active render barrier. Their
+    # states are classified by verify-toolbar-activation.py.
     errors = {}
     x11 = root / "x11" / str(scale)
     wayland = root / "wayland/light" / str(scale)
@@ -75,6 +76,8 @@ def compare_desktops(root, scale):
                 return np.asarray(image.convert("RGB"), dtype=np.int16)[:126*scale]
             errors[name] = float(abs(toolbar(a) - toolbar(b)).mean())
     initial = errors.pop("start")
+    if root.resolve() != ROOT.resolve():
+        assert initial < 1, (scale, "startup after active render", initial)
     assert max(errors.values()) < 1, (scale, errors)
     print(f"{scale}× X11 and Wayland · initial error {initial:.3f}, worst after input {max(errors.values()):.3f}")
 
