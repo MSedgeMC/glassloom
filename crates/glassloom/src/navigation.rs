@@ -5,6 +5,8 @@ use gpui::{
     div, linear_color_stop, linear_gradient, prelude::*, px, rgb, rgba,
 };
 use std::rc::Rc;
+mod dock;
+pub use dock::{GlassTabAccessoryPlacement, GlassTabSection};
 
 /// A typed path above an implicit root. Repeated destinations are valid.
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -157,9 +159,16 @@ pub struct GlassTab<K> {
     key: K,
     title: SharedString,
     build: Box<dyn FnOnce() -> AnyElement>,
+    visible: bool,
 }
 
 impl<K> GlassTab<K> {
+    /// A hidden tab contributes neither a destination nor a keyboard stop.
+    pub fn visible(mut self, visible: bool) -> Self {
+        self.visible = visible;
+        self
+    }
+
     pub fn new<E: IntoElement>(
         key: K,
         title: impl Into<SharedString>,
@@ -169,6 +178,7 @@ impl<K> GlassTab<K> {
             key,
             title: title.into(),
             build: Box::new(move || build().into_any_element()),
+            visible: true,
         }
     }
 }
@@ -176,13 +186,15 @@ impl<K> GlassTab<K> {
 type Select<K> = Rc<dyn Fn(K, &mut Window, &mut App)>;
 
 /// Centered desktop tabs. The first occurrence of each key wins. An absent
-/// selection leaves the body empty until the host supplies a valid key.
+/// selection leaves the body empty in the standard view. Adding sections or a
+/// bottom accessory opts into the glass tab bar and its visible-key fallback.
 #[derive(IntoElement)]
 pub struct GlassTabView<K: Eq + Clone + Into<ElementId> + 'static> {
     id: ElementId,
     selected: K,
     tabs: Vec<GlassTab<K>>,
     select: Select<K>,
+    dock: Option<dock::Dock>,
 }
 
 impl<K: Eq + Clone + Into<ElementId> + 'static> GlassTabView<K> {
@@ -196,11 +208,12 @@ impl<K: Eq + Clone + Into<ElementId> + 'static> GlassTabView<K> {
             selected,
             tabs: Vec::new(),
             select: Rc::new(select),
+            dock: None,
         }
     }
 
     pub fn tab(mut self, tab: GlassTab<K>) -> Self {
-        if !self.tabs.iter().any(|other| other.key == tab.key) {
+        if tab.visible && !self.tabs.iter().any(|other| other.key == tab.key) {
             self.tabs.push(tab);
         }
         self
@@ -209,6 +222,9 @@ impl<K: Eq + Clone + Into<ElementId> + 'static> GlassTabView<K> {
 
 impl<K: Eq + Clone + Into<ElementId> + 'static> RenderOnce for GlassTabView<K> {
     fn render(self, w: &mut Window, _cx: &mut App) -> impl IntoElement {
+        if self.dock.is_some() {
+            return self.render_dock(w, _cx).into_any_element();
+        }
         let night = dark(w);
         let mut body = div()
             .absolute()
@@ -333,6 +349,7 @@ impl<K: Eq + Clone + Into<ElementId> + 'static> RenderOnce for GlassTabView<K> {
                     .justify_center()
                     .child(bar),
             )
+            .into_any_element()
     }
 }
 

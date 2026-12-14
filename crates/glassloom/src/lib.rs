@@ -94,7 +94,8 @@ mod menu;
 mod navigation;
 pub use menu::{GlassMenu, GlassMenuItems, GlassMenuSurface};
 pub use navigation::{
-    GlassNavigationLink, GlassNavigationSplitView, GlassNavigationStack, GlassTab, GlassTabView,
+    GlassNavigationLink, GlassNavigationSplitView, GlassNavigationStack, GlassTab,
+    GlassTabAccessoryPlacement, GlassTabSection, GlassTabView,
 };
 mod pair_motion;
 pub use pair_motion::GlassPairMotion;
