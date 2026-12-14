@@ -74,6 +74,25 @@ struct AdaptiveToolbar: App {
             throw ReplayError(message: "Missing SwiftUI toolbar")
         }
         let folder = URL(fileURLWithPath: ProcessInfo.processInfo.environment["STUDY_DIR"]!)
+        if ProcessInfo.processInfo.environment["TOOLBAR_EDGE"] != nil {
+            // Track the installed items during AppKit's live resize loop
+            // as well as after mouse-up. Do not force layout or redraw.
+            let timer = Timer(timeInterval: 0.025, repeats: true) { _ in
+                MainActor.assumeIsolated {
+                    let labels = (bar.visibleItems ?? []).flatMap { item -> [String] in
+                        if item.itemIdentifier == .space || item.itemIdentifier == .flexibleSpace { return [] }
+                        if let group = item as? NSToolbarItemGroup { return group.subitems.map { $0.label } }
+                        return [item.label]
+                    }
+                    print("edge \(Int(window.frame.width)) \(window.inLiveResize ? "held" : "idle") \(labels.joined(separator: " "))")
+                    fflush(stdout)
+                }
+            }
+            RunLoop.main.add(timer, forMode: .common)
+            try await Task.sleep(for: .seconds(45))
+            timer.invalidate()
+            return
+        }
         if ProcessInfo.processInfo.environment["TOOLBAR_CAPTIONS"] != nil {
             try await measureTitles(window, bar, folder)
             return

@@ -10,6 +10,8 @@ on:
       - 'scripts/verify-toolbar-captions.py'
       - 'crates/glassloom/src/label.rs'
       - 'scripts/verify-toolbar-resize.py'
+      - 'scripts/record-toolbar-edge.py'
+      - 'reference/interaction/ToolbarEdge.swift'
       - 'scripts/keyboard-navigation.sh'
       - 'reference/interaction/KeyboardNavigation.swift'
       - 'reference/interaction/ControlRecording.swift'
@@ -82,6 +84,12 @@ jobs:
             mkdir -p "$root/$theme"
             STUDY_THEME="$theme" STUDY_DIR="$root/$theme" "$RUNNER_TEMP/native" -NSQuitAlwaysKeepsWindows NO
           done
+      - name: Drag the SwiftUI window edge
+        run: |
+          set -eo pipefail
+          xcrun swiftc reference/interaction/{ControlRecording,ToolbarEdge}.swift \
+            -target "$(uname -m)-apple-macos26.0" -o "$RUNNER_TEMP/edge"
+          python3 scripts/record-toolbar-edge.py swiftui target/toolbar/edge "$RUNNER_TEMP/native" "$RUNNER_TEMP/edge"
       - name: Sweep each window width with Keyboard Navigation on
         run: |
           set -eo pipefail
@@ -136,6 +144,9 @@ jobs:
           root="$PWD/target/adaptive-toolbar"
           mkdir -p "$root"
           { sw_vers; xcodebuild -version; uname -m; git rev-parse HEAD; } > "$root/host.txt"
+          xcrun swiftc reference/interaction/{ControlRecording,ToolbarEdge}.swift \
+            -target "$(uname -m)-apple-macos26.0" -o "$RUNNER_TEMP/edge"
+          python3 scripts/record-toolbar-edge.py mac "$root/edge" target/debug/examples/adaptive_toolbar "$RUNNER_TEMP/edge"
           python3 scripts/verify-toolbar-resize.py --capture target/debug/examples/adaptive_toolbar "$root"
           for theme in light dark; do
             mkdir -p "$root/$theme"
@@ -199,6 +210,8 @@ jobs:
             revision = $env:GITHUB_SHA
             run = "$env:GITHUB_SERVER_URL/$env:GITHUB_REPOSITORY/actions/runs/$env:GITHUB_RUN_ID"
           } | ConvertTo-Json | Set-Content target/toolbar/environment.json
+          python scripts/record-toolbar-edge.py windows target/toolbar/edge target/debug/examples/adaptive_toolbar.exe
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           python scripts/verify-toolbar-resize.py --capture target/debug/examples/adaptive_toolbar.exe target/toolbar
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           python ports/windows/adaptive_toolbar.py target/debug/examples/adaptive_toolbar.exe target/toolbar

@@ -9,6 +9,7 @@ pub(super) struct Sweep {
     share: FocusHandle,
     pub(super) more: FocusHandle,
     state: Rc<RefCell<Recording>>,
+    observe_only: bool,
 }
 
 #[derive(Default)]
@@ -35,7 +36,7 @@ fn width(i: usize) -> usize {
 }
 
 impl Places {
-    pub fn resize_study(w: &mut Window, cx: &mut Context<Self>) -> Self {
+    pub fn resize_study(w: &mut Window, cx: &mut Context<Self>, observe_only: bool) -> Self {
         let mut view = Self::focus_study(w, cx);
         let handles = view.study.as_ref().unwrap();
         view.pane = None;
@@ -45,8 +46,15 @@ impl Places {
             share: handles.share.clone(),
             more: cx.focus_handle(),
             state: Default::default(),
+            observe_only,
         });
-        w.on_next_frame(|w, _| w.resize(size(px(HIGH as f32), px(280.))));
+        if observe_only {
+            // External input owns the window size. Never request another
+            // frame to help the compositor finish a resize.
+            focus(&handles.share, w, cx);
+        } else {
+            w.on_next_frame(|w, _| w.resize(size(px(HIGH as f32), px(280.))));
+        }
         view
     }
 }
@@ -68,7 +76,7 @@ impl Sweep {
                 let icons = std::mem::take(&mut state.painted);
                 let i = state.index;
                 let actual = f32::from(w.viewport_size().width);
-                if state.pending || actual != width(i) as f32 {
+                if !self.observe_only && (state.pending || actual != width(i) as f32) {
                     return;
                 }
                 let focused = [
@@ -80,6 +88,16 @@ impl Sweep {
                 .into_iter()
                 .find(|(_, h)| h.is_focused(w))
                 .map_or("none", |(name, _)| name);
+                if self.observe_only {
+                    use std::io::Write;
+                    let mut line = format!("edge {actual} {focused}");
+                    for (label, x) in icons {
+                        line.push_str(&format!(" {label}={x}"));
+                    }
+                    println!("{line}");
+                    let _ = std::io::stdout().flush();
+                    return;
+                }
                 let target = if i >= HOST {
                     "Host"
                 } else if i < LENGTH {

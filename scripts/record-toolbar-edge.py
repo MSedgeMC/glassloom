@@ -1,0 +1,160 @@
+"""Drive a real window border on a disposable desktop, without requesting a repaint."""
+import json
+import os
+from pathlib import Path
+import subprocess
+import sys
+import time
+
+ROOT = Path(__file__).resolve().parents[1]
+# First pause on both sides of each transition. The remaining strokes
+# release immediately, including a reversal without an intervening mouse-up.
+DRAGS = [
+    [540, 532, 520, 400, 360, 400, 520, 532, 540, 552],
+    [360], [540], [640], [360, 640],
+]
+
+
+def replay(folder, pointer, capture, offset):
+    records = []
+    start = time.monotonic()
+
+    def sample(step, width):
+        elapsed = round(1000 * (time.monotonic() - start))
+        capture(step)
+        lines = (folder / "app.log").read_text(errors="replace").splitlines()
+        frames = [line for line in lines if line.startswith("edge ")]
+        record = dict(step=step, requested=width, ms=elapsed, paints=len(frames),
+                      observed=frames[-1] if frames else "")
+        print(record, flush=True)
+        records.append(record)
+        (folder / "trace.json").write_text(json.dumps(records, indent=2) + "\n")
+
+    width = 640
+    sample("start", width)
+    for stroke, stops in enumerate(DRAGS):
+        pointer("move", width + offset)
+        time.sleep(.15)
+        pointer("press")
+        try:
+            time.sleep(.08)
+            for index, stop in enumerate(stops):
+                distance = stop - width
+                count = max(1, abs(distance) // (12 if stroke == 0 else 24))
+                for i in range(1, count+1):
+                    pointer("move", width + round(distance*i/count) + offset)
+                    if i < count:
+                        time.sleep(.018 if stroke == 0 else .008)
+                width = stop
+                if stroke == 0:
+                    time.sleep(.40)
+                    sample(f"held-{index}", width)
+        finally:
+            pointer("release")
+        time.sleep(.14)
+        sample(f"release-{stroke}", width)
+        time.sleep(.65)
+        sample(f"settled-{stroke}", width)
+
+
+def mac(executable, folder, mode, helper):
+    native = mode == "swiftui"
+    args = ["-NSQuitAlwaysKeepsWindows", "NO"] if native else ["--edge-study"]
+    with (folder / "app.log").open("w") as log:
+        app = subprocess.Popen([executable, *args], stdout=log, stderr=log,
+                               env={**os.environ, "TOOLBAR_EDGE": "1", "STUDY_DIR": str(folder)})
+        try:
+            time.sleep(2)
+            with subprocess.Popen([helper, str(app.pid), folder], stdin=subprocess.PIPE,
+                                  stdout=subprocess.PIPE, text=True) as device:
+                def send(*parts):
+                    print(*parts, file=device.stdin, flush=True)
+                    assert device.stdout.readline().strip() == "ok", parts
+
+                assert device.stdout.readline().strip() == "ready"
+                try:
+                    replay(folder, send, lambda step: send("capture", step), -1)
+                finally:
+                    device.stdin.close()
+            assert device.returncode == 0
+        finally:
+            app.terminate()
+            app.wait(timeout=5)
+
+
+def windows(executable, folder):
+    import ctypes
+    from ctypes import wintypes
+    from PIL import ImageGrab
+    sys.path.insert(0, str(ROOT / "ports/windows"))
+    from desktop import desktop
+    user = ctypes.WinDLL("user32", use_last_error=True)
+    user.GetForegroundWindow.restype = wintypes.HWND
+    user.WindowFromPoint.argtypes = [wintypes.POINT]
+    user.WindowFromPoint.restype = wintypes.HWND
+    user.ClientToScreen.argtypes = [wintypes.HWND, ctypes.POINTER(wintypes.POINT)]
+    user.GetClientRect.argtypes = [wintypes.HWND, ctypes.POINTER(wintypes.RECT)]
+    with desktop(Path(executable), folder, arguments=["--edge-study"]) as (capture, *_):
+        hwnd = capture("ready", "Adaptive toolbar", 1, witness_pixels=[((8, 230), (255, 255, 255))])
+        origin = wintypes.POINT()
+        assert user.ClientToScreen(hwnd, ctypes.byref(origin))
+
+        def pointer(action, x=None):
+            if action == "release":
+                user.mouse_event(4, 0, 0, 0, 0)
+                return
+            assert user.GetForegroundWindow() == hwnd
+            if action == "move":
+                assert user.SetCursorPos(origin.x + x, origin.y + 140)
+            else:
+                pt = wintypes.POINT()
+                assert user.GetCursorPos(ctypes.byref(pt)) and user.WindowFromPoint(pt) == hwnd
+                user.mouse_event(2, 0, 0, 0, 0)
+
+        def snap(step):
+            # Read the desktop. PrintWindow can cause the repaint we are testing.
+            rect, pt = wintypes.RECT(), wintypes.POINT()
+            assert user.GetForegroundWindow() == hwnd
+            assert user.GetClientRect(hwnd, ctypes.byref(rect))
+            assert user.ClientToScreen(hwnd, ctypes.byref(pt))
+            assert (pt.x, pt.y, rect.bottom) == (origin.x, origin.y, 280)
+            ImageGrab.grab((pt.x, pt.y, pt.x+rect.right, pt.y+rect.bottom)).save(folder / f"{step}.png")
+
+        replay(folder, pointer, snap, 2)
+
+
+def linux(backend, folder, window):
+    sys.path.insert(0, str(ROOT / "ports/linux"))
+    from pointer_fixture import fixture_pointer, snapshot
+    time.sleep(1.3)
+
+    def geometry():
+        if backend == "x11":
+            return window
+        raw = subprocess.check_output(["swaymsg", "-t", "get_tree", "-r"])
+        def nodes(node):
+            yield node
+            for child in node["nodes"] + node["floating_nodes"]:
+                yield from nodes(child)
+        node, = [n for n in nodes(json.loads(raw)) if n["name"] == "Adaptive toolbar"]
+        r, inner = node["rect"], node["window_rect"]
+        return json.dumps(dict(x=r["x"] + inner["x"], y=r["y"] + inner["y"],
+                               width=inner["width"], height=inner["height"]))
+
+    with fixture_pointer(backend, 1, geometry()) as pointer:
+        def point(action, x=0):
+            pointer(action, x, 140, delay=0)
+        replay(folder, point, lambda step: snapshot(backend, geometry(), str(folder / f"{step}.png")), 0)
+
+
+if __name__ == "__main__":
+    mode, dest, source, *extra = sys.argv[1:]
+    out = Path(dest).resolve()
+    out.mkdir(exist_ok=True, parents=True)
+    if mode in ("mac", "swiftui"):
+        mac(source, out, mode, *extra)
+    elif mode == "windows":
+        windows(source, out)
+    else:
+        assert mode in ("x11", "wayland")
+        linux(mode, out, source)
