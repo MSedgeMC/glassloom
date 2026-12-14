@@ -230,6 +230,11 @@ elif [[ ${GLASS_TABLE:-0} == 1 || ${GLASS_ADAPTIVE_TOOLBAR:-0} == 1 ]]; then
     options+=(--study)
 fi
 if [[ ${GLASS_MENU_OPAQUE:-0} == 1 ]]; then options+=(--opaque); fi
+if [[ -n ${GLASS_FIXTURE_IME:-} ]]; then
+    [[ $backend == wayland ]]
+    "${ATSPI_PYTHON:-python3}" "$(dirname "$0")/toolbar_ime.py" "$binary" "$out"
+    exit
+fi
 if [[ ${GLASS_LIBRARY_SETTINGS:-0} == orca ]]; then
     python3 /study/ports/linux/library_speech.py "$backend" "$out" "$binary"
     exit
