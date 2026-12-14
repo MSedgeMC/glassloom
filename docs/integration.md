@@ -1081,7 +1081,7 @@ fn tools(
 
 Use a bounded parent at least one button diameter wide. By default the buttons are 36 pt wide and the bar is 52 pt high. Use unique command IDs across all groups. Each group shares one glass capsule. The toolbar's `.strength(...)` and `.opaque(true)` apply to the capsules, trigger and menu panels together.
 
-The single-line title uses a 232 pt budget when deciding which groups fit. Long titles shorten with an ellipsis. With `.trailing()`, the title can grow into free space at wide sizes. When the last inline group disappears, the space it leaves goes before More. For a different budget or a custom element, use `GlassToolbar::adaptive("tools", leading, px(120.))`.
+The single-line title uses a 232 pt budget when deciding which groups fit. Long titles shorten with an ellipsis. With `.trailing()`, the title can grow into free space at wide sizes. While More is visible, extra space goes before it so the remaining groups stay in place. For a different budget or a custom element, use `GlassToolbar::adaptive("tools", leading, px(120.))`.
 
 The leading inset defaults to zero. If your content runs under window controls, use `.leading_inset(px(96.))` to reserve part of the budget for them. The example value leaves 136 pt for text and puts it at x=108 after the standard 12 pt margin. Choose the value for your own window. A separate system titlebar usually needs no inset.
 
@@ -1092,11 +1092,19 @@ let metrics = GlassToolbarMetrics {
     diameter: px(32.),
     action_gap: px(6.),
     restore_margin: px(8.),
+    live_restore_margin: px(0.),
     ..Default::default()
 };
 ```
 
-`group_gap` and `flexible_gap` set the default group separation and minimum flexible space. `overflow_gap` and `flexible_overflow_gap` apply next to More. A fixed spacer still controls the gap between its inline groups. After the first collapse, the toolbar waits for an extra 12 pt before hiding More. This keeps the final command from switching back and forth near the boundary. Set `restore_margin` to zero for immediate restoration. The [resize measurements](research.md#toolbar-resize-thresholds) show both directions.
+`group_gap` and `flexible_gap` set the default group separation and minimum flexible space. `overflow_gap` and `flexible_overflow_gap` apply next to More. A fixed spacer still controls the gap between its inline groups. The two return margins control when the last command leaves More and becomes an inline button again.
+
+- `restore_margin` defaults to 12 pt for a pane changing inside a fixed window or a width requested with `Window::resize`. This keeps a command from switching back and forth near the boundary.
+- `live_restore_margin` defaults to zero for window-manager resizing. The button returns as soon as it fits. This includes dragging a border and tiling the window.
+
+The toolbar compares its own width with the window width on each change. When both change and the delivered width differs from the app's request, it uses the live margin. A platform that clamps an app request can also take this route. Use equal margins if your app wants identical behavior in both cases. When updating an exhaustive `GlassToolbarMetrics` literal, add the new field or use `..Default::default()`. Rerun the platform preparation script for the matching GPUI changes.
+
+The [edge drag measurements](research.md#dragging-the-window-edge) show why the defaults differ. Run the example with `-- --edge-study` to start with Share focused and print each painted width. Drag the right border below 530 pt and back. The example observes the window and leaves resizing to the desktop.
 
 Higher priorities stay inline longer. For ties the last group moves first. A single command moves directly into More. Multiple commands move together into a submenu named after their labels. Use `.overflow_label(...)` on a group to localize its submenu title, or on the toolbar to name More. Changing the order of hidden commands dismisses the menu. A resize that keeps the same hidden commands preserves the selection and repositions the submenu.
 

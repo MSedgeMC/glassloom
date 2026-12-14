@@ -1177,7 +1177,20 @@ The [earlier X11 run](../evidence/interaction/adaptive-toolbar/resize/before/res
 
 With Keyboard Navigation enabled, the [external AX client](../evidence/interaction/adaptive-toolbar/resize/swiftui/light/focus/tree.json) again found that SwiftUI moved focus to the window when the focused command disappeared. We supplied a persistent window root via `.focus_on_collapse(&root)` and replayed eight corresponding states on each desktop. Glassloom focused the requested button, then the root on collapse, and kept the root focused through expansion. These 32 checks observed GPUI focus handles. External screen reader announcements remain open.
 
-The [recording protocol](../evidence/interaction/adaptive-toolbar/resize/README.md) covers programmatic client size changes at 1×. Testing other title budgets, custom spacers, physical edge dragging and transition timing still requires separate comparisons.
+The [recording protocol](../evidence/interaction/adaptive-toolbar/resize/README.md) covers programmatic client size changes at 1×. See the [window-edge replay](#dragging-the-window-edge) for the corresponding live resize. Custom spacers and transition timing still need separate comparisons.
+
+#### Dragging the window edge
+
+The same 540 pt window can show either Add or More. We dragged the right edge of a SwiftUI Places window, then repeated the widths with `NSWindow.setFrame`. During a drag AppKit restored Add at **537 pt**. The programmed resize restored it at **549 pt**. Direct jumps, one-point steps, and changes to the delay between steps preserved the programmed threshold. Turning Keyboard Navigation on and off preserved both thresholds.
+
+| Expanding after a collapse | 536 pt | 537–548 pt | 549 pt |
+| --- | --- | --- | --- |
+| [Live border drag](../evidence/interaction/adaptive-toolbar/edge/swiftui/fine/trace.json) | More | Add | Add |
+| [Programmed resize](../evidence/interaction/adaptive-toolbar/edge/swiftui/steps.json) | More | More | Add |
+
+Glassloom used to wait the extra 12 pt for both paths. The [older Mac frame](../evidence/interaction/adaptive-toolbar/edge/before/mac/held-8.png) shows More at 540 pt. The current toolbar uses the live threshold for width changes delivered by the window manager. It also holds the first five actions in place as space opens up before More. Compare [SwiftUI](../evidence/interaction/adaptive-toolbar/edge/swiftui/edge/held-8.png) and [Glassloom](../evidence/interaction/adaptive-toolbar/edge/mac/edge/held-8.png).
+
+The [replay protocol](../evidence/interaction/adaptive-toolbar/edge/README.md) checks the actual client width separately from the requested pointer endpoint. On headless Sway, a quick drag to 360 pt delivered a 408 pt window. Glassloom displayed Previous, Next and More at that width. The [early SwiftUI release](../evidence/interaction/adaptive-toolbar/edge/swiftui/edge/release-2.png) also shows why the comparison keeps two observations after mouse-up. AppKit had reported six commands, yet only the navigation icons were visible. They all appeared in the [settled frame](../evidence/interaction/adaptive-toolbar/edge/swiftui/edge/settled-2.png).
 
 #### Localized toolbar titles and menus
 
