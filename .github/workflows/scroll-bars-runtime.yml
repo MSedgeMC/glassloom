@@ -10,8 +10,9 @@ on:
       - 'ports/scroll_bars.steps'
       - 'crates/glassloom/examples/scroll_bars*'
       - 'crates/glassloom/examples/scroll_bars/**'
-      - 'crates/glassloom/src/inspector.rs'
-      - 'crates/glassloom/src/scroll*.rs'
+      - 'crates/glassloom/src/split/inspector.rs'
+      - 'crates/glassloom/src/collection.rs'
+      - 'crates/glassloom/src/collection/**'
       - 'crates/glassloom/src/split*.rs'
 permissions:
   contents: read

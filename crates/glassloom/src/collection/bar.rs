@@ -98,7 +98,9 @@ impl GlassSafeAreaBar {
                     (Axis::Horizontal, true) => 90.,
                     (Axis::Horizontal, false) => 270.,
                 };
-                let tint = GlassColor::adaptive(0xffffff, 0x1e1e1e).resolve(window);
+                let tint: gpui::Hsla = GlassColor::adaptive(0xffffff, 0x1e1e1e)
+                    .resolve(window)
+                    .into();
                 let density = (f32::from(depth) / extent).min(1.) * (0.64 + 0.36 * strength);
                 let gradient = linear_gradient(
                     angle,
