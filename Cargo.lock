@@ -2094,6 +2094,7 @@ dependencies = [
  "strum 0.27.2",
  "taffy",
  "thiserror 2.0.17",
+ "unicode-bidi",
  "usvg",
  "uuid",
  "waker-fn",

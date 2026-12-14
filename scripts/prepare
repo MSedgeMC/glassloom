@@ -40,6 +40,7 @@ apply_patches() {
         "$PWD/patches/gpui-0.2.2-metal-copy-trace.patch" \
         "$PWD/patches/gpui-0.2.2-windows-glass-bytecode.patch" \
         "$PWD/patches/gpui-0.2.2-windows-path-coverage.patch" \
+        "$PWD/patches/gpui-0.2.2-windows-bidi.patch" \
         "$PWD/patches/gpui-0.2.2-resize-source.patch"
     cmp -s patches/glass.rs "$tree/src/glass.rs" || cp patches/glass.rs "$tree/src/glass.rs"
     for platform in mac windows; do
