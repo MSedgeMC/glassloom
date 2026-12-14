@@ -9,6 +9,11 @@
 //! renderer for each platform. Pixel calibration and timing can change.
 
 mod activity;
+mod animation;
+pub use animation::{
+    GlassInterpolation, GlassKeyframeAnimator, GlassPhaseAnimator, GlassTimelineFrame,
+    GlassTimelineView,
+};
 mod alert_scene;
 pub use alert_scene::GlassAlertScene;
 mod adaptive;

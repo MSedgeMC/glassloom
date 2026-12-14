@@ -589,3 +589,63 @@ mod file_operations {
         assert_eq!(fs::read(real).unwrap(), b"original");
     }
 }
+
+mod playback {
+    use glassloom::{
+        GlassInterpolation::*, GlassKeyframeAnimator, GlassPhaseAnimator, GlassTimelineView,
+    };
+    use std::time::{Duration, Instant};
+    fn ms(n: u64) -> Duration {
+        Duration::from_millis(n)
+    }
+
+    #[test]
+    fn skips_missed_ticks_and_finishes_on_a_partial_interval() {
+        let start = Instant::now();
+        let mut clock = GlassTimelineView::new(ms(1010));
+        clock.set_interval(Some(ms(200)));
+        clock.play(start);
+        clock.play(start + ms(50));
+        let delayed = clock.frame_at(start + ms(675));
+        assert_eq!(
+            (delayed.elapsed, delayed.next_tick),
+            (ms(675), Some(ms(125)))
+        );
+        clock.pause(start + ms(700));
+        let idle = clock.frame_at(start + ms(3800));
+        assert!(!idle.playing && !idle.finished && idle.next_tick.is_none());
+        assert_eq!(idle.elapsed, ms(700));
+        clock.play(start + ms(3900));
+        clock.seek(ms(975), start + ms(4050));
+        assert_eq!(clock.frame_at(start + ms(4050)).next_tick, Some(ms(35)));
+        let end = clock.frame_at(start + ms(4085));
+        assert!(end.finished && !end.playing && end.next_tick.is_none());
+        clock.play(start + ms(4100));
+        assert_eq!(clock.frame_at(start + ms(4123)).elapsed, ms(23));
+    }
+
+    #[test]
+    fn mixed_tracks_cross_exact_boundaries_and_retarget_midflight() {
+        let phases = GlassPhaseAnimator::new("dawn", ms(300))
+            .then("skipped", ms(0))
+            .then("day", ms(200))
+            .then("rest", ms(0));
+        let path = GlassKeyframeAnimator::new([0., 10.])
+            .then([4., 2.], ms(100), Hold)
+            .then([8., 6.], ms(200), Linear)
+            .then([0., -2.], ms(200), Smooth);
+        assert_eq!(phases.duration(), path.duration());
+        assert_eq!(phases.sample(ms(300)), (&"day", 0.));
+        assert_eq!(phases.sample(ms(350)), (&"day", 0.25));
+        assert_eq!(phases.sample(ms(900)), (&"rest", 1.));
+        assert_eq!(path.sample(ms(99)), [0., 10.]);
+        assert_eq!(path.sample(ms(100)), [4., 2.]);
+        assert_eq!(path.sample(ms(150)), [5., 3.]);
+        assert_eq!(path.sample(ms(350)), [6.75, 4.75]);
+        let reverse = path.retarget(ms(350), [0., 0.], ms(90), Smooth);
+        assert_eq!(reverse.sample(ms(0)), path.sample(ms(350)));
+        assert_eq!(reverse.sample(ms(45)), [3.375, 2.375]);
+        assert_eq!(reverse.sample(ms(99)), [0., 0.]);
+        assert_eq!(path.sample(ms(501)), [0., -2.]);
+    }
+}
