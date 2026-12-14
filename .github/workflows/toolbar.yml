@@ -47,6 +47,8 @@ permissions:
 
 jobs:
   direction:
+    outputs:
+      recording: ${{ steps.recording.outputs.artifact-id }}
     runs-on: macos-26
     timeout-minutes: 5
     steps:
@@ -73,13 +75,16 @@ jobs:
           TOOLBAR_DIRECTION=rtl STUDY_DIR="$root/rtl" "$run/native" -NSQuitAlwaysKeepsWindows NO \
             -AppleTextDirection YES -NSForceRightToLeftWritingDirection YES
           TOOLBAR_SEARCH=1 STUDY_DIR="$root/search" "$run/native" -NSQuitAlwaysKeepsWindows NO
-      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+      - id: recording
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
         if: always()
         with:
           name: direction-toolbar
           path: target/direction/
 
   titles:
+    outputs:
+      recording: ${{ steps.recording.outputs.artifact-id }}
     runs-on: macos-26
     timeout-minutes: 5
     steps:
@@ -105,13 +110,16 @@ jobs:
             mkdir -p "$root/$captions"
             TOOLBAR_CAPTIONS="$captions" STUDY_DIR="$root/$captions" "$RUNNER_TEMP/titles" -NSQuitAlwaysKeepsWindows NO "${flags[@]}"
           done
-      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+      - id: recording
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
         if: always()
         with:
           name: titles-toolbar
           path: target/titles/
 
   swiftui:
+    outputs:
+      recording: ${{ steps.recording.outputs.artifact-id }}
     runs-on: macos-26
     timeout-minutes: 6
     steps:
@@ -159,13 +167,16 @@ jobs:
             mkdir -p "$root/$theme"
             TOOLBAR_SWEEP=1 STUDY_THEME="$theme" STUDY_DIR="$root/$theme" "$RUNNER_TEMP/native" -NSQuitAlwaysKeepsWindows NO
           done
-      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+      - id: recording
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
         if: always()
         with:
           name: swiftui-toolbar
           path: target/toolbar/
 
   mac:
+    outputs:
+      recording: ${{ steps.recording.outputs.artifact-id }}
     runs-on: macos-26
     timeout-minutes: 25
     env:
@@ -230,13 +241,16 @@ jobs:
             mkdir -p "$out"
             target/debug/glassloom-probe --capture-toolbar-search "$out" "$theme" | tee "$out/app.log"
           done
-      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+      - id: recording
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
         if: always()
         with:
           name: mac-toolbar
           path: target/adaptive-toolbar/
 
   windows:
+    outputs:
+      recording: ${{ steps.recording.outputs.artifact-id }}
     runs-on: windows-2022
     timeout-minutes: 30
     env:
@@ -304,7 +318,8 @@ jobs:
           python ports/windows/toolbar_focus.py target/debug/examples/adaptive_toolbar.exe target/toolbar --bidi
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           python ports/windows/toolbar_focus.py target/debug/examples/adaptive_toolbar.exe target/toolbar --search
-      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+      - id: recording
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
         if: always()
         with:
           name: windows-toolbar
@@ -323,7 +338,12 @@ jobs:
             crates/glassloom/examples/adaptive_toolbar
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333
         with:
-          pattern: '*-toolbar'
+          # A rerun can leave two captures with the same name. Use the
+          # artifact actually produced by each successful dependency.
+          artifact-ids: >-
+            ${{ needs.titles.outputs.recording }},${{ needs.direction.outputs.recording }},
+            ${{ needs.swiftui.outputs.recording }},${{ needs.mac.outputs.recording }},
+            ${{ needs.windows.outputs.recording }}
           path: target
       - name: Compare painted icons, collapse, dismissal and action delivery
         run: |
