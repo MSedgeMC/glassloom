@@ -734,12 +734,16 @@ impl RenderOnce for Resolved {
                     size,
                     Some(weight),
                 );
-                div()
+                // Publish the logical title even when only a prefix fits.
+                // The enclosing toolbar scopes this ID across windows and bars.
+                let line = div()
+                    .id("toolbar-title")
+                    .relative()
                     .text_size(size)
                     .font_weight(weight)
                     .whitespace_nowrap()
-                    .child(text)
-                    .into_any_element()
+                    .child(text);
+                crate::label::accessible_text(line, title).into_any_element()
             }
         };
         div()

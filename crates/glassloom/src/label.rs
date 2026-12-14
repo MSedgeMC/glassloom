@@ -89,7 +89,7 @@ impl RenderOnce for GlassText {
     }
 }
 
-fn accessible_text(
+pub(crate) fn accessible_text(
     label: gpui::Stateful<gpui::Div>,
     title: SharedString,
 ) -> gpui::Stateful<gpui::Div> {
