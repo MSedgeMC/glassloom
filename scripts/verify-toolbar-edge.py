@@ -100,15 +100,21 @@ def native(folder):
         image = controls["pixels"](folder / f"{step}.png", 1, False, native=True)
         xs = centers(image, 1, False)
         assert image.shape[1] == width, row
-        if not step.startswith("release-"):
-            assert len(xs) == len(labels) + (len(labels) < 6), row
+        if len(xs) != len(labels) + (len(labels) < 6):
+            assert step.startswith("release-"), (folder, row, xs)
+            print(folder, step, "early native centers", xs, "inline", labels)
         result[step] = dict(width=width, inline=labels, centers=xs)
     return result
 
 
 def reference(folder):
     refs = {kind: native(folder / kind) for kind in ("edge", "fine")}
-    assert native(folder / "keyboard/fine") == refs["fine"], "Keyboard Navigation changed live layout"
+    keyboard_fine = native(folder / "keyboard/fine")
+    for step, row in refs["fine"].items():
+        repeat = keyboard_fine[step]
+        assert repeat["inline"] == row["inline"] and repeat["width"] == row["width"], step
+        if not step.startswith("release-"):
+            assert repeat["centers"] == row["centers"], (step, row, repeat)
     walks = {"coarse": [640, *HELD], "fine": [640, *FINE],
              "jumps": [w for stop in range(536, 550) for w in (640, 532, stop)],
              "fast": [640, *FINE], "single": [640, 360, 540, 640]}

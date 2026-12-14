@@ -35,6 +35,11 @@ def centers(frame, scale, dark, targets=None):
     ink = np.flatnonzero(mask.any(axis=0))
     if targets is None:
         ink = ink[(ink > 160 * scale) & (ink < frame.shape[1] - 3 * scale)]
+        # A newly resized native toolbar may have painted only the empty
+        # glass capsules. Report zero centers so the caller can check the
+        # required count for the phase it recorded.
+        if not ink.size:
+            return []
         runs = np.split(ink, np.flatnonzero(np.diff(ink) > 6 * scale) + 1)
     else:
         runs = [ink[abs(ink + .5 - x * scale) <= 11 * scale] for x in targets]
