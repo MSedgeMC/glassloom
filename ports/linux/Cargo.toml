@@ -186,3 +186,7 @@ path = "../../crates/glassloom/examples/calibration.rs"
 [[example]]
 name = "scroll_bars"
 path = "../../crates/glassloom/examples/scroll_bars.rs"
+
+[[example]]
+name = "palette"
+path = "../../crates/glassloom/examples/palette.rs"
