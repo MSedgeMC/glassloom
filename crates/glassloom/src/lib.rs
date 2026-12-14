@@ -9,6 +9,8 @@
 //! renderer for each platform. Pixel calibration and timing can change.
 
 mod activity;
+mod alert_scene;
+pub use alert_scene::GlassAlertScene;
 mod adaptive;
 pub use adaptive::{GlassGeometry, GlassGeometryReader, GlassViewThatFits};
 mod calibration;
@@ -20,6 +22,8 @@ mod button_access;
 mod checkbox;
 mod collection;
 mod color_picker;
+mod document;
+pub use document::GlassDocumentGroup;
 pub mod commands;
 pub use checkbox::{CheckState, GlassCheckbox};
 pub use collection::{
@@ -108,7 +112,7 @@ mod windows_access;
 pub use button::{GlassButton, GlassButtonSize, GlassButtonStyle, GlassLink};
 pub use gpui;
 use gpui::{Axis, Bounds, Canvas, IntoElement, Pixels, Styled, Window, canvas, fill, px, rgb};
-pub use settings_window::GlassSettingsWindow;
+pub use settings_window::{GlassSettingsWindow, GlassWindow};
 pub use slider::{GlassSliderThumb, GlassSliderThumbFrame};
 pub use switch::{GlassSwitch, GlassSwitchFrame, GlassSwitchMotion, GlassSwitchThumb};
 pub use toolbar::{
