@@ -294,3 +294,31 @@ void probe_capture(void *view, const char *path, bool dark, void *context, Captu
         finished(context, false);
     }
 }
+
+// Run after GPUI releases its current App borrow. AppKit validates each
+// menu item by calling back into GPUI on the main thread.
+void probe_notebook_menu(const char *file, const char *command) {
+    NSString *path = [NSString stringWithUTF8String:file];
+    NSString *target = [NSString stringWithUTF8String:command];
+    dispatch_async(dispatch_get_main_queue(), ^{
+        NSMutableDictionary *groups = [NSMutableDictionary dictionary];
+        NSMenuItem *chosen = nil;
+        for (NSMenuItem *root in NSApp.mainMenu.itemArray) {
+            if (![@[@"File", @"Edit", @"View", @"Notebook"] containsObject:root.title]) continue;
+            NSMenu *menu = root.submenu;
+            [menu update];
+            NSMutableArray *items = [NSMutableArray array];
+            for (NSMenuItem *item in menu.itemArray) {
+                if (item.isSeparatorItem) continue;
+                [items addObject:@{@"title": item.title, @"enabled": @(item.isEnabled),
+                    @"key": item.keyEquivalent, @"flags": @(item.keyEquivalentModifierMask)}];
+                if ([item.title isEqualToString:target]) chosen = item;
+            }
+            groups[root.title] = items;
+        }
+        NSData *data = [NSJSONSerialization dataWithJSONObject:groups
+            options:NSJSONWritingPrettyPrinted | NSJSONWritingSortedKeys error:nil];
+        [data writeToFile:path atomically:YES];
+        if (chosen.isEnabled) [chosen.menu performActionForItemAtIndex:[chosen.menu indexOfItem:chosen]];
+    });
+}

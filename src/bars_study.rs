@@ -1,4 +1,6 @@
 //! Exercise the example with the same inputs as the other two ports.
+#[path = "../crates/glassloom/examples/notebook/scene.rs"]
+mod notebook;
 #[path = "../crates/glassloom/examples/palette/scene.rs"]
 mod palette;
 #[path = "../crates/glassloom/examples/scroll_bars/scene.rs"]
@@ -14,6 +16,7 @@ pub fn run(dir: PathBuf, dark: bool) {
         dark,
         size(px(720.), px(400.)),
         include_str!("../ports/scroll_bars.steps"),
+        |_| {},
         scene::Samples::new,
     )
 }
@@ -24,8 +27,40 @@ pub fn run_palette(dir: PathBuf, dark: bool) {
         dark,
         size(px(760.), px(540.)),
         include_str!("../ports/palette.steps"),
+        |_| {},
         palette::Palette::new,
     )
+}
+
+pub fn run_notebook(dir: PathBuf, dark: bool) {
+    play(
+        dir,
+        dark,
+        size(px(800.), px(460.)),
+        concat!(
+            include_str!("../ports/notebook.steps"),
+            include_str!("../ports/notebook-mac.steps")
+        ),
+        notebook::install,
+        notebook::Notebook::new,
+    )
+}
+
+fn mac_key(key: &str) -> &str {
+    match key {
+        "ctrl-shift-s" => "ctrl-cmd-s",
+        "ctrl-shift-i" => "ctrl-cmd-i",
+        "ctrl-shift-t" => "alt-cmd-t",
+        "ctrl-shift-k" => "shift-cmd-k",
+        "ctrl-shift-p" => "shift-cmd-p",
+        "ctrl-shift-z" => "shift-cmd-z",
+        "ctrl-p" => "cmd-p",
+        "ctrl-a" => "cmd-a",
+        "ctrl-c" => "cmd-c",
+        "ctrl-v" => "cmd-v",
+        "ctrl-z" => "cmd-z",
+        _ => key,
+    }
 }
 
 fn play<V: Render + 'static>(
@@ -33,9 +68,11 @@ fn play<V: Render + 'static>(
     dark: bool,
     dimensions: gpui::Size<gpui::Pixels>,
     steps: &'static str,
+    install: fn(&mut App),
     build: fn(&mut gpui::Window, &mut gpui::Context<V>) -> V,
 ) {
     Application::new().run(move |cx: &mut App| {
+        install(cx);
         let bounds = Bounds::centered(None, dimensions, cx);
         let handle = cx
             .open_window(
@@ -63,9 +100,12 @@ fn play<V: Render + 'static>(
                     [key] => {
                         gpui::AnyWindowHandle::from(handle)
                             .update(cx, |_, w, app| {
-                                w.dispatch_keystroke(Keystroke::parse(key).unwrap(), app);
+                                w.dispatch_keystroke(Keystroke::parse(mac_key(key)).unwrap(), app);
                             })
                             .unwrap();
+                    }
+                    ["native", title] => {
+                        crate::mac::notebook_menu(&dir.join(format!("{name}.json")), title);
                     }
                     [_, _] | [_, _, _, _] => {
                         let mut at = gpui::point(px(0.), px(0.));
