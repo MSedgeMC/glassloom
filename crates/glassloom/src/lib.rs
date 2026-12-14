@@ -20,8 +20,8 @@ mod adaptive;
 pub use adaptive::{GlassGeometry, GlassGeometryReader, GlassViewThatFits};
 mod calendar;
 pub use calendar::{
-    GlassCalendarLabels, GlassCalendarPicker, GlassDate, GlassDatePicker, GlassDateRange,
-    GlassMultiDatePicker,
+    GlassCalendarLabels, GlassCalendarPicker, GlassCalendarSize, GlassDate, GlassDatePicker,
+    GlassDateRange, GlassMultiDatePicker,
 };
 mod calibration;
 use calibration::{Environment, Lens};

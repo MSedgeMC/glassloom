@@ -6,11 +6,80 @@ pub use date::{GlassDate, GlassDateRange};
 use gpui::{App, ElementId, Entity, FocusHandle, KeyDownEvent, Window, div, prelude::*, px, rgb};
 use std::{collections::BTreeSet, rc::Rc};
 
+/// Both sizes share the same cursor, selection and keyboard handling.
+/// Desktop follows the spacing of a macOS graphical DatePicker.
+#[derive(Clone, Copy, Debug, Default, Eq, PartialEq)]
+pub enum GlassCalendarSize {
+    /// A 308 × 328 pt surface with 30 pt day buttons.
+    #[default]
+    Large,
+    /// A 138 × 148 pt surface for dense desktop panels.
+    Desktop,
+}
+
+struct Layout {
+    width: f32,
+    height: f32,
+    inset: f32,
+    top: f32,
+    radius: f32,
+    heading: f32,
+    weekday: f32,
+    column: f32,
+    row: f32,
+    day_button: f32,
+    arrow: f32,
+    heading_font: f32,
+    day_font: f32,
+    weekday_font: f32,
+}
+
+impl GlassCalendarSize {
+    fn layout(self) -> Layout {
+        match self {
+            Self::Large => Layout {
+                width: 308.,
+                height: 328.,
+                inset: 14.,
+                top: 14.,
+                radius: 22.,
+                heading: 42.,
+                weekday: 30.,
+                column: 40.,
+                row: 38.,
+                day_button: 30.,
+                arrow: 32.,
+                heading_font: 17.,
+                day_font: 14.,
+                weekday_font: 12.,
+            },
+            Self::Desktop => Layout {
+                width: 138.,
+                height: 148.,
+                inset: 4.25,
+                top: 2.,
+                radius: 6.,
+                heading: 18.,
+                weekday: 18.,
+                column: 18.5,
+                row: 18.,
+                day_button: 16.,
+                arrow: 17.,
+                heading_font: 13.,
+                day_font: 10.,
+                weekday_font: 10.,
+            },
+        }
+    }
+}
+
 /// Supply translated labels in Gregorian order. Weekdays begin with Sunday
 /// even when the first displayed column is another day.
 #[derive(Clone, Copy)]
 pub struct GlassCalendarLabels {
     pub months: [&'static str; 12],
+    pub short_months: [&'static str; 12],
+    pub today: &'static str,
     pub weekdays: [&'static str; 7],
     pub previous: &'static str,
     pub next: &'static str,
@@ -33,6 +102,10 @@ impl Default for GlassCalendarLabels {
                 "November",
                 "December",
             ],
+            short_months: [
+                "Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec",
+            ],
+            today: "Go to today",
             weekdays: ["Su", "Mo", "Tu", "We", "Th", "Fr", "Sa"],
             previous: "Previous month",
             next: "Next month",
@@ -75,7 +148,7 @@ fn navigate(state: &Entity<State>, to: GlassDate, paging: bool, w: &mut Window, 
 
 type Choose = Rc<dyn Fn(GlassDate, &mut Window, &mut App)>;
 
-/// A 308 × 328 pt date grid. Use [GlassDatePicker] for a required date
+/// A graphical date grid. Use [GlassDatePicker] for a required date
 /// or [GlassMultiDatePicker] for a set. Keep the ID stable across renders.
 #[derive(IntoElement)]
 pub struct GlassCalendarPicker<S: 'static> {
@@ -88,6 +161,7 @@ pub struct GlassCalendarPicker<S: 'static> {
     first: u8,
     direction: GlassLayoutDirection,
     labels: GlassCalendarLabels,
+    size: GlassCalendarSize,
     strength: f32,
     opaque: bool,
     disabled: bool,
@@ -163,11 +237,17 @@ impl<S> GlassCalendarPicker<S> {
             first: 0,
             direction: Default::default(),
             labels: Default::default(),
+            size: GlassCalendarSize::Large,
             strength: 0.5,
             opaque: false,
             disabled: false,
             today: None,
         }
+    }
+    /// Resize in place without changing focus, the displayed month or selection.
+    pub fn size(mut self, size: GlassCalendarSize) -> Self {
+        self.size = size;
+        self
     }
     pub fn range(mut self, value: GlassDateRange) -> Self {
         self.range = value;
@@ -187,6 +267,7 @@ impl<S> GlassCalendarPicker<S> {
         self
     }
     /// The host chooses the local day. No implicit time zone conversion.
+    /// In Desktop size, the header dot moves focus to this day without selecting it.
     pub fn today(mut self, date: GlassDate) -> Self {
         self.today = Some(date);
         self
@@ -244,35 +325,55 @@ impl<S> RenderOnce for GlassCalendarPicker<S> {
             focus::leave_disabled(&f, w, cx);
         }
         let rtl = self.direction.is_rtl();
-        let (glass, ink) = GlassSurface::at_strength(self.strength, px(22.))
+        let small = self.size == GlassCalendarSize::Desktop;
+        let layout = self.size.layout();
+        let (glass, ink) = GlassSurface::at_strength(self.strength, px(layout.radius))
             .opaque(self.opaque)
             .with_adaptive_foreground(w);
         let month = self.labels.months[date.month() as usize - 1];
+        let heading = if small {
+            self.labels.short_months[date.month() as usize - 1]
+        } else {
+            month
+        };
+        let nav_button = |id: &'static str,
+                          description: &'static str,
+                          glyph: &'static str,
+                          target: Option<GlassDate>,
+                          paging| {
+            let state = state.clone();
+            GlassButton::new(id, description, move |w, cx| {
+                if let Some(to) = target {
+                    navigate(&state, to, paging, w, cx);
+                }
+            })
+            .disabled(target.is_none())
+            .on_shared_circle(px(layout.arrow))
+            .content(
+                div()
+                    .text_size(px(if small { 12. } else { 23. }))
+                    .text_color(ink)
+                    .when(target.is_none(), |d| d.opacity(0.3))
+                    .child(glyph),
+            )
+        };
         let arrow = |forward: bool| {
             let target = if disabled {
                 None
             } else {
                 range.page(date, state.read(cx).preferred, if forward { 1 } else { -1 })
             };
-            let state = state.clone();
             let (id, description) = if forward {
                 ("next", self.labels.next)
             } else {
                 ("previous", self.labels.previous)
             };
-            GlassButton::new(id, description, move |w, cx| {
-                if let Some(to) = target {
-                    navigate(&state, to, true, w, cx);
-                }
-            })
-            .disabled(target.is_none())
-            .on_shared_circle(px(32.))
-            .content(
-                div()
-                    .text_size(px(23.))
-                    .text_color(ink)
-                    .when(target.is_none(), |d| d.opacity(0.3))
-                    .child(if forward != rtl { "›" } else { "‹" }),
+            nav_button(
+                id,
+                description,
+                if forward != rtl { "›" } else { "‹" },
+                target,
+                true,
             )
         };
         let row = || {
@@ -287,36 +388,43 @@ impl<S> RenderOnce for GlassCalendarPicker<S> {
             .id(self.id)
             .relative()
             .flex_none()
-            .w(px(308.))
-            .h(px(328.))
+            .w(px(layout.width))
+            .h(px(layout.height))
             .flex()
             .flex_col()
-            .p(px(14.))
+            .px(px(layout.inset))
+            .py(px(layout.top))
             .text_color(ink)
             .child(glass)
             .child(
                 row()
-                    .h(px(42.))
+                    .h(px(layout.heading))
                     .child(
                         div()
-                            .px(px(6.))
+                            .when(!small, |d| d.px(px(6.)))
                             .flex_1()
-                            .text_size(px(17.))
+                            .min_w_0()
+                            .truncate()
+                            .text_size(px(layout.heading_font))
                             .font_weight(gpui::FontWeight::SEMIBOLD)
                             .when(rtl, |d| d.text_right())
-                            .child(format!("{month} {}", date.year())),
+                            .child(format!("{heading} {}", date.year())),
                     )
                     .child(arrow(false))
+                    .when_some(self.today.filter(|_| small), |d, today| {
+                        let target = (!disabled && range.contains(today)).then_some(today);
+                        d.child(nav_button("today", self.labels.today, "•", target, false))
+                    })
                     .child(arrow(true)),
             )
             .child(
                 row()
-                    .h(px(30.))
-                    .text_size(px(12.))
+                    .h(px(layout.weekday))
+                    .text_size(px(layout.weekday_font))
                     .opacity(0.72)
                     .children((0..7).map(|i| {
                         div()
-                            .w(px(40.))
+                            .w(px(layout.column))
                             .text_center()
                             .child(self.labels.weekdays[(self.first as usize + i) % 7])
                     })),
@@ -325,9 +433,13 @@ impl<S> RenderOnce for GlassCalendarPicker<S> {
         let choose = self.choose;
         let mut grid = div().flex().flex_col();
         for week in 0..6 {
-            let mut line = row().h(px(38.));
+            let mut line = row().h(px(layout.row));
             for i in 0..7 {
-                let mut cell = div().w(px(40.)).flex_none().flex().justify_center();
+                let mut cell = div()
+                    .w(px(layout.column))
+                    .flex_none()
+                    .flex()
+                    .justify_center();
                 let n = week * 7 + i + 1;
                 if n > offset && n - offset <= date.days_in_month() {
                     let d = date.at(n - offset);
@@ -338,7 +450,7 @@ impl<S> RenderOnce for GlassCalendarPicker<S> {
                     let act = choose.clone();
                     let label = format!("{month} {}, {}", d.day(), d.year());
                     let text = div()
-                        .text_size(px(14.))
+                        .text_size(px(layout.day_font))
                         .text_color(if selected { rgb(0xffffff) } else { ink })
                         .when(!available, |v| v.opacity(0.4))
                         .child(d.day().to_string());
@@ -354,11 +466,19 @@ impl<S> RenderOnce for GlassCalendarPicker<S> {
                         )
                         .track_focus(&handle)
                         .grid_stop(d == date)
-                        .on_shared_circle(px(30.))
+                        .when(small, |button| {
+                            button.compact().on_shared_surface(gpui::size(
+                                px(layout.day_button),
+                                px(layout.day_button),
+                            ))
+                        })
+                        .when(!small, |button| {
+                            button.on_shared_circle(px(layout.day_button))
+                        })
                         .disabled(!available)
                         .content(
                             div()
-                                .size(px(30.))
+                                .size(px(layout.day_button))
                                 .flex()
                                 .items_center()
                                 .justify_center()
@@ -373,6 +493,16 @@ impl<S> RenderOnce for GlassCalendarPicker<S> {
                                 .child(text),
                         ),
                     );
+                } else if small {
+                    // Show neighboring dates as context only. They cannot
+                    // receive input and never appear as additional day buttons.
+                    let shift = i32::from(n) - i32::from(offset) - 1;
+                    if let Some(nearby) = date.at(1).checked_add_days(shift) {
+                        cell = cell
+                            .opacity(0.25)
+                            .text_size(px(layout.day_font))
+                            .child(nearby.day().to_string());
+                    }
                 }
                 line = line.child(cell);
             }
