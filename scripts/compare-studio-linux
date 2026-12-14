@@ -8,6 +8,11 @@ if [[ ${1:-} == --folio ]]; then
     example=folio
     displays="x11 wayland"
     export GLASS_FOLIO=1
+elif [[ ${1:-} == --quill ]]; then
+    shift
+    example=quill
+    displays="x11 wayland"
+    export GLASS_QUILL=1
 elif [[ ${1:-} == --almanac ]]; then
     shift
     example=almanac

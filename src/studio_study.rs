@@ -6,6 +6,8 @@ mod almanac;
 mod daybreak;
 #[path = "../crates/glassloom/examples/folio/scene.rs"]
 mod folio;
+#[path = "../crates/glassloom/examples/quill/scene.rs"]
+mod quill;
 #[path = "../crates/glassloom/examples/studio/scene.rs"]
 mod scene;
 use gpui::{App, Application, Keystroke, prelude::*, px};
@@ -37,13 +39,18 @@ pub enum Study {
     Folio,
     Daybreak,
     Almanac,
+    Quill,
 }
 
 pub fn run(dir: PathBuf, study: Study) {
     let files = matches!(study, Study::Folio);
     Application::new().run(move |cx: &mut App| {
         let configure = |w: &gpui::Window| crate::mac::set_capture_appearance(w, false);
-        let steps = if matches!(study, Study::Almanac) {
+        let quill = matches!(study, Study::Quill);
+        let steps = if quill {
+            quill::install(cx, configure);
+            include_str!("../ports/quill.steps")
+        } else if matches!(study, Study::Almanac) {
             almanac::install(cx, configure);
             include_str!("../ports/almanac.steps")
         } else if matches!(study, Study::Daybreak) {
@@ -71,6 +78,13 @@ pub fn run(dir: PathBuf, study: Study) {
                         cx.background_executor()
                             .timer(Duration::from_millis(ms.parse().unwrap()))
                             .await;
+                    } else if matches!(input, "wheel-up" | "wheel-down") {
+                        let dy = if input == "wheel-up" { 60 } else { -60 };
+                        handle
+                            .update(cx, |_, w, _| {
+                                crate::mac::collection_wheel(w, 480., 241., 0, dy)
+                            })
+                            .unwrap();
                     } else if let Some((x, y)) = input.split_once(',') {
                         let (phases, x): (&[u8], _) = match x {
                             "down" => (&[0], y),
@@ -119,6 +133,19 @@ pub fn run(dir: PathBuf, study: Study) {
                 .unwrap();
                 println!("{step} {title} {count}");
                 assert!(capture.await.unwrap());
+                if quill {
+                    let mut edits = std::fs::OpenOptions::new()
+                        .create(true)
+                        .append(true)
+                        .open(dir.join("edits.tsv"))
+                        .unwrap();
+                    writeln!(
+                        edits,
+                        "{step}\t{}",
+                        std::fs::read_to_string(dir.join("latest.tsv")).unwrap()
+                    )
+                    .unwrap();
+                }
                 if files {
                     record_files(&dir, step);
                 }

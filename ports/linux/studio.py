@@ -18,6 +18,8 @@ app.set_cache_mask(Atspi.Cache.NONE)
 study = "folio" if os.getenv("GLASS_FOLIO") == "1" else "studio"
 if os.getenv("GLASS_DAYBREAK") == "1":
     study = "daybreak"
+if os.getenv("GLASS_QUILL") == "1":
+    study = "quill"
 if os.getenv("GLASS_ALMANAC") == "1":
     study = "almanac"
 steps = [line.split(":") for line in (Path(__file__).parents[1] / (study + ".steps")).read_text().splitlines()]
@@ -84,7 +86,7 @@ def tree():
 def key(action):
     *mods, code = action.split("-")
     code = {"enter": "Return", "escape": "Escape", "home": "Home", "end": "End",
-            "left": "Left", "right": "Right", "pageup": "Page_Up", "pagedown": "Page_Down", "tab": "Tab"}.get(code, code)
+            "backspace": "BackSpace", "up": "Up", "down": "Down", "left": "Left", "right": "Right", "pageup": "Page_Up", "pagedown": "Page_Down", "tab": "Tab"}.get(code, code)
     if backend == "x11":
         command("xdotool", "key", "+".join(mods + [code]))
     else:
@@ -103,6 +105,9 @@ with fixture_pointer(backend, scale, lambda: geometry) as pointer:
     for step, expected, count, action in steps:
         if action.startswith("wait,"):
             time.sleep(int(action.split(",")[1]) / 1000)
+        elif action in ("wheel-up", "wheel-down"):
+            pointer("move", 480, 241)
+            pointer("wheel", "v", -1 if action == "wheel-up" else 1)
         elif action.count(",") == 2:
             kind, x, y = action.split(",")
             pointer("move", int(x), int(y))
@@ -183,6 +188,9 @@ with fixture_pointer(backend, scale, lambda: geometry) as pointer:
         assert windows()[0] == active, step
         history.append(dict(state=step, window=active, title=title, windows=len(found), assisted=assisted, controls=tree()))
         (out / "observations.json").write_text(json.dumps(history, indent=2) + "\n")
+        if study == "quill":
+            with (out / "edits.tsv").open("a") as trace:
+                print(step, (out / "latest.tsv").read_text(), sep="\t", file=trace)
         if study == "folio":
             from folio_disk import record_files
             record_files(out, step)

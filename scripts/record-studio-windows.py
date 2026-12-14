@@ -8,14 +8,17 @@ ports = Path(__file__).resolve().parents[1] / "ports"
 sys.path.insert(0, str(ports / "windows"))
 from desktop import desktop
 
-special = {"home": 0x24, "end": 0x23, "enter": 0x0D, "escape": 0x1B,
-           "left": 0x25, "right": 0x27, "space": 0x20, "pageup": 0x21, "pagedown": 0x22, "tab": 0x09}
+special = {"backspace": 0x08, "home": 0x24, "end": 0x23, "enter": 0x0D, "escape": 0x1B,
+           "up": 0x26, "down": 0x28, "left": 0x25, "right": 0x27, "space": 0x20, "pageup": 0x21, "pagedown": 0x22, "tab": 0x09}
 study = "folio" if "--folio" in sys.argv[3:] else "studio"
 if "--daybreak" in sys.argv[3:]:
     study = "daybreak"
 if "--almanac" in sys.argv[3:]:
     study = "almanac"
 out = Path(sys.argv[2]).resolve()
+if "--quill" in sys.argv[3:]:
+    study = "quill"
+    os.environ["GLASS_QUILL_REPORT"] = str(out / "latest.tsv")
 if study == "folio":
     os.environ["GLASS_FOLIO_DIR"] = str(out / "sample")
 with desktop(Path(sys.argv[1]), out) as (capture, key, click, pointer, _):
@@ -23,6 +26,8 @@ with desktop(Path(sys.argv[1]), out) as (capture, key, click, pointer, _):
         step, title, count, action = line.split(":")
         if action.startswith("wait,"):
             time.sleep(int(action.split(",")[1]) / 1000)
+        elif action in ("wheel-up", "wheel-down"):
+            pointer(window, 480, 241, 0x0800, 120 if action == "wheel-up" else -120)
         elif action.count(",") == 2:
             kind, x, y = action.split(",")
             pointer(window, int(x), int(y), {"down": 2, "move": 0, "up": 4}[kind])
@@ -34,7 +39,7 @@ with desktop(Path(sys.argv[1]), out) as (capture, key, click, pointer, _):
                 ctrl="ctrl" in mods, shift="shift" in mods)
         # The translucent scrim varies across the shadow. Sample its outer
         # corners instead of assuming a single flat fill covers the dialog.
-        if study == "almanac":
+        if study in ("quill", "almanac"):
             witness = [((4, 476), (242, 244, 245))]
         elif study == "daybreak":
             witness = [((8, 308), (242, 244, 245))]
@@ -43,6 +48,9 @@ with desktop(Path(sys.argv[1]), out) as (capture, key, click, pointer, _):
         else:
             witness = [((8, 64), (242, 244, 245))]
         window = capture(step, title, int(count), witness_pixels=witness)
+        if study == "quill":
+            with (out / "edits.tsv").open("a") as trace:
+                print(step, (out / "latest.tsv").read_text(), sep="\t", file=trace)
         if study == "folio":
             with (out / "disk.tsv").open("a", encoding="utf-8") as log:
                 for folder in ("Inbox", "Shelf", "Archive"):
