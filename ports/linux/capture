@@ -7,6 +7,7 @@ binary=${3:-/build/debug/examples/linux_glass}
 title='GPUI Linux Glass'
 if [[ ${GLASS_TABLE:-0} == 1 ]]; then title="Glass table"; fi
 if [[ ${GLASS_ADAPTIVE_TOOLBAR:-0} == 1 ]]; then title="Adaptive toolbar"; fi
+if [[ ${GLASS_TOOLBAR_MATERIAL:-0} == 1 ]]; then title="Glass sampler"; fi
 if [[ -n ${GLASS_PREPARATION:-} ]]; then title='Glass preparation'; fi
 if [[ ${GLASS_SCROLL_GLASS:-0} == 1 ]]; then title='Glass scroll views'; fi
 if [[ ${GLASS_SHAPES:-0} == 1 ]]; then title='Glass shapes'; fi
@@ -283,6 +284,7 @@ if [[ ${GLASS_TABLE:-0} == 1 || ${GLASS_ADAPTIVE_TOOLBAR:-0} == 1 ]]; then
     driver=table.py
     if [[ ${GLASS_ADAPTIVE_TOOLBAR:-0} == 1 ]]; then driver=adaptive_toolbar.py; fi
     if [[ ${GLASS_TOOLBAR_FOCUS:-0} == 1 ]]; then driver=toolbar_focus.py; fi
+    if [[ ${GLASS_TOOLBAR_MATERIAL:-0} == 1 ]]; then driver=toolbar_material.py; fi
     if [[ $backend == x11 ]]; then
         geometry="$wid"
     else
