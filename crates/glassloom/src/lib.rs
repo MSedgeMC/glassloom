@@ -19,6 +19,8 @@ mod button;
 mod button_access;
 mod checkbox;
 mod collection;
+mod color_picker;
+pub use color_picker::GlassColorPicker;
 pub use checkbox::{CheckState, GlassCheckbox};
 pub use collection::{
     GlassGrid, GlassGridRow, GlassSafeAreaBar, GlassScrollAnchor, GlassScrollEdgeStyle,
