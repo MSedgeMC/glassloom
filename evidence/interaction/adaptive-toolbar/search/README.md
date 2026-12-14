@@ -14,14 +14,49 @@ The [SwiftUI fixture](../../../../reference/interaction/AdaptiveToolbar.swift) c
 
 The [Glassloom example](../../../../crates/glassloom/examples/adaptive_toolbar/scene.rs) gives initial focus to a retained search entity and resizes a pane inside a fixed 640 × 240 pt client area. Keeping the editor available while commands move to More is a deliberate difference. The two examples use different placements. These recordings do not establish titlebar geometry, live window dragging, composition or screen reader parity.
 
+## Search across three desktops
+
+The [49 shared steps](../../../../ports/toolbar_search.steps) run in 12 configurations, giving 588 observations. macOS and Windows each use light and dark at 1×. X11 runs at 1×, 1.25×, 1.5× and 2×. Wayland uses light and dark at 1× and 2×.
+
+- Compare [AppKit accessibility and NSTextInputClient](mac/light/search/tree.json), [UI Automation](windows/light/search/tree.json) and [AT-SPI](linux/x11/1/tree.json). The checks follow the selected text, focused control, scope and highlighted completion. Windows exposes only the menu subtree while the modal menu is open. The checker reads the field before and after dismissal.
+- Pixel checks cover selection paint, both sides of the focus ring and the highlighted row. The [64 pt editor](linux/wayland/light/1/tiny.png) hides its magnifier and clear control. The [last completion](linux/x11/1/eighth.png) scrolls into view. Its natural center at 263 pt would be below the window.
+- Tab reaches More, then Shift-Tab returns to the field after the menu closes. Tab reaches Previous in the wide layout. Dismissing the menu fires no command.
+- Ctrl+Page Down switches from All to Water with the query `l` intact. Up selects the last of two matches. Ctrl+Page Up restores eight matches and Up now reaches Lyon. The replay checks both wrap directions.
+- Keyboard input submits Lagoon and Lyon. A click submits Lake under Water. Accessibility actions activate All and then Lake without moving the pointer. The [callback log](windows/light/search/app.log) must contain exactly four submissions in that order.
+
+## Composition during window resizing
+
+These probes resize the actual window from 640 to 240 and 180 pt and back. They compare the platform coordinates with pixels from the underline while the text is still marked. The preedit includes an emoji and Japanese text. Both platforms convert and commit text, then exercise undo and redo.
+
+- On macOS the [first rectangle](composition/before/mac/tree.json) began at −129.4 pt in the narrowest window. The [corrected rectangle](composition/mac/light/composition/tree.json) starts at 46 pt, aligned with the [visible underline](composition/mac/light/composition/narrow.png). The probe calls NSTextInputClient and cross-checks the value and selection with Accessibility. Writing `🌊Lake` and selecting UTF-16 offsets 2 through 6 via Accessibility lets a typed `g` replace just `Lake`. There are 15 steps per appearance.
+- On Wayland the [earlier request](composition/before/wayland/tree.json) stayed at 56 pt after the field scrolled. The editor now notifies the input method when the painted anchor changes. The [new trace](composition/wayland/light/1/tree.json) reads the committed rectangle from text-input-v3. Its left edge moves from 56 to 46 pt and back to 56 pt. The driver also checks for repeated commits at rest. A [fixture input method](../../../../ports/linux/examples/fixture_ime.rs) runs on an isolated Sway seat. There are 11 steps in each of four configurations.
+
+The 74 observations cover platform text input and anchor placement. The probes supply their own marked text. Actual system candidate windows, continuous drag resizing, Windows and X11 composition still need separate comparisons.
+
+## Orca speech
+
+Orca 48.1 follows nine focus changes on X11 and Wayland at 1× and 2×. Compare the [X11](speech/x11-2/results.json) and [Wayland](speech/wayland-2/results.json) logs with the corresponding [X11](speech/x11-2/water.flac) and [Wayland](speech/wayland-2/water.flac) monitor recordings. The checks match focus and speech requests, including “Water selected radio button”, “Lyon” and “Find places entry Lake”. Decoding the recordings checks active audio duration. The quoted text comes from Orca’s requests.
+
+The [first X11 2× attempt](speech/initial-x11-2/results.json) missed three announcements during an AT-SPI timeout. An isolated retry passed. The four complete runs cover 36 checkpoints. VoiceOver and Narrator remain open.
+
 ## Reproduce
 
-Run `python3 scripts/verify-toolbar-search.py` with Pillow and NumPy to check the saved frames, control trees and callbacks. The [hosted comparison](https://github.com/cloakyard/glassloom/actions/runs/49228151809) captures native SwiftUI, macOS and Windows. Run `./scripts/compare-adaptive-toolbar-linux --search` on a prepared Linux desktop to replay the [40 steps](../../../../ports/toolbar_search.steps) on X11 and Wayland.
+Use the [original native comparison](https://github.com/cloakyard/glassloom/actions/runs/49228151809) for the SwiftUI frames above. The [expanded hosted comparison](https://github.com/cloakyard/glassloom/actions/runs/49245801621) supplied the Mac and Windows search recordings and the Mac composition trace. To check the saved data, install Pillow, NumPy and ffmpeg and run the following from the repository root.
 
-- macOS and Windows each use light and dark at 1×. X11 runs at 1×, 1.25×, 1.5× and 2×. Wayland uses light and dark at 1× and 2×. The 12 configurations contribute 480 settled observations.
-- The checker reads the Mac view’s NSTextInputClient, Windows UI Automation text ranges and Linux AT-SPI text selections. The Mac editor query is separate from the AX toolbar buttons. Windows exposes only its modal menu subtree during the open menu frame. The field is checked before and after the menu.
-- The pixel checks look for selection paint, both edges of the focus ring and the highlighted row. The [64 pt editor](linux/wayland/light/1/tiny.png) hides its magnifier and clear control. The [last completion](linux/x11/1/eighth.png) scrolls into view. Its natural center at 263 pt would be below the window.
-- Keyboard focus travels to More, into its first item and back. Tab reaches Previous in the wide layout. The example submits Lagoon and Lyon by keyboard, then Lake by pointer under Water. No command should fire while the menu is dismissed.
+```sh
+python3 scripts/verify-toolbar-search.py
+python3 scripts/verify-toolbar-composition.py
+python3 scripts/verify-toolbar-speech.py --search --audio
+```
+
+For new Linux captures, run the following on a prepared host. The two Orca commands use Docker.
+
+```sh
+./scripts/compare-adaptive-toolbar-linux --search
+./scripts/compare-adaptive-toolbar-linux --composition
+./scripts/compare-linux --search-toolbar --orca x11
+./scripts/compare-linux --search-toolbar --orca wayland
+```
 
 ## Initial focus on Windows
 

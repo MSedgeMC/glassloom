@@ -378,11 +378,15 @@ fn search<T: 'static>(window: &mut Window, cx: &mut Context<T>) -> Entity<GlassS
 
 For a standalone search bar, mount the entity with `.child(self.search.clone())`. Give it the full toolbar width and let the suggestion panel overlap the results. The field is right-aligned. The toolbar occupies 52 pt plus 36 pt when scopes are visible. Use `cx.observe` to rerender your results from `.query()` and `.scope()`. Subscribe to `GlassSearchSubmit` for an explicit search action. The [working scene](../crates/glassloom/examples/search/scene.rs) shows both callbacks and uses `GlassContentUnavailableView::search(query)` when no rows match.
 
-Use a descriptive prompt such as “Find places”. Windows UI Automation exposes it as the edit control’s name. Setting its value updates the query and refreshes the open suggestions. Text clients can select a range for replacement, and Escape after a completion dismisses the field. [Windows search comparison](research.md#windows-search-and-nested-scrolling)
+Use a descriptive prompt such as “Find places”. It names the field for accessibility clients on macOS, Windows and Linux. The scopes act as radio buttons. Clients can activate a scope or a completion while the same editor keeps the query.
 
-Glassloom displays up to eight suggestions from the provider. Call `.refresh(cx)` when the underlying data changes. `.set_query(text, cx)` replaces the text and closes suggestions without submitting. Keep expensive lookups outside the render path. Keyboard completion emits one submit event per Return. The [SwiftUI comparison](research.md#search-and-completion) records an extra callback in the native fixture.
+Glassloom displays up to eight suggestions. Call `.refresh(cx)` when the underlying data changes. `.set_query(text, cx)` replaces the text and closes suggestions without submitting. Keep expensive lookups outside the render path.
 
-To put search next to commands, pass the same entity to [an adaptive toolbar](#adapt-a-toolbar-to-available-width). Use `.selection_utf16()` to read the selected range or caret in platform text offsets. Both arrangements use GPUI’s input handler. Full grapheme editing, clipboard commands, live IME composition and assistive navigation of scopes and suggestions still need comparison.
+- **Ctrl+Page Down** and **Ctrl+Page Up** cycle forward and backward through the scopes, wrap at either end and refresh suggestions for the current query.
+- **Down** starts at the first suggestion. **Up** starts at the last. The selected row scrolls into view. Moving the pointer over a different row leaves the keyboard selection intact.
+- **Return** submits the selected completion or the typed query if no completion is selected. A click or an accessibility action submits that specific row. Each activation emits one `GlassSearchSubmit`. The [SwiftUI comparison](research.md#search-and-completion) records an extra callback in the native fixture.
+
+To put search next to commands, pass the same entity to [an adaptive toolbar](#adapt-a-toolbar-to-available-width). Both arrangements use GPUI’s input handler. Read `.selection_utf16()` for a half-open range in UTF-16 code units. For example, `2..6` selects `Lake` in `🌊Lake`. While an input method is composing text, the field leaves navigation keys to the input method and pauses suggestions. The [resize and accessibility study](research.md#search-composition-and-accessibility) covers Mac and Wayland input and Linux speech. Full grapheme editing and clipboard comparisons remain open.
 
 ## Navigate between views
 
