@@ -12,6 +12,9 @@ on:
       - 'ports/studio.steps'
       - 'ports/folio.steps'
       - 'ports/daybreak.steps'
+      - 'reference/interaction/DaybreakReference.swift'
+      - 'reference/interaction/ControlRecording.swift'
+      - 'scripts/verify-daybreak.py'
       - 'crates/glassloom/examples/daybreak*'
       - 'crates/glassloom/examples/daybreak/**'
       - 'crates/glassloom/src/animation.rs'
@@ -81,6 +84,13 @@ jobs:
           mkdir -p target/daybreak
           cp target/studio/host.txt target/daybreak/
           target/debug/glassloom-probe --capture-daybreak "$PWD/target/daybreak" | tee target/daybreak/window.log
+      - name: Record five native mesh and keyframe positions
+        run: |
+          mkdir -p target/daybreak/swiftui
+          { sw_vers; xcodebuild -version; uname -m; git rev-parse HEAD; } >target/daybreak/swiftui/host.txt
+          xcrun swiftc reference/interaction/{ControlRecording,DaybreakReference}.swift \
+            -target "$(uname -m)-apple-macos26.0" -o target/native
+          target/native "$PWD/target/daybreak/swiftui"
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
         if: always()
         with:
@@ -102,6 +112,7 @@ jobs:
           "$RUNNER_TEMP/check/bin/pip" install pillow numpy
           "$RUNNER_TEMP/check/bin/python" scripts/verify-studio.py --desktop target/studio
           "$RUNNER_TEMP/check/bin/python" scripts/verify-folio.py --desktop target/folio
+          "$RUNNER_TEMP/check/bin/python" scripts/verify-daybreak.py --desktop target/daybreak
   windows:
     runs-on: windows-2022
     timeout-minutes: 30
@@ -177,3 +188,4 @@ jobs:
         run: |
           python scripts/verify-studio.py --desktop target/studio
           python scripts/verify-folio.py --desktop target/folio
+          python scripts/verify-daybreak.py --desktop target/daybreak

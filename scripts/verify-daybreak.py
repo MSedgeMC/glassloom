@@ -1,0 +1,152 @@
+#!/usr/bin/env python3
+"""Reconstruct motion, artwork changes and pull distance from Daybreak captures."""
+import argparse
+import io
+import json
+from pathlib import Path
+
+import numpy as np
+from PIL import Image, ImageCms
+
+ROOT = Path(__file__).resolve().parents[1]
+ARCHIVE = ROOT / "evidence/interaction/daybreak"
+STEPS = [line.split(":")[0] for line in (ROOT / "ports/daybreak.steps").read_text().splitlines()]
+SUN = {"dawn": (112, 158), "rising": (232, 119), "noon": (352, 80),
+       "falling": (472, 119), "dusk": (592, 158)}
+BUSY = {"loading", "pending"}
+
+
+def read(path):
+    return json.loads(path.read_text())
+
+
+def pixels(path, scale, *, mac=False, swift=False):
+    with Image.open(path) as source:
+        rgb = source.convert("RGB")
+        if "icc_profile" in source.info:
+            profile = ImageCms.getOpenProfile(io.BytesIO(source.info["icc_profile"]))
+            rgb = ImageCms.profileToProfile(rgb, profile, ImageCms.createProfile("sRGB"))
+        frame = np.asarray(rgb)[32 * scale if mac else 0:]
+        assert frame.shape == ((304 if swift else 484)*scale, 704*scale, 3), (path, frame.shape)
+        return frame
+
+
+def center(image, scale, step):
+    crop = image[:304*scale].astype(np.int16)
+    y, x = np.where(abs(crop - [255, 251, 225]).max(2) <= 4)
+    assert 2250 < len(x) / scale**2 < 2550, (step, len(x))
+    return [round((float(q.mean()) + .5) / scale, 2) for q in (x, y)]
+
+
+def observations(folder, platform):
+    if platform == "mac":
+        conditions = read(folder / "conditions.json")
+        for step in STEPS:
+            info = conditions[step + ".png"]
+            assert info["applicationActive"] and info["keyWindow"] and info["scale"] == 1
+        return [dict(state=name, title=title, windows=int(count), window=wid)
+                for name, title, count, wid in
+                (line.split("\t") for line in (folder / "windows.tsv").read_text().splitlines())]
+    rows = read(folder / "observations.json")
+    return rows["states"] if platform == "windows" else rows
+
+
+def replay(folder, platform, scale):
+    print(platform, scale, flush=True)
+    rows = observations(folder, platform)
+    assert [r["state"] for r in rows] == STEPS
+    assert len({r["window"] for r in rows}) == 1
+    frames, sun, bars = {}, {}, {}
+    for row in rows:
+        step = row["state"]
+        assert row["windows"] == 1 and row["title"] == "Daybreak"
+        if platform == "windows":
+            assert row["dpi"] == 96 and row["size"] == [704, 484]
+        if platform in ("x11", "wayland"):
+            controls = row["controls"]
+            assert not row["assisted"] and len(controls) >= 16
+            assert [c["name"] for c in controls if c["focused"]] == ["Dawn"]
+            disabled = {c["name"] for c in controls if not c["enabled"]}
+            assert disabled == ({"Slow", "Missing", "Refresh"} if step in BUSY else {"Cancel"}), step
+        frame = pixels(folder / (step + ".png"), scale, mac=platform == "mac")
+        frames[step] = frame
+        sun[step] = center(frame, scale, step)
+        status = "445770" if STEPS.index(step) < STEPS.index("coast") or step == "cancelled" else "205e5b"
+        if step in BUSY:
+            status = "695394"
+        if step == "broken":
+            status = "9f4431"
+        rgb = frame[440*scale, 8*scale].astype(int)
+        assert abs(rgb - list(bytes.fromhex(status))).max() <= 3, (step, rgb, status)
+        if step in ("partial", "armed", "retreat", "ready", "aborted", "pulled"):
+            line = frame[4*scale].astype(np.int16)
+            expected = {"partial": 352, "armed": 704, "retreat": 242, "ready": 704}.get(step, 0)
+            color = [81, 242, 194] if expected == 704 else [255, 255, 255]
+            width = round(float((abs(line-color).max(1) <= 3).sum()) / scale, 1)
+            assert abs(width-expected) <= 1, (step, width)
+            bars[step] = width
+
+    # Exclude the badge and title bar when measuring the geometric track.
+    stops = {**{s: s for s in SUN}, "center": "noon", "reverse": "noon", "midway": "rising",
+             "returned": "dawn", "settled": "dusk", "reset": "dawn", "reduce": "dawn",
+             "jump": "dusk", **{s: "noon" for s in STEPS[STEPS.index("manual"):]}}
+    for step, target in stops.items():
+        assert np.max(np.abs(np.subtract(sun[step], SUN[target]))) < .8, (step, sun[step])
+    assert sun["paused"] == sun["held"], sun
+    for step in ("playing", "paused", "resume"):
+        x, y = sun[step]
+        assert 111 <= x <= 593 and abs(y - 80 - abs(x-352)*78/240) < 1.5, (step, x, y)
+
+    def delta(first, second, box):
+        x, y, right, bottom = (v*scale for v in box)
+        def crop(step):
+            return frames[step][y:bottom, x:right].astype(np.int16)
+        return round(float((abs(crop(first)-crop(second)).max(2) > 12).sum()) / scale**2, 1)
+
+    sky = (0, 10, 704, 304)
+    land = (0, 185, 704, 304)
+    for a, b in [("paused", "held"), ("reverse", "noon"), ("midway", "rising"),
+                 ("returned", "dawn"), ("settled", "dusk"), ("jump", "dusk")]:
+        assert delta(a, b, sky) < 4, (a, b, delta(a, b, sky))
+    for a in ("loading", "cancelled", "broken", "pulled", "clear", "frost"):
+        assert delta("coast", a, land) < 4, a
+    for a in ("pending", "replaced", "late", "press", "retreat", "aborted", "ready"):
+        assert delta("retry", a, land) < 4, a
+    changes = dict(landscape=delta("coast", "retry", land),
+                   firstLoad=delta("manual", "coast", land),
+                   mesh=delta("dawn", "noon", (180, 2, 700, 47)),
+                   label=delta("dawn", "noon", (38, 27, 144, 55)),
+                   strength=delta("clear", "frost", (24, 22, 158, 58)))
+    assert min(changes["landscape"], changes["firstLoad"]) > 20000, changes
+    assert changes["mesh"] > 500 and changes["label"] > 50 and changes["strength"] > 100, changes
+    return dict(frames=len(frames), scale=scale, sunCentersPt=sun, pullWidthsPt=bars,
+                changedAreaPt2=changes, accessibilityTrees=len(rows) if "controls" in rows[0] else 0)
+
+
+def verify(folder, platform):
+    if platform == "linux":
+        return {f"{host}/{scale}": replay(folder / host / str(scale), host, scale)
+                for host in ("x11", "wayland") for scale in (1, 2)}
+    return replay(folder, platform, 1)
+
+
+if __name__ == "__main__":
+    parser = argparse.ArgumentParser(description=__doc__)
+    mode = parser.add_mutually_exclusive_group()
+    mode.add_argument("--desktop", type=Path)
+    mode.add_argument("--linux", type=Path)
+    mode.add_argument("--write", action="store_true")
+    args = parser.parse_args()
+    if args.desktop:
+        verify(args.desktop, "mac" if (args.desktop / "conditions.json").exists() else "windows")
+    elif args.linux:
+        verify(args.linux, "linux")
+    else:
+        for name in ("linux", "windows", "mac"):
+            folder = ARCHIVE / name
+            result = verify(folder, name)
+            summary = folder / "results.json"
+            if args.write:
+                summary.write_text(json.dumps(result, indent=2) + "\n")
+            else:
+                assert read(summary) == result, name

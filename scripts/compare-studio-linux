@@ -8,6 +8,11 @@ if [[ ${1:-} == --folio ]]; then
     example=folio
     displays="x11 wayland"
     export GLASS_FOLIO=1
+elif [[ ${1:-} == --daybreak ]]; then
+    shift
+    example=daybreak
+    displays="x11 wayland"
+    export GLASS_DAYBREAK=1
 fi
 if [[ $# == 0 ]]; then
     cargo build --locked --manifest-path ports/linux/Cargo.toml --example "$example" --example fixture_pointer
