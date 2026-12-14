@@ -377,8 +377,8 @@ fn place(
     let gap = px(13.);
     let (left, right) = direction.edges(Leading, Trailing);
     let sides = match preferred {
-        Bottom => [Bottom, Top, right, left],
-        Top => [Top, Bottom, right, left],
+        Bottom => [Bottom, Top, Trailing, Leading],
+        Top => [Top, Bottom, Trailing, Leading],
         side if side == left => [left, right, Bottom, Top],
         _ => [right, left, Bottom, Top],
     };
@@ -438,5 +438,58 @@ fn place(
     Placement {
         panel: Bounds::new(point(x, y), size(width, height)),
         arrow: None,
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::{GlassLayoutDirection::*, GlassPopoverEdge::*, *};
+
+    fn rect(x: f32, y: f32, w: f32, h: f32) -> Bounds<Pixels> {
+        Bounds::new(point(px(x), px(y)), size(px(w), px(h)))
+    }
+
+    #[test]
+    fn logical_sides_and_perpendicular_fallback_use_the_host_origin() {
+        let host = rect(75., 52., 760., 280.);
+        let anchor = rect(411., 174., 88., 36.);
+        let extent = size(px(264.), px(216.));
+        // Either horizontal side fits. Neither vertical side fits.
+        for (dir, side) in [
+            (LeftToRight, Trailing),
+            (RightToLeft, Leading),
+            (LeftToRight, Top),
+        ] {
+            let p = place(host, anchor, extent, side, dir);
+            assert_eq!(p.panel, rect(512., 84., 264., 216.));
+            assert_eq!(
+                p.arrow.unwrap()[1],
+                point(anchor.right(), anchor.center().y)
+            );
+        }
+        for (dir, side) in [
+            (LeftToRight, Leading),
+            (RightToLeft, Trailing),
+            (RightToLeft, Bottom),
+        ] {
+            let p = place(host, anchor, extent, side, dir);
+            assert_eq!(p.panel, rect(134., 84., 264., 216.));
+            assert_eq!(p.arrow.unwrap()[1], point(anchor.left(), anchor.center().y));
+        }
+    }
+
+    #[test]
+    fn clipped_anchor_keeps_arrow_off_corners_and_tiny_hosts_omit_it() {
+        let extent = size(px(264.), px(216.));
+        let host = rect(0., 0., 340., 460.);
+        let p = place(host, rect(0., 12., 2., 12.), extent, Bottom, LeftToRight);
+        let [left, tip, _] = p.arrow.unwrap();
+        assert_eq!(p.panel.origin, point(px(8.), px(37.)));
+        assert_eq!(left.x, p.panel.left() + px(18.));
+        assert_eq!(tip.y, px(24.));
+        let tiny = rect(11., 13., 50., 80.);
+        let p = place(tiny, rect(30., 30., 10., 10.), extent, Top, RightToLeft);
+        assert_eq!(p.panel, rect(19., 21., 34., 64.));
+        assert_eq!(p.arrow, None);
     }
 }

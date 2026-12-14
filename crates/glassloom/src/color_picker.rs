@@ -313,3 +313,39 @@ fn swatch(color: Rgba) -> impl IntoElement {
         .child(div().flex_1().h_full().bg(rgb(0x222222)))
         .child(div().absolute().inset_0().bg(color))
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn rollback_preserves_unquantized_channels_and_the_last_commit() {
+        let original = Rgba {
+            r: 0.1,
+            g: 0.1234,
+            b: 0.6,
+            a: 0.7325,
+        };
+        let mut s = Selection::new(original);
+        s.begin();
+        s.update(0, 231.);
+        s.begin();
+        s.update(3, 0.);
+        s.finish(false);
+        assert_eq!(s.color, original);
+
+        s.begin();
+        s.update(1, 1.);
+        s.finish(true);
+        let committed = Rgba {
+            g: 1. / 255.,
+            ..original
+        };
+        assert_eq!(s.color, committed);
+        s.update(2, 0.); // Late drag from a dismissed editor.
+        s.begin();
+        s.update(0, 0.);
+        s.finish(false);
+        assert_eq!(s.color, committed);
+    }
+}
