@@ -13,6 +13,7 @@ import SwiftUI
     func record() async throws {
         guard !recording else { return }
         recording = true
+        print("Notebook appeared")
         NSApp.activate(ignoringOtherApps: true)
         try await Task.sleep(for: .seconds(1))
         let root = URL(fileURLWithPath: CommandLine.arguments[1])
@@ -36,6 +37,7 @@ import SwiftUI
             }
         }
         func sample(_ name: String) async throws {
+            print("Recording", name)
             try await pause()
             var groups = [String: [[String: Any]]]()
             for menu in menus() {
@@ -83,13 +85,14 @@ import SwiftUI
 
 @main private struct NotebookReference: App {
     @State private var book = Notebook()
-    @FocusState private var editing: Bool
     init() {
+        setbuf(stdout, nil)
+        DispatchQueue.global().asyncAfter(deadline: .now() + 75) { exit(2) }
         NSApplication.shared.setActivationPolicy(.regular)
         NSApp.appearance = NSAppearance(named: .aqua)
     }
     var body: some Scene {
-        Window("Field Notes", id: "notes") {
+        WindowGroup("Field Notes", id: "notes") {
             @Bindable var model = book
             NavigationSplitView(columnVisibility: $model.columns) {
                 List { Text("Field Notes"); Text("Drafts") }
@@ -97,7 +100,7 @@ import SwiftUI
             } detail: {
                 VStack(alignment: .leading, spacing: 18) {
                     Text("Field Notes").font(.title2)
-                    TextField("Title", text: $model.title).focused($editing)
+                    TextField("Title", text: $model.title)
                     TextField("Location", text: $model.note)
                     Text("\(book.pinned ? "Pinned" : "Draft") · \(book.count) actions")
                 }.frame(maxWidth: .infinity).padding(24)
@@ -108,10 +111,11 @@ import SwiftUI
             .toolbar(id: "notebook") {
                 ToolbarItem(id: "pin") { Button("Pin Note") { book.pinned.toggle() } }
             }
-            .task {
-                editing = true
-                do { try await book.record(); NSApp.terminate(nil) }
-                catch { print(error); exit(1) }
+            .onAppear {
+                Task { @MainActor in
+                    do { try await book.record(); exit(0) }
+                    catch { print(error); exit(1) }
+                }
             }
         }
         .defaultSize(width: 800, height: 460)

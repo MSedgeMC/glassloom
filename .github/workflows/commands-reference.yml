@@ -26,6 +26,7 @@ jobs:
           mkdir -p target/native
           xcrun swiftc reference/interaction/{ControlRecording,NotebookCommands}.swift \
             -target "$(uname -m)-apple-macos26.0" -o "$RUNNER_TEMP/notebook"
+          echo "Starting SwiftUI notebook"
           "$RUNNER_TEMP/notebook" "$PWD/target/native" -AppleLanguages '(en)' -NSQuitAlwaysKeepsWindows NO | tee target/native/app.log
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
         if: always()
