@@ -24,10 +24,30 @@ struct FocusStudy {
     next: FocusHandle,
     share: FocusHandle,
     outside: FocusHandle,
-    captions: Option<(FocusHandle, bool)>,
+    captions: Option<(FocusHandle, Language)>,
+    title: &'static str,
     direction: Option<GlassLayoutDirection>,
     remove: bool,
     reverse: bool,
+}
+
+#[derive(Clone, Copy)]
+enum Language {
+    English,
+    German,
+    Arabic,
+    Hebrew,
+}
+
+impl Language {
+    fn toggle(self) -> Self {
+        match self {
+            Self::English => Self::German,
+            Self::German => Self::English,
+            Self::Arabic => Self::Hebrew,
+            Self::Hebrew => Self::Arabic,
+        }
+    }
 }
 
 fn focus(handle: &FocusHandle, w: &mut Window, _cx: &mut App) {
@@ -47,6 +67,7 @@ impl Places {
             share: cx.focus_handle(),
             outside: cx.focus_handle(),
             captions: None,
+            title: "Places",
             direction: None,
             remove: false,
             reverse: false,
@@ -65,17 +86,45 @@ impl Places {
         let more = cx.focus_handle();
         focus(&more, w, cx);
         view.pane = Some(360);
-        view.study.as_mut().unwrap().captions = Some((more, true));
+        view.study.as_mut().unwrap().captions = Some((more, Language::German));
+        view
+    }
+
+    pub fn bidi_study(w: &mut Window, cx: &mut Context<Self>) -> Self {
+        let mut view = Self::caption_study(w, cx);
+        let study = view.study.as_mut().unwrap();
+        study.direction = Some(GlassLayoutDirection::RightToLeft);
+        study.captions.as_mut().unwrap().1 = Language::Arabic;
         view
     }
 
     fn caption(&self, command: &'static str) -> &'static str {
-        if !self
-            .study
-            .as_ref()
-            .is_some_and(|s| matches!(s.captions, Some((_, true))))
-        {
+        let Some(study) = &self.study else {
             return command;
+        };
+        let Some((_, language)) = &study.captions else {
+            return command;
+        };
+        match language {
+            Language::English => return command,
+            Language::Arabic | Language::Hebrew => {
+                let key = if command == "Places" {
+                    study.title
+                } else {
+                    command
+                };
+                let column = if matches!(language, Language::Arabic) {
+                    1
+                } else {
+                    2
+                };
+                return include_str!("bidi.tsv")
+                    .lines()
+                    .find(|line| line.split_once('\t').unwrap().0 == key)
+                    .and_then(|line| line.split('\t').nth(column))
+                    .expect("missing translated caption");
+            }
+            Language::German => {}
         }
         match command {
             "Places" => "Reiseziele für die nächsten Sommerferien",
@@ -95,12 +144,19 @@ impl Places {
             return;
         }
         let Some(study) = &mut self.study else { return };
-        if let Some((_, translated)) = &mut study.captions {
-            if event.keystroke.key == "f1" {
-                *translated = !*translated;
-                cx.stop_propagation();
-                cx.notify();
+        if let Some((_, language)) = &mut study.captions {
+            match event.keystroke.key.as_str() {
+                "f1" => *language = language.toggle(),
+                _ if study.direction.is_none() => return,
+                "f2" => study.title = "City",
+                "f3" => study.title = "Trip",
+                "f4" => study.title = "Mixed",
+                "f5" => study.title = "Places",
+                "f6" => study.title = "Dots",
+                _ => return,
             }
+            cx.stop_propagation();
+            cx.notify();
             return;
         }
         match event.keystroke.key.as_str() {
@@ -258,10 +314,12 @@ impl Render for Places {
             .group(organize)
             .spacer(GlassToolbarSpacer::Fixed(px(16.)))
             .group(create);
-        let toolbar = if let Some((more, _)) = self.study.as_ref().and_then(|s| s.captions.as_ref())
+        let toolbar = if let Some(study) = &self.study
+            && let Some((more, _)) = &study.captions
         {
             toolbar
                 .leading_inset(px(96.))
+                .layout_direction(study.direction.unwrap_or_default())
                 .track_overflow_focus(more)
                 .overflow_label(self.caption("More"))
         } else if let Some(direction) = self.study.as_ref().and_then(|s| s.direction) {

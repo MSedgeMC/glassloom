@@ -2,8 +2,22 @@ import AppKit
 
 // Keep the window title and the command captions independent. The window
 // widths are client-requested points. The item lists come from NSToolbar.
+// The translated controls and the example consume the same logical strings.
+// Keep the text in UTF-8 order and let each desktop shape it.
+private let translatedTitles: [String: String] = {
+    let locale = ProcessInfo.processInfo.environment["TOOLBAR_CAPTIONS"]
+    guard locale == "ar" || locale == "he" else { return [:] }
+    let path = "crates/glassloom/examples/adaptive_toolbar/bidi.tsv"
+    let rows = try! String(contentsOfFile: path, encoding: .utf8)
+    return Dictionary(uniqueKeysWithValues: rows.split(whereSeparator: \.isNewline).map { line in
+        let fields = line.split(separator: "\t")
+        return (String(fields[0]), String(fields[locale == "ar" ? 1 : 2]))
+    })
+}()
+
 extension AdaptiveToolbar {
     func caption(_ key: String) -> String {
+        if let translated = translatedTitles[key] { return translated }
         guard ProcessInfo.processInfo.environment["TOOLBAR_CAPTIONS"] == "de" else { return key }
         return [
             "Previous": "Zum vorherigen Ort zurückkehren", "Next": "Zum nächsten Ort wechseln",
@@ -29,8 +43,13 @@ extension AdaptiveToolbar {
             }
         }
         var result = [[String: Any]]()
-        let titles = ["I", "Places", "All Saved Places", "Favoriten und Sammlungen",
+        let rtl = NSApp.userInterfaceLayoutDirection == .rightToLeft
+        guard translatedTitles.isEmpty || rtl else {
+            throw ReplayError(message: "Expected right-to-left toolbar")
+        }
+        let titles = translatedTitles.isEmpty ? ["I", "Places", "All Saved Places", "Favoriten und Sammlungen",
                       "Reiseziele für die nächsten Sommerferien", "現地で保存した場所", ""]
+            : ["Places", "City", "Trip", "Mixed", "Dots"].map { caption($0) }
         for (index, title) in titles.enumerated() {
             _ = try await show(900)
             window.title = title
@@ -63,7 +82,7 @@ extension AdaptiveToolbar {
             guard window.title == title else { throw ReplayError(message: "Title changed during resize") }
             let font = NSFont.systemFont(ofSize: 13, weight: .semibold)
             let advance = (title as NSString).size(withAttributes: [.font: font]).width
-            result.append(["title": title, "advance": advance, "thresholds": boundaries, "samples": samples])
+            result.append(["title": title, "rtl": rtl, "advance": advance, "thresholds": boundaries, "samples": samples])
             try JSONSerialization.data(withJSONObject: result, options: [.sortedKeys])
                 .write(to: folder.appendingPathComponent("titles.json"))
         }

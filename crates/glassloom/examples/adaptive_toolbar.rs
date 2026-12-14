@@ -11,11 +11,12 @@ fn main() {
     #[cfg(not(gpui_accesskit))]
     let app = Application::new();
     app.run(|cx: &mut App| {
+        let bidi = std::env::args().any(|arg| arg == "--bidi-study");
         let captions = std::env::args().any(|arg| arg == "--caption-study");
         let height = 280.;
         let bounds = Bounds::centered(
             None,
-            size(px(if captions { 360. } else { 640. }), px(height)),
+            size(px(if captions || bidi { 360. } else { 640. }), px(height)),
             cx,
         );
         let opened = cx.open_window(
@@ -26,7 +27,9 @@ fn main() {
             move |window, cx| {
                 window.set_window_title("Adaptive toolbar");
                 cx.new(|cx| {
-                    if captions {
+                    if bidi {
+                        scene::Places::bidi_study(window, cx)
+                    } else if captions {
                         scene::Places::caption_study(window, cx)
                     } else if std::env::args().any(|arg| arg == "--direction-study") {
                         scene::Places::direction_study(window, cx)

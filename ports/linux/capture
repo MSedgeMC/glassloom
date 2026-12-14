@@ -218,6 +218,8 @@ if [[ ${GLASS_TOOLBAR_EDGE:-0} == 1 ]]; then
     options+=(--edge-study)
 elif [[ ${GLASS_TOOLBAR_DIRECTION:-0} == 1 ]]; then
     options+=(--direction-study)
+elif [[ ${GLASS_TOOLBAR_BIDI:-0} == 1 ]]; then
+    options+=(--bidi-study)
 elif [[ ${GLASS_TOOLBAR_CAPTIONS:-0} == 1 ]]; then
     options+=(--caption-study)
 elif [[ ${GLASS_TOOLBAR_FOCUS:-0} == 1 ]]; then

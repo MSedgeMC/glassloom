@@ -400,6 +400,7 @@ fn main() {
                 | "--capture-toolbar-focus"
                 | "--capture-toolbar-captions"
                 | "--capture-toolbar-direction"
+                | "--capture-toolbar-bidi"
         )
         && matches!(appearance.as_str(), "light" | "dark")
     {

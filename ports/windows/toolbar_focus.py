@@ -11,7 +11,7 @@ from desktop import desktop
 keys = {"tab": 0x09, "left": 0x25, "enter": 0x0d, "escape": 0x1b,
         "space": 0x20, "down": 0x28, "right": 0x27, **{f"f{i}": 0x6f + i for i in range(1, 10)}}
 captions = "--captions" in sys.argv[3:]
-study = "direction" if "--direction" in sys.argv[3:] else "captions" if captions else "focus"
+study = next((s for s in ("direction", "bidi", "captions") if f"--{s}" in sys.argv[3:]), "focus")
 steps = Path(__file__).parents[1] / f"toolbar_{study}.steps"
 mode = "--caption-study" if captions else f"--{study}-study"
 ui = comtypes.client.GetModule("UIAutomationCore.dll")
@@ -26,7 +26,7 @@ def controls(hwnd):
     nodes = root.FindAll(ui.TreeScope_Descendants, client.CreateTrueCondition())
     for i in range(nodes.Length):
         node = nodes.GetElement(i)
-        role = {50000: "button", 50011: "menu item", 50009: "menu"}.get(node.CurrentControlType)
+        role = {50020: "text", 50000: "button", 50011: "menu item", 50009: "menu"}.get(node.CurrentControlType)
         if role and node.CurrentName not in ("Close", "Minimize", "Maximize", "Restore", "System"):
             rows.append(dict(label=node.CurrentName, role=role, enabled=bool(node.CurrentIsEnabled),
                              focused=bool(node.CurrentHasKeyboardFocus)))
@@ -47,6 +47,6 @@ for theme in ("light", "dark"):
                     key(hwnd, keys["tab"], shift=True)
                 elif args:
                     key(hwnd, keys[args[0]])
-                hwnd = capture(step, "Adaptive toolbar", 1, witness_pixels=[((8, 230 if captions or study == "direction" else 150), color)])
+                hwnd = capture(step, "Adaptive toolbar", 1, witness_pixels=[((8, 230 if study != "focus" else 150), color)])
                 history.append(dict(step=step, controls=controls(hwnd)))
                 (out / "tree.json").write_text(json.dumps(history, indent=2) + "\n")

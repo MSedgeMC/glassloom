@@ -20,7 +20,7 @@ def controls():
     nodes = []
     for node in descendants(app):
         role = node.get_role_name()
-        if role not in ("push button", "button", "menu item", "menu"):
+        if role not in ("label", "static", "push button", "button", "menu item", "menu"):
             continue
         states = node.get_state_set()
         nodes.append(dict(label=node.get_name(), role=role,
@@ -32,7 +32,7 @@ def controls():
 eventually(controls, "No toolbar controls")
 history = []
 direction = os.getenv("GLASS_TOOLBAR_DIRECTION") == "1"
-study = "direction" if direction else "captions" if os.getenv("GLASS_TOOLBAR_CAPTIONS") == "1" else "focus"
+study = next((s for s in ("direction", "bidi", "captions") if os.getenv(f"GLASS_TOOLBAR_{s.upper()}") == "1"), "focus")
 steps = f"toolbar_{study}.steps"
 with fixture_pointer(backend, float(scale), window) if direction else nullcontext() as pointer:
     for line in (Path(__file__).parents[1] / steps).read_text().splitlines():

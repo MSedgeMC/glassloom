@@ -26,6 +26,9 @@ on:
       - 'ports/toolbar_focus.steps'
       - 'ports/toolbar_captions.steps'
       - 'ports/toolbar_direction.steps'
+      - 'ports/toolbar_bidi.steps'
+      - 'scripts/verify-toolbar-bidi.py'
+      - 'patches/gpui-0.2.2-windows-bidi.patch'
       - 'crates/glassloom/src/direction.rs'
       - 'scripts/verify-toolbar-direction.py'
       - 'ports/windows/toolbar_focus.py'
@@ -77,7 +80,9 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
           persist-credentials: false
-          sparse-checkout: reference
+          sparse-checkout: |
+            reference
+            crates/glassloom/examples/adaptive_toolbar
       - name: Record toolbar admission for short and long titles and captions
         run: |
           set -eo pipefail
@@ -86,9 +91,13 @@ jobs:
           { sw_vers; xcodebuild -version; uname -m; git rev-parse HEAD; } > "$root/host.txt"
           xcrun swiftc reference/interaction/{ControlRecording,AdaptiveToolbar,AdaptiveToolbarTitles}.swift \
             -target "$(uname -m)-apple-macos26.0" -o "$RUNNER_TEMP/titles"
-          for captions in en de; do
+          for captions in en de ar he; do
+            flags=()
+            if [[ "$captions" == ar || "$captions" == he ]]; then
+              flags=(-AppleTextDirection YES -NSForceRightToLeftWritingDirection YES)
+            fi
             mkdir -p "$root/$captions"
-            TOOLBAR_CAPTIONS="$captions" STUDY_DIR="$root/$captions" "$RUNNER_TEMP/titles" -NSQuitAlwaysKeepsWindows NO
+            TOOLBAR_CAPTIONS="$captions" STUDY_DIR="$root/$captions" "$RUNNER_TEMP/titles" -NSQuitAlwaysKeepsWindows NO "${flags[@]}"
           done
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
         if: always()
@@ -196,6 +205,8 @@ jobs:
             target/debug/glassloom-probe --capture-adaptive-toolbar "$root/$theme" "$theme" | tee "$root/$theme/app.log"
             mkdir -p "$root/$theme/focus"
             target/debug/glassloom-probe --capture-toolbar-focus "$root/$theme/focus" "$theme" | tee "$root/$theme/focus/app.log"
+            mkdir -p "$root/$theme/bidi"
+            target/debug/glassloom-probe --capture-toolbar-bidi "$root/$theme/bidi" "$theme" | tee "$root/$theme/bidi/app.log"
             mkdir -p "$root/$theme/captions"
             target/debug/glassloom-probe --capture-toolbar-captions "$root/$theme/captions" "$theme" | tee "$root/$theme/captions/app.log"
           done
@@ -238,6 +249,7 @@ jobs:
             /ports/toolbar_focus.steps
             /ports/toolbar_captions.steps
             /ports/toolbar_direction.steps
+            /ports/toolbar_bidi.steps
             /scripts/
             /src/
       - uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9
@@ -278,6 +290,8 @@ jobs:
           python ports/windows/toolbar_focus.py target/debug/examples/adaptive_toolbar.exe target/toolbar --direction
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           python ports/windows/toolbar_focus.py target/debug/examples/adaptive_toolbar.exe target/toolbar --captions
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          python ports/windows/toolbar_focus.py target/debug/examples/adaptive_toolbar.exe target/toolbar --bidi
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
         if: always()
         with:

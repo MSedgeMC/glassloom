@@ -5,7 +5,7 @@
 static void collect(id node, NSMutableArray *controls, NSUInteger depth) {
     if (!node || depth > 12 || ![node respondsToSelector:@selector(accessibilityRole)]) return;
     NSString *role = [node accessibilityRole];
-    if ([role isEqual:NSAccessibilityButtonRole] || [role isEqual:NSAccessibilityMenuButtonRole] ||
+    if ([role isEqual:NSAccessibilityStaticTextRole] || [role isEqual:NSAccessibilityButtonRole] || [role isEqual:NSAccessibilityMenuButtonRole] ||
         [role isEqual:NSAccessibilityMenuItemRole] || [role isEqual:NSAccessibilityRadioButtonRole]) {
         [controls addObject:node];
     }
@@ -14,6 +14,7 @@ static void collect(id node, NSMutableArray *controls, NSUInteger depth) {
 }
 
 static NSString *label(id node) {
+    if ([[node accessibilityRole] isEqual:NSAccessibilityStaticTextRole]) return [node accessibilityValue] ?: @"";
     NSString *name = [node accessibilityLabel];
     if (!name.length && [node respondsToSelector:@selector(accessibilityTitle)]) name = [node accessibilityTitle];
     return name ?: @"";

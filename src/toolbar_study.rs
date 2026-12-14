@@ -19,15 +19,18 @@ unsafe extern "C" {
 }
 
 pub fn run(dir: PathBuf, dark: bool, mode: &str) {
+    let bidi = mode == "--capture-toolbar-bidi";
     let captions = mode == "--capture-toolbar-captions";
     let direction = mode == "--capture-toolbar-direction";
-    let focus = direction || captions || mode == "--capture-toolbar-focus";
+    let focus = bidi || direction || captions || mode == "--capture-toolbar-focus";
     let steps = if focus {
         let old = dir.join("tree.json");
         if old.exists() {
             std::fs::remove_file(old).unwrap();
         }
-        if direction {
+        if bidi {
+            include_str!("../ports/toolbar_bidi.steps")
+        } else if direction {
             include_str!("../ports/toolbar_direction.steps")
         } else if captions {
             include_str!("../ports/toolbar_captions.steps")
@@ -40,7 +43,7 @@ pub fn run(dir: PathBuf, dark: bool, mode: &str) {
     Application::new().run(move |cx: &mut App| {
         let bounds = Bounds::centered(
             None,
-            size(px(if captions { 360. } else { 640. }), px(280.)),
+            size(px(if bidi || captions { 360. } else { 640. }), px(280.)),
             cx,
         );
         let handle = cx
@@ -52,7 +55,9 @@ pub fn run(dir: PathBuf, dark: bool, mode: &str) {
                 |w, cx| {
                     crate::mac::set_capture_appearance(w, dark);
                     cx.new(|cx| {
-                        if direction {
+                        if bidi {
+                            scene::Places::bidi_study(w, cx)
+                        } else if direction {
                             scene::Places::direction_study(w, cx)
                         } else if captions {
                             scene::Places::caption_study(w, cx)
