@@ -67,7 +67,7 @@ impl GlassCommand {
         &self.title
     }
 
-    pub fn available(&self, w: &Window, cx: &mut App) -> bool {
+    fn available(&self, w: &Window, cx: &mut App) -> bool {
         w.is_action_available(self.action.as_ref(), cx)
     }
 

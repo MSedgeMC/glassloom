@@ -521,9 +521,17 @@ impl RenderOnce for GlassMenu {
             ),
         };
         let mut commands = self.commands;
+        let mut empty = commands.items.is_empty();
         if let Some(menu) = self.app_menu {
-            let snapshot = state.read(cx).snapshot.clone();
-            commands = snapshot.unwrap_or_else(|| menu.items(window, cx));
+            // Before first paint GPUI has no dispatch root. Only validate
+            // for a live keyboard trigger or when opening with the pointer.
+            empty = menu.commands().next().is_none();
+            let active = state.read(cx);
+            if let Some(snapshot) = &active.snapshot {
+                commands = snapshot.clone();
+            } else if active.focus.is_focused(window) && active.focus.is_rendered(window) {
+                commands = menu.items(window, cx);
+            }
             state.update(cx, |s, _| s.app_menu = Some(menu));
         } else if state.read(cx).app_menu.is_some() {
             state.update(cx, |s, _| {
@@ -531,7 +539,7 @@ impl RenderOnce for GlassMenu {
                 s.snapshot = None;
             });
         }
-        let disabled = self.disabled || commands.items.is_empty();
+        let disabled = self.disabled || empty;
         let items = commands.items;
         let diameter = self.toolbar.as_ref().map(|trigger| {
             let first = items.iter().position(model::Item::enabled);
