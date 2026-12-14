@@ -18,6 +18,9 @@ private final class MenuLog {
 @main
 struct AdaptiveToolbar: App {
     @State private var actions = [String]()
+    @State private var query = ""
+    @FocusState private var searching: Bool
+    private let searchStudy = ProcessInfo.processInfo.environment["TOOLBAR_SEARCH"] != nil
     @State private var running = false
 
     init() {
@@ -32,6 +35,13 @@ struct AdaptiveToolbar: App {
             Text(actions.last ?? "Places")
                 .frame(minWidth: 100, maxWidth: .infinity, minHeight: 180, maxHeight: .infinity)
                 .toolbar {
+                    if searchStudy {
+                        ToolbarItem(placement: .navigation) {
+                            TextField("Find places", text: $query)
+                                .focused($searching)
+                                .frame(minWidth: 90, idealWidth: 180, maxWidth: 232)
+                        }
+                    }
                     ToolbarItem(placement: .primaryAction) {
                         ControlGroup {
                             Button(caption("Previous"), systemImage: "chevron.left") { actions.append("Previous") }
@@ -74,6 +84,10 @@ struct AdaptiveToolbar: App {
             throw ReplayError(message: "Missing SwiftUI toolbar")
         }
         let folder = URL(fileURLWithPath: ProcessInfo.processInfo.environment["STUDY_DIR"]!)
+        if searchStudy {
+            try await measureSearch(window, bar, folder)
+            return
+        }
         if ProcessInfo.processInfo.environment["TOOLBAR_STEPS"] != nil {
             try await compareSteps(window, bar, folder)
             return
@@ -306,5 +320,62 @@ struct AdaptiveToolbar: App {
             let capture = try await ControlRecording(windowID: window.windowNumber, scale: window.backingScaleFactor)
             try await capture.capture(to: focus.appendingPathComponent(name + ".png"))
         }
+    }
+}
+
+extension AdaptiveToolbar {
+    // Ask for focus only once. Read the live field editor as well as the binding
+    // so a rebuilt view or a dropped selection cannot pass as a retained edit.
+    @MainActor
+    private func measureSearch(_ window: NSWindow, _ bar: NSToolbar, _ folder: URL) async throws {
+        var rows = [[String: Any]]()
+        var capture = try await ControlRecording(windowID: window.windowNumber, scale: window.backingScaleFactor)
+        func record(_ name: String, width: CGFloat? = nil) async throws {
+            if let width {
+                var frame = window.frame
+                frame.size.width = width
+                window.setFrame(frame, display: true)
+            }
+            try await Task.sleep(for: .milliseconds(400))
+            if width != nil {
+                capture = try await ControlRecording(windowID: window.windowNumber, scale: window.backingScaleFactor)
+            }
+            let editor = window.firstResponder as? NSTextView
+            let range = editor?.selectedRange()
+            let labels = (bar.visibleItems ?? []).flatMap { item -> [String] in
+                if let group = item as? NSToolbarItemGroup { return group.subitems.map { $0.label } }
+                return [item.label]
+            }
+            rows.append(["step": name, "width": Int(window.frame.width), "items": labels,
+                         "focused": searching, "query": query, "editor": editor?.string ?? "",
+                         "selection": [range?.location ?? -1, range?.length ?? -1]])
+            try JSONSerialization.data(withJSONObject: rows, options: [.prettyPrinted, .sortedKeys])
+                .write(to: folder.appendingPathComponent("search.json"))
+            try await capture.capture(to: folder.appendingPathComponent(name + ".png"))
+        }
+        func key(_ text: String, _ code: UInt16, _ modifiers: NSEvent.ModifierFlags = []) async throws {
+            capture.key(true, text, code, modifiers: modifiers)
+            capture.key(false, text, code, modifiers: modifiers)
+            try await Task.sleep(for: .milliseconds(120))
+        }
+        searching = true
+        try await record("start")
+        try await key("l", 37)
+        try await key("a", 0)
+        try await key("k", 40)
+        try await key("e", 14)
+        try await key("\u{f702}", 123, .shift)
+        try await key("\u{f702}", 123, .shift)
+        try await record("selected")
+        try await record("middle", width: 520)
+        try await record("compact", width: 360)
+        try await record("narrow", width: 240)
+        try await record("restored", width: 640)
+        try await key("g", 5)
+        try await record("replace")
+        try await key("\t", 48)
+        try await record("tab")
+        try await key("\t", 48, .shift)
+        try await record("back")
     }
 }
