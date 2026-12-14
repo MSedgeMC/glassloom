@@ -9,7 +9,6 @@ import SwiftUI
     var inspector = false
     var columns = NavigationSplitViewVisibility.all
 
-
     func record() async throws {
         print("App windows", NSApp.windows.map(\.title), "menus", NSApp.mainMenu?.items.map(\.title) ?? [])
         NSApp.activate(ignoringOtherApps: true)
@@ -29,12 +28,14 @@ import SwiftUI
         var frames = [[String: Any]]()
         func pause() async throws { try await Task.sleep(for: .milliseconds(550)) }
         func menus() -> [NSMenu] {
-            NSApp.mainMenu!.items.compactMap(\.submenu).filter {
+            // The application menu is also called Notebook. It contains
+            // Quit and Services, not the application's note commands.
+            NSApp.mainMenu!.items.dropFirst().compactMap(\.submenu).filter {
                 ["File", "Edit", "View", "Notebook"].contains($0.title)
             }
         }
-        func perform(_ menu: String, _ terms: [String]) {
-            guard let m = menus().first(where: { $0.title == menu }) else { return }
+        func perform(_ menu: String, _ terms: [String]) throws {
+            guard let m = menus().first(where: { $0.title == menu }) else { throw ReplayError(message: "Missing menu " + menu) }
             m.update()
             if let i = m.items.firstIndex(where: { item in
                 terms.contains { item.title.localizedCaseInsensitiveContains($0) }
@@ -42,11 +43,16 @@ import SwiftUI
             }) {
                 print("Applying", m.title, m.items[i].title)
                 m.performActionForItem(at: i)
+            } else {
+                throw ReplayError(message: "No enabled item in " + menu + " for " + terms.joined(separator: ", "))
             }
         }
         func sample(_ name: String) async throws {
             print("Recording", name)
             try await pause()
+            if name == "pinned" && !pinned || name == "sent" && count != 1 {
+                throw ReplayError(message: "Command had no effect at " + name)
+            }
             var groups = [String: [[String: Any]]]()
             for menu in menus() {
                 menu.update()
@@ -85,7 +91,7 @@ import SwiftUI
             ("cut", "Edit", "Cut"), ("undo", "Edit", "Undo"),
             ("redo", "Edit", "Redo"), ("paste", "Edit", "Paste")
         ] {
-            perform(menu, [target])
+            try perform(menu, [target])
             try await sample(name)
         }
     }
