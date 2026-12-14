@@ -341,5 +341,7 @@ jobs:
             --native target/direction-toolbar --mac target/mac-toolbar --windows target/windows-toolbar
           "$RUNNER_TEMP/verify/bin/python" scripts/verify-toolbar-bidi.py \
             --native target/titles-toolbar --mac target/mac-toolbar --windows target/windows-toolbar
+          "$RUNNER_TEMP/verify/bin/python" scripts/verify-toolbar-search.py \
+            --native target/direction-toolbar/search --mac target/mac-toolbar --windows target/windows-toolbar
           "$RUNNER_TEMP/verify/bin/python" scripts/verify-toolbar-edge.py \
             --native target/swiftui-toolbar --mac target/mac-toolbar --windows target/windows-toolbar

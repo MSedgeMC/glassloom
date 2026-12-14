@@ -13,7 +13,9 @@ fn main() {
     app.run(|cx: &mut App| {
         let bidi = std::env::args().any(|arg| arg == "--bidi-study");
         let captions = std::env::args().any(|arg| arg == "--caption-study");
-        let height = 280.;
+        let search = std::env::args().any(|arg| arg == "--search-study");
+        // The final suggestions initially fall below the viewport.
+        let height = if search { 240. } else { 280. };
         let bounds = Bounds::centered(
             None,
             size(px(if captions || bidi { 360. } else { 640. }), px(height)),
@@ -27,7 +29,7 @@ fn main() {
             move |window, cx| {
                 window.set_window_title("Adaptive toolbar");
                 cx.new(|cx| {
-                    if std::env::args().any(|arg| arg == "--search-study") {
+                    if search {
                         scene::Places::search_study(window, cx)
                     } else if bidi {
                         scene::Places::bidi_study(window, cx)

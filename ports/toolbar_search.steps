@@ -11,6 +11,7 @@ narrow:f8
 restored:f7
 replace:g
 highlight:down
+tiny:f1
 shrink:f8
 accept:enter
 more:tab
@@ -23,4 +24,17 @@ back:shift-tab
 clear:escape
 refocus:65:26
 again:l
-pointer:70:90
+first:down
+second:down
+third:down
+fourth:down
+fifth:down
+sixth:down
+seventh:down
+eighth:down
+last:enter
+reset:escape
+reopen:65:26
+water:90:69
+filtered:l
+pointer:70:95

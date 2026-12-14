@@ -48,7 +48,8 @@ for theme in ("light", "dark"):
                     key(hwnd, keys[args[0].removeprefix("shift-")], shift=True)
                 elif args:
                     key(hwnd, keys[args[0]])
-                hwnd = capture(step, "Adaptive toolbar", 1, witness_pixels=[((8, 230 if study != "focus" else 150), color)])
+                witness = (600, 200) if study == "search" else (8, 230 if study != "focus" else 150)
+                hwnd = capture(step, "Adaptive toolbar", 1, witness_pixels=[(witness, color)])
                 row = dict(step=step, controls=controls(hwnd))
                 if study == "search" and step != "all":  # The open menu owns the UIA subtree.
                     row["editor"] = FieldProvider(hwnd, "Find places", None).read()

@@ -47,7 +47,10 @@ pub fn run(dir: PathBuf, dark: bool, mode: &str) {
     Application::new().run(move |cx: &mut App| {
         let bounds = Bounds::centered(
             None,
-            size(px(if bidi || captions { 360. } else { 640. }), px(280.)),
+            size(
+                px(if bidi || captions { 360. } else { 640. }),
+                px(if search { 240. } else { 280. }),
+            ),
             cx,
         );
         let handle = cx

@@ -28,6 +28,7 @@ pub struct GlassSearch {
     scope: usize,
     provider: Option<Suggestions>,
     options: Vec<SharedString>,
+    popup_scroll: gpui::ScrollHandle,
     selected: Option<usize>,
 }
 
@@ -67,6 +68,7 @@ impl GlassSearch {
             scope: 0,
             provider: None,
             options: Vec::new(),
+            popup_scroll: gpui::ScrollHandle::new(),
             selected: None,
         }
     }
@@ -108,6 +110,7 @@ impl GlassSearch {
 
     fn close_options(&mut self) {
         self.options.clear();
+        self.popup_scroll.set_offset(Default::default());
         self.selected = None;
     }
     /// Recompute suggestions after a change in the host's data.
@@ -168,6 +171,11 @@ impl GlassSearch {
                         (_, Some(i)) => i.checked_sub(1),
                         _ => Some(last),
                     };
+                    // Scopes occupy the first child in the bounded popup.
+                    let row = self
+                        .selected
+                        .map_or(0, |i| i + usize::from(!self.scopes.is_empty()));
+                    self.popup_scroll.scroll_to_item(row);
                 }
                 "enter" => {
                     if !event.is_held {
@@ -556,6 +564,7 @@ impl GlassSearch {
                     .min((viewport.width - px(8.)).max(px(0.)));
                 let panel = menu
                     .id("search-options")
+                    .track_scroll(&self.popup_scroll)
                     .w(width)
                     .max_h((viewport.height - height - px(20.)).max(px(0.)))
                     .overflow_y_scroll();

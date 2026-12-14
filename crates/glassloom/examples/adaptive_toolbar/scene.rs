@@ -78,17 +78,29 @@ impl Places {
 
     pub fn search_study(w: &mut Window, cx: &mut Context<Self>) -> Self {
         let mut view = Self::focus_study(w, cx);
+        const PLACES: [&str; 8] = [
+            "Lake", "Lagoon", "Larch", "Leeds", "Lisbon", "Lima", "London", "Lyon",
+        ];
         let search = cx.new(|cx| {
-            GlassSearch::new("Find places", w, cx).suggestions(|query, _| {
-                ["Lake", "Lagoon", "Larch"]
-                    .into_iter()
-                    .filter(|place| place.to_lowercase().starts_with(&query.to_lowercase()))
-                    .map(Into::into)
-                    .collect()
-            })
+            GlassSearch::new("Find places", w, cx)
+                .scopes(["All", "Water"])
+                .suggestions(|query, scope| {
+                    let prefix = query.to_lowercase();
+                    PLACES
+                        .into_iter()
+                        .take(if scope == 0 { PLACES.len() } else { 2 })
+                        .filter(|place| place.to_lowercase().starts_with(&prefix))
+                        .map(Into::into)
+                        .collect()
+                })
         });
-        cx.subscribe(&search, |_, _, event: &GlassSearchSubmit, _| {
-            println!("submit {}", event.query);
+        cx.subscribe(&search, |view, _, event: &GlassSearchSubmit, cx| {
+            println!("submit {} {}", event.scope, event.query);
+            view.last = PLACES
+                .into_iter()
+                .find(|name| name.eq_ignore_ascii_case(&event.query))
+                .unwrap_or("No match");
+            cx.notify();
         })
         .detach();
         focus(&search.focus_handle(cx), w, cx);
@@ -191,6 +203,7 @@ impl Places {
             "f8" if study.direction.is_some() => self.pane = Some(536),
             "f8" => self.pane = Some(400),
             "f9" => study.remove = !study.remove,
+            "f1" if self.search.is_some() => self.pane = Some(132),
             "f1" if study.direction.is_some() => {
                 study.direction = Some(if study.direction.unwrap().is_rtl() {
                     GlassLayoutDirection::LeftToRight
