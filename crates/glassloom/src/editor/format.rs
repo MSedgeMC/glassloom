@@ -217,3 +217,112 @@ impl Editor {
         true
     }
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn note(text: &str) -> Editor {
+        let mut e = Editor {
+            document: Some(Default::default()),
+            ..Editor::new(false)
+        };
+        e.reset(text);
+        e
+    }
+
+    #[test]
+    fn overlapping_styles_coalesce_and_history_branches_on_alignment() {
+        let mut e = note("aé🌊");
+        e.select(0..3);
+        e.format(Command::Bold);
+        e.select(1..7);
+        assert_eq!(
+            e.formats.state(e.selection(), Command::Bold),
+            CheckState::Mixed
+        );
+        e.format(Command::Italic);
+        assert_eq!(e.formats.spans.len(), 3);
+        e.format(Command::Bold);
+        assert_eq!(e.formats.spans.len(), 2);
+        assert_eq!(e.formats.spans[1].bytes, 1..7);
+        e.format(Command::Clear);
+        assert_eq!(e.formats.spans[0].bytes, 0..1);
+        e.replay(false);
+        e.select(7..7);
+        assert!(!e.format(Command::Underline));
+        assert!(e.can_replay(true));
+        assert!(e.format(Command::Align(TextAlign::Right)));
+        assert!(!e.can_replay(true));
+        e.replay(false);
+        assert_eq!(e.formats.align, TextAlign::Left);
+        e.replay(false);
+        assert_eq!(e.units(e.selection()), 1..4);
+        assert_eq!(
+            e.formats.state(e.selection(), Command::Bold),
+            CheckState::Mixed
+        );
+    }
+
+    #[test]
+    fn cancelled_composition_restores_mixed_runs_and_original_undo_boundary() {
+        let mut e = note("a🌊b");
+        e.select(1..5);
+        e.format(Command::Underline);
+        let original = e.formats.spans.clone();
+        e.select(0..6);
+        e.replace(None, "え🌱き", true, Some(1..3));
+        assert_eq!(&e.text[e.selection()], "🌱");
+        assert!(!e.format(Command::Bold));
+        assert!(e.find("え", false).is_none());
+        assert_eq!(e.replace_matches("え", "x"), 0);
+        e.replace(None, "a🌊b", false, None);
+        assert_eq!(e.formats.spans, original);
+        e.replay(false);
+        assert!(e.formats.spans.is_empty());
+        assert_eq!(e.text, "a🌊b");
+        assert!(!e.can_replay(false));
+        e.replay(true);
+        assert_eq!(e.formats.spans, original);
+    }
+
+    #[test]
+    fn multiline_search_wraps_and_replace_all_preserves_the_styled_gap() {
+        let mut e = note("é\r\n🌊\té\r!");
+        assert_eq!(e.text, "é\n🌊\té\n!");
+        for (backward, expect) in [(false, 0..2), (false, 5..7), (false, 0..2), (true, 5..7)] {
+            e.find("é\n", backward).unwrap();
+            assert_eq!(e.units(e.selection()), expect);
+        }
+        e.select(e.bytes(2..4));
+        e.format(Command::Italic);
+        assert_eq!(e.replace_matches("é\n", "ab\r\nc"), 2);
+        assert_eq!(e.text, "ab\nc🌊\tab\nc!");
+        assert_eq!(e.formats.spans[0].bytes, 4..8);
+        e.replay(false);
+        assert_eq!(e.text, "é\n🌊\té\n!");
+        assert_eq!(e.formats.spans[0].bytes, 3..7);
+        e.replay(true);
+        assert_eq!(&e.text[e.formats.spans[0].bytes.clone()], "🌊");
+        e.select(8..8);
+        e.replace(None, "x", false, None);
+        e.replace(None, "y", false, None);
+        assert_eq!(e.formats.spans[0].bytes, 4..10);
+        e.replay(false);
+        assert_eq!(e.formats.spans[0].bytes, 4..8);
+    }
+
+    #[test]
+    fn large_styled_input_evicts_history_without_corrupting_later_undo() {
+        let mut e = note("a");
+        e.select(0..1);
+        e.format(Command::Bold);
+        e.select(1..1);
+        e.replace(None, &"x".repeat(1024 * 1024), false, None);
+        assert!(!e.can_replay(false));
+        e.replace(None, "y", false, None);
+        e.replay(false);
+        assert_eq!(e.text.len(), 1024 * 1024 + 1);
+        assert_eq!(e.formats.spans[0].bytes, 0..e.text.len());
+    }
+}
