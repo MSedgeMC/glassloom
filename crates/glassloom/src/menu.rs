@@ -745,9 +745,11 @@ impl RenderOnce for GlassMenu {
         let up = state.clone();
         trigger
             .when(!cfg!(gpui_accesskit) || !tracking.open, |el| {
-                el.track_focus(&input)
+                // GPUI only applies element tab_stop to handles it allocates.
+                // Explicitly tracked triggers must opt in on the handle itself.
+                let tab_stop = position.is_none() && crate::button::keyboard_navigation(cx);
+                el.track_focus(&input.tab_stop(tab_stop))
             })
-            .tab_stop(position.is_none() && crate::button::keyboard_navigation(cx))
             .when(position.is_none(), |el| {
                 el.on_mouse_down(MouseButton::Left, move |_, w, cx| {
                     open(&down, true, w, cx);

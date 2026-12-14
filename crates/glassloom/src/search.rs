@@ -85,6 +85,10 @@ impl GlassSearch {
     pub fn query(&self) -> &str {
         &self.editor.text
     }
+    /// The current selection in UTF-16 code units. A collapsed range is the caret.
+    pub fn selection_utf16(&self) -> std::ops::Range<usize> {
+        self.editor.units(self.editor.selection())
+    }
     pub fn scope(&self) -> usize {
         self.scope
     }
@@ -277,10 +281,37 @@ fn dark(w: &Window) -> bool {
     )
 }
 
+/// Layout belongs to the current render, never to the retained editor.
+#[derive(Clone, Copy)]
+pub(crate) struct SearchSlot {
+    pub width: gpui::Pixels,
+    pub height: gpui::Pixels,
+    pub strength: f32,
+    pub opaque: bool,
+}
+
 impl Render for GlassSearch {
     fn render(&mut self, w: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
+        self.content(w, cx, None)
+    }
+}
+
+impl GlassSearch {
+    pub(crate) fn content(
+        &self,
+        w: &mut Window,
+        cx: &mut Context<Self>,
+        slot: Option<SearchSlot>,
+    ) -> gpui::Div {
         let night = dark(w);
         let active = self.focus.is_focused(w);
+        let height = slot.map_or(px(36.), |s| s.height);
+        let width = slot.map_or(px(280.), |s| s.width);
+        let compact = width < px(112.);
+        let surface = match slot {
+            Some(s) => GlassSurface::at_strength(s.strength, height * 0.5).opaque(s.opaque),
+            None => GlassSurface::new(GlassMaterial::Regular, height * 0.5),
+        };
         let text = rgba(if night { 0xffffffee } else { 0x000000dd });
         let hint = rgba(if night { 0xffffff90 } else { 0x00000080 });
         let empty = self.query().is_empty();
@@ -298,10 +329,10 @@ impl Render for GlassSearch {
             .flex()
             .items_center()
             .w_full()
-            .h(px(36.))
+            .h(height)
             .rounded_full()
-            .px(px(12.))
-            .gap(px(9.))
+            .px(width.min(px(48.)) * 0.25)
+            .gap(if compact { px(4.) } else { px(9.) })
             .cursor_text()
             .track_focus(&self.focus)
             .on_key_down(cx.listener(Self::key))
@@ -333,7 +364,7 @@ impl Render for GlassSearch {
                 MouseButton::Left,
                 cx.listener(|s, _, _, _| s.dragging = false),
             )
-            .child(GlassSurface::new(GlassMaterial::Regular, px(18.)))
+            .child(surface)
             .when(active, |d| {
                 d.child(
                     div()
@@ -344,7 +375,7 @@ impl Render for GlassSearch {
                         .border(px(3.)),
                 )
             })
-            .child(magnifier(13., hint.into()))
+            .when(!compact, |d| d.child(magnifier(13., hint.into())))
             .child(
                 div()
                     .flex_1()
@@ -353,7 +384,7 @@ impl Render for GlassSearch {
                     .overflow_hidden()
                     .child(label),
             )
-            .when(!empty, |d| {
+            .when(!empty && width >= px(72.), |d| {
                 d.child(
                     div()
                         .id("clear")
@@ -431,8 +462,11 @@ impl Render for GlassSearch {
             .w_full()
             .text_size(px(13.))
             .line_height(px(16.))
-            .text_color(text)
-            .child(
+            .text_color(text);
+        view = if slot.is_some() {
+            view.child(field)
+        } else {
+            view.child(
                 div()
                     .h(px(52.))
                     .w_full()
@@ -441,7 +475,9 @@ impl Render for GlassSearch {
                     .items_center()
                     .justify_end()
                     .child(div().relative().w(px(280.)).max_w_full().child(field)),
-            );
+            )
+        };
+        let mut scopes = None;
         if self.presented && !self.scopes.is_empty() {
             let mut row = div()
                 .flex()
@@ -474,15 +510,15 @@ impl Render for GlassSearch {
                         .child(title.clone()),
                 );
             }
-            view = view.child(row);
+            if slot.is_some() {
+                scopes = Some(row.flex_wrap().h_auto().py(px(4.)));
+            } else {
+                view = view.child(row);
+            }
         }
-        if !self.options.is_empty() {
+        if !self.options.is_empty() || scopes.is_some() {
             let mut menu = div()
-                .absolute()
-                .right_0()
-                .top(px(46.))
-                .w(px(296.))
-                .max_w_full()
+                .children(scopes)
                 .p(px(6.))
                 .rounded(px(14.))
                 .shadow_md()
@@ -492,6 +528,8 @@ impl Render for GlassSearch {
                 let selected = self.selected == Some(i);
                 let item = div()
                     .id(("completion", i))
+                    .overflow_hidden()
+                    .whitespace_nowrap()
                     .flex()
                     .items_center()
                     .px(px(8.))
@@ -509,7 +547,38 @@ impl Render for GlassSearch {
                     .child(option.clone());
                 menu = menu.child(item);
             }
-            view = view.child(menu);
+            view = if slot.is_some() {
+                // Paint and hit-test above the content below the toolbar. Keep
+                // room for the field even when several scope rows wrap.
+                let viewport = w.viewport_size();
+                let width = width
+                    .clamp(px(160.), px(296.))
+                    .min((viewport.width - px(8.)).max(px(0.)));
+                let panel = menu
+                    .id("search-options")
+                    .w(width)
+                    .max_h((viewport.height - height - px(20.)).max(px(0.)))
+                    .overflow_y_scroll();
+                let popup = gpui::anchored()
+                    .offset(point(px(0.), height + px(5.)))
+                    .snap_to_window_with_margin(px(4.))
+                    .child(panel);
+                view.child(
+                    div()
+                        .absolute()
+                        .top_0()
+                        .left_0()
+                        .child(gpui::deferred(popup).with_priority(1)),
+                )
+            } else {
+                view.child(
+                    menu.absolute()
+                        .right_0()
+                        .top(px(46.))
+                        .w(px(296.))
+                        .max_w_full(),
+                )
+            };
         }
         view
     }

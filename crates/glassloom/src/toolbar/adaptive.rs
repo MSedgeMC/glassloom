@@ -1,10 +1,10 @@
 //! One action definition drives the inline button and overflow command.
 use crate::{
-    GlassButton, GlassGeometryReader, GlassLayoutDirection, GlassMenu, GlassMenuItems,
-    GlassToolbarGroup, button::PressAction, menu::ToolbarMenu,
+    GlassButton, GlassGeometryReader, GlassLayoutDirection, GlassMenu, GlassMenuItems, GlassSearch,
+    GlassToolbarGroup, button::PressAction, menu::ToolbarMenu, search::SearchSlot,
 };
 use gpui::{
-    AnyElement, App, ElementId, FocusHandle, FontWeight, Pixels, SharedString, Window, div,
+    AnyElement, App, ElementId, Entity, FocusHandle, FontWeight, Pixels, SharedString, Window, div,
     prelude::*, px,
 };
 use std::{collections::HashMap, rc::Rc};
@@ -354,6 +354,7 @@ impl GlassAdaptiveToolbar {
 enum Leading {
     Title(SharedString),
     Custom(AnyElement),
+    Search(Entity<GlassSearch>),
 }
 
 /// A resizable content toolbar, 52 pt high by default. Render inside a bounded parent.
@@ -386,6 +387,17 @@ impl super::GlassToolbar {
         title: impl Into<SharedString>,
     ) -> GlassAdaptiveToolbar {
         GlassAdaptiveToolbar::new(id.into(), Leading::Title(title.into()), px(232.))
+    }
+
+    /// Host the same search editor across resizes. The requested width
+    /// includes any leading inset. Groups overflow before the editor shrinks.
+    /// Keep the entity alive and subscribe to [crate::GlassSearchSubmit].
+    pub fn search(
+        id: impl Into<ElementId>,
+        search: &Entity<GlassSearch>,
+        preferred_width: Pixels,
+    ) -> GlassAdaptiveToolbar {
+        GlassAdaptiveToolbar::new(id.into(), Leading::Search(search.clone()), preferred_width)
     }
 
     /// Supply a custom leading element and its requested width in points.
@@ -722,7 +734,19 @@ impl RenderOnce for Resolved {
         let padding = bar.leading_inset.min(layout.leading);
         let (left, right) = bar.direction.edges(inset * 0.375, inset * 0.25);
         let (start, end) = bar.direction.edges(padding, px(0.));
+        let is_search = matches!(bar.leading, Leading::Search(_));
         let leading = match bar.leading {
+            Leading::Search(search) => {
+                let slot = SearchSlot {
+                    width: layout.leading - padding,
+                    height: bar.metrics.diameter,
+                    strength: bar.strength.unwrap_or(0.5),
+                    opaque: bar.opaque,
+                };
+                search
+                    .update(cx, |search, cx| search.content(window, cx, Some(slot)))
+                    .into_any_element()
+            }
             Leading::Custom(element) => element,
             Leading::Title(title) => {
                 let size = px(15.);
@@ -760,8 +784,11 @@ impl RenderOnce for Resolved {
                     .w(layout.leading)
                     .pl(start)
                     .pr(end)
-                    .when(rtl, |el| el.text_right())
-                    .overflow_hidden()
+                    // The search editor clips its text internally. Its focus
+                    // ring and deferred suggestions extend beyond this slot.
+                    .when(!is_search, |el| {
+                        el.overflow_hidden().when(rtl, |el| el.text_right())
+                    })
                     .child(leading),
             )
             .child(tools)
