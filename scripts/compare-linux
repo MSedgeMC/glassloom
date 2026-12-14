@@ -77,16 +77,21 @@ elif [ "${1:-}" = --shape-motion ] || [ "${1:-}" = --shapes ]; then
     if [ "$1" = --shape-motion ]; then shape_motion=1; fi
     example=shapes
     shift
-elif [ "${1:-}" = --sidebar ]; then
+elif [ "${1:-}" = --sidebar ] || [ "${1:-}" = --bidi-toolbar ]; then
     example=sidebar
+    if [ "$1" = --bidi-toolbar ]; then
+        example=adaptive_toolbar
+        [ "${2:-}" = --orca ] || { echo 'Use --bidi-toolbar --orca x11 or --bidi-toolbar --orca wayland' >&2; exit 2; }
+    fi
     shift
     if [ "${1:-}" = --orca ]; then
         library_settings=orca; shift
         isolated_keymap=0; fixed_keymap=0; orca_client=sidebar; orca_button=0; orca_delivery=0
+        if [ "$example" = adaptive_toolbar ]; then orca_client=toolbar; fi
         case "${1:-}" in
             x11) orca_backend=x11; shift ;;
             wayland) orca_backend=wayland; fixed_keymap=1; shift ;;
-            *) echo 'Expected --sidebar --orca x11 or --sidebar --orca wayland' >&2; exit 2 ;;
+            *) echo 'Expected x11 or wayland after --orca' >&2; exit 2 ;;
         esac
     fi
 elif [ "${1:-}" = --collections ]; then
@@ -385,6 +390,7 @@ if [ "$library_settings" = orca ]; then
             dir="$out/${route:+$route/}$backend-$scale"
             fixture=GLASS_LIBRARY
             if [ "$client" = sidebar ]; then fixture=GLASS_SIDEBAR; fi
+            if [ "$client" = toolbar ]; then fixture=GLASS_ADAPTIVE_TOOLBAR; fi
             run_window -e "$fixture=1" -e GLASS_LIBRARY_SETTINGS=orca -e GLASS_ORCA_ISOLATED_KEYMAP="$isolated_keymap" \
                 -e GLASS_ORCA_FIXED_KEYMAP="$fixed_keymap" -e GLASS_ORCA_CLIENT="$client" \
                 -e GLASS_ORCA_BUTTON="$orca_button" -e GLASS_ORCA_DELIVERY="$route" || status=$?

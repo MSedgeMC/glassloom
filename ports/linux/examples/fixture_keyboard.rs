@@ -1,5 +1,5 @@
 //! Keep a single evdev keyboard and its full US map on the headless Sway seat.
-//! Only the gestures in the library and sidebar speech fixtures are supported.
+//! Only the gestures in the library, sidebar and toolbar speech fixtures are supported.
 use rustix::fs::{MemfdFlags, memfd_create};
 use std::{
     fs::File,
@@ -77,6 +77,9 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
         let (code, ctrl) = match line?.as_str() {
             "p" => (25, false),
             "Tab" => (15, false),
+            "space" => (57, false),
+            "F1" => (59, false),
+            "Return" => (28, false),
             "Down" => (108, false),
             "Up" => (103, false),
             "Right" => (106, false),

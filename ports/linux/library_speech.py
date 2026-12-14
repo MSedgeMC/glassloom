@@ -1,4 +1,4 @@
-"""Replay the library or sidebar with Orca and record the disposable desktop's audio output."""
+"""Replay the library, sidebar or adaptive toolbar with Orca and record the disposable desktop's audio output."""
 from array import array
 from contextlib import ExitStack, contextmanager, nullcontext
 from datetime import datetime, timedelta
@@ -151,7 +151,27 @@ def reader_keys(display):
     return modifier_symbols(keymap)
 
 
+def toolbar_steps():
+    table = Path(__file__).resolve().parents[2] / "crates/glassloom/examples/adaptive_toolbar/bidi.tsv"
+    captions = {k: (ar, he) for k, ar, he in
+                (line.split("\t") for line in table.read_text(encoding="utf-8").splitlines())}
+    # Keep the full row names, including the disabled command in the parent.
+    return [(step, shortcut, tuple(captions[k][lang] for k in keys)) for step, shortcut, lang, keys in (
+        ("more", None, 0, ["More"]),
+        ("navigation", "space", 0, ["Previous", "Next"]),
+        ("tools", "Down", 0, ["Pin", "Copy", "Share"]),
+        ("pin", "Left", 0, ["Pin"]),
+        ("share", "Down", 0, ["Share"]),
+        ("translated", "F1", 1, ["Share"]),
+        ("hebrew-pin", "Up", 1, ["Pin"]),
+        ("hebrew-share", "Down", 1, ["Share"]),
+        ("return", "Return", 1, ["More"]),
+    )]
+
+
 def checkpoints(client, delivery=False):
+    if client == "toolbar":
+        return toolbar_steps()
     steps = {"gtk": GTK_STEPS, "glassloom": STEPS, "sidebar": SIDEBAR_STEPS}[client]
     return steps + RETURN_STEPS if delivery and client == "glassloom" else steps
 
@@ -174,7 +194,10 @@ def failures(report):
             problems.append("missing p")
         if state["active_audio_ms"] < 50:
             problems.append("insufficient audio")
-        if client == "sidebar":
+        if client == "toolbar":
+            target = dict(role="button" if name in ("more", "return") else "menu item",
+                          name=" / ".join(expected))
+        elif client == "sidebar":
             target = dict(role="tree item", name=expected[0])
         else:
             target = dict(FOCUS[name], role="text") if client == "gtk" else FOCUS[name]
@@ -186,6 +209,10 @@ def failures(report):
             problems.append("interrupted")
         if problems:
             issues[name] = problems
+    if client == "toolbar" and "reader_exit" in report:
+        # Orca can report the number of the signal it handled on a clean exit.
+        if report["reader_exit"] not in (0, 15) or not report["shutdown_complete"]:
+            issues["shutdown"] = ["Orca failed to finish shutdown"]
     # Older recordings predate the cache probe. A live probe must observe both
     # operations, each carrying exactly one structured D-Bus argument.
     delivery = report.get("delivery", {})
@@ -235,6 +262,8 @@ def replay(backend, out, binary):
     command = [sys.executable, str(Path(__file__).with_name("orca_gtk.py"))] if client == "gtk" else [binary]
     if client == "sidebar":
         command.extend(["--study", "--height=192"])
+    elif client == "toolbar":
+        command.append("--bidi-study")
     route = os.environ.get("GLASS_ORCA_DELIVERY")
     app_env = None
     debug = out / "orca.log"
@@ -336,6 +365,20 @@ def replay(backend, out, binary):
             if interrupted:
                 break
 
+        if client == "toolbar" and reader.poll() is None:
+            # Stop listening before the menu's accessibility objects disappear.
+            # Tearing both processes down together can crash Orca in deregistration.
+            reader.terminate()
+            # Orca handles SIGTERM in Python. Wake its blocking Atspi.event_main()
+            # after closing the last audio window, without invoking a command.
+            if not interrupted:
+                press("Tab")
+            try:
+                reader.wait(timeout=8)
+            except subprocess.TimeoutExpired:
+                reader.kill()
+                reader.wait()
+
     lines = debug.read_text(errors="replace").splitlines()
     versions = subprocess.check_output(["dpkg-query", "-W", "orca", "speech-dispatcher",
                                         "speech-dispatcher-espeak-ng", "pulseaudio", "sway",
@@ -364,6 +407,10 @@ def replay(backend, out, binary):
     if client == "sidebar":
         report["before_tab"] = before_tab
         report["rows"] = sidebar
+    if client == "toolbar":
+        report["reader_exit"] = reader.returncode
+        report["shutdown_complete"] = any("ORCA: Shutdown complete" in line for line in lines)
+    if client in ("sidebar", "toolbar"):
         del report["settings_action"]
     report["failures"] = failures(report)
     (out / "results.json").write_text(json.dumps(report, indent=2) + "\n")
