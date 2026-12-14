@@ -2872,6 +2872,8 @@ The [Linux recordings](../evidence/interaction/atlas/linux/results.json) check f
 
 The journal keeps its two-line selection while the tab bar changes. At the end of the note, switching between the padded and desktop layouts preserves UTF-16 range 298–306. Undo removes both typed letters together, then removes the inserted paragraph break. The [integration guide](integration.md#group-tabs-and-arrange-panes) describes which state stays in the host.
 
+On the [same Mac as the SwiftUI reference](../evidence/interaction/atlas/mac/results.json), the desktop metrics preset matches all eight text and selection outcomes. The top of the title highlight moved from 8 pt in the padded editor to 0 pt. Height fell from 20 to 17 pt. Both now match SwiftUI. The changed area starts 1 pt farther right and ends at the same right edge. The first three lines of dark text start at x = 6 pt in both captures, so reducing the inset another point would move the letters out of alignment. Reduce Transparency and Reduce Motion were on. Native comparison of the tab bar and arrangement remains open.
+
 ### Editing in Quill
 
 The [Quill study](../evidence/interaction/quill/README.md) follows 67 changes to one note, including a mixed selection, an emoji deletion, wrapping, replacement of three matches and a return to the original document. Changing the outline or glass strength keeps the selection. The note and both search fields use the same surface implementation.

@@ -18,6 +18,22 @@ Each run covers the same [53 inputs and states](../../../ports/atlas.steps) in a
 
 [Windows](windows/results.json) covers the client area on [Windows Server 2022](windows/host.json) at 96 DPI. This [desktop run](https://github.com/cloakyard/glassloom/actions/runs/49395578416) used the public example, desktop keys and pointer clicks. The Windows trace checks the window and rendered outcome. The Linux accessibility checks apply only to the Linux recording.
 
+## Measure the editor on the same Mac
+
+The [Mac replay](https://github.com/cloakyard/glassloom/actions/runs/49393955715/job/152025378164) recorded [Atlas](mac/results.json) and [SwiftUI TextEditor](mac/swiftui/conditions.json) on [macOS 26.7.3](mac/host.txt) in Aqua at 1× with Reduce Transparency and Reduce Motion enabled. The [Swift reference](../../../reference/interaction/QuillReference.swift) uses the same note and 592 × 216 pt editing region. All eight native text values and selection ranges matched. The Mac run predates the public bar metrics builder. Linux and Windows used the later defaults.
+
+Subtract the opening frame from the selected title, including the area left by the caret. Within the first 152 × 32 pt of the document, the bounds of pixels changing by more than 15 in any sRGB channel were as follows.
+
+| Recording | Left | Top | Width | Height |
+| --- | ---: | ---: | ---: | ---: |
+| [SwiftUI](mac/swiftui/title.png) | 4 | 0 | 66 | 17 |
+| [Quill with default padding](../quill/mac/results.json) | 11 | 8 | 65 | 20 |
+| [Atlas with desktop metrics](mac/title.png) | 5 | 0 | 65 | 17 |
+| [Windows](windows/title.png) | 5 | 0 | 64 | 17 |
+| [X11](linux/x11/1/title.png) and [Wayland](linux/wayland/2/title.png), both scales | 5 | 0 | 68 | 17 |
+
+The title change on Mac begins 1 pt farther right and ends at the same right edge. Measuring the first three lines independently explains why the desktop preset keeps its 5 pt inset. In [SwiftUI](mac/swiftui/start.png) and [Atlas](mac/start.png) the dark ink starts at x = 6 pt and y = 3, 20 and 37 pt. The second and third lines still differ by up to 1 pt in height or width. The checker measures pixels with every sRGB channel below 150. Its 2 pt regression tolerance applies only to these bounds. It does not establish overall visual parity.
+
 ## Reproduce
 
 Use `python3 scripts/verify-atlas.py` to regrade archived recordings. Use `scripts/compare-studio-linux --atlas` for a new Linux run after configuring the [Linux dependencies](../../../ports/linux/Dockerfile). The [desktop workflow](../../../.github/workflows/studio-runtime.yml) records on Windows and macOS. Grade an extracted artifact with `python3 scripts/verify-atlas.py --desktop DIRECTORY`.
