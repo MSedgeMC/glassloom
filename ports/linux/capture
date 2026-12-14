@@ -66,15 +66,26 @@ cleanup() {
     for pid in "$companion_pid" "$app_pid" "$manager_pid" "$display_pid"; do
         if [[ -n $pid ]]; then kill "$pid" 2>/dev/null || true; fi
     done
+    # Wait for our X server to release its socket and lock before the next scale starts.
+    if [[ $backend == x11 && -n $display_pid ]]; then wait "$display_pid" 2>/dev/null || true; fi
     rm -rf "$XDG_RUNTIME_DIR"
 }
 trap cleanup EXIT
 if [[ $backend == x11 ]]; then
     unset WAYLAND_DISPLAY
-    export DISPLAY=:87 XDG_SESSION_TYPE=x11 GPUI_X11_SCALE_FACTOR=$scale
-    Xvfb "$DISPLAY" -screen 0 "${width}x${height}x24" -nolisten tcp >"$out/display.log" 2>&1 &
+    export XDG_SESSION_TYPE=x11 GPUI_X11_SCALE_FACTOR=$scale
+    Xvfb -displayfd 3 3>"$XDG_RUNTIME_DIR/display" -screen 0 "${width}x${height}x24" -nolisten tcp >"$out/display.log" 2>&1 &
     display_pid=$!
-    for _ in {1..100}; do xdotool getdisplaygeometry >/dev/null 2>&1 && break; sleep .1; done
+    for _ in {1..100}; do
+        kill -0 "$display_pid" 2>/dev/null || { cat "$out/display.log" >&2; exit 1; }
+        [[ -s "$XDG_RUNTIME_DIR/display" ]] && break
+        sleep .1
+    done
+    read -r number < "$XDG_RUNTIME_DIR/display" && [[ $number =~ ^[0-9]+$ ]] || {
+        cat "$out/display.log" >&2
+        exit 1
+    }
+    export DISPLAY=:$number
     if [[ ${GLASS_TOOLBAR_EDGE:-0} == 1 || ${GLASS_STUDIO:-0} == 1 ]] && ! command -v openbox >/dev/null; then
         xfwm4 --compositor=off >"$out/wm.log" 2>&1 &
     else
