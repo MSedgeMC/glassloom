@@ -2864,6 +2864,14 @@ A [37-step study](../evidence/interaction/studio/README.md) follows two editors,
 
 On Wayland, requesting activation after closing the source window lost the input serial. Sending the request while that surface is live restored automatic return to the desk under Sway's focus policy at 1× and 2×. Under the default policy, the compositor marked four destinations urgent per run and the harness granted focus. X11 needed no assistance. Mac and Windows each ran at 1×. The Mac host reduced transparency. File-backed saves, cross-app stacking, physical title-bar dismissal, spoken feedback and comparisons against native document scenes remain open.
 
+### Adaptive tabs in Atlas
+
+The [Atlas study](../evidence/interaction/atlas/README.md) keeps a journal open while a route, weather forecast and tide chart share the same tab bar. The host reduces the bar from 106 pt to 44 pt. That gives the 316 pt wide chart a 344 pt tall slot in place of a 282 pt slot. With overlay enabled the detail moves from a side edge to the bottom. With overlay off it sits in a separate row. A wider slot restores the columns.
+
+The [Linux recordings](../evidence/interaction/atlas/linux/results.json) check focus, selection and saved order as well as pixels on X11 and Wayland at both scales. After hiding the selected section, Notes takes the visible selection. Restoring Forecast brings back Tides. The inline and expanded buttons advance the same stop. Replacing the fixed bar dimensions with public metrics left all 212 Linux frames unchanged at their default values. The [Windows recording](../evidence/interaction/atlas/windows/results.json) follows the same 53 steps at 96 DPI.
+
+The journal keeps its two-line selection while the tab bar changes. At the end of the note, switching between the padded and desktop layouts preserves UTF-16 range 298–306. Undo removes both typed letters together, then removes the inserted paragraph break. The [integration guide](integration.md#group-tabs-and-arrange-panes) describes which state stays in the host.
+
 ### Editing in Quill
 
 The [Quill study](../evidence/interaction/quill/README.md) follows 67 changes to one note, including a mixed selection, an emoji deletion, wrapping, replacement of three matches and a return to the original document. Changing the outline or glass strength keeps the selection. The note and both search fields use the same surface implementation.
