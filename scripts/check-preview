@@ -400,3 +400,4 @@ PY
 "$python" scripts/verify-notebook.py
 "$python" scripts/verify-notebook-tuning.py
 "$python" scripts/verify-studio.py
+"$python" scripts/verify-notebook-reference.py
