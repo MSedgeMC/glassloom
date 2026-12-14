@@ -29,7 +29,8 @@ apply_patches() {
         "$PWD/patches/zed-linux-system-contrast.patch" \
         "$PWD/patches/zed-linux-glass-timing.patch" \
         "$PWD/patches/zed-linux-resize-source.patch" \
-        "$PWD/patches/zed-linux-xim.patch"
+        "$PWD/patches/zed-linux-xim.patch" \
+        "$PWD/patches/zed-linux-xim-position.patch"
     cmp -s patches/glass.rs "$1/crates/gpui/src/glass.rs" || cp patches/glass.rs "$1/crates/gpui/src/glass.rs"
 }
 install_file() {
