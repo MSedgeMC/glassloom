@@ -317,6 +317,12 @@ Selection offsets count UTF-16 units. Each `GlassTextSpan::bytes` range indexes 
 
 Two editors that share a `GlassFieldClipboard` transfer the selected styles and keep the receiving document’s alignment. Single-line fields and the system clipboard transfer plain text. Masked fields still block Copy and Cut.
 
+### Tune the note layout
+
+On `dev`, call `.metrics(GlassTextEditorMetrics::desktop())` for 14 pt text, 17 pt rows, a 5 pt horizontal inset, no vertical padding and a 10 pt scrollbar. The default keeps 20 pt rows, 11 pt horizontal and 8 pt vertical padding, and a 3 pt scrollbar. Customize any of those five fields with a struct update.
+
+For an open document, call `editor.set_metrics(Some(metrics), cx)` in the entity update. Pass `None` to restore the default. Painting, wrapping, caret travel, pointer hit testing and input method bounds all use the same resolved metrics. Changing them preserves the text, selection and undo history. A selection can move to another visual row after reflow.
+
 ### Change the surface during editing
 
 `GlassTextEditor`, `GlassTextField` and `GlassSecureField` accept the same `border_shape` and `strength` builders. Use `set_strength(Some(value), cx)` to adjust the shared glass from 0 for Clear to 1 for Frosted. Pass `None` for the standard fill. Use `set_border_shape(shape, cx)` to change the outline and focus ring without recreating the field. The [Quill example](../crates/glassloom/examples/quill/scene.rs) applies one strength to the note and two search controls. Its Capsule option rounds the short inputs fully and gives the note a 24 pt radius.
@@ -527,9 +533,75 @@ impl Render for Library {
 
 Use `.pop()` for Back. It returns `None` at the root. Save the vector from `.pop_to_root()` and pass it to `.replace(saved)` to restore the path. For restoration across launches, your application must persist the routes and validate them against current data.
 
-The [two-tab example](../crates/glassloom/examples/navigation/scene.rs) keeps the selected tab, folder and path in the host. Pass the selected key to `GlassTabView::new`, update it in the callback and call `cx.notify()`. Add each page with `.tab(GlassTab::new(key, title, build))`. Use unique, stable keys. On Windows, UI Automation clients can read the selected tab and use `SelectionItem.Select()` to switch pages. Selecting the current tab keeps the path and does not call the selection handler again. Only the selected builder runs. When activating a focused `GlassNavigationLink` removes it from the page, Glassloom moves focus through the remaining tab order. Give distinct controls stable IDs and keep Back mounted when it survives the page change. A missing tab key leaves the body empty. Keep any state you need after switching tabs in the host or a retained entity.
+The [two-tab example](../crates/glassloom/examples/navigation/scene.rs) keeps the selected tab, folder and path in the host. Pass the selected key to `GlassTabView::new`, update it in the callback and call `cx.notify()`. Add each page with `.tab(GlassTab::new(key, title, build))`. Use unique, stable keys. On Windows, UI Automation clients can read the selected tab and use `SelectionItem.Select()` to switch pages. Selecting the current tab keeps the path and does not call the selection handler again. Only the selected builder runs. When activating a focused `GlassNavigationLink` removes it from the page, Glassloom moves focus through the remaining tab order. Give distinct controls stable IDs and keep Back mounted when it survives the page change. In a flat view a missing tab key leaves the body empty. Keep any state you need after switching tabs in the host or a retained entity.
 
 Give the view a bounded parent. Set `GlassNavigationSplitView::new(sidebar, detail).sidebar_width(px(176.))` to reserve a column. Pass `.detail_only(true)` to remove it and let the detail fill the view. The host controls collapse. See the [SwiftUI comparison](research.md#navigation-and-restoration) for what was measured.
+
+## Group tabs and arrange panes
+
+On `dev`, use a section or bottom accessory to give a tab view a shared glass bar. Keep the selected key and any long-lived entities in the host. In the [Atlas example](../crates/glassloom/examples/atlas/scene.rs), Notes keeps its selection and undo history even while Route fills the content area.
+
+```rust
+use glassloom::{
+    GlassTab, GlassTabAccessoryPlacement, GlassTabBarMetrics, GlassTabSection, GlassTabView,
+    gpui::{App, Window, div, prelude::*, px},
+};
+
+fn destinations(
+    selected: usize,
+    select: impl Fn(usize, &mut Window, &mut App) + 'static,
+    compact: bool,
+    saved_order: &[usize],
+    strength: f32,
+) -> GlassTabView<usize> {
+    let journal = GlassTabSection::new("Logbook")
+        .tab(GlassTab::new(1, "Notes", || div().child("North pier")))
+        .tab(GlassTab::new(2, "Route", || div().child("Coastal walk")))
+        .order(saved_order);
+    GlassTabView::new("walk", selected, select)
+        .section(journal)
+        .section(GlassTabSection::new("Forecast")
+            .tab(GlassTab::new(3, "Tides", || div().child("High water"))))
+        .bar_metrics(GlassTabBarMetrics {
+            tab_height: px(36.),
+            ..Default::default()
+        })
+        .strength(strength)
+        .minimized(compact)
+        .bottom_accessory(|placement| {
+            div().child(match placement {
+                GlassTabAccessoryPlacement::Expanded => "Next stop · Blue cove",
+                GlassTabAccessoryPlacement::Inline => "2/3",
+            })
+        })
+}
+```
+
+Update the selected key and notify the host in `select`. The bar is one keyboard stop. Left and Right wrap through visible tabs across sections. Home and End jump to the ends. Use `.visible(false)` on a tab or section to hide it. With a bottom bar, `.visible_selection()` falls back to the first visible key without changing the host's selection. Showing the hidden section restores its key unless the user chose another one. Saved order ignores unknown keys and appends new destinations in declaration order.
+
+### Measure the bar
+
+Call `.bar_layout()` before placing the view to read the bar height, bottom content inset, header height and accessory placement. The tab view already reserves the inset for its own body. Use the value to align a separate overlay or neighboring view. The query leaves the destination and accessory builders untouched.
+
+With default metrics, section labels and an accessory, the expanded bar measures 106 pt and the inline bar 44 pt. Both reserve another 8 pt above the glass. The host sets `.minimized(true)` when it wants the compact layout. The last visible tab disappearing moves the accessory to its own row. An empty bar without an accessory reserves zero space. Use `GlassTabBarMetrics` to tune padding, gaps, row heights and the three corner radii. The panel resolves one `GlassSurface` and its foreground for all groups. Pass the same strength to any adjacent glass.
+
+### Adapt the content area
+
+```rust
+use glassloom::{GlassArrangementView, gpui::{IntoElement, px, size}};
+
+fn route(map: impl IntoElement, detail: impl IntoElement, rtl: bool) -> GlassArrangementView {
+    GlassArrangementView::new(map, detail)
+        .minimum_sizes(size(px(300.), px(158.)), size(px(160.), px(92.)))
+        .secondary_fraction(0.32)
+        .gap(px(12.))
+        .right_to_left(rtl)
+}
+```
+
+Give the arrangement a bounded parent. At 472 × 282 pt both splits fit, so the wider axis wins. At 471 × 282 pt the panes stack. Below both minimums the detail overlays the trailing or bottom edge. Use `.overlay(true)` to force this behavior. Right-to-left placement mirrors horizontal frames. The secondary view intercepts pointer events within its bounds. Inspect `.frames(available)` for the same local bounds and placement the renderer will use.
+
+Run `cargo run --locked -p glassloom --example atlas` on Mac. Add `--features windows-glass` on Windows. On Linux run `cargo run --locked --manifest-path ports/linux/Cargo.toml --example atlas`. [Compare recorded layouts](research.md#adaptive-tabs-in-atlas) and follow the note through two edits and a change of pane size.
 
 ## Build a settings form
 
