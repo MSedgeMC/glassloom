@@ -136,6 +136,7 @@ def windows_drag(executable, folder):
     sys.path.insert(0, str(ROOT / "ports/windows"))
     from desktop import desktop
     user = ctypes.WinDLL("user32", use_last_error=True)
+    flush = ctypes.OleDLL("dwmapi").DwmFlush
     user.GetForegroundWindow.restype = wintypes.HWND
     user.WindowFromPoint.argtypes = [wintypes.POINT]
     user.WindowFromPoint.restype = wintypes.HWND
@@ -160,12 +161,21 @@ def windows_drag(executable, folder):
 
         def snap(step):
             # Read the desktop. PrintWindow can cause the repaint we are testing.
+            # Synchronize stable observations with a compositor present. A
+            # desktop copy during a resize can span two different windows.
+            # Leave the first mouse-up sample completely unsynchronized.
+            if not step.startswith("release-"):
+                flush()
             rect, pt = wintypes.RECT(), wintypes.POINT()
             assert user.GetForegroundWindow() == hwnd
             assert user.GetClientRect(hwnd, ctypes.byref(rect))
             assert user.ClientToScreen(hwnd, ctypes.byref(pt))
             assert (pt.x, pt.y, rect.bottom) == (origin.x, origin.y, 280)
-            ImageGrab.grab((pt.x, pt.y, pt.x+rect.right, pt.y+rect.bottom)).save(folder / f"{step}.png")
+            image = ImageGrab.grab((pt.x, pt.y, pt.x+rect.right, pt.y+rect.bottom))
+            image.save(folder / f"{step}.png")
+            # The blank margin left of Places stays white at every width.
+            if not step.startswith("release-") and image.crop((6, 0, 7, 50)).convert("L").getextrema()[0] < 240:
+                raise RuntimeError(f"{step}: desktop capture lost the toolbar background")
 
         replay(folder, pointer, snap, 2)
 
