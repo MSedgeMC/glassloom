@@ -1,5 +1,6 @@
-"""Exercise the Writing Desk example on a private X11 or Wayland display."""
+"""Exercise the Writing Desk and Folio examples on a private X11 or Wayland display."""
 import json
+import os
 from pathlib import Path
 import subprocess
 import sys
@@ -14,7 +15,8 @@ pid, backend, scale, out = sys.argv[1:]
 pid, scale, out = int(pid), int(scale), Path(out)
 app = example_application(pid)
 app.set_cache_mask(Atspi.Cache.NONE)
-steps = [line.split(":") for line in (Path(__file__).parents[1] / "studio.steps").read_text().splitlines()]
+study = "folio" if os.getenv("GLASS_FOLIO") == "1" else "studio"
+steps = [line.split(":") for line in (Path(__file__).parents[1] / (study + ".steps")).read_text().splitlines()]
 titles = {line[1] for line in steps}
 
 
@@ -57,11 +59,13 @@ def tree():
     for node in descendants(app):
         node.clear_cache()
         role = node.get_role_name()
-        if role not in ("push button", "button", "text", "entry", "slider", "dialog", "alert", "menu item") and not node.get_state_set().contains(Atspi.StateType.FOCUSED):
+        if role not in ("push button", "button", "toggle button", "check box", "radio button", "text", "entry", "slider", "dialog", "alert", "menu item") and not node.get_state_set().contains(Atspi.StateType.FOCUSED):
             continue
         state = node.get_state_set()
         row = dict(name=node.get_name(), role=role, focused=state.contains(Atspi.StateType.FOCUSED),
                    enabled=state.contains(Atspi.StateType.ENABLED))
+        if role in ("toggle button", "check box", "radio button"):
+            row["checked"] = state.contains(Atspi.StateType.PRESSED if role == "toggle button" else Atspi.StateType.CHECKED)
         if role in ("entry", "text") and (t := node.get_text_iface()):
             row["value"] = Atspi.Text.get_text(t, 0, -1)
             if Atspi.Text.get_n_selections(t):
@@ -100,13 +104,13 @@ with fixture_pointer(backend, scale, lambda: geometry) as pointer:
             key(action)
         time.sleep(.85 if not action or step in ("review", "destructive", "prompt", "cancel", "confirm", "escape") else .38)
         assisted = None
-        for attempt in range(15):
+        for attempt in range(50):
             active, found = windows()
             if len(found) == int(count) and found.get(active, ("",))[0] == expected:
                 break
             # On a default Sway desktop activation only raises the urgency
             # flag. An explicit user switch may then grant keyboard focus.
-            if backend == "wayland" and attempt == 4:
+            if study == "studio" and backend == "wayland" and attempt == 4:
                 requests = [wid for wid in urgent if found[wid][0] == expected]
                 if len(requests) == 1:
                     assisted = dict(previous=found[active][0], requested=expected)
@@ -122,6 +126,18 @@ with fixture_pointer(backend, scale, lambda: geometry) as pointer:
         frame = out / (step + ".png")
         for retry in range(10):
             visible_snapshot(backend, geometry, frame)
+            if expected == "Folio Reader":
+                with Image.open(frame) as image:
+                    body = image.convert("RGB").crop(tuple(int(scale*v) for v in (16, 72, 440, 132)))
+                    # The new window can be mapped before its worker reads the file.
+                    if sum(body.getchannel(0).histogram()[:120]) > 80 * scale**2:
+                        if retry:
+                            print(f"Reader settled on attempt {retry+1}", flush=True)
+                        break
+                if not retry:
+                    frame.rename(out / "reader-loading.png")
+                time.sleep(.25)
+                continue
             if expected not in ("Review drafts", "Clear reviews"):
                 break
             with Image.open(frame) as image:
@@ -129,7 +145,10 @@ with fixture_pointer(backend, scale, lambda: geometry) as pointer:
                     break
             time.sleep(.2)
         else:
-            raise RuntimeError("Unsettled alert scrim at " + step)
+            raise RuntimeError("Unsettled foreground at " + step)
         assert windows()[0] == active, step
         history.append(dict(state=step, window=active, title=title, windows=len(found), assisted=assisted, controls=tree()))
         (out / "observations.json").write_text(json.dumps(history, indent=2) + "\n")
+        if study == "folio":
+            from folio_disk import record_files
+            record_files(out, step)

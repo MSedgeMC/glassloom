@@ -6,6 +6,10 @@ out=${2:?expected an output directory}
 binary=${3:-/build/debug/examples/linux_glass}
 title='GPUI Linux Glass'
 if [[ ${GLASS_STUDIO:-0} == 1 ]]; then title="Writing Desk"; fi
+if [[ ${GLASS_FOLIO:-0} == 1 ]]; then
+    title=Folio
+    export GLASS_STUDIO=1 GLASS_FOLIO_DIR="$out/sample"
+fi
 if [[ ${GLASS_TABLE:-0} == 1 ]]; then title="Glass table"; fi
 if [[ ${GLASS_ADAPTIVE_TOOLBAR:-0} == 1 ]]; then title="Adaptive toolbar"; fi
 if [[ ${GLASS_PALETTE:-0} == 1 ]]; then title="Tint studio"; fi
@@ -99,7 +103,7 @@ for_window [title="^Library Settings$"] floating enable, border none
 for_window [title="^Glass focus fixture$"] floating enable, border none, move position 0 0
 SWAY
     if [[ ${GLASS_STUDIO:-0} == 1 ]]; then
-        echo 'for_window [title="^(Draft [0-9]+|Desk Tools|Review drafts|Clear reviews)$"] floating enable, border none' >> "$XDG_RUNTIME_DIR/sway.conf"
+        echo 'for_window [title="^(Draft [0-9]+|Desk Tools|Review drafts|Clear reviews|Folio Reader)$"] floating enable, border none' >> "$XDG_RUNTIME_DIR/sway.conf"
         # Test activation grants independently from Sway's default urgent-only policy.
         echo 'focus_follows_mouse no' >> "$XDG_RUNTIME_DIR/sway.conf"
         if [[ ${GLASS_STUDIO_URGENT:-0} != 1 ]]; then
@@ -293,6 +297,10 @@ for _ in {1..200}; do
 done
 focus_fixture
 if [[ ${GLASS_STUDIO:-0} == 1 ]]; then
+    if [[ ${GLASS_FOLIO_PORTAL:-0} == 1 && $backend == x11 && $scale == 1 ]]; then
+        "${ATSPI_PYTHON:-python3}" "$(dirname "$0")/folio_portal.py" "$out" "$wid"
+        exit
+    fi
     if [[ $backend == wayland ]]; then swaymsg seat seat0 hide_cursor 100 >/dev/null; fi
     "${ATSPI_PYTHON:-python3}" "$(dirname "$0")/studio.py" "$app_pid" "$backend" "$scale" "$out"
     exit

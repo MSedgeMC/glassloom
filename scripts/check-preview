@@ -401,3 +401,5 @@ PY
 "$python" scripts/verify-notebook-tuning.py
 "$python" scripts/verify-studio.py
 "$python" scripts/verify-notebook-reference.py
+"$python" scripts/verify-folio.py
+"$python" scripts/verify-folio-portal.py
