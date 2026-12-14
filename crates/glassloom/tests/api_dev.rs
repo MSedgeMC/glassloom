@@ -235,11 +235,13 @@ fn toolbar_commands_move_as_a_unit_while_the_host_retains_its_state() {
                 index.set(index.get() + 1);
             },
         ));
+    element(GlassToolbar::titled("title", "Places").leading_inset(px(96.)));
     element(
         GlassToolbar::adaptive("browser", div(), px(120.))
             .metrics(GlassToolbarMetrics {
                 diameter: px(32.),
                 restore_margin: px(6.),
+                live_restore_margin: px(2.),
                 ..Default::default()
             })
             .group(history)

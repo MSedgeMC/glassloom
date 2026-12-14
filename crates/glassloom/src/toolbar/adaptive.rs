@@ -183,8 +183,10 @@ pub struct GlassToolbarMetrics {
     pub overflow_gap: Pixels,
     /// Minimum distance to More when a flexible spacer leads into overflow.
     pub flexible_overflow_gap: Pixels,
-    /// Extra space required to dismiss More after a collapse. Zero disables it.
+    /// Extra room required to dismiss More after a pane or Window::resize change.
     pub restore_margin: Pixels,
+    /// Extra room during a window-manager resize, including dragging the edge.
+    pub live_restore_margin: Pixels,
 }
 
 impl Default for GlassToolbarMetrics {
@@ -197,6 +199,7 @@ impl Default for GlassToolbarMetrics {
             overflow_gap: px(8.),
             flexible_overflow_gap: px(7.),
             restore_margin: px(12.),
+            live_restore_margin: px(0.),
         }
     }
 }
@@ -310,16 +313,12 @@ impl GlassAdaptiveToolbar {
             }
         }
         let rest = (available - width).max(px(0.));
-        // With just More left, keep the title budget used by the last
-        // inline group. Otherwise shrinking the window expands the title.
-        let leading = if self.trailing && overflow_gap.is_some() && !visible.contains(&true) {
-            let leading = rest.min(self.title_width);
-            overflow_gap = Some(rest - leading);
-            leading
-        } else if flex == 0 {
-            rest
+        // While More is visible the title and surviving groups stay put.
+        // Even a fixed spacer before the hidden group yields its slack to More.
+        let leading = if flex != 0 || (self.trailing && overflow_gap.is_some()) {
+            rest.min(self.title_width)
         } else {
-            self.title_width
+            rest
         };
         let share = (rest - leading) / flex.max(1) as f32;
         let stretch = visible
@@ -331,7 +330,13 @@ impl GlassAdaptiveToolbar {
             visible,
             leading,
             extra: if self.trailing { px(0.) } else { share },
-            overflow_gap: overflow_gap.map(|gap| if stretch { gap + share } else { gap }),
+            overflow_gap: overflow_gap.map(|gap| {
+                if self.trailing || stretch {
+                    gap + share
+                } else {
+                    gap
+                }
+            }),
             collapsed_at: overflow_gap.map(|_| full),
         }
     }
@@ -435,6 +440,7 @@ impl GlassAdaptiveToolbar {
             metrics.overflow_gap,
             metrics.flexible_overflow_gap,
             metrics.restore_margin,
+            metrics.live_restore_margin,
         ] {
             assert!(gap >= px(0.) && f32::from(gap).is_finite());
         }
@@ -510,7 +516,28 @@ impl RenderOnce for GlassAdaptiveToolbar {
 #[derive(IntoElement)]
 struct Resolved(GlassAdaptiveToolbar, Pixels);
 
+#[derive(Clone, Copy, Default)]
+struct Resize {
+    widths: Option<(Pixels, Pixels)>,
+    live: bool,
+}
+
+impl Resize {
+    // Remember the source until the next width change. A hover or a focus
+    // redraw at the same size must not change which commands fit.
+    fn observe(&mut self, viewport: Pixels, bar: Pixels, requested: bool) -> bool {
+        if let Some((old_viewport, old_bar)) = self.widths
+            && bar != old_bar
+        {
+            self.live = viewport != old_viewport && !requested;
+        }
+        self.widths = Some((viewport, bar));
+        self.live
+    }
+}
+
 struct Focus {
+    resize: Resize,
     inline: HashMap<ElementId, FocusHandle>,
     more: FocusHandle,
     displaced: Vec<Vec<ElementId>>,
@@ -520,9 +547,10 @@ struct Focus {
 
 impl RenderOnce for Resolved {
     fn render(self, window: &mut Window, cx: &mut App) -> impl IntoElement {
-        let Self(bar, width) = self;
+        let Self(mut bar, width) = self;
         let inset = (width - bar.metrics.diameter).clamp(px(0.), px(32.));
         let focus = window.use_keyed_state("adaptive-toolbar-focus", cx, |_, cx| Focus {
+            resize: Resize::default(),
             more: bar
                 .overflow_focus
                 .clone()
@@ -532,6 +560,12 @@ impl RenderOnce for Resolved {
             origin: None,
             collapsed_at: None,
         });
+        let viewport = window.viewport_size().width;
+        let requested = window.viewport_width_was_requested();
+        let mut resize = focus.read(cx).resize;
+        if resize.observe(viewport, width, requested) {
+            bar.metrics.restore_margin = bar.metrics.live_restore_margin;
+        }
         let layout = bar.arrange(width - inset, focus.read(cx).collapsed_at);
         let mut tools = div().relative().flex_none().flex().items_center();
         #[cfg(target_os = "macos")]
@@ -640,6 +674,7 @@ impl RenderOnce for Resolved {
             }
         }
         focus.update(cx, |state, _| {
+            state.resize = resize;
             state.inline = inline;
             state.displaced = displaced;
             state.origin = origin;
@@ -730,7 +765,9 @@ mod tests {
             collapsed = layout.collapsed_at;
         }
         let layout = |width: f32| toolbar.arrange(px(width - 32.), None);
-        assert_eq!(layout(536.5).overflow_gap, Some(px(8.)));
+        assert_eq!(layout(529.).overflow_gap, Some(px(8.)));
+        assert_eq!(layout(536.5).overflow_gap, Some(px(15.5)));
+        assert_eq!(layout(529.).leading, layout(536.5).leading);
         assert_eq!(layout(528.5).overflow_gap, Some(px(147.5)));
         assert_eq!(layout(388.).overflow_gap, Some(px(7.)));
         assert_eq!(layout(387.5).visible, [false; 3]);
@@ -738,6 +775,20 @@ mod tests {
         assert_eq!(layout(360.).overflow_gap, Some(px(60.)));
         assert_eq!(layout(200.).leading, px(132.));
         assert_eq!(layout(200.).overflow_gap, Some(px(0.)));
+    }
+
+    #[test]
+    fn pane_reflow_and_programmed_widths_do_not_inherit_the_drag_policy() {
+        let mut resize = Resize::default();
+        let mut observe =
+            |viewport, bar, requested| resize.observe(px(viewport), px(bar), requested);
+        assert!(!observe(640., 540., false));
+        assert!(observe(620., 520., false));
+        assert!(observe(620., 520., false)); // focus redraw during drag
+        assert!(!observe(620., 540., false)); // pane only
+        assert!(observe(610., 530., false));
+        assert!(!observe(620., 540., true)); // Window::resize
+        assert!(!observe(620., 540., false)); // another paint at the same size
     }
 
     #[test]
