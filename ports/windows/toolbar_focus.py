@@ -9,7 +9,7 @@ from appearance import dark_apps
 from desktop import desktop
 from field_provider import FieldProvider
 
-keys = {**{letter: ord(letter.upper()) for letter in "lakeg"}, "tab": 0x09, "left": 0x25, "enter": 0x0d, "escape": 0x1b,
+keys = {**{letter: ord(letter.upper()) for letter in "lakeg"}, "up": 0x26, "tab": 0x09, "left": 0x25, "enter": 0x0d, "escape": 0x1b,
         "space": 0x20, "down": 0x28, "right": 0x27, **{f"f{i}": 0x6f + i for i in range(1, 10)}}
 captions = "--captions" in sys.argv[3:]
 study = next((s for s in ("search", "direction", "bidi", "captions") if f"--{s}" in sys.argv[3:]), "focus")
@@ -27,10 +27,12 @@ def controls(hwnd):
     nodes = root.FindAll(ui.TreeScope_Descendants, client.CreateTrueCondition())
     for i in range(nodes.Length):
         node = nodes.GetElement(i)
-        role = {50004: "entry", 50020: "text", 50000: "button", 50011: "menu item", 50009: "menu"}.get(node.CurrentControlType)
+        role = {50013: "radio button", 50007: "list item", 50004: "entry", 50020: "text", 50000: "button", 50011: "menu item", 50009: "menu"}.get(node.CurrentControlType)
         if role and node.CurrentName not in ("Close", "Minimize", "Maximize", "Restore", "System"):
             rows.append(dict(label=node.CurrentName, role=role, enabled=bool(node.CurrentIsEnabled),
                              focused=bool(node.CurrentHasKeyboardFocus)))
+            if role in ("radio button", "list item"):
+                rows[-1]["chosen"] = bool(node.GetCurrentPropertyValue(ui.UIA_SelectionItemIsSelectedPropertyId))
     return rows
 
 
@@ -42,8 +44,18 @@ for theme in ("light", "dark"):
             history = []
             for line in steps.read_text().splitlines():
                 step, *args = line.split(":")
-                if len(args) == 2:
+                if step.startswith("act-"):
+                    label = {"act-all": "All", "act-lake": "Lake"}[step]
+                    role = ui.UIA_RadioButtonControlTypeId if step == "act-all" else ui.UIA_ListItemControlTypeId
+                    query = client.CreateAndCondition(client.CreatePropertyCondition(ui.UIA_NamePropertyId, label),
+                                                      client.CreatePropertyCondition(ui.UIA_ControlTypePropertyId, role))
+                    node = client.ElementFromHandle(hwnd).FindFirst(ui.TreeScope_Descendants, query)
+                    node.GetCurrentPattern(ui.UIA_SelectionItemPatternId).QueryInterface(
+                        ui.IUIAutomationSelectionItemPattern).Select()
+                elif len(args) == 2:
                     click(hwnd, *map(int, args))
+                elif args and args[0].startswith("ctrl-"):
+                    key(hwnd, {"ctrl-pageup": 0x21, "ctrl-pagedown": 0x22}[args[0]], ctrl=True)
                 elif args and args[0].startswith("shift-"):
                     key(hwnd, keys[args[0].removeprefix("shift-")], shift=True)
                 elif args:

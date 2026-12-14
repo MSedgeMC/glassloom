@@ -12,14 +12,22 @@ read, pixels = CAPTIONS["read"], CAPTIONS["pixels"]
 FIELD = "Find places"
 # Selection endpoints in the synthetic ASCII query are also UTF-16 offsets.
 ARROWS = ("first", "second", "third", "fourth", "fifth", "sixth", "seventh", "eighth")
+PLACES = ("Lake", "Lagoon", "Larch", "Leeds", "Lisbon", "Lima", "London", "Lyon")
+SCOPES = {"cycle": "Water", "unfilter": "All", "cycle-back": "Water", "wrap": "All",
+          "water": "Water", "act-all": "All"}
+# Position in the scrolling list, independent of how the row was reached.
+HIGHLIGHTS = {**dict.fromkeys(("highlight", "tiny", "shrink", "top"), 0),
+              "water-end": 1, "bottom": 7, **{k: i for i, k in enumerate(ARROWS)}}
 EDITS = {
     "start": "", "letter": "l", "prefix": "la", "word": "lak", "typed": "lake",
     "partial": "lake", "selected": "lake", "middle": "lake", "compact": "lake",
     "narrow": "lake", "restored": "lake", "replace": "lag", "highlight": "lag",
     "tiny": "lag", "shrink": "lag", **dict.fromkeys(("accept", "more", "all", "dismiss", "return",
                                       "wide", "tab", "back"), "Lagoon"),
-    "clear": "", "refocus": "", "again": "l", **dict.fromkeys(ARROWS, "l"), "last": "Lyon",
-    "reset": "", "reopen": "", "water": "", "filtered": "l", "pointer": "Lake",
+    "clear": "", "refocus": "", "again": "l",
+    **dict.fromkeys(("cycle", "water-end", "unfilter", "bottom", "cycle-back", "top", "wrap"), "l"),
+    **dict.fromkeys(ARROWS, "l"), "last": "Lyon",
+    "reset": "", "reopen": "", "water": "", "filtered": "l", "pointer": "Lake", "act-all": "Lake", "act-lake": "Lake",
 }
 FOCUS = {"more": "More", "all": "Previous / Next", "dismiss": "More", "tab": "Previous", "clear": None, "reset": None}
 SELECTED = {"selected", "middle", "compact", "narrow", "restored"}
@@ -51,6 +59,15 @@ def check_controls(state, platform):
     focused = [n["label"] for n in nodes if n["focused"]]
     # The Mac field is observed through NSTextInputClient, not a synthetic AX node.
     expected = [] if target is None or (platform == "mac" and target == FIELD) else [target]
+    if platform != "mac" and (name in SCOPES or name in HIGHLIGHTS):
+        if name in SCOPES:
+            role, label = "radio button", SCOPES[name]
+        else:
+            role = "list item"
+            label = "Lagoon" if EDITS[name] == "lag" else PLACES[HIGHLIGHTS[name]]
+        expected = [label]
+        chosen = [n["label"] for n in nodes if n["role"] == role and n["chosen"]]
+        assert chosen == expected, (role, chosen, expected)
     assert focused == expected, (focused, expected)
     items = {n["label"] for n in nodes if n["role"] in ("menu item", "AXMenuItem")}
     if name == "all":
@@ -109,8 +126,8 @@ def check_pixels(frame, scale, name):
     fill = (blue-red > 120) & (blue > 180)
     fill[:round(49*scale)] = False
     rows = np.flatnonzero(fill.sum(axis=1) > 85*scale)
-    if name in ("highlight", "tiny", "shrink") or name in ARROWS:
-        expected = min(95 + 24*ARROWS.index(name), 221) if name in ARROWS else 95
+    if name in HIGHLIGHTS:
+        expected = min(95 + 24*HIGHLIGHTS[name], 221)
         assert 22*scale <= len(rows) <= 26*scale, len(rows)
         assert abs(rows.mean()/scale - expected) < 2, rows.mean()/scale
         cols = np.flatnonzero(fill.sum(axis=0) >= 10*scale)
@@ -143,7 +160,7 @@ def replay(folder, scale, platform):
     assert [r["step"] for r in states] == list(EDITS), folder
     calls = [s.strip() for s in (folder/"app.log").read_text(errors="replace").splitlines()
              if s.startswith(("action ", "submit "))]
-    assert calls == ["submit 0 Lagoon", "submit 0 Lyon", "submit 1 Lake"], (folder, calls)
+    assert calls == ["submit 0 Lagoon", "submit 0 Lyon", "submit 1 Lake", "submit 0 Lake"], (folder, calls)
     for state in states:
         name = state["step"]
         try:

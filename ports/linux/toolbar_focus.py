@@ -20,12 +20,15 @@ def controls():
     nodes = []
     for node in descendants(app):
         role = node.get_role_name()
-        if role not in ("entry", "text", "label", "static", "push button", "button", "menu item", "menu"):
+        if role not in ("entry", "text", "label", "static", "push button", "button", "menu item", "menu", "radio button", "list item"):
             continue
         states = node.get_state_set()
         nodes.append(dict(label=node.get_name(), role=role,
                           enabled=states.contains(Atspi.StateType.ENABLED),
                           focused=states.contains(Atspi.StateType.FOCUSED)))
+        if role in ("radio button", "list item"):
+            state = Atspi.StateType.CHECKED if role == "radio button" else Atspi.StateType.SELECTED
+            nodes[-1]["chosen"] = states.contains(state)
         if role in ("entry", "text") and node.get_name() == "Find places":
             text = node.get_text_iface()
             nodes[-1].update(value=Atspi.Text.get_text(text, 0, -1),
@@ -43,10 +46,20 @@ steps = f"toolbar_{study}.steps"
 with fixture_pointer(backend, float(scale), window) if study in ("direction", "search") else nullcontext() as pointer:
     for line in (Path(__file__).parents[1] / steps).read_text().splitlines():
         step, *keys = line.split(":")
-        if len(keys) == 2:
+        if step.startswith("act-"):
+            label = {"act-all": "All", "act-lake": "Lake"}[step]
+            node, = [n for n in descendants(app) if n.get_name() == label
+                     and n.get_role_name() in ("radio button", "list item")]
+            assert node.get_action_iface().do_action(0), label
+        elif len(keys) == 2:
             pointer("move", *map(int, keys))
             pointer("press")
             pointer("release")
+        elif keys and keys[0].startswith("ctrl-"):
+            key = {"ctrl-pageup": "Prior", "ctrl-pagedown": "Next"}[keys[0]]
+            command = (["wtype", "-M", "ctrl", "-k", key, "-m", "ctrl"] if backend == "wayland"
+                       else ["xdotool", "key", f"ctrl+{key}"])
+            subprocess.run(command, check=True)
         elif keys and keys[0].startswith("shift-"):
             key = keys[0].removeprefix("shift-").capitalize()
             command = (["wtype", "-M", "shift", "-k", key, "-m", "shift"] if backend == "wayland"
