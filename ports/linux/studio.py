@@ -8,7 +8,7 @@ import time
 
 from atspi_fixture import Atspi, descendants, example_application
 from gi.repository import GLib
-from PIL import Image
+from PIL import Image, ImageChops
 from pointer_fixture import fixture_pointer, visible_snapshot
 
 pid, backend, scale, out = sys.argv[1:]
@@ -138,6 +138,18 @@ with fixture_pointer(backend, scale, lambda: geometry) as pointer:
         frame = out / (step + ".png")
         for retry in range(10):
             visible_snapshot(backend, geometry, frame)
+            if study == "almanac" and step in ("help", "keyboard"):
+                # The dialog can be focused before its first paint. Wait for
+                # the calendar under its body to change, preserving a stale frame.
+                box = tuple(scale * n for n in (390, 68, 658, 230))
+                with Image.open(frame) as image, Image.open(out / "frost.png") as before:
+                    delta = ImageChops.difference(image.crop(box).convert("L"), before.crop(box).convert("L"))
+                    if sum(delta.histogram()[13:]) > 2000 * scale**2:
+                        break
+                if not retry:
+                    frame.rename(out / (step + "-opening.png"))
+                time.sleep(.2)
+                continue
             if study == "daybreak" and step in ("coast", "retry", "replaced", "pulled"):
                 # A worker can publish its result between AT-SPI and the compositor.
                 # Retain the first still when a request hasn't finished yet.
