@@ -1,4 +1,4 @@
-name: Writing Desk and Folio runtime
+name: Desktop example replays
 on:
   workflow_dispatch:
   push:
@@ -11,6 +11,14 @@ on:
       - 'scripts/verify-folio.py'
       - 'ports/studio.steps'
       - 'ports/folio.steps'
+      - 'ports/daybreak.steps'
+      - 'crates/glassloom/examples/daybreak*'
+      - 'crates/glassloom/examples/daybreak/**'
+      - 'crates/glassloom/src/animation.rs'
+      - 'crates/glassloom/src/bitmap.rs'
+      - 'crates/glassloom/src/refresh.rs'
+      - 'crates/glassloom/src/gradient.rs'
+      - 'crates/glassloom/src/gradient/**'
       - 'crates/glassloom/examples/folio*'
       - 'crates/glassloom/examples/folio/**'
       - 'crates/glassloom/src/launch.rs'
@@ -53,7 +61,7 @@ jobs:
         run: |
           ./scripts/prepare
           cargo build --locked -p glassloom-probe
-          cargo test --locked -p glassloom --test api_dev file_operations
+          cargo test --locked -p glassloom --test api_dev
       - name: Play shared pointer and keyboard steps
         run: |
           set -eo pipefail
@@ -67,6 +75,17 @@ jobs:
           cp target/studio/host.txt target/folio/
           export GLASS_FOLIO_DIR="$PWD/target/folio/sample"
           target/debug/glassloom-probe --capture-folio "$PWD/target/folio" | tee target/folio/window.log
+      - name: Record Daybreak playback and pull gestures
+        run: |
+          set -eo pipefail
+          mkdir -p target/daybreak
+          cp target/studio/host.txt target/daybreak/
+          target/debug/glassloom-probe --capture-daybreak "$PWD/target/daybreak" | tee target/daybreak/window.log
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        if: always()
+        with:
+          name: mac-daybreak-${{ github.run_attempt }}
+          path: target/daybreak/
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
         if: always()
         with:
@@ -103,6 +122,7 @@ jobs:
             /ports/windows/
             /ports/studio.steps
             /ports/folio.steps
+            /ports/daybreak.steps
             /scripts/
             /src/
       - uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9
@@ -116,8 +136,8 @@ jobs:
         shell: bash
         run: |
           ./scripts/prepare
-          cargo build --locked -p glassloom --features windows-glass --example studio --example folio
-          cargo test --locked -p glassloom --features windows-glass --test api_dev file_operations
+          cargo build --locked -p glassloom --features windows-glass --example studio --example folio --example daybreak
+          cargo test --locked -p glassloom --features windows-glass --test api_dev
       - name: Play shared pointer and keyboard steps
         shell: pwsh
         run: |
@@ -131,6 +151,17 @@ jobs:
           New-Item -ItemType Directory -Force target/folio | Out-Null
           Copy-Item target/studio/host.json target/folio/
           python scripts/record-studio-windows.py target/debug/examples/folio.exe target/folio --folio
+      - name: Record Daybreak playback and pull gestures
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Force target/daybreak | Out-Null
+          Copy-Item target/studio/host.json target/daybreak/
+          python scripts/record-studio-windows.py target/debug/examples/daybreak.exe target/daybreak --daybreak
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        if: always()
+        with:
+          name: windows-daybreak-${{ github.run_attempt }}
+          path: target/daybreak/
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
         if: always()
         with:

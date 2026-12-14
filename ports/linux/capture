@@ -6,6 +6,10 @@ out=${2:?expected an output directory}
 binary=${3:-/build/debug/examples/linux_glass}
 title='GPUI Linux Glass'
 if [[ ${GLASS_STUDIO:-0} == 1 ]]; then title="Writing Desk"; fi
+if [[ ${GLASS_DAYBREAK:-0} == 1 ]]; then
+    title=Daybreak
+    export GLASS_STUDIO=1
+fi
 if [[ ${GLASS_FOLIO:-0} == 1 ]]; then
     title=Folio
     export GLASS_STUDIO=1 GLASS_FOLIO_DIR="$out/sample"

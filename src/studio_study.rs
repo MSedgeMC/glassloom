@@ -1,5 +1,7 @@
 //! Target only the front window. Capture actual title, window ID and count
 //! after the event loop settles, independently of the expected destination.
+#[path = "../crates/glassloom/examples/daybreak/scene.rs"]
+mod daybreak;
 #[path = "../crates/glassloom/examples/folio/scene.rs"]
 mod folio;
 #[path = "../crates/glassloom/examples/studio/scene.rs"]
@@ -28,10 +30,20 @@ fn record_files(dir: &std::path::Path, step: &str) {
     }
 }
 
-pub fn run(dir: PathBuf, files: bool) {
+pub enum Study {
+    Studio,
+    Folio,
+    Daybreak,
+}
+
+pub fn run(dir: PathBuf, study: Study) {
+    let files = matches!(study, Study::Folio);
     Application::new().run(move |cx: &mut App| {
         let configure = |w: &gpui::Window| crate::mac::set_capture_appearance(w, false);
-        let steps = if files {
+        let steps = if matches!(study, Study::Daybreak) {
+            daybreak::install(cx, configure);
+            include_str!("../ports/daybreak.steps")
+        } else if files {
             assert_eq!(
                 std::env::var_os("GLASS_FOLIO_DIR").unwrap(),
                 dir.join("sample").into_os_string()
@@ -49,9 +61,20 @@ pub fn run(dir: PathBuf, files: bool) {
                 let input = line.rsplit(':').next().unwrap();
                 if !input.is_empty() {
                     let handle = cx.update(|cx| cx.active_window().unwrap()).unwrap();
-                    if let Some((x, y)) = input.split_once(',') {
+                    if let Some(ms) = input.strip_prefix("wait,") {
+                        cx.background_executor()
+                            .timer(Duration::from_millis(ms.parse().unwrap()))
+                            .await;
+                    } else if let Some((x, y)) = input.split_once(',') {
+                        let (phases, x): (&[u8], _) = match x {
+                            "down" => (&[0], y),
+                            "move" => (&[1], y),
+                            "up" => (&[2], y),
+                            _ => (&[0, 2], input),
+                        };
+                        let (x, y) = x.split_once(',').unwrap();
                         let at = gpui::point(px(x.parse().unwrap()), px(y.parse().unwrap()));
-                        for phase in [0, 2] {
+                        for &phase in phases {
                             handle
                                 .update(cx, |_, w, _| crate::mac::strength_pointer(w, phase, at))
                                 .unwrap();

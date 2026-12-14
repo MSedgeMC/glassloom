@@ -1,4 +1,4 @@
-"""Exercise the Writing Desk and Folio examples on a private X11 or Wayland display."""
+"""Exercise the Writing Desk, Folio and Daybreak examples on a private X11 or Wayland display."""
 import json
 import os
 from pathlib import Path
@@ -16,6 +16,8 @@ pid, scale, out = int(pid), int(scale), Path(out)
 app = example_application(pid)
 app.set_cache_mask(Atspi.Cache.NONE)
 study = "folio" if os.getenv("GLASS_FOLIO") == "1" else "studio"
+if os.getenv("GLASS_DAYBREAK") == "1":
+    study = "daybreak"
 steps = [line.split(":") for line in (Path(__file__).parents[1] / (study + ".steps")).read_text().splitlines()]
 titles = {line[1] for line in steps}
 
@@ -96,7 +98,14 @@ history = []
 geometry = None
 with fixture_pointer(backend, scale, lambda: geometry) as pointer:
     for step, expected, count, action in steps:
-        if "," in action:
+        if action.startswith("wait,"):
+            time.sleep(int(action.split(",")[1]) / 1000)
+        elif action.count(",") == 2:
+            kind, x, y = action.split(",")
+            pointer("move", int(x), int(y))
+            if kind != "move":
+                pointer({"down": "press", "up": "release"}[kind])
+        elif "," in action:
             pointer("move", *map(int, action.split(",")))
             pointer("press")
             pointer("release")
