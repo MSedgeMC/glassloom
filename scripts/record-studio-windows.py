@@ -1,5 +1,6 @@
-"""Route real keys and pointer clicks to the front window of the Writing Desk."""
+"""Route real keys and pointer clicks to the front window of the Writing Desk or Folio."""
 from pathlib import Path
+import os
 import sys
 
 ports = Path(__file__).resolve().parents[1] / "ports"
@@ -7,8 +8,12 @@ sys.path.insert(0, str(ports / "windows"))
 from desktop import desktop
 
 special = {"home": 0x24, "end": 0x23, "enter": 0x0D, "escape": 0x1B}
-with desktop(Path(sys.argv[1]), Path(sys.argv[2])) as (capture, key, click, _, _):
-    for line in (ports / "studio.steps").read_text().splitlines():
+study = "folio" if "--folio" in sys.argv[3:] else "studio"
+out = Path(sys.argv[2]).resolve()
+if study == "folio":
+    os.environ["GLASS_FOLIO_DIR"] = str(out / "sample")
+with desktop(Path(sys.argv[1]), out) as (capture, key, click, _, _):
+    for line in (ports / f"{study}.steps").read_text().splitlines():
         step, title, count, action = line.split(":")
         if "," in action:
             click(window, *map(int, action.split(",")))
@@ -23,3 +28,9 @@ with desktop(Path(sys.argv[1]), Path(sys.argv[2])) as (capture, key, click, _, _
         else:
             witness = [((8, 64), (242, 244, 245))]
         window = capture(step, title, int(count), witness_pixels=witness)
+        if study == "folio":
+            with (out / "disk.tsv").open("a", encoding="utf-8") as log:
+                for folder in ("Inbox", "Shelf", "Archive"):
+                    for path in (out / "sample" / folder).iterdir():
+                        assert path.is_file() and not path.is_symlink()
+                        print(step, folder + "/" + path.name, path.read_bytes().hex(), sep="\t", file=log)

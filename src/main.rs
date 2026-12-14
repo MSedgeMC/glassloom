@@ -310,9 +310,9 @@ fn main() {
     let args: Vec<String> = std::env::args().skip(1).collect();
     #[cfg(target_os = "macos")]
     if let [flag, output] = args.as_slice()
-        && flag == "--capture-studio"
+        && matches!(flag.as_str(), "--capture-studio" | "--capture-folio")
     {
-        studio_study::run(output.into());
+        studio_study::run(output.into(), flag == "--capture-folio");
         return;
     }
     #[cfg(target_os = "macos")]

@@ -1,16 +1,50 @@
 //! Target only the front window. Capture actual title, window ID and count
 //! after the event loop settles, independently of the expected destination.
+#[path = "../crates/glassloom/examples/folio/scene.rs"]
+mod folio;
 #[path = "../crates/glassloom/examples/studio/scene.rs"]
 mod scene;
 use gpui::{App, Application, Keystroke, prelude::*, px};
 use std::{io::Write, path::PathBuf, time::Duration};
 
-pub fn run(dir: PathBuf) {
+fn record_files(dir: &std::path::Path, step: &str) {
+    let mut file = std::fs::OpenOptions::new()
+        .append(true)
+        .create(true)
+        .open(dir.join("disk.tsv"))
+        .unwrap();
+    for folder in ["Inbox", "Shelf", "Archive"] {
+        for entry in std::fs::read_dir(dir.join("sample").join(folder)).unwrap() {
+            let entry = entry.unwrap();
+            assert!(entry.file_type().unwrap().is_file());
+            let name = entry.file_name().into_string().unwrap();
+            let bytes = std::fs::read(entry.path()).unwrap();
+            write!(file, "{step}\t{folder}/{name}\t").unwrap();
+            for byte in bytes {
+                write!(file, "{byte:02x}").unwrap();
+            }
+            writeln!(file).unwrap();
+        }
+    }
+}
+
+pub fn run(dir: PathBuf, files: bool) {
     Application::new().run(move |cx: &mut App| {
-        scene::install(cx, |w| crate::mac::set_capture_appearance(w, false));
+        let configure = |w: &gpui::Window| crate::mac::set_capture_appearance(w, false);
+        let steps = if files {
+            assert_eq!(
+                std::env::var_os("GLASS_FOLIO_DIR").unwrap(),
+                dir.join("sample").into_os_string()
+            );
+            folio::install(cx, configure);
+            include_str!("../ports/folio.steps")
+        } else {
+            scene::install(cx, configure);
+            include_str!("../ports/studio.steps")
+        };
         cx.spawn(async move |cx| {
             let mut log = std::fs::File::create(dir.join("windows.tsv")).unwrap();
-            for line in include_str!("../ports/studio.steps").lines() {
+            for line in steps.lines() {
                 let step = line.split(':').next().unwrap();
                 let input = line.rsplit(':').next().unwrap();
                 if !input.is_empty() {
@@ -56,6 +90,9 @@ pub fn run(dir: PathBuf) {
                 .unwrap();
                 println!("{step} {title} {count}");
                 assert!(capture.await.unwrap());
+                if files {
+                    record_files(&dir, step);
+                }
             }
             cx.update(|cx| cx.quit()).unwrap();
         })
