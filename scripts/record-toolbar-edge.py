@@ -22,13 +22,15 @@ def replay(folder, pointer, capture, offset):
 
     def sample(step, width):
         elapsed = round(1000 * (time.monotonic() - start))
-        capture(step)
+        retries = capture(step)
         lines = (folder / "app.log").read_text(errors="replace").splitlines()
         frames = [line for line in lines if line.startswith("edge ")]
         with (folder / f"{step}.png").open("rb") as image:
             actual, = struct.unpack(">I", image.read(20)[16:20])
         record = dict(step=step, requested=width, actual=actual, ms=elapsed, paints=len(frames),
                       observed=frames[-1] if frames else "")
+        if retries:
+            record["desktop_retries"] = retries
         print(record, flush=True)
         records.append(record)
         (folder / "trace.json").write_text(json.dumps(records, indent=2) + "\n")
@@ -161,21 +163,32 @@ def windows_drag(executable, folder):
 
         def snap(step):
             # Read the desktop. PrintWindow can cause the repaint we are testing.
-            # Synchronize stable observations with a compositor present. A
-            # desktop copy during a resize can span two different windows.
-            # Leave the first mouse-up sample completely unsynchronized.
-            if not step.startswith("release-"):
-                flush()
-            rect, pt = wintypes.RECT(), wintypes.POINT()
-            assert user.GetForegroundWindow() == hwnd
-            assert user.GetClientRect(hwnd, ctypes.byref(rect))
-            assert user.ClientToScreen(hwnd, ctypes.byref(pt))
-            assert (pt.x, pt.y, rect.bottom) == (origin.x, origin.y, 280)
-            image = ImageGrab.grab((pt.x, pt.y, pt.x+rect.right, pt.y+rect.bottom))
-            image.save(folder / f"{step}.png")
-            # The blank margin left of Places stays white at every width.
-            if not step.startswith("release-") and image.crop((6, 0, 7, 50)).convert("L").getextrema()[0] < 240:
-                raise RuntimeError(f"{step}: desktop capture lost the toolbar background")
+            # Include composited windows. The server's desktop copy can
+            # otherwise contain a band from the console behind the client.
+            early = step.startswith("release-")
+            started = time.monotonic()
+            retries = []
+            while True:
+                if not early:
+                    flush()
+                rect, pt = wintypes.RECT(), wintypes.POINT()
+                assert user.GetForegroundWindow() == hwnd
+                assert user.GetClientRect(hwnd, ctypes.byref(rect))
+                assert user.ClientToScreen(hwnd, ctypes.byref(pt))
+                assert (pt.x, pt.y, rect.bottom) == (origin.x, origin.y, 280)
+                bounds = (pt.x, pt.y, pt.x+rect.right, pt.y+rect.bottom)
+                image = ImageGrab.grab(bounds, include_layered_windows=True)
+                # Only retry a contaminated blank margin. Never inspect the
+                # commands to choose a frame or retry the mouse-up sample.
+                margin = image.crop((6, 0, 7, 50)).convert("L").getextrema()[0]
+                if early or margin >= 240:
+                    image.save(folder / f"{step}.png")
+                    return retries
+                ms = round(1000 * (time.monotonic() - started))
+                retries.append(dict(ms=ms, margin=margin))
+                if ms >= 1000:
+                    raise RuntimeError(f"{step}: missing toolbar background {retries}")
+                time.sleep(.05)
 
         replay(folder, pointer, snap, 2)
 
