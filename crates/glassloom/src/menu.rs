@@ -3,7 +3,7 @@ mod aim;
 mod model;
 mod panel;
 mod surface;
-use crate::{GlassLayoutDirection, button::PressAction};
+use crate::{GlassCommandMenu, GlassLayoutDirection, button::PressAction};
 #[cfg(gpui_accesskit)]
 use gpui::Anchor;
 #[cfg(not(gpui_accesskit))]
@@ -48,6 +48,8 @@ struct State {
     menu_ids: Vec<MenuIds>,
     trigger_y: gpui::Pixels,
     first_enabled: Option<usize>,
+    app_menu: Option<GlassCommandMenu>,
+    snapshot: Option<GlassMenuItems>,
     return_focus: Option<FocusHandle>,
 }
 
@@ -81,6 +83,8 @@ impl State {
             menu_ids: vec![MenuIds::new()],
             trigger_y: px(0.),
             first_enabled: None,
+            app_menu: None,
+            snapshot: None,
         }
     }
 
@@ -136,6 +140,9 @@ impl State {
     }
 
     fn set(&mut self, tracking: Tracking, cx: &mut Context<Self>) {
+        if !tracking.open {
+            self.snapshot = None;
+        }
         if !tracking.open && self.capture.take().is_some() {
             self.return_focus = None;
         }
@@ -200,7 +207,14 @@ fn activate(state: &Entity<State>, action: &PressAction, w: &mut Window, cx: &mu
 
 fn open(state: &Entity<State>, pressed: bool, w: &mut Window, cx: &mut App) {
     state.update(cx, |s, cx| {
-        if !crate::button::keyboard_navigation(cx) && !s.focus.is_focused(w) && s.capture.is_none()
+        // Capture availability on the original dispatch path. While the menu
+        // owns focus its path no longer contains the field or pane.
+        if !s.tracking.open {
+            s.snapshot = s.app_menu.as_ref().map(|menu| menu.items(w, cx));
+        }
+        if (s.app_menu.is_some() || !crate::button::keyboard_navigation(cx))
+            && !s.focus.is_focused(w)
+            && s.capture.is_none()
         {
             let handle = cx.focus_handle();
             let blur = cx.on_blur(&handle, w, |s, _, cx| s.set(Tracking::default(), cx));
@@ -266,6 +280,7 @@ pub struct GlassMenu {
     id: ElementId,
     label: SharedString,
     commands: GlassMenuItems,
+    app_menu: Option<GlassCommandMenu>,
     direction: GlassLayoutDirection,
     focus: Option<FocusHandle>,
     disabled: bool,
@@ -283,6 +298,7 @@ impl GlassMenu {
             id: id.into(),
             label: label.into(),
             commands: GlassMenuItems::default(),
+            app_menu: None,
             direction: GlassLayoutDirection::default(),
             focus: None,
             disabled: false,
@@ -298,6 +314,11 @@ impl GlassMenu {
     /// together. A child can still open on the other side near a window edge.
     pub fn layout_direction(mut self, direction: GlassLayoutDirection) -> Self {
         self.direction = direction;
+        self
+    }
+
+    pub(crate) fn command_menu(mut self, menu: GlassCommandMenu) -> Self {
+        self.app_menu = Some(menu);
         self
     }
 
@@ -499,8 +520,19 @@ impl RenderOnce for GlassMenu {
                 None,
             ),
         };
-        let disabled = self.disabled || self.commands.items.is_empty();
-        let items = self.commands.items;
+        let mut commands = self.commands;
+        if let Some(menu) = self.app_menu {
+            let snapshot = state.read(cx).snapshot.clone();
+            commands = snapshot.unwrap_or_else(|| menu.items(window, cx));
+            state.update(cx, |s, _| s.app_menu = Some(menu));
+        } else if state.read(cx).app_menu.is_some() {
+            state.update(cx, |s, _| {
+                s.app_menu = None;
+                s.snapshot = None;
+            });
+        }
+        let disabled = self.disabled || commands.items.is_empty();
+        let items = commands.items;
         let diameter = self.toolbar.as_ref().map(|trigger| {
             let first = items.iter().position(model::Item::enabled);
             if state.read(cx).first_enabled != first {

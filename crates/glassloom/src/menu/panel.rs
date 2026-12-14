@@ -28,6 +28,12 @@ fn submenu_description(expanded: bool) -> &'static str {
 const OVERLAP: f32 = 5.;
 const MARGIN: f32 = 4.;
 
+fn hint_width(window: &Window, item: &Item) -> Pixels {
+    item.hint
+        .as_ref()
+        .map_or(px(0.), |s| measure(window, s) + px(20.))
+}
+
 fn intrinsic_width(window: &Window, items: &[Item]) -> Pixels {
     // AppKit reserves an arrow column even when the widest row is a leaf.
     let padding = if items.iter().any(|item| item.children().is_some()) {
@@ -37,7 +43,7 @@ fn intrinsic_width(window: &Window, items: &[Item]) -> Pixels {
     };
     items
         .iter()
-        .map(|item| measure(window, &item.label) + padding)
+        .map(|item| measure(window, &item.label) + padding + hint_width(window, item))
         .max()
         .unwrap_or_default()
 }
@@ -308,7 +314,18 @@ impl Panels {
                 } else {
                     disabled
                 };
-                let trailing = if branch { px(24.) } else { px(8.) };
+                let hint_width = hint_width(window, item);
+                let hint = item
+                    .hint
+                    .clone()
+                    .filter(|_| panel_width >= hint_width + px(60.));
+                let trailing = if branch {
+                    px(24.)
+                } else if hint.is_some() {
+                    hint_width + px(8.)
+                } else {
+                    px(8.)
+                };
                 let (start, end) = self.direction.edges(px(11.), trailing);
                 let caption = crate::label::fit_line(
                     window,
@@ -405,6 +422,22 @@ impl Panels {
                             .top_0()
                             .w(px(9.))
                             .h_full(),
+                        )
+                    })
+                    .when_some(hint, |el, hint| {
+                        el.child(
+                            div()
+                                .absolute()
+                                .top_0()
+                                .map(|d| {
+                                    if rtl {
+                                        d.left(px(10.))
+                                    } else {
+                                        d.right(px(10.))
+                                    }
+                                })
+                                .whitespace_nowrap()
+                                .child(hint),
                         )
                     })
                     .child(div().overflow_hidden().whitespace_nowrap().child(caption))

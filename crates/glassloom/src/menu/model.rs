@@ -16,6 +16,7 @@ pub(super) enum Command {
 #[derive(Clone)]
 pub(super) struct Item {
     pub label: SharedString,
+    pub hint: Option<SharedString>,
     pub command: Command,
     pub divider: bool,
 }
@@ -45,9 +46,17 @@ impl GlassMenuItems {
     fn push(mut self, label: SharedString, command: Command) -> Self {
         self.items.push(Item {
             label,
+            hint: None,
             command,
             divider: std::mem::take(&mut self.divider),
         });
+        self
+    }
+
+    pub(crate) fn hint(mut self, hint: Option<SharedString>) -> Self {
+        if let Some(item) = self.items.last_mut() {
+            item.hint = hint;
+        }
         self
     }
 
