@@ -1,8 +1,7 @@
 ---
 import WindowStudy from "./WindowStudy.astro";
 import mac from "../../../evidence/interaction/quill/mac/results.json";
-const native = import.meta.glob<string>("../../../evidence/interaction/quill/mac/**/{start,title,lineend,newline,typex,typexy,two,cut}.png",
-  { eager: true, query: "?url", import: "default" });
+import EditorComparison from "./EditorComparison.astro";
 const captures = import.meta.glob<string>("../../../evidence/interaction/quill/{mac,windows,linux/{wayland,x11}/1}/{title,bold,mixed,uniform,undoformat,redoformat,italic,underline,center,right,lineend,newline,typexy,undotype,cut,paste,third,wrapped,replace,unreplace,begin,wheel,press,drag,grapheme,removeemoji,wrapend,wrapnext,replacebox,backfield,square,capsule,clear,frost}.png",
   { eager: true, query: "?url", import: "default" });
 const original = import.meta.glob<string>("../../../evidence/interaction/quill/before/{bold,italic}.png",
@@ -28,28 +27,12 @@ const pairs = [
   ["Glass", "clear", "frost", "Clear", "Frosted", "One strength setting changes the note and both search fields. Follow the gradient through each surface while the selected text stays in place."],
 ] as const;
 const dimensions = () => [640, 488];
-const samples = [["start", "Open note"], ["title", "Select title"], ["lineend", "End of line"], ["newline", "Return"], ["typex", "Type x"], ["typexy", "Type y"], ["two", "Select two lines"], ["cut", "Delete selection"]] as const;
 ---
 <WindowStudy id="quill" title="Editing in Quill" initial="title" {pairs} {captures} {dimensions}>
   <p slot="intro">Follow a field note from its first edit through a search and replacement. Pick an action to compare the same selection, keyboard command or glass setting across desktops.</p>
-  <details class="native-study">
-    <summary>Compare eight editing states with SwiftUI on Mac</summary>
+  <EditorComparison study="quill" states={mac.swiftui}>
     <p>Both editors show the same note in a 592 × 216 pt area. On this Mac, Glassloom’s title highlight starts 7 pt farther right and 8 pt lower than SwiftUI’s. Its rows are 3 pt taller. Reduce Transparency and Reduce Motion were on. The ranges below count UTF-16 units from the start of the note.</p>
-    {samples.map(([step, label]) => <div class="native-step">
-      {["SwiftUI", "Glassloom"].map((renderer, side) => {
-        const key = (side ? "" : "swiftui/") + step;
-        const src = native["../../../evidence/interaction/quill/mac/" + key + ".png"];
-        if (!src) throw new Error("Missing note " + key);
-        return <div>
-          <strong>{renderer} · {label}</strong>
-          <svg viewBox={side ? "24 140 592 216" : "0 0 592 216"} overflow="hidden" role="img" aria-label={renderer + " · " + label}>
-            <image href={src} width={side ? 640 : 592} height={side ? 520 : 216} />
-          </svg>
-        </div>;
-      })}
-      <small>Selection {mac.swiftui[step].selectionUTF16.join("–")} · {mac.swiftui[step].paragraphs} paragraphs</small>
-    </div>)}
-  </details>
+  </EditorComparison>
   <details class="font-study">
     <summary>See the Linux font fix</summary>
     <p>Both toolbars show the requested style. In the first recording GPUI drew the regular fallback face each time. Quill now resolves the installed family first. Compare the letters under the same controls at 1× on X11.</p>
@@ -73,7 +56,7 @@ const samples = [["start", "Open note"], ["title", "Select title"], ["lineend", 
   </Fragment>
 </WindowStudy>
 <style>
-  .font-study, .native-study { margin-block-end: var(--air-space-16); }
+  .font-study { margin-block-end: var(--air-space-16); }
   .native-step {
     display: grid;
     grid-template-columns: repeat(auto-fit, minmax(min(100%, 21rem), 1fr));
@@ -83,6 +66,5 @@ const samples = [["start", "Open note"], ["title", "Select title"], ["lineend", 
   }
   .native-step svg { display: block; width: 100%; margin-block-start: var(--air-space-8); }
   .font-study svg { max-width: 23rem; }
-  .native-step small { grid-column: 1 / -1; font-size: inherit; }
-  .font-study summary, .native-study summary { cursor: pointer; font-weight: 600; }
+  .font-study summary { cursor: pointer; font-weight: 600; }
 </style>

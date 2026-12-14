@@ -775,15 +775,8 @@ async function checkWindowActions(page, id, pairs) {
   }
 }
 
-async function checkQuill(page) {
-  await checkWindowActions(page, "#quill", [
-    ["title", "bold"], ["mixed", "uniform"], ["undoformat", "redoformat"], ["uniform", "italic"],
-    ["italic", "underline"], ["center", "right"], ["lineend", "newline"], ["typexy", "undotype"],
-    ["cut", "paste"], ["third", "wrapped"], ["replace", "unreplace"], ["begin", "wheel"],
-    ["press", "drag"], ["grapheme", "removeemoji"], ["wrapend", "wrapnext"], ["replacebox", "backfield"],
-    ["square", "capsule"], ["clear", "frost"],
-  ]);
-  const reference = page.locator("#quill .native-study");
+async function checkEditorReference(page, id, frame) {
+  const reference = page.locator(id + " .native-study");
   await reference.locator("summary").click();
   const crops = await reference.locator("svg:visible image").evaluateAll(nodes =>
     Promise.all(nodes.map(async node => {
@@ -793,8 +786,43 @@ async function checkQuill(page) {
       return [img.naturalWidth, img.naturalHeight, node.ownerSVGElement.getAttribute("viewBox")];
     })));
   assert.deepEqual(crops, Array.from({ length: 16 }, (_, i) =>
-    i % 2 ? [640, 520, "24 140 592 216"] : [592, 216, "0 0 592 216"]));
+    i % 2 ? frame : [592, 216, "0 0 592 216"]));
   await reference.locator("summary").click();
+}
+
+async function checkAtlas(page) {
+  await checkWindowActions(page, "#atlas", [
+    ["route", "weather"], ["tides", "wrap"], ["hide", "restore"], ["return", "order"],
+    ["order", "narrow"], ["narrow", "cover"], ["cover", "mirror"], ["mirror", "mini"],
+    ["mini", "inline"], ["wide", "beside"], ["clear", "frost"], ["frost", "next"],
+    ["compactweather", "compactwrap"], ["padded", "desktop"], ["room", "fit"], ["undo", "undoagain"],
+  ]);
+  await checkEditorReference(page, "#atlas", [704, 544, "56 152 592 216"]);
+  const report = await (await page.request.get("/source/atlas-linux.txt")).json();
+  for (const display of ["wayland", "x11"]) {
+    for (const scale of [1, 2]) {
+      const run = report[display + "/" + scale];
+      assert.equal(run.focus.inline, "Next stop");
+      assert.equal(run.focus.restore, "Tides");
+      assert.deepEqual(run.selectionUTF16.compactwrap, [0, 13]);
+      assert.deepEqual(run.selectionUTF16.fit, run.selectionUTF16.tail);
+      assert.equal(run.charts.narrow.placement, "below");
+      assert.equal(run.charts.cover.placement, "trailing overlay");
+      assert.equal(run.charts.mini.placement, "bottom overlay");
+      assert(run.changedAreaPt2.barGlass > 700 && run.changedAreaPt2.detailGlass > 700);
+    }
+  }
+}
+
+async function checkQuill(page) {
+  await checkWindowActions(page, "#quill", [
+    ["title", "bold"], ["mixed", "uniform"], ["undoformat", "redoformat"], ["uniform", "italic"],
+    ["italic", "underline"], ["center", "right"], ["lineend", "newline"], ["typexy", "undotype"],
+    ["cut", "paste"], ["third", "wrapped"], ["replace", "unreplace"], ["begin", "wheel"],
+    ["press", "drag"], ["grapheme", "removeemoji"], ["wrapend", "wrapnext"], ["replacebox", "backfield"],
+    ["square", "capsule"], ["clear", "frost"],
+  ]);
+  await checkEditorReference(page, "#quill", [640, 520, "24 140 592 216"]);
   const fonts = page.locator("#quill .font-study");
   await fonts.locator("summary").click();
   const sources = await fonts.locator("svg:visible image").evaluateAll(nodes =>
@@ -1589,6 +1617,7 @@ async function checkCaptures(page) {
       assert.equal(report.viewport_height - report.states.projects.windows.highlight_bottom, 10);
     }
     if (appearance === "light") {
+      await checkAtlas(page);
       await checkQuill(page);
       await checkAlmanac(page);
       await checkDaybreak(page);
