@@ -8,6 +8,7 @@ on:
       - 'src/studio_study.rs'
       - 'scripts/record-studio-windows.py'
       - 'scripts/verify-studio.py'
+      - 'scripts/verify-folio.py'
       - 'ports/studio.steps'
       - 'ports/folio.steps'
       - 'crates/glassloom/examples/folio*'
@@ -52,6 +53,7 @@ jobs:
         run: |
           ./scripts/prepare
           cargo build --locked -p glassloom-probe
+          cargo test --locked -p glassloom --test api_dev file_operations
       - name: Play shared pointer and keyboard steps
         run: |
           set -eo pipefail
@@ -80,6 +82,7 @@ jobs:
           python3 -m venv "$RUNNER_TEMP/check"
           "$RUNNER_TEMP/check/bin/pip" install pillow numpy
           "$RUNNER_TEMP/check/bin/python" scripts/verify-studio.py --desktop target/studio
+          "$RUNNER_TEMP/check/bin/python" scripts/verify-folio.py --desktop target/folio
   windows:
     runs-on: windows-2022
     timeout-minutes: 30
@@ -114,6 +117,7 @@ jobs:
         run: |
           ./scripts/prepare
           cargo build --locked -p glassloom --features windows-glass --example studio --example folio
+          cargo test --locked -p glassloom --features windows-glass --test api_dev file_operations
       - name: Play shared pointer and keyboard steps
         shell: pwsh
         run: |
@@ -138,4 +142,7 @@ jobs:
           name: windows-studio-${{ github.run_attempt }}
           path: target/studio/
       - name: Check foreground windows, document history and alert outcomes
-        run: python scripts/verify-studio.py --desktop target/studio
+        shell: bash
+        run: |
+          python scripts/verify-studio.py --desktop target/studio
+          python scripts/verify-folio.py --desktop target/folio
