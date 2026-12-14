@@ -1,0 +1,424 @@
+//! In-window presentations anchored to the current, clipped trigger geometry.
+use crate::{
+    GlassLayoutDirection, GlassSurface,
+    focus::{ReturnFocus, focus, snapshot},
+};
+use gpui::{
+    AnyElement, App, AvailableSpace, Bounds, ElementId, FocusHandle, KeyDownEvent, MouseButton,
+    PathBuilder, Pixels, Point, SharedString, Size, Window, canvas, div, point, prelude::*, px,
+    rgb, size,
+};
+use std::{
+    cell::{Cell, RefCell},
+    rc::Rc,
+};
+
+/// Preferred side of the opener. Leading and trailing follow layout direction.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub enum GlassPopoverEdge {
+    Top,
+    #[default]
+    Bottom,
+    Leading,
+    Trailing,
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum GlassPopoverDismissal {
+    /// The application called [GlassPopover::dismiss].
+    Action,
+    Escape,
+    Outside,
+    /// The anchor was removed or scrolled completely out of view.
+    AnchorHidden,
+}
+
+struct Session {
+    restore: ReturnFocus,
+    scope: FocusHandle,
+}
+
+type Dismiss = Rc<dyn Fn(GlassPopoverDismissal, &mut Window, &mut App)>;
+
+/// Retain one popover per opener. Put [Self::anchor] around the opener and
+/// [Self::overlay] last in the same window's relative, full-size container.
+/// Keeping the layer outside the anchor's clipping ancestors lets its children
+/// use their own menus, scroll views and other deferred elements.
+#[derive(Clone)]
+pub struct GlassPopover {
+    session: Rc<RefCell<Option<Session>>>,
+    anchor: Rc<Cell<Option<Bounds<Pixels>>>>,
+    extent: Size<Pixels>,
+    edge: GlassPopoverEdge,
+    direction: GlassLayoutDirection,
+    strength: f32,
+    opaque: bool,
+    label: SharedString,
+    dismissed: Option<Dismiss>,
+}
+
+impl GlassPopover {
+    pub fn new(extent: Size<Pixels>) -> Self {
+        Self {
+            session: Default::default(),
+            anchor: Default::default(),
+            extent: extent.map(|v| {
+                if f32::from(v).is_finite() {
+                    v.max(px(1.))
+                } else {
+                    px(1.)
+                }
+            }),
+            edge: Default::default(),
+            direction: Default::default(),
+            strength: 0.5,
+            opaque: false,
+            label: "Popover".into(),
+            dismissed: None,
+        }
+    }
+
+    pub fn edge(mut self, edge: GlassPopoverEdge) -> Self {
+        self.edge = edge;
+        self
+    }
+
+    pub fn layout_direction(mut self, direction: GlassLayoutDirection) -> Self {
+        self.direction = direction;
+        self
+    }
+
+    pub fn strength(mut self, value: f32) -> Self {
+        self.strength = value;
+        self
+    }
+
+    pub fn opaque(mut self, enabled: bool) -> Self {
+        self.opaque = enabled;
+        self
+    }
+
+    pub fn label(mut self, label: impl Into<SharedString>) -> Self {
+        self.label = label.into();
+        self
+    }
+
+    pub fn on_dismiss(
+        mut self,
+        f: impl Fn(GlassPopoverDismissal, &mut Window, &mut App) + 'static,
+    ) -> Self {
+        self.dismissed = Some(Rc::new(f));
+        self
+    }
+
+    pub fn is_presented(&self) -> bool {
+        self.session.borrow().is_some()
+    }
+
+    /// Give a control inside the panel initial focus. Repeated requests leave
+    /// the original focus target and the current edit alone.
+    pub fn present(
+        &self,
+        opener: &FocusHandle,
+        initial: &FocusHandle,
+        w: &mut Window,
+        cx: &mut App,
+    ) {
+        if self.is_presented() {
+            return;
+        }
+        self.anchor.take();
+        self.session.replace(Some(Session {
+            restore: ReturnFocus::capture(opener, w),
+            scope: cx.focus_handle(),
+        }));
+        w.refresh();
+        focus(initial, w, cx);
+    }
+
+    pub fn dismiss(&self, w: &mut Window, cx: &mut App) {
+        self.close(GlassPopoverDismissal::Action, w, cx);
+    }
+
+    fn close(&self, reason: GlassPopoverDismissal, w: &mut Window, cx: &mut App) {
+        let Some(session) = self.session.take() else {
+            return;
+        };
+        self.anchor.take();
+        w.refresh();
+        session.restore.restore(w, cx);
+        if let Some(f) = &self.dismissed {
+            f(reason, w, cx);
+        }
+    }
+
+    /// Size this wrapper to the opener. Its live bounds are sampled during
+    /// prepaint, including movement since the last view render.
+    pub fn anchor(&self, trigger: impl IntoElement) -> gpui::Div {
+        let anchor = self.anchor.clone();
+        div().relative().flex_none().child(trigger).child(
+            canvas(
+                move |bounds, w, _| {
+                    let visible = bounds.intersect(&w.content_mask().bounds);
+                    anchor.set((!visible.is_empty()).then_some(visible));
+                },
+                |_, _, _, _| {},
+            )
+            .absolute()
+            .inset_0()
+            .size_full(),
+        )
+    }
+
+    /// Build the content only while presented. The outside press closes the
+    /// popover without clicking through to the view beneath it.
+    pub fn overlay<E: IntoElement>(
+        &self,
+        id: impl Into<ElementId>,
+        build: impl FnOnce() -> E,
+    ) -> AnyElement {
+        let Some(scope) = self.session.borrow().as_ref().map(|s| s.scope.clone()) else {
+            return div().absolute().into_any_element();
+        };
+        let popover = self.clone();
+        let content = build().into_any_element();
+        let id = id.into();
+        canvas(
+            move |bounds: Bounds<Pixels>, w, cx| {
+                let Some(anchor) = popover
+                    .anchor
+                    .take()
+                    .map(|b| b.intersect(&bounds))
+                    .filter(|b| !b.is_empty())
+                else {
+                    w.on_next_frame(move |w, cx| {
+                        let current = popover
+                            .session
+                            .borrow()
+                            .as_ref()
+                            .is_some_and(|s| s.scope == scope);
+                        if current {
+                            popover.close(GlassPopoverDismissal::AnchorHidden, w, cx);
+                        }
+                    });
+                    w.refresh();
+                    return None;
+                };
+                let mut layer = popover
+                    .layer(id, anchor, bounds, scope, content, w)
+                    .into_any_element();
+                layer.prepaint_as_root(
+                    bounds.origin,
+                    bounds.size.map(AvailableSpace::Definite),
+                    w,
+                    cx,
+                );
+                Some(layer)
+            },
+            |_, layer: Option<AnyElement>, w, cx| {
+                if let Some(mut layer) = layer {
+                    layer.paint(w, cx);
+                }
+            },
+        )
+        .absolute()
+        .inset_0()
+        .size_full()
+        .into_any_element()
+    }
+
+    fn layer(
+        &self,
+        id: ElementId,
+        anchor: Bounds<Pixels>,
+        bounds: Bounds<Pixels>,
+        scope: FocusHandle,
+        content: AnyElement,
+        w: &Window,
+    ) -> impl IntoElement + use<> {
+        let placement = place(bounds, anchor, self.extent, self.edge, self.direction);
+        let panel = placement.panel;
+        let (surface, ink) = GlassSurface::at_strength(self.strength, px(18.))
+            .opaque(self.opaque)
+            .with_adaptive_foreground(w);
+        let arrow = match surface.paired_tones {
+            Some([tone, _]) => rgb(u32::from(tone) * 0x010101),
+            None => crate::GlassColor::adaptive(0xececf0, 0x39393e).resolve(w),
+        };
+        let outside = self.clone();
+        let dismiss = move |_: &gpui::MouseDownEvent, w: &mut Window, cx: &mut App| {
+            outside.close(GlassPopoverDismissal::Outside, w, cx);
+            w.prevent_default();
+            cx.stop_propagation();
+        };
+        let keys = self.clone();
+        let body = div()
+            .id("popover-body")
+            .absolute()
+            .left(panel.left() - bounds.left())
+            .top(panel.top() - bounds.top())
+            .w(panel.size.width)
+            .h(panel.size.height)
+            .rounded(px(18.))
+            .shadow_lg()
+            .occlude()
+            .overflow_hidden()
+            .text_color(ink)
+            .child(surface)
+            .child(content);
+        #[cfg(gpui_accesskit)]
+        let body = body.role(gpui::Role::Dialog).aria_label(self.label.clone());
+        div()
+            .id(id)
+            .relative()
+            .size_full()
+            .track_focus(&scope)
+            .child(
+                div()
+                    .absolute()
+                    .inset_0()
+                    .occlude()
+                    .on_mouse_down(MouseButton::Left, dismiss.clone())
+                    .on_mouse_down(MouseButton::Right, dismiss),
+            )
+            .child(
+                canvas(
+                    |_, _, _| (),
+                    move |_, _, w, _| {
+                        if let Some([a, b, c]) = placement.arrow {
+                            let mut path = PathBuilder::fill();
+                            path.move_to(a);
+                            path.line_to(b);
+                            path.line_to(c);
+                            path.close();
+                            if let Ok(path) = path.build() {
+                                w.paint_path(path, arrow);
+                            }
+                        }
+                    },
+                )
+                .absolute()
+                .inset_0()
+                .size_full(),
+            )
+            .child(body)
+            .on_key_down(move |event: &KeyDownEvent, w, cx| {
+                let key = &event.keystroke;
+                if key.key == "escape" && key.modifiers == Default::default() {
+                    keys.close(GlassPopoverDismissal::Escape, w, cx);
+                } else if key.key == "tab"
+                    && !key.modifiers.control
+                    && !key.modifiers.alt
+                    && !key.modifiers.platform
+                {
+                    if let Some(current) = w.focused(cx) {
+                        let stops = snapshot(&current, w);
+                        let mut inside = stops
+                            .iter()
+                            .filter_map(|s| s.upgrade())
+                            .filter(|h| scope.contains(h, w));
+                        let next = if key.modifiers.shift {
+                            inside.next_back()
+                        } else {
+                            inside.next()
+                        };
+                        if let Some(next) = next {
+                            focus(&next, w, cx);
+                        }
+                    }
+                } else {
+                    return;
+                }
+                w.prevent_default();
+                cx.stop_propagation();
+            })
+    }
+}
+
+struct Placement {
+    panel: Bounds<Pixels>,
+    arrow: Option<[Point<Pixels>; 3]>,
+}
+
+fn place(
+    bounds: Bounds<Pixels>,
+    anchor: Bounds<Pixels>,
+    extent: Size<Pixels>,
+    preferred: GlassPopoverEdge,
+    direction: GlassLayoutDirection,
+) -> Placement {
+    use GlassPopoverEdge::*;
+    let margin = px(8.)
+        .min(bounds.size.width * 0.25)
+        .min(bounds.size.height * 0.25);
+    let min = bounds.origin + point(margin, margin);
+    let max = bounds.bottom_right() - point(margin, margin);
+    let width = extent.width.min(max.x - min.x);
+    let height = extent.height.min(max.y - min.y);
+    let center = anchor.center();
+    let gap = px(10.);
+    let (left, right) = direction.edges(Leading, Trailing);
+    let sides = match preferred {
+        Bottom => [Bottom, Top, right, left],
+        Top => [Top, Bottom, right, left],
+        side if side == left => [left, right, Bottom, Top],
+        _ => [right, left, Bottom, Top],
+    };
+    let x = (center.x - width * 0.5).clamp(min.x, max.x - width);
+    let y = (center.y - height * 0.5).clamp(min.y, max.y - height);
+    for side in sides {
+        let vertical = side == Bottom || side == Top;
+        let start = if side == Bottom {
+            point(x, anchor.bottom() + gap)
+        } else if side == Top {
+            point(x, anchor.top() - gap - height)
+        } else if side == right {
+            point(anchor.right() + gap, y)
+        } else {
+            point(anchor.left() - gap - width, y)
+        };
+        if start.x < min.x || start.y < min.y || start.x + width > max.x || start.y + height > max.y
+        {
+            continue;
+        }
+        let panel = Bounds::new(start, size(width, height));
+        // Keep the pointer's base on the straight portion of the rim.
+        let (span, target) = if vertical {
+            (width, center.x - x)
+        } else {
+            (height, center.y - y)
+        };
+        let arrow = (span >= px(56.)).then(|| {
+            let pos = target.clamp(px(28.), span - px(28.));
+            let at = |across: f32, depth: f32| {
+                let offset = pos + px(across);
+                if vertical {
+                    point(
+                        x + offset,
+                        if side == Bottom {
+                            panel.top() - px(depth)
+                        } else {
+                            panel.bottom() + px(depth)
+                        },
+                    )
+                } else {
+                    point(
+                        if side == right {
+                            panel.left() - px(depth)
+                        } else {
+                            panel.right() + px(depth)
+                        },
+                        y + offset,
+                    )
+                }
+            };
+            [at(-10., -1.), at(0., 10.), at(10., -1.)]
+        });
+        return Placement { panel, arrow };
+    }
+    // No side fits. Preserve as much content as the window allows.
+    Placement {
+        panel: Bounds::new(point(x, y), size(width, height)),
+        arrow: None,
+    }
+}

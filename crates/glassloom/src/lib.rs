@@ -68,6 +68,8 @@ mod picker;
 #[cfg(all(target_os = "macos", not(gpui_accesskit)))]
 mod picker_access;
 pub use picker::GlassSegmentedPicker;
+mod popover;
+pub use popover::{GlassPopover, GlassPopoverEdge, GlassPopoverDismissal};
 mod search;
 pub use search::{GlassContentUnavailableView, GlassSearch, GlassSearchSubmit};
 mod shape;

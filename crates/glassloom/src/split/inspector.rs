@@ -1,20 +1,15 @@
 //! A nonmodal trailing pane with persistent width and focus return.
 use super::{GlassSplitView, valid};
 use crate::GlassLayoutDirection;
-use crate::focus::{fallback, focus, snapshot};
+use crate::focus::{ReturnFocus, focus};
 use gpui::{
-    AnyElement, App, ElementId, FocusHandle, KeyDownEvent, Pixels, SharedString, WeakFocusHandle,
-    Window, div, prelude::*, px,
+    AnyElement, App, ElementId, FocusHandle, KeyDownEvent, Pixels, SharedString, Window, div,
+    prelude::*, px,
 };
 use std::{
     cell::{Cell, RefCell},
     rc::Rc,
 };
-
-struct ReturnFocus {
-    opener: FocusHandle,
-    successors: Rc<[WeakFocusHandle]>,
-}
 
 /// Keep one inspector per window. Clones share presentation and the last
 /// user-selected width. The main pane remains interactive while it is open.
@@ -94,10 +89,8 @@ impl GlassInspector {
         cx: &mut App,
     ) {
         if !self.is_presented() {
-            self.presented.replace(Some(ReturnFocus {
-                opener: opener.clone(),
-                successors: snapshot(opener, w),
-            }));
+            self.presented
+                .replace(Some(ReturnFocus::capture(opener, w)));
             w.refresh();
         }
         focus(initial, w, cx);
@@ -105,16 +98,10 @@ impl GlassInspector {
 
     /// Close the pane and return focus to the opener or a surviving tab stop.
     pub fn dismiss(&self, w: &mut Window, cx: &mut App) {
-        let Some(ReturnFocus { opener, successors }) = self.presented.take() else {
-            return;
-        };
-        w.refresh();
-        focus(&opener, w, cx);
-        w.defer(cx, move |w, cx| {
-            if opener.is_focused(w) && !opener.is_rendered(w) {
-                fallback(&successors, w, cx);
-            }
-        });
+        if let Some(previous) = self.presented.take() {
+            w.refresh();
+            previous.restore(w, cx);
+        }
     }
 
     /// Fill a bounded parent. Only build the inspector contents while open.

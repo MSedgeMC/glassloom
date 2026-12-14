@@ -20,6 +20,30 @@ pub(crate) fn snapshot(opener: &FocusHandle, window: &mut Window) -> Rc<[WeakFoc
         .collect()
 }
 
+/// Remember the traversal order before an overlay changes the focus tree.
+pub(crate) struct ReturnFocus {
+    opener: FocusHandle,
+    successors: Rc<[WeakFocusHandle]>,
+}
+
+impl ReturnFocus {
+    pub(crate) fn capture(opener: &FocusHandle, w: &mut Window) -> Self {
+        Self {
+            opener: opener.clone(),
+            successors: snapshot(opener, w),
+        }
+    }
+
+    pub(crate) fn restore(self, w: &mut Window, cx: &mut App) {
+        focus(&self.opener, w, cx);
+        w.defer(cx, move |w, cx| {
+            if self.opener.is_focused(w) && !self.opener.is_rendered(w) {
+                fallback(&self.successors, w, cx);
+            }
+        });
+    }
+}
+
 // Rendering a disabled control removes its tab stop. The previous frame still
 // contains it, so save its successors now and resolve them after layout. An
 // explicit focus change (e.g. from the editing callback) takes precedence.
