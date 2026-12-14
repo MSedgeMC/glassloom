@@ -1105,7 +1105,7 @@ The 232 pt budget reserves room for the editor before admitting command groups. 
 
 Try the Places example with `-- --search-study`. Type `lake`, hold Shift and press Left twice. F6, F5 and F8 narrow the pane to 520, 360 and 240 pt. F7 restores the full width. Type `g` to replace the selected letters. You should see `lag`. Press Down and F1 to see the same selection at 132 pt. Return chooses Lagoon. Tab reaches More and Shift-Tab returns to the editor. The [SwiftUI comparison](research.md#editing-search-during-toolbar-resizing) explains why focus differs in a native window toolbar.
 
-To tune the glass while the app runs, try the [search toolbar sampler](../crates/glassloom/examples/search_toolbar.rs). Type `s`, press Down twice and press Return to choose Sunrise. Drag the slider between Clear and Frosted and watch the stripes behind the editor and arrows. Turn on Opaque background to give both the same solid face. Turn it off, narrow the window and compare the editor with More. The [material recording](../evidence/interaction/adaptive-toolbar/search/README.md#shared-material) includes the measured color changes.
+To tune the glass while the app runs, try the [search toolbar sampler](../crates/glassloom/examples/search_toolbar.rs). Type `s`, press Down twice and press Return to choose Sunrise. Drag the slider between Clear and Frosted and watch the stripes behind the editor and arrows. Turn on Opaque background and narrow the window. More now uses the same solid face as the editor and inline commands. The disabled slider retains its setting. Turn opacity off to restore it. The [X11 and Wayland recordings](../evidence/interaction/adaptive-toolbar/search/README.md#shared-material) compare five strength settings at both widths.
 
 ```sh
 # macOS
@@ -1115,6 +1115,8 @@ cargo run --locked -p glassloom --features windows-glass --example search_toolba
 # Linux
 cargo run --locked --manifest-path ports/linux/Cargo.toml --example search_toolbar
 ```
+
+Set `.strength(value)` on the adaptive toolbar to override the strength of every inline group, the field, More and its menu. Without this override, groups keep their own strength. The field and overflow use Regular. Setting `.opaque(true)` on either the toolbar or a group keeps that group opaque. The menu panel retains its own corner radius and shadow.
 
 The leading inset defaults to zero. If your content runs under window controls, use `.leading_inset(px(96.))` to reserve part of the budget for them. The example value leaves 136 pt for text and puts it at x=108 after the standard 12 pt margin. Choose the value for your own window. A separate system titlebar usually needs no inset.
 

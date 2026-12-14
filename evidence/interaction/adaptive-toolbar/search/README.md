@@ -64,22 +64,25 @@ In the [first scoped replay](https://github.com/cloakyard/glassloom/actions/runs
 
 ## Shared material
 
-The [sampler](../../../../crates/glassloom/examples/search_toolbar.rs) has one strength value and one opaque flag. The toolbar passes them to the field and the command group. Narrowing the real X11 window to 300 pt moves the group into More. Choosing Next inline changes Sunrise to Tidal pool. Choosing Next through More then changes Tidal pool to Orchard.
+The [sampler](../../../../crates/glassloom/examples/search_toolbar.rs) has one strength slider and one opacity switch. Choose Sunrise with search. The inline Next command changes Sunrise to Tidal pool. Narrowing the window from 520 to 300 pt moves Next into More. The same command then changes Tidal pool to Orchard.
 
-Compare [Clear](material/1/clear.png), [Frosted](material/1/frosted.png) and [Opaque](material/1/opaque.png) on the same Sunrise backdrop. The checker requires the exposed stripes to stay fixed. The table reports the mean absolute difference per RGB channel between the two strength endpoints, out of 255. This measures the response to the shared setting. It does not measure distance from a SwiftUI target.
+The [original More trigger](material/x11/1/before-opaque.png) chose a separate fallback from the field. In light mode it used `#F3F3F3` beside `#E5E9EB`. In [dark mode](material/wayland/dark/1/before-opaque.png) it used `#343434` beside `#303034`. The toolbar now resolves one material for the field, the inline capsule and the overflow chevron. Compare the corrected [light](material/x11/1/compact-opaque.png) and [dark](material/wayland/dark/1/compact-opaque.png) faces. The menu panel keeps its own shape and treatment.
 
-| X11 scale | Field | Arrows | Narrow field | More |
+Each run records 21 frames. At both widths the slider moves through [Clear](material/x11/1/clear.png), [25%](material/x11/1/quarter.png), [Regular](material/x11/1/regular.png), [75%](material/x11/1/three-quarter.png) and [Frosted](material/x11/1/frosted.png). Every step increased the mean absolute color difference from Clear in each of the four regions. The exposed stripes stayed fixed. Attempting to edit the [disabled slider](material/wayland/dark/1/compact-disabled.png) left the opaque toolbar unchanged. After turning opacity off, the [restored toolbar](material/wayland/dark/1/compact-restored.png) matched the previous Frosted pixels exactly.
+
+The table gives the mean absolute difference per RGB channel between Clear and Frosted, out of 255. Each region uses one fixed backdrop. The compact field sample avoids the placeholder text. These values measure the response to the shared setting. A native SwiftUI distance comparison remains open.
+
+| Desktop and scale | Field | Arrows | Narrow field | More |
 | --- | ---: | ---: | ---: | ---: |
-| 1× | 18.5 | 35.6 | 34.8 | 14.3 |
-| 1.25× | 18.5 | 35.7 | 34.7 | 14.2 |
-| 1.5× | 18.4 | 35.4 | 34.7 | 13.6 |
-| 2× | 18.5 | 35.6 | 34.6 | 14.2 |
+| X11 light 1× | 18.50 | 35.60 | 35.24 | 14.34 |
+| X11 light 1.25× | 18.50 | 35.66 | 34.88 | 14.24 |
+| X11 light 1.5× | 18.44 | 35.36 | 35.01 | 13.63 |
+| X11 light 2× | 18.49 | 35.56 | 35.13 | 14.15 |
+| Wayland light 1× | 18.50 | 35.60 | 35.24 | 14.34 |
+| Wayland light 2× | 18.49 | 35.56 | 35.13 | 14.15 |
+| Wayland dark 1× | 63.36 | 49.51 | 52.86 | 59.19 |
+| Wayland dark 2× | 63.32 | 49.46 | 53.02 | 59.43 |
 
-Use `python3 scripts/verify-toolbar-material.py` to check these recordings. To capture a fresh set on a prepared Linux host, run the following from the repository root.
+Across the 168 observations, the 40 light-mode pairs after input at matching scales had identical pixels in the top 126 pt. The initial [X11](material/x11/1/start.png) and [Wayland](material/wayland/light/1/start.png) frames differed at the rim. The mean absolute channel error at startup was 5.643 for 1× and 5.702 for 2×. The verifier reports startup separately. Window activation and the first presentation still need a timed comparison.
 
-```sh
-cargo build --locked --manifest-path ports/linux/Cargo.toml --example search_toolbar
-run=$(mktemp -d)
-scripts/run-x11-study ports/linux/target/debug/examples/search_toolbar ports/linux/toolbar_material.py 'Glass sampler' "$run"
-python3 scripts/verify-toolbar-material.py "$run"
-```
+Run `python3 scripts/verify-toolbar-material.py` to check the saved frames. On a prepared Linux host, `./scripts/compare-adaptive-toolbar-linux --material` builds the sampler, runs it on X11 and a private Wayland seat and grades the output.

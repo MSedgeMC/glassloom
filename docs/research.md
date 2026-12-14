@@ -1216,6 +1216,12 @@ The toolbar replay changes pane width inside a fixed window. A [separate composi
 
 [Orca on X11 and Wayland](../evidence/interaction/adaptive-toolbar/search/README.md#orca-speech) requested the selected radio button, read the completion and returned to “Find places entry Lake”. One 2× X11 attempt missed three announcements during an AT-SPI timeout. An isolated retry passed, giving 36 matched focus and speech checkpoints across the four complete runs. The recordings leave VoiceOver and Narrator open.
 
+#### Shared glass through toolbar overflow
+
+[Five strength settings](../evidence/interaction/adaptive-toolbar/search/README.md#shared-material) exposed a mismatch when opacity was enabled. The field and the inline capsule used the neutral toolbar color, while More used the material-specific solid tone. The three surfaces now resolve the same toolbar material. The popup keeps the menu profile. In 168 software-rendered observations, attempting to adjust the disabled slider preserved the saved strength. Restoring transparency returned every pixel in the top 126 pt to the previous Frosted frame at both widths.
+
+The X11 and Wayland light-mode toolbar regions agreed across 40 paired frames after input at 1× and 2×. Before input, the mean absolute channel error was 5.643 and 5.702 respectively. A timed check of activation and the initial rim remains open. The measurements establish consistency within Glassloom. Native optical calibration still needs a matched SwiftUI backdrop.
+
 #### Mixed-script toolbar text
 
 On Windows, [the original toolbar](../evidence/interaction/adaptive-toolbar/bidi/before/light/ar-long.png) put the Arabic city on the left and the ellipsis on the right. The width was plausible. Measuring each word in isolation and locating it inside the mixed title caught the reversal. [Glassloom now uses the origin and direction supplied by DirectWrite](../patches/gpui-0.2.2-windows-bidi.patch). Compare the [corrected title](../evidence/interaction/adaptive-toolbar/bidi/windows/light/bidi/ar-long.png) with [SwiftUI](../evidence/interaction/adaptive-toolbar/bidi/swiftui/ar/0-360.png). Both keep Paris and the digits 24 together in reading order. The same check covers [Hebrew](../evidence/interaction/adaptive-toolbar/bidi/windows/light/bidi/he-long.png).
