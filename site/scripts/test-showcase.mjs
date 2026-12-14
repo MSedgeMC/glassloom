@@ -725,6 +725,31 @@ async function checkLayerTravel(page) {
     && document.querySelector("#layer-travel button").textContent === "Play");
 }
 
+async function checkScrollBars(page, appearance) {
+  const study = page.locator("#scroll-bars");
+  const active = study.locator("figure:visible");
+  await active.locator('input[value="all"]').check();
+  const platforms = await active.locator("[data-platform]:visible").evaluateAll(nodes => nodes.map(n => n.dataset.platform));
+  assert.deepEqual(platforms, ["swiftui", "windows", "gpui", "wayland-2", ...(appearance === "light" ? ["x11-1"] : [])]);
+  for (const step of ["start", "middle", "hard", "hidden", "end", "inspect"]) {
+    await study.locator(`input[name=palette-view][value="${step}"]`).check();
+    const images = active.locator("img:visible");
+    assert.equal(await images.count(), platforms.length);
+    assert.equal(await active.locator(`figcaption [data-frame="${step}"]:visible`).count(), 1);
+    for (const image of await images.all()) {
+      assert.equal(await image.getAttribute("data-frame"), step);
+      await decodeCapture(image);
+    }
+  }
+  const links = await active.locator("a").evaluateAll(nodes => nodes.map(a => a.href));
+  const frames = await (await page.request.get(links[0])).json();
+  assert.equal(frames.find(r => r.step === "inspect").frames.panel[2], 200);
+  const tree = await (await page.request.get(links[1])).json();
+  assert.equal(tree.find(r => r.step === "done").controls.find(c => c.focused).name, "Details");
+  assert((await (await page.request.get(links[2])).text()).includes("GlassSafeAreaBar"));
+  assert((await (await page.request.get(links[3])).text()).includes('id="pin-controls-and-show-an-inspector"'));
+}
+
 async function checkDesktopFrames(page, figure, appearance) {
   const report = await figure.getByRole("link", { name: "Windows measurements" }).evaluate(a => a.href);
   const measured = await (await page.request.get(report)).json();
@@ -1313,6 +1338,7 @@ async function checkCaptures(page) {
       assert.equal(report.max_offset_error, 0);
       assert.equal(report.viewport_height - report.states.projects.windows.highlight_bottom, 10);
     }
+    await checkScrollBars(page, appearance);
     const collections = page.locator("#collection-layout");
     const visible = collections.locator("figure:visible");
     const measured = await checkDesktopFrames(page, visible, appearance);

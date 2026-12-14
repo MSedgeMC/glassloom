@@ -88,6 +88,8 @@ export function readingLinks(html) {
     .replaceAll('href="research.md#wheel-input-behind-glass"', 'href="/showcase/studies/#wheel-through-glass"')
     .replaceAll('href="../crates/glassloom/examples/collections.rs"', 'href="/source/collections.rs.txt"')
     .replaceAll('href="../crates/glassloom/examples/collections/scene.rs"', 'href="/source/collection-scene.rs.txt"')
+    .replaceAll('href="../crates/glassloom/examples/scroll_bars/scene.rs"', 'href="/source/scroll-bars.rs.txt"')
+    .replaceAll('href="research.md#pinned-bars-and-inspector-resizing"', 'href="/showcase/studies/#scroll-bars"')
     .replaceAll('href="research.md#scrolling-and-grid-placement"', 'href="/showcase/studies/#collection-layout"')
     .replaceAll('href="../crates/glassloom/examples/fields.rs"', 'href="/source/fields.rs.txt"')
     .replaceAll('href="../crates/glassloom/examples/fields/scene.rs"', 'href="/source/fields-scene.rs.txt"')
