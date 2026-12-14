@@ -275,13 +275,15 @@ impl RenderOnce for GlassSplitView {
             .when_else(
                 horizontal,
                 |el| {
-                    el.left(px(-3.))
+                    el.when_else(reverse, |e| e.right(px(-4.)), |e| e.left(px(-4.)))
+                        .top_0()
                         .w(px(7.))
                         .h_full()
                         .cursor(CursorStyle::ResizeColumn)
                 },
                 |el| {
-                    el.top(px(-3.))
+                    el.top(px(-4.))
+                        .left_0()
                         .h(px(7.))
                         .w_full()
                         .cursor(CursorStyle::ResizeRow)
@@ -382,8 +384,7 @@ impl RenderOnce for GlassSplitView {
                 horizontal,
                 |el| el.w(px(1.)).h_full(),
                 |el| el.h(px(1.)).w_full(),
-            )
-            .child(handle);
+            );
         let leading = div().overflow_hidden().child(first).when_else(
             horizontal,
             |el| el.min_w(limits.first).h_full(),
@@ -394,11 +395,20 @@ impl RenderOnce for GlassSplitView {
             None => leading.flex_1(),
             Some(size) => leading.flex_basis(size),
         };
-        let trailing = div().overflow_hidden().flex_1().child(second).when_else(
-            horizontal,
-            |el| el.min_w(limits.second).h_full(),
-            |el| el.min_h(limits.second).w_full(),
-        );
+        // Mount the hit area after both panes so a row under either half
+        // of the grab strip cannot also receive the press. Center its seven
+        // points on the adjacent one-point rule. Keep clipping local to the
+        // panes so the strip cannot escape the split or cover a later overlay.
+        let trailing = div()
+            .relative()
+            .flex_1()
+            .child(div().size_full().overflow_hidden().child(second))
+            .child(handle)
+            .when_else(
+                horizontal,
+                |el| el.min_w(limits.second).h_full(),
+                |el| el.min_h(limits.second).w_full(),
+            );
         div()
             .id(id)
             .relative()
