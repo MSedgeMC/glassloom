@@ -40,13 +40,16 @@ def until(step, *changes):
 
 def expected(step):
     single = until(step, ("winter", 131), ("leap", 229), ("earlier", 227), ("first", 301),
-                   ("commit", 315), ("february", 201), ("narrow", 205), ("spring", 430), ("reset", 131))
+                   ("commit", 315), ("february", 201), ("narrow", 205), ("spring", 430), ("reset", 131),
+                   ("smallLeap", 229), ("smallEarlier", 227), ("smallFebruary", 201),
+                   ("smallFirst", 301), ("smallCommit", 315), ("pickToday", 212))
     sessions = until(step, ("winter", [206, 221]), ("remove", [221]), ("add", [213, 221]),
                      ("extra", [213, 215, 221]), ("session", [213, 215, 221, 315]),
                      ("toggle", [213, 215, 216, 221, 315]), ("narrow", [213, 215, 216, 221]),
-                     ("spring", [506, 521]), ("reset", [206, 221]))
+                     ("spring", [506, 521]), ("reset", [206, 221]), ("smallRemove", [221]))
     left = until(step, ("winter", 1), ("browse", 2), ("march", 3), ("return", 2),
-                 ("cross", 3), ("previous", 2), ("spring", 4), ("reset", 1))
+                 ("cross", 3), ("previous", 2), ("spring", 4), ("reset", 1),
+                 ("smallBrowse", 2), ("smallMarch", 3), ("today", 2))
     right = until(step, ("winter", 2), ("next", 3), ("retained", 2), ("spring", 5), ("reset", 2))
     return (left, [single]), (right, sessions)
 
@@ -59,13 +62,23 @@ def label(n):
     return display_date(n).strftime("%B %-d, %Y")
 
 
+def desktop(step):
+    return until(step, ("winter", False), ("desktop", True), ("expand", False))
+
+
+def cell(step, panel, row, col):
+    if desktop(step):
+        return round(178 + panel*332 + (col-3)*18.5), 225 + row*18
+    return 58 + panel*332 + col*40, 193 + row*38
+
+
 def coordinates(step, panel, month, day):
     # Python's calendar uses Monday 0. The first layout shows Sunday first.
     sunday = not until(step, ("winter", False), ("week", True), ("reset", False))
     rtl = until(step, ("winter", False), ("mirror", True), ("reset", False))
     offset = (calendar.weekday(2024, month, 1) + sunday) % 7
     row, col = divmod(offset + day - 1, 7)
-    return 58 + panel*332 + (6-col if rtl else col)*40, 193 + row*38
+    return cell(step, panel, row, 6-col if rtl else col)
 
 
 def selections(frame, step, panel, month, scale):
@@ -74,13 +87,14 @@ def selections(frame, step, panel, month, scale):
     cells = {coordinates(step, panel, month, d): month*100+d
              for d in range(1, calendar.monthrange(2024, month)[1]+1)}
     chosen = []
-    for y in range(193, 384, 38):
+    half, threshold = (8, 110) if desktop(step) else (14, 350)
+    for row in range(6):
         for col in range(7):
-            x = 58 + panel*332 + col*40
-            tile = frame[(y-14)*scale:(y+14)*scale, (x-14)*scale:(x+14)*scale]
+            x, y = cell(step, panel, row, col)
+            tile = frame[(y-half)*scale:(y+half)*scale, (x-half)*scale:(x+half)*scale]
             r, g, b = tile.astype(np.int16).transpose(2, 0, 1)
             area = ((b-r > 130) & (b > 180) & (g < 185)).sum()/scale**2
-            if area > 350:
+            if area > threshold:
                 assert (x, y) in cells, (step, panel, x, y)
                 chosen.append(cells[x, y])
     return sorted(chosen)
@@ -89,7 +103,10 @@ def selections(frame, step, panel, month, scale):
 def check_tree(row, step):
     assert not row["assisted"]
     controls = row["controls"]
-    days = [n for n in controls if n["role"] == "toggle button"]
+    toggles = [n for n in controls if n["role"] == "toggle button"]
+    assert [n["checked"] for n in toggles if n["name"] == "Desktop"] == [desktop(step)]
+    days = [n for n in toggles if n["name"] != "Desktop"]
+    assert sum(n["name"] == "Go to today" for n in controls) == (2 if desktop(step) else 0)
     narrow = until(step, ("winter", False), ("narrow", True), ("spring", False))
     lo, hi, unavailable = (424, 615, {514, 528}) if step == "spring" else (124, 315, {214, 228})
     if narrow:
@@ -110,7 +127,9 @@ def check_tree(row, step):
                   ("add", 213), ("skip", 215), ("next", 315), ("retained", 215), ("mirrored", 216),
                   ("help", "Done"), ("dismiss", "Calendar help"), ("keyboard", "Done"),
                   ("outside", "Calendar help"), ("menu", "Winter studio"), ("find", "Spring studio"),
-                  ("reset", "Winter studio"))
+                  ("reset", "Winter studio"), ("smallBrowse", 229), ("smallBack", 227),
+                  ("smallHome", 201), ("smallEdge", 229), ("smallMarch", 301),
+                  ("smallLast", 315), ("today", 212), ("smallRemove", 206))
     if isinstance(focus, int):
         focus = label(focus)
     focused = [c["name"] for c in controls if c["focused"]]
@@ -178,11 +197,65 @@ def replay(folder, host, scale):
     return dict(frames=len(rows), scale=scale, visibleDates=result, changedAreaPt2=metrics, focus=focus)
 
 
+def center(mask):
+    # Remove isolated glyph pixels with the same color as the selection.
+    y, x = np.where(mask)
+    assert x.size > 100
+    inside = (abs(x - np.median(x)) < 11) & (abs(y - np.median(y)) < 11)
+    assert inside.sum() > 100
+    return [round(float(v[inside].mean() + .5), 2) for v in (x, y)]
+
+
+def compare_swiftui(folder, dates):
+    native = folder / "swiftui"
+    meta = load(native / "conditions.json")
+    conditions = load(folder / "conditions.json")
+    assert (meta["calendar"], meta["locale"], meta["timezone"]) == ("gregorian", "en_US", "UTC")
+    report = {}
+    for step, compact in [("winter", "desktop"), ("february", "smallFebruary"),
+                          ("earlier", "smallEarlier"), ("leap", "smallLeap"),
+                          ("first", "smallFirst"), ("commit", "smallCommit")]:
+        date = meta["dates"][step]
+        assert [date] == dates[step]["arrival"] == dates[compact]["arrival"]
+        for frame in (step, compact):
+            for key in ("os", "appearance", "scale", "keyWindow", "reduceTransparency", "increaseContrast", "reduceMotion"):
+                assert conditions[frame + ".png"][key] == meta[key], (frame, key)
+        # SwiftUI centers a compact graphical picker in the same 308 × 328 pt slot.
+        # Find the dominant grey fill of the selected cell, excluding the header.
+        ref = rgb(native / (step + ".png"))
+        assert ref.shape == (328, 308, 3)
+        y, x = np.where(ref.min(2) < 245)
+        extent = [int(v.max() - v.min() + 1) for v in (x, y)]
+        grid = ref[128:235, 88:221]
+        grey = grid[:, :, 0]
+        shade = np.bincount(grey[(grid.max(2) == grid.min(2)) & (grey > 183) & (grey < 240)]).argmax()
+        cx, cy = center((grid == shade).all(axis=2))
+        baseline = [round(cx + 88, 2), round(cy + 128, 2)]
+        def selection(name, top):
+            slot = rgb(folder / (name + ".png"))[120:448, 24:332].astype(np.int16)
+            r, g, b = slot.transpose(2, 0, 1)
+            mask = (b - r > 130) & (b > 180) & (g < 185)
+            mask[:top] = False
+            return center(mask)
+        # Large selections have a larger radius. Their center still fits the
+        # central sample, while the desktop dot is measured in full.
+        large = selection(step, 87)
+        desktop = selection(compact, 128)
+        delta = [round(a - b, 2) for a, b in zip(desktop, baseline)]
+        assert max(map(abs, delta)) < 4, (step, baseline, desktop)
+        report[step] = dict(date=date, desktopFrame=compact, nativeBoundsPt=extent, swiftuiCenterPt=baseline,
+                            largeCenterPt=large, desktopCenterPt=desktop, desktopOffsetPt=delta)
+    return report
+
+
 def verify(folder, host):
     if host=="linux":
         return {f"{name}/{scale}": replay(folder/name/str(scale), name, scale)
                 for name in ("x11","wayland") for scale in (1,2)}
-    return replay(folder,host,1)
+    result = replay(folder,host,1)
+    if host == "mac":
+        result["swiftui"] = compare_swiftui(folder, result["visibleDates"])
+    return result
 
 
 if __name__ == "__main__":
