@@ -191,3 +191,29 @@ impl GlassDateRange {
         None
     }
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    #[test]
+    fn paging_keeps_the_intended_day_and_passes_over_fully_blocked_months() {
+        let date = |m, d| GlassDate::new(2024, m, d).unwrap();
+        let days = GlassDateRange::new(date(1, 21)..=date(5, 16))
+            .excluding((1..=30).map(|d| date(4, d)))
+            .excluding([date(1, 21), date(5, 16)]);
+        let leap = days.page(date(1, 31), 31, 1).unwrap();
+        assert_eq!(leap, date(2, 29));
+        let long = days.page(leap, 31, 1).unwrap();
+        assert_eq!(long, date(3, 31));
+        let short = days.page(long, 31, 1).unwrap();
+        assert_eq!(short, date(5, 15));
+        assert_eq!(days.page(short, 31, -1), Some(long));
+        assert_eq!(days.month_edge(date(1, 31), false), Some(date(1, 22)));
+        assert_eq!(days.page(short, 31, 1), None);
+        assert_eq!(days.next(date(5, 16), 1), None);
+        assert_eq!(days.initial(date(12, 31)), Some(short));
+        let empty = GlassDateRange::new(leap..=leap).excluding([leap]);
+        assert_eq!(empty.initial(leap), None);
+        assert_eq!(GlassDateRange::new(long..=leap).initial(leap), None);
+    }
+}

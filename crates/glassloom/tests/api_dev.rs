@@ -701,3 +701,41 @@ fn async_image_decodes_real_png_and_rejects_truncation() {
     assert!(GlassImageData::from_encoded(&bytes[..32], 2.).is_err());
     assert!(GlassImageData::from_encoded(&bytes, 0.).is_err());
 }
+
+#[test]
+fn calendar_round_trips_a_full_gregorian_cycle_and_checks_the_endpoints() {
+    use glassloom::GlassDate;
+    let start = GlassDate::new(2000, 1, 1).unwrap();
+    let mut n = 0;
+    // Enumerate nominal month lengths independently of the ordinal transform.
+    for year in 2000..2400 {
+        for (month, days) in [31, 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31]
+            .into_iter()
+            .enumerate()
+        {
+            let february = month == 1 && (year == 2000 || year % 4 == 0 && year % 100 != 0);
+            let last = days + u8::from(february);
+            for day in 1..=last {
+                let date = GlassDate::new(year, month as u8 + 1, day).unwrap();
+                assert_eq!(start.checked_add_days(n), Some(date));
+                assert_eq!(date.checked_add_days(-n), Some(start));
+                assert_eq!(date.weekday(), ((6 + n) % 7) as u8);
+                n += 1;
+            }
+            assert!(GlassDate::new(year, month as u8 + 1, last + 1).is_none());
+        }
+    }
+    assert_eq!(n, 146097);
+    assert_eq!(
+        GlassDate::MIN.checked_add_days(3652058),
+        Some(GlassDate::MAX)
+    );
+    assert_eq!(GlassDate::MIN.checked_add_days(-1), None);
+    assert_eq!(GlassDate::MAX.checked_add_days(1), None);
+    assert_eq!(start.checked_add_days(i32::MAX), None);
+    assert_eq!(start.checked_add_months(i32::MIN), None);
+    assert_eq!(
+        GlassDate::new(2024, 2, 29).unwrap().checked_add_months(-12),
+        GlassDate::new(2023, 2, 28)
+    );
+}
