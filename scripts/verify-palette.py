@@ -42,8 +42,9 @@ def preview(image, scale, step):
     for x, backing in ((310, 255), (450, 0)):
         expected = np.rint((np.array(rgba[:3])*rgba[3] + backing*(255-rgba[3]))/255)
         block = image[round(260*scale):round(280*scale), round((x-15)*scale):round((x+15)*scale)]
-        assert np.max(abs(block - expected)) <= 2, (step, backing, block[0, 0], expected)
-        pixels.append(block[0, 0].tolist())
+        assert np.max(abs(block - expected)) <= 1, (step, backing, block[0, 0], expected)
+        # An individual dithered corner can be one code value darker.
+        pixels.append(np.median(block, axis=(0, 1)).round().astype(int).tolist())
     return pixels
 
 
