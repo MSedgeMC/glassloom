@@ -4,6 +4,7 @@ fn main() {
         println!("cargo:rerun-if-changed=src/outline_access.m");
         println!("cargo:rerun-if-changed=src/button_access.m");
         println!("cargo:rerun-if-changed=src/picker_access.m");
+        println!("cargo:rerun-if-changed=src/search/mac.m");
         println!("cargo:rerun-if-changed=src/frame.m");
         println!("cargo:rerun-if-changed=src/indicators.m");
         println!("cargo:rerun-if-changed=src/slider_access.m");
@@ -16,6 +17,7 @@ fn main() {
             .file("src/outline_access.m")
             .file("src/button_access.m")
             .file("src/picker_access.m")
+            .file("src/search/mac.m")
             .flag("-fobjc-arc")
             .compile("glass_button_access");
         println!("cargo:rustc-link-lib=framework=AppKit");

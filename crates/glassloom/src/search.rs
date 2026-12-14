@@ -1,4 +1,6 @@
 //! A single-line platform input handler and a keyboard-driven search toolbar.
+#[cfg(all(target_os = "macos", not(gpui_accesskit)))]
+mod mac;
 use crate::editor::{Editor, Layout, impl_input};
 use crate::{GlassMaterial, GlassSurface, focus::focus};
 use gpui::{
@@ -152,6 +154,36 @@ impl GlassSearch {
         self.cursor = Some(Choice::Scope(index));
     }
 
+    // An accessibility client may act on a row after the provider refreshed.
+    // Never submit the new occupant of the old slot.
+    fn current(&self, choice: Choice, expected: &SharedString) -> bool {
+        let current = match choice {
+            Choice::Scope(i) => self.scopes.get(i),
+            Choice::Completion(i) => self.options.get(i),
+        };
+        self.presented && self.editor.marked.is_none() && current == Some(expected)
+    }
+
+    fn activate(
+        &mut self,
+        choice: Choice,
+        expected: &SharedString,
+        w: &mut Window,
+        cx: &mut Context<Self>,
+    ) {
+        if !self.current(choice, expected) {
+            return;
+        }
+        focus(&self.focus, w, cx);
+        match choice {
+            Choice::Scope(i) => self.switch_scope(i, cx),
+            Choice::Completion(_) => {
+                self.cursor = Some(choice);
+                self.submit(cx);
+            }
+        }
+    }
+
     fn choice(
         &self,
         row: gpui::Stateful<gpui::Div>,
@@ -162,30 +194,14 @@ impl GlassSearch {
         let owner = cx.weak_entity();
         let expected = label.clone();
         let activate = move |w: &mut Window, cx: &mut App| {
-            let _ = owner.update(cx, |s, cx| {
-                // A provider can replace a row between a client reading it and
-                // invoking it. Never submit the new occupant of the old slot.
-                let current = match choice {
-                    Choice::Scope(i) => s.scopes.get(i),
-                    Choice::Completion(i) => s.options.get(i),
-                };
-                if !s.presented || s.editor.marked.is_some() || current != Some(&expected) {
-                    return;
-                }
-                focus(&s.focus, w, cx);
-                match choice {
-                    Choice::Scope(i) => s.switch_scope(i, cx),
-                    Choice::Completion(_) => {
-                        s.cursor = Some(choice);
-                        s.submit(cx);
-                    }
-                }
-            });
+            let _ = owner.update(cx, |s, cx| s.activate(choice, &expected, w, cx));
         };
         let row = row.child(label.clone()).on_click({
             let activate = activate.clone();
             move |_, w, cx| activate(w, cx)
         });
+        #[cfg(all(target_os = "macos", not(gpui_accesskit)))]
+        let row = row.child(mac::element(self, Some(choice), label.clone(), cx));
         #[cfg(gpui_accesskit)]
         let row = {
             let row = match choice {
@@ -534,6 +550,8 @@ impl GlassSearch {
                         .child("×"),
                 )
             });
+        #[cfg(all(target_os = "macos", not(gpui_accesskit)))]
+        let field = field.child(mac::element(self, None, self.prompt.clone(), cx));
         #[cfg(target_os = "windows")]
         let field = {
             use crate::windows_access::*;
