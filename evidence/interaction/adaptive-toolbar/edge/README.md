@@ -21,6 +21,8 @@ The [driver](../../../../scripts/record-toolbar-edge.py) operates the right bord
 - Glassloom logs the focused action and coordinates of inline actions. The verifier checks the plus or chevrons independently of their position. It compares painted centers with logged positions within 2 pt and with SwiftUI within 3 pt at matching widths. The desktop can hide focus during a grab. The ring must be back on Share or More in the settled frame.
 - Capture of `release-N` starts about 140 ms after mouse-up. Capture of `settled-N` starts another 650 ms after the first capture finishes. The first image can still be changing. For example, [SwiftUI reported six commands](swiftui/edge/trace.json) when only the navigation glyphs appeared in [release-2](swiftui/edge/release-2.png). All six appeared in [settled-2](swiftui/edge/settled-2.png).
 
+An additional [SwiftUI run](https://github.com/cloakyard/glassloom/actions/runs/49198195712) returned [all three empty capsules](timing/swiftui/edge/release-2.png) before [the six icons appeared](timing/swiftui/edge/settled-2.png). The [regression test](../../../../scripts/test_toolbar_edge.py) checks that the early observation reports zero visible icons. It also replaces only the settled image in a temporary copy and requires that comparison to fail.
+
 ## Desktop observations
 
 The revised toolbar matched the expected commands at all 160 observed client widths across Mac, Windows, X11 and Wayland. All 24 settled release images had the expected commands and focus. The 149 frames with equal widths and complete reference icon sets had a maximum center difference of 1.5 pt. Eight observations had different widths on Wayland. In the other three the native release image had fewer icons than the log reported.
