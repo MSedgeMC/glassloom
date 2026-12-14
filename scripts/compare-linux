@@ -392,7 +392,7 @@ if [ "$library_settings" = orca ]; then
             dir="$out/${route:+$route/}$backend-$scale"
             fixture=GLASS_LIBRARY
             if [ "$client" = sidebar ]; then fixture=GLASS_SIDEBAR; fi
-            if [ "$client" = toolbar ]; then fixture=GLASS_ADAPTIVE_TOOLBAR; fi
+            if [ "$example" = adaptive_toolbar ]; then fixture=GLASS_ADAPTIVE_TOOLBAR; fi
             run_window -e "$fixture=1" -e GLASS_LIBRARY_SETTINGS=orca -e GLASS_ORCA_ISOLATED_KEYMAP="$isolated_keymap" \
                 -e GLASS_ORCA_FIXED_KEYMAP="$fixed_keymap" -e GLASS_ORCA_CLIENT="$client" \
                 -e GLASS_ORCA_BUTTON="$orca_button" -e GLASS_ORCA_DELIVERY="$route" || status=$?
