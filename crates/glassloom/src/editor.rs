@@ -14,6 +14,7 @@ mod document;
 mod format;
 pub(crate) use commands::EditCommand;
 pub(crate) use document::Document;
+pub use document::GlassTextEditorMetrics;
 use format::Formats;
 pub use format::{GlassTextAttributes, GlassTextFormattingCommand, GlassTextSpan};
 mod history;
@@ -361,11 +362,6 @@ impl Editor {
         active: bool,
         owner: Entity<T>,
     ) -> impl IntoElement + use<T> {
-        if let Some(doc) = &self.document {
-            return doc
-                .paint(self, focus, prompt, active, owner)
-                .into_any_element();
-        }
         let ink = self.ink;
         let layout = layout.clone();
         let focus_handle = focus.clone();

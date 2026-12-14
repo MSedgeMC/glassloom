@@ -51,8 +51,8 @@ mod drawing;
 pub use drawing::{GlassCanvas, GlassContainerShape, GlassDrawing, GlassPath};
 mod editor;
 pub use editor::{
-    GlassTextAttributes, GlassTextDocument, GlassTextDocumentError, GlassTextFormattingCommand,
-    GlassTextSpan,
+    GlassTextAttributes, GlassTextDocument, GlassTextDocumentError, GlassTextEditorMetrics,
+    GlassTextFormattingCommand, GlassTextSpan,
 };
 mod field;
 mod files;

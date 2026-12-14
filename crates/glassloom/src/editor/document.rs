@@ -4,7 +4,67 @@
 use super::*;
 use gpui::{TextRun, Window};
 
-const HEIGHT: f32 = 20.;
+/// Layout shared by text shaping, caret movement, hit testing and input-method geometry.
+/// Insets are measured from the outer field edge. Use the desktop preset for a
+/// rectangular 14 pt editor, or the default for a padded glass writing surface.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct GlassTextEditorMetrics {
+    pub font_size: Pixels,
+    pub line_height: Pixels,
+    pub horizontal_inset: Pixels,
+    pub vertical_inset: Pixels,
+    pub scrollbar_width: Pixels,
+}
+
+impl Default for GlassTextEditorMetrics {
+    fn default() -> Self {
+        Self {
+            font_size: px(14.),
+            line_height: px(20.),
+            horizontal_inset: px(11.),
+            vertical_inset: px(8.),
+            scrollbar_width: px(3.),
+        }
+    }
+}
+
+impl GlassTextEditorMetrics {
+    /// Based on the 14 pt SwiftUI TextEditor in the Quill comparison on macOS 26.
+    pub fn desktop() -> Self {
+        Self {
+            line_height: px(17.),
+            horizontal_inset: px(5.),
+            vertical_inset: px(0.),
+            scrollbar_width: px(10.),
+            ..Self::default()
+        }
+    }
+
+    pub(crate) fn resolved(self, height: Pixels) -> Self {
+        let finite = |n: Pixels, fallback| {
+            if f32::from(n).is_finite() {
+                n
+            } else {
+                px(fallback)
+            }
+        };
+        let font_size = finite(self.font_size, 14.).clamp(px(1.), height);
+        let line_height = finite(self.line_height, 20.).clamp(font_size, height);
+        Self {
+            font_size,
+            line_height,
+            horizontal_inset: finite(self.horizontal_inset, 11.).max(px(1.)),
+            vertical_inset: finite(self.vertical_inset, 8.)
+                .clamp(px(0.), (height - line_height) * 0.5),
+            scrollbar_width: finite(self.scrollbar_width, 3.).clamp(px(0.), height),
+        }
+    }
+
+    fn gutter(self) -> Pixels {
+        self.scrollbar_width + px(3.)
+    }
+}
+
 #[derive(Clone, Default)]
 pub(crate) struct Document(Rc<RefCell<View>>);
 
@@ -30,6 +90,7 @@ impl Row {
 
 #[derive(Default)]
 struct View {
+    metrics: GlassTextEditorMetrics,
     text: SharedString,
     style: Option<TextRun>,
     formats: Formats,
@@ -57,16 +118,17 @@ impl View {
         }
     }
     fn limit(&self) -> Pixels {
-        (px(HEIGHT * self.rows.len() as f32) - self.bounds.size.height).max(px(0.))
+        (self.metrics.line_height * self.rows.len() as f32 - self.bounds.size.height).max(px(0.))
     }
     fn origin(&self, n: usize) -> Point<Pixels> {
-        let space = (self.bounds.size.width - px(6.) - self.rows[n].line.width).max(px(0.));
+        let space =
+            (self.bounds.size.width - self.metrics.gutter() - self.rows[n].line.width).max(px(0.));
         let x = match self.formats.align {
             gpui::TextAlign::Left => px(0.),
             gpui::TextAlign::Center => space * 0.5,
             gpui::TextAlign::Right => space,
         };
-        self.bounds.origin + point(x, px(n as f32 * HEIGHT) - self.offset)
+        self.bounds.origin + point(x, self.metrics.line_height * n as f32 - self.offset)
     }
     fn cursor(&self, range: Range<usize>, viewport: Bounds<Pixels>) -> Option<Bounds<Pixels>> {
         if self.rows.is_empty() || viewport.is_empty() {
@@ -75,7 +137,7 @@ impl View {
         let n = self.row_at(range.start);
         let row = &self.rows[n];
         let origin = self.origin(n);
-        let h = px(HEIGHT).min(viewport.size.height);
+        let h = self.metrics.line_height.min(viewport.size.height);
         let min = px(1.).min(viewport.size.width);
         let x = (origin.x + row.x(range.start)).clamp(viewport.left(), viewport.right() - min);
         let end = (origin.x + row.x(range.end)).min(viewport.right());
@@ -95,7 +157,7 @@ impl View {
             if !body.is_empty()
                 && let Ok(lines) = system.shape_text(
                     body.clone(),
-                    px(14.),
+                    self.metrics.font_size,
                     &self.formats.runs(offset..offset + body.len(), &style),
                     Some(width.max(px(1.))),
                     None,
@@ -119,7 +181,7 @@ impl View {
 
                 let line = system.shape_line(
                     part.to_owned().into(),
-                    px(14.),
+                    self.metrics.font_size,
                     &self
                         .formats
                         .runs(offset + pair[0]..offset + pair[1], &style),
@@ -153,14 +215,15 @@ impl Document {
         if v.rows.is_empty() || v.text.as_ref() != text {
             return None;
         }
-        let y = f32::from(p.y - v.bounds.top() + v.offset) / HEIGHT;
+        let y = f32::from(p.y - v.bounds.top() + v.offset) / f32::from(v.metrics.line_height);
         let n = (y.floor() as usize).min(v.rows.len() - 1);
         Some(v.rows[n].hit(text, p.x - v.origin(n).x))
     }
     pub(crate) fn pointer(&self, text: &str, p: Point<Pixels>) -> Option<usize> {
         let i = self.index(text, p)?;
         let mut v = self.0.borrow_mut();
-        let n = ((f32::from(p.y - v.bounds.top() + v.offset) / HEIGHT).floor() as usize)
+        let n = ((f32::from(p.y - v.bounds.top() + v.offset) / f32::from(v.metrics.line_height))
+            .floor() as usize)
             .min(v.rows.len() - 1);
         v.preferred = None;
         v.upstream =
@@ -208,7 +271,9 @@ impl Document {
             return;
         }
         let current = v.row_at(editor.head);
-        let page = (f32::from(v.bounds.size.height) / HEIGHT).floor().max(1.) as usize;
+        let page = (f32::from(v.bounds.size.height) / f32::from(v.metrics.line_height))
+            .floor()
+            .max(1.) as usize;
         let n = match key {
             "up" => current.saturating_sub(1),
             "down" => current + 1,
@@ -249,9 +314,10 @@ impl Document {
             editor.anchor = to;
         }
     }
-    pub(super) fn paint<T: EntityInputHandler>(
+    pub(crate) fn paint<T: EntityInputHandler>(
         &self,
         editor: &Editor,
+        metrics: GlassTextEditorMetrics,
         focus: &FocusHandle,
         prompt: &SharedString,
         active: bool,
@@ -291,13 +357,15 @@ impl Document {
                 }
                 run.color = color.into();
                 let mut v = state.borrow_mut();
-                let reflow = v.bounds.size.width != bounds.size.width
+                let reflow = v.metrics != metrics
+                    || v.bounds.size.width != bounds.size.width
                     || v.text != text
                     || v.formats != formats
                     || v.style.as_ref() != Some(&run);
                 if reflow {
                     v.formats = formats;
-                    v.shape(text, run.clone(), bounds.size.width - px(6.), w);
+                    v.metrics = metrics;
+                    v.shape(text, run.clone(), bounds.size.width - metrics.gutter(), w);
                 }
                 let reveal = reflow || v.reveal || v.head != head || v.bounds.size != bounds.size;
                 v.bounds = bounds;
@@ -305,23 +373,29 @@ impl Document {
                 v.reveal = false;
                 let row = v.row_at(head);
                 if reveal {
-                    let top = px(HEIGHT * row as f32);
+                    let top = metrics.line_height * row as f32;
                     v.offset = v
                         .offset
-                        .max(top + px(HEIGHT) - bounds.size.height)
+                        .max(top + metrics.line_height - bounds.size.height)
                         .min(top)
                         .clamp(px(0.), v.limit());
                 }
                 if v.text.is_empty() && !hint.is_empty() {
                     run.len = hint.len();
                     run.color.a *= 0.52;
-                    let line = w.text_system().shape_line(hint, px(14.), &[run], None);
-                    paint_row(&line, bounds.origin, w, cx);
+                    let line = w
+                        .text_system()
+                        .shape_line(hint, metrics.font_size, &[run], None);
+                    paint_row(&line, bounds.origin, metrics.line_height, w, cx);
                 }
-                let first = (f32::from(v.offset) / HEIGHT).floor() as usize;
-                let count = (f32::from(bounds.size.height) / HEIGHT).ceil() as usize + 1;
+                let first =
+                    (f32::from(v.offset) / f32::from(v.metrics.line_height)).floor() as usize;
+                let count = (f32::from(bounds.size.height) / f32::from(v.metrics.line_height))
+                    .ceil() as usize
+                    + 1;
                 for (n, r) in v.rows.iter().enumerate().skip(first).take(count) {
                     let origin = v.origin(n);
+                    let height = f32::from(metrics.line_height);
                     let segment = |range: &Range<usize>, y: f32, h: f32| {
                         let left = r.x(range.start);
                         let newline = range.end > r.range.end
@@ -346,18 +420,22 @@ impl Document {
                             (false, false) => 0xdadce0,
                             (false, true) => 0x4a4d54,
                         };
-                        w.paint_quad(fill(segment(&selection, 0., HEIGHT), rgb(tint)));
+                        w.paint_quad(fill(segment(&selection, 0., height), rgb(tint)));
                     }
-                    paint_row(&r.line, origin, w, cx);
+                    paint_row(&r.line, origin, metrics.line_height, w, cx);
                     if active && selection.is_empty() && n == row {
-                        w.paint_quad(fill(segment(&selection, 1., HEIGHT - 2.), rgb(0x007aff)));
+                        w.paint_quad(fill(
+                            segment(&selection, 1., (height - 2.).max(1.)),
+                            rgb(0x007aff),
+                        ));
                     }
                     if let Some(mark) = marked.as_ref().filter(|m| intersects(m)) {
-                        w.paint_quad(fill(segment(mark, HEIGHT - 1., 1.), color));
+                        w.paint_quad(fill(segment(mark, height - 1., 1.), color));
                     }
                 }
                 let limit = v.limit();
-                if limit > px(0.) {
+                let width = metrics.scrollbar_width.min(bounds.size.width);
+                if limit > px(0.) && width > px(0.) {
                     let height = f32::from(bounds.size.height);
                     let thumb = (height * height / (height + f32::from(limit)))
                         .max(16.)
@@ -366,12 +444,12 @@ impl Document {
                     w.paint_quad(
                         fill(
                             Bounds::new(
-                                point(bounds.right() - px(3.), bounds.top() + px(y)),
-                                size(px(3.), px(thumb)),
+                                point(bounds.right() - width, bounds.top() + px(y)),
+                                size(width, px(thumb)),
                             ),
                             rgba(if dark { 0xffffff60 } else { 0x11111159 }),
                         )
-                        .corner_radii(px(1.5)),
+                        .corner_radii(width * 0.5),
                     );
                 }
                 #[cfg(gpui_accesskit)]
@@ -395,11 +473,17 @@ impl Document {
     }
 }
 
-fn paint_row(line: &ShapedLine, origin: Point<Pixels>, w: &mut Window, cx: &mut gpui::App) {
+fn paint_row(
+    line: &ShapedLine,
+    origin: Point<Pixels>,
+    height: Pixels,
+    w: &mut Window,
+    cx: &mut gpui::App,
+) {
     #[cfg(gpui_accesskit)]
-    let _ = line.paint(origin, px(HEIGHT), gpui::TextAlign::Left, None, w, cx);
+    let _ = line.paint(origin, height, gpui::TextAlign::Left, None, w, cx);
     #[cfg(not(gpui_accesskit))]
-    let _ = line.paint(origin, px(HEIGHT), w, cx);
+    let _ = line.paint(origin, height, w, cx);
 }
 
 impl Editor {

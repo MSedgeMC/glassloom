@@ -1,7 +1,7 @@
 //! Styled documents and single-line fields. Masking limits disclosure in rendering and editing.
 //! It does not provide OS secure keyboard entry or protected memory.
 use crate::{
-    GlassSurface, GlassTextFormattingCommand,
+    GlassSurface, GlassTextEditorMetrics, GlassTextFormattingCommand,
     editor::{Document, EditCommand, Editor, Layout, impl_input},
     focus::focus,
 };
@@ -93,6 +93,7 @@ impl GlassFieldClipboard {
 /// Shared implementation of [GlassTextField], [GlassSecureField] and [GlassTextEditor].
 pub struct GlassField<const MASKED: bool, const MULTILINE: bool = false> {
     height: Pixels,
+    metrics: Option<GlassTextEditorMetrics>,
     shape: GlassTextInputBorderShape,
     strength: Option<f32>,
     opaque: bool,
@@ -112,6 +113,19 @@ impl<const L: bool> GlassField<false, L> {
     }
 }
 impl GlassTextEditor {
+    /// Use explicit text and inset metrics in place of shape-dependent padding.
+    pub fn metrics(mut self, metrics: GlassTextEditorMetrics) -> Self {
+        self.metrics = Some(metrics);
+        self
+    }
+
+    /// Reflow without replacing the note, selection or undo history.
+    /// Pass None to restore automatic padding for the current shape.
+    pub fn set_metrics(&mut self, metrics: Option<GlassTextEditorMetrics>, cx: &mut Context<Self>) {
+        self.metrics = metrics;
+        cx.notify();
+    }
+
     /// Take an owned snapshot. The snapshot excludes selection and undo history.
     pub fn document(&self) -> crate::GlassTextDocument {
         self.editor.snapshot(0..self.editor.text.len())
@@ -223,6 +237,7 @@ impl<const M: bool, const L: bool> GlassField<M, L> {
             editor.document = Some(Document::default());
         }
         Self {
+            metrics: None,
             height: px(if L { 176. } else { 24. }),
             shape: Default::default(),
             strength: None,
@@ -451,14 +466,35 @@ where
                 .with_adaptive_foreground(w)
         });
         self.editor.ink = surface.as_ref().map(|(_, ink)| *ink);
-        let label = self.editor.line(
-            &self.layout,
-            &self.focus,
-            &self.prompt,
-            M,
-            active,
-            cx.entity(),
-        );
+        let metrics = self
+            .metrics
+            .unwrap_or_else(|| GlassTextEditorMetrics {
+                horizontal_inset: px(11.).max(radius * 0.75 + px(1.)),
+                ..Default::default()
+            })
+            .resolved(self.height);
+        let label = if let Some(doc) = &self.editor.document {
+            doc.paint(
+                &self.editor,
+                metrics,
+                &self.focus,
+                &self.prompt,
+                active,
+                cx.entity(),
+            )
+            .into_any_element()
+        } else {
+            self.editor
+                .line(
+                    &self.layout,
+                    &self.focus,
+                    &self.prompt,
+                    M,
+                    active,
+                    cx.entity(),
+                )
+                .into_any_element()
+        };
         let field = div()
             .id("field")
             .relative()
@@ -468,7 +504,7 @@ where
             .items_center()
             .cursor_text()
             .px(if L {
-                px(10.).max(radius * 0.75)
+                metrics.horizontal_inset - px(1.)
             } else {
                 px(5.) + (radius - px(6.)).max(px(0.)) * 0.5
             })
@@ -524,13 +560,17 @@ where
             .child(
                 div()
                     .w_full()
-                    .h(if L { self.height - px(16.) } else { px(19.) })
+                    .h(if L {
+                        self.height - metrics.vertical_inset * 2.
+                    } else {
+                        px(19.)
+                    })
                     .overflow_hidden()
                     .child(label),
             );
         let field = if L {
-            let scroll = cx.listener(|field: &mut Self, e: &Wheel, _, cx| {
-                let delta = e.delta.pixel_delta(px(20.));
+            let scroll = cx.listener(move |field: &mut Self, e: &Wheel, _, cx| {
+                let delta = e.delta.pixel_delta(metrics.line_height);
                 if delta.y.abs() >= delta.x.abs()
                     && field
                         .editor
