@@ -14,7 +14,7 @@ elif [[ ${1:-} == --xim ]]; then
     shift
     driver=toolbar_xim.py
     verify=verify-toolbar-xim.py
-elif [[ ${1:-} == --material || ${1:-} == --activation ]]; then
+elif [[ ${1:-} == --material || ${1:-} == --activation || ${1:-} == --activation-load ]]; then
     study=$1
     shift
     export GLASS_TOOLBAR_MATERIAL=1
@@ -22,7 +22,7 @@ elif [[ ${1:-} == --material || ${1:-} == --activation ]]; then
     title="Glass sampler"
     driver=toolbar_material.py
     verify=verify-toolbar-material.py
-    if [[ $study == --activation ]]; then
+    if [[ $study == --activation || $study == --activation-load ]]; then
         export GLASS_TOOLBAR_ACTIVATION=1
         driver=toolbar_activation.py
         verify=verify-toolbar-activation.py
@@ -99,6 +99,23 @@ if [[ ${GLASS_TOOLBAR_RESIZE:-0} == 1 || ${GLASS_TOOLBAR_EDGE:-0} == 1 ]]; then
         done
     done
     "${PYTHON:-python3}" "scripts/$verify" --linux "$run"
+    exit
+fi
+if [[ ${study:-} == --activation-load ]]; then
+    # Exercise the same focus transfer on four private displays in parallel.
+    jobs=()
+    for trial in 1 2 3 4; do
+        out="$run/$trial"
+        mkdir "$out"
+        ./scripts/run-x11-study "$examples/$example" "ports/linux/$driver" "$title" "$out" "$mode" 1.5 \
+            >"$out/session.log" 2>&1 &
+        jobs+=("$!")
+        sleep .2
+    done
+    status=0
+    for job in "${jobs[@]}"; do wait "$job" || status=1; done
+    if [[ $status != 0 ]]; then tail -n 15 "$run"/*/session.log; exit 1; fi
+    "${PYTHON:-python3}" "scripts/$verify" --load "$run"
     exit
 fi
 if [[ -z ${GLASS_FIXTURE_IME:-} ]]; then

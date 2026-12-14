@@ -23,7 +23,9 @@ def run(folder, scale, window, backend):
     def capture(phase, duration):
         phases[phase] = now()
         start = time.monotonic()
+        previous = timeline[-1][2] if timeline else None
         visible = None
+        changed = start
         while True:
             a = now()
             pixels = read_frame(backend, window)
@@ -33,14 +35,20 @@ def run(folder, scale, window, backend):
                 image = Image.open(io.BytesIO(pixels))
                 frame = f"frame-{len(frames)}" if image.convert("L").getextrema()[1] else "blank"
                 frames[pixels] = frame
+            if not timeline or timeline[-1][2] != frame:
+                changed = time.monotonic()
             timeline.append([a, b, frame])
             if frame != "blank" and visible is None:
                 visible = time.monotonic()
             elapsed = time.monotonic()
-            if visible is not None and elapsed - visible >= duration:
+            # A logged render may precede visible pixels. Keep the entire
+            # transition and wait for a different image to settle. On timeout
+            # save the trace anyway so the grader can report the missed state.
+            settled = frame != "blank" and frame != previous and elapsed - changed >= .35
+            if settled and visible is not None and elapsed - visible >= duration:
                 return
             if elapsed - start > 7:
-                raise RuntimeError(f"{phase} stayed blank")
+                return
             time.sleep(.016)
 
     def focus(active):

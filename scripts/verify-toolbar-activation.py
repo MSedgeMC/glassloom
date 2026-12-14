@@ -55,8 +55,11 @@ def grade(folder, backend, scale, theme):
     begin, end = next((a, b) for a, b, key in visible if key == restored)
     assert all(key == restored for a, _, key in visible if a >= begin)
     first_render = next(t for t, event, _ in events if event == "render")
+    away = phases["inactive"]
+    a, b = next((a, b) for a, b, key in frames if away <= a < phases["restored"] and key == inactive)
     print(backend, theme, scale, "first visible", first, "active sample vs first render (ms)",
-          (begin-first_render)/1000, (end-first_render)/1000)
+          (begin-first_render)/1000, (end-first_render)/1000, "inactive sample vs focus transfer (ms)",
+          (a-away)/1000, (b-away)/1000)
     return active, read(inactive)
 
 
@@ -72,12 +75,43 @@ def compare_start(relative, pair, scale):
 
 
 
+def load_trials(directory, reference=None):
+    for trial in range(1, 5):
+        pair = grade(directory / str(trial) / "1.5", "x11", 1.5, "light")
+        if reference is None:
+            reference = pair
+        else:
+            for a, b in zip(reference, pair, strict=True):
+                np.testing.assert_array_equal(a, b)
+
+
+def short_window(active):
+    # The first time-limited attempt saw a render callback without a
+    # corresponding inactive image. Keep that distinction in the evidence.
+    folder = ROOT / "activation/short-window/x11/1.5"
+    report = json.loads((folder / "activation.json").read_text())
+    start, end = (report["phases_us"][s] for s in ("inactive", "restored"))
+    assert any(start <= t < end and kind == "render" and not value for t, kind, value in report["events_us"])
+    frames = [(b, key) for a, b, key in report["captures_us"] if start <= a and b <= end]
+    assert frames[-1][0] - start >= 750_000
+    key, = {key for _, key in frames}
+    with Image.open(folder / f"{key}.png") as image:
+        np.testing.assert_array_equal(np.asarray(image.convert("RGB")), active)
+
+
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--linux", type=Path, default=ROOT / "activation")
+    mode = parser.add_mutually_exclusive_group()
+    mode.add_argument("--linux", type=Path, default=ROOT / "activation")
+    mode.add_argument("--load", type=Path)
     args = parser.parse_args()
+    if args.load:
+        load_trials(args.load)
+        raise SystemExit(0)
     x11 = {s: grade(args.linux / "x11" / str(s), "x11", s, "light") for s in (1, 1.25, 1.5, 2)}
     if args.linux == ROOT / "activation":
+        short_window(x11[1.5][0])
+        load_trials(args.linux / "load", x11[1.5])
         for scale, pair in x11.items():
             compare_start(Path("x11") / str(scale), pair, scale)
     for theme in ("light", "dark"):

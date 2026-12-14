@@ -7,7 +7,9 @@ title=$3
 run=$4
 homes=$(mktemp -d)
 trap 'rm -rf "$homes"' EXIT
-for scale in 1 1.25 1.5 2; do
+scales=(1 1.25 1.5 2)
+if [[ $# -ge 6 ]]; then scales=("${@:6}"); fi
+for scale in "${scales[@]}"; do
     out="$run/$scale"
     mkdir "$out"
     HOME="$homes/$scale" GPUI_X11_SCALE_FACTOR=$scale xvfb-run -a -s "-screen 0 1280x900x24 -nolisten tcp" \
