@@ -1,0 +1,235 @@
+#!/usr/bin/env python3
+"""Check Atlas against the note, keyboard sequence, accessibility tree and actual pixels."""
+from functools import partial
+
+import numpy as np
+
+from studio_editor import NOTE, ROOT, changes_at, compare_swiftui, read_rows, rgb, run, step_list
+
+ARCHIVE = ROOT / "evidence/interaction/atlas"
+STEPS = step_list("atlas")
+until = partial(changes_at, STEPS)
+TABS = ["Notes", "Route", "Weather", "Tides"]
+
+
+def expected(step):
+    def insert(value):
+        return NOTE[:10] + "\n" + value + NOTE[10:]
+
+    return until(step, ("start", NOTE), ("newline", insert("")), ("typex", insert("x")),
+                 ("typexy", insert("xy")), ("cut", NOTE[10:]), ("uncut", insert("xy")),
+                 ("undo", insert("")), ("undoagain", NOTE))
+
+
+def check_edits(folder):
+    records = [line.split("\t") for line in (folder / "edits.tsv").read_text(encoding="utf-8").splitlines()]
+    assert [r[0] for r in records] == STEPS
+    selections = {}
+    for step, a, b, undo, redo, align, spans, data in records:
+        assert bytes.fromhex(data).decode() == expected(step), (step, "text")
+        assert (align, spans) == ("left", ""), step
+        history = until(step, ("start", "00"), ("newline", "10"), ("uncut", "11"), ("undoagain", "01"))
+        assert undo + redo == history, (step, undo, redo)
+        target = until(step, ("start", 0), ("title", [0, 10]), ("lineend", 10),
+                       ("newline", 11), ("typex", 12), ("typexy", 13), ("top", 0),
+                       ("across", [0, 11]), ("two", [0, 13]), ("cut", 0), ("uncut", [0, 13]),
+                       ("focus", 0), ("end", 306), ("tail", [298, 306]), ("undo", 11),
+                       ("undoagain", 10), ("finish", 0))
+        selections[step] = [int(a), int(b)]
+        if isinstance(target, int):
+            target = [target, target]
+        assert selections[step] == target, (step, selections[step], target)
+    return selections
+
+
+def destination(step):
+    return until(step, ("start", 0), ("route", 1), ("weather", 2), ("tides", 3), ("wrap", 0),
+                 ("back", 3), ("first", 0), ("last", 3), ("hide", 0), ("restore", 3),
+                 ("west", 1), ("swapped", 0), ("return", 1), ("compactweather", 2),
+                 ("compacttides", 3), ("compactwrap", 0))
+
+
+def options(step):
+    enabled = set()
+    for start, end, option in [
+        ("padded", "desktop", "Padded"), ("room", "fit", "Padded"),
+        ("mini", "clear", "Mini"), ("collapsed", "expand", "Mini"),
+        ("reorder", "order", "Swap"), ("hide", "restore", "Hide"),
+        ("narrow", "wide", "Slim"), ("cover", "stack", "Overlay"),
+        ("mirror", "beside", "Flip"), ("frost", "original", "Frost"),
+    ]:
+        if STEPS.index(start) <= STEPS.index(step) < STEPS.index(end):
+            enabled.add(option)
+    return enabled
+
+
+def check_tree(row, selection, names, selected, enabled):
+    step = row["state"]
+    nodes = row["controls"]
+    assert not row["assisted"]
+    groups = ["Logbook"] if "Hide" in enabled else ["Logbook", "Forecast"]
+    assert [n["name"] for n in nodes if n["role"] == "page tab list"] == groups, step
+    tabs = [n for n in nodes if n["role"] == "page tab"]
+    assert [n["name"] for n in tabs] == names, step
+    assert [n["name"] for n in tabs if n["selected"]] == [selected], step
+    assert {n["name"] for n in nodes if n.get("checked")} == enabled, step
+    assert [n["name"] for n in nodes if n["role"] == "button"] == ["Next stop"], step
+    entries = [n for n in nodes if n["role"] == "entry"]
+    assert len(entries) == int(selected == "Notes"), step
+    if entries:
+        value = expected(step)
+        assert entries[0]["name"] == "Journal" and entries[0]["value"] == value, step
+        # AT-SPI counts Unicode scalars, including the wave as a single character.
+        a, b = [len(value.encode("utf-16-le")[:2*i].decode("utf-16-le")) for i in selection]
+        assert entries[0].get("selection") == ([a, b] if a != b else None), step
+    focus = until(step, ("start", "Journal"), ("route", selected), ("inline", "Next stop"),
+                  ("compactweather", selected), ("focus", "Journal"))
+    assert [n["name"] for n in nodes if n["focused"]] == [focus], (step, focus)
+    return focus
+
+
+def crop(frame, scale, box):
+    x, y, right, bottom = [v*scale for v in box]
+    return frame[y:bottom, x:right]
+
+
+def mask(frame, color, tolerance=6):
+    return abs(frame.astype(np.int16) - np.array(color, dtype=np.int16)).max(2) <= tolerance
+
+
+def check_bar(frame, scale, step, names, selected, enabled):
+    # The selected label has a blue fill. Find its center, including cases
+    # where the same destination moves without a selection change.
+    bar = crop(frame, scale, (0, 458, 704, 490))
+    _, x = np.where(mask(bar, [17, 93, 175]))
+    centers = [189, 515] if "Hide" in enabled else (
+        [82, 188, 298, 405] if "Mini" in enabled else [108, 269, 435, 595])
+    assert x.size > 1350*scale**2, (step, x.size)
+    center = float(np.median(x))/scale
+    assert abs(center - centers[names.index(selected)]) <= 4, (step, selected, center)
+    return center
+
+
+def check_chart(frame, scale, step, page, enabled):
+    # The last band of the sea runs along the primary view's lower edge.
+    # In an overlay only its two rounded corners may remain unobscured.
+    mini = "Mini" in enabled
+    bottom = 444 if mini else 382
+    chart = crop(frame, scale, (0, 100, 704, bottom))
+    sea = mask(chart, [20, 62, 91])
+    # Reject isolated antialiased pixels from text in the detail pane.
+    y, x = np.where(sea[1:, 1:] & sea[:-1, 1:] & sea[1:, :-1] & sea[:-1, :-1])
+    assert x.size > 20*scale**2, (step, x.size)
+    measured = [int(x.min())/scale, int(x.max()+2)/scale, int(y.max()+2)/scale + 100]
+    if "Slim" in enabled:
+        left, right = 194, 510
+        if "Overlay" in enabled:
+            placement = "bottom overlay" if mini else "trailing overlay"
+        else:
+            bottom = 326 if mini else 278
+            placement = "below"
+    else:
+        left, right = (242, 680) if "Flip" in enabled else (24, 462)
+        placement = "beside"
+    assert all(abs(a-b) <= 3 for a, b in zip(measured, [left, right, bottom])), (step, measured)
+    # The sun is covered only by the right hand overlay. The sky at its
+    # opposite corner separately identifies the active chart.
+    sun = crop(frame, scale, (right-92, 124, right-36, 180))
+    visible = mask(sun, [255, 231, 169]).sum()/scale**2
+    assert (visible > 2250 if step != "cover" else visible < 100), (step, visible)
+    if step != "mirror":
+        sky = frame[107*scale, (left+8)*scale].astype(int)
+        assert abs(sky - [None, [26, 105, 147], [144, 62, 73], [55, 59, 120]][page]).max() < 13, (step, sky)
+    return dict(placement=placement, primaryLeftRightBottomPt=measured)
+
+
+def replay(folder, host, scale):
+    print(host, scale, flush=True)
+    rows, conditions = read_rows(folder, host, STEPS)
+    selections = check_edits(folder)
+    frames, focus, charts, centers = {}, {}, {}, {}
+    for row in rows:
+        step = row["state"]
+        assert row["title"] == "Atlas" and row["windows"] == 1, row["title"]
+        page = destination(step)
+        enabled = options(step)
+        names = TABS[:2] if "Hide" in enabled else TABS.copy()
+        if "Swap" in enabled:
+            names[:2] = reversed(names[:2])
+        if host == "mac":
+            info = conditions[step + ".png"]
+            assert info["applicationActive"] and info["keyWindow"] and info["scale"] == scale
+        elif host == "windows":
+            assert row["dpi"] == 96 and row["size"] == [704, 512]
+        else:
+            focus[step] = check_tree(row, selections[step], names, TABS[page], enabled)
+        frame = rgb(folder/(step+".png"))[32 if host == "mac" else 0:]
+        assert frame.shape == (512*scale, 704*scale, 3), (step, frame.shape)
+        centers[step] = check_bar(frame, scale, step, names, TABS[page], enabled)
+        if page:
+            charts[step] = check_chart(frame, scale, step, page, enabled)
+        frames[step] = frame
+
+    def difference(a, b, box):
+        one, two = [crop(frames[n], scale, box).astype(np.int16) for n in (a, b)]
+        return float((abs(one-two).max(2) > 12).sum())/scale**2
+
+    document = (56, 120, 648, 336)
+    metrics = {}
+    for name, box, a, b, minimum in [
+        ("titleInset", document, "title", "padded", 1500),
+        ("lastLineInset", document, "tail", "room", 1500),
+        ("newline", document, "lineend", "newline", 1800),
+        ("cut", document, "two", "cut", 2000),
+        ("mirror", (194, 100, 510, 382), "cover", "mirror", 4000),
+        ("inlineCount", (488, 460, 539, 489), "mini", "inline", 45),
+        ("expandedStop", (56, 400, 228, 431), "frost", "next", 140),
+        ("firstLeg", (194, 205, 510, 325), "mini", "inline", 2200),
+        ("secondLeg", (24, 205, 462, 380), "frost", "next", 2200),
+        ("returnLeg", (24, 205, 462, 440), "collapsed", "roundtrip", 2200),
+        ("barGlass", (38, 400, 660, 452), "clear", "frost", 700),
+        ("detailGlass", (480, 125, 667, 365), "clear", "frost", 700),
+    ]:
+        value = difference(a, b, box)
+        assert value > minimum, (host, scale, name, value)
+        metrics[name] = value
+
+    for a, b in [("title", "desktop"), ("tail", "fit"), ("two", "uncut"), ("start", "finish")]:
+        value = difference(a, b, document)
+        assert value < 18, (host, scale, a, b, value)
+
+    bounds = {}
+    for step in ("title", "padded", "tail", "room"):
+        field = crop(frames[step], scale, document)
+        # Exclude the wave emoji and antialiased edges of the other lines.
+        y, x = np.where(mask(field, [186, 214, 251], tolerance=1))
+        assert x.size > 400 * scale**2, (step, x.size)
+        bounds[step] = [int(x.min())/scale, int(y.min())/scale,
+                        int(np.ptp(x)+1)/scale, int(np.ptp(y)+1)/scale]
+    for step, (x, y, width, height) in bounds.items():
+        padded = step in ("padded", "room")
+        assert abs(x - (11 if padded else 5)) <= 1, (host, step, bounds[step])
+        assert abs(height - (20 if padded else 17)) <= 1, (host, step, bounds[step])
+        assert (180 < y < 201 if step in ("tail", "room") else abs(y - (8 if padded else 0)) <= 1)
+        assert 40 < width < 90, (step, width)
+    return dict(frames=len(rows), scale=scale, selectionUTF16=selections, changedAreaPt2=metrics,
+                solidHighlightPt=bounds, selectedTabCenterXPt=centers, charts=charts, focus=focus)
+
+
+def verify(folder, host):
+    if host == "linux":
+        return {f"{name}/{scale}": replay(folder/name/str(scale), name, scale)
+                for name in ("x11", "wayland") for scale in (1, 2)}
+    result = replay(folder, host, 1)
+    if host == "mac":
+        swiftui = compare_swiftui(folder, result["selectionUTF16"], expected, (56, 152))
+        title = swiftui["title"]
+        delta = [a-b for a, b in zip(title["glassloomBoundsPt"], title["swiftuiBoundsPt"])]
+        assert max(map(abs, delta)) <= 2, delta
+        title["deltaPt"] = delta
+        result["swiftui"] = swiftui
+    return result
+
+
+if __name__ == "__main__":
+    run(ARCHIVE, verify)

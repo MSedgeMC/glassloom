@@ -34,6 +34,8 @@ on:
       - 'reference/interaction/DaybreakReference.swift'
       - 'reference/interaction/ControlRecording.swift'
       - 'scripts/verify-daybreak.py'
+      - 'scripts/studio_editor.py'
+      - 'scripts/verify-atlas.py'
       - 'scripts/verify-quill.py'
       - 'scripts/verify-almanac.py'
       - 'crates/glassloom/examples/daybreak*'
@@ -176,6 +178,7 @@ jobs:
           "$RUNNER_TEMP/check/bin/python" scripts/verify-studio.py --desktop target/studio
           "$RUNNER_TEMP/check/bin/python" scripts/verify-folio.py --desktop target/folio
           "$RUNNER_TEMP/check/bin/python" scripts/verify-daybreak.py --desktop target/daybreak
+          "$RUNNER_TEMP/check/bin/python" scripts/verify-atlas.py --desktop target/atlas
           "$RUNNER_TEMP/check/bin/python" scripts/verify-quill.py --desktop target/quill
           "$RUNNER_TEMP/check/bin/python" scripts/verify-almanac.py --desktop target/almanac
   windows:
@@ -290,5 +293,6 @@ jobs:
           python scripts/verify-studio.py --desktop target/studio
           python scripts/verify-folio.py --desktop target/folio
           python scripts/verify-daybreak.py --desktop target/daybreak
+          python scripts/verify-atlas.py --desktop target/atlas
           python scripts/verify-quill.py --desktop target/quill
           python scripts/verify-almanac.py --desktop target/almanac

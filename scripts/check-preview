@@ -407,3 +407,4 @@ PY
 "$python" scripts/verify-mesh-edges.py
 "$python" scripts/verify-almanac.py
 "$python" scripts/verify-quill.py
+"$python" scripts/verify-atlas.py
