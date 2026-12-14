@@ -2,15 +2,15 @@
 
 <!-- Generated from swiftui-components.json by scripts/progress.py --write. -->
 
-**0 of 134 verified on all three platforms. 119 partial and 15 planned.**
+**0 of 134 verified on all three platforms. 122 partial and 12 planned.**
 
-402 of 402 component–platform pairs still need verification (100.0% pending). 357 have evidence (88.8%), including 0 verified. 45 have no recorded comparison.
+402 of 402 component–platform pairs still need verification (100.0% pending). 363 have evidence (90.3%), including 0 verified. 39 have no recorded comparison.
 
 | Platform | Verified | Partial | Planned | Still to verify |
 | --- | ---: | ---: | ---: | ---: |
 | macOS | 0 | 119 | 15 | 134 |
-| Linux | 0 | 119 | 15 | 134 |
-| Windows | 0 | 119 | 15 | 134 |
+| Linux | 0 | 122 | 12 | 134 |
+| Windows | 0 | 122 | 12 | 134 |
 
 Each target needs a separate check on each desktop OS. Partial results stay open. These counts measure verification coverage. The time needed varies by control and platform.
 
@@ -29,8 +29,8 @@ Must have covers the desktop workflows required for 1.0. Good to have can ship a
 | Priority | Components | Verified on all three | Pairs with evidence | Pairs still open |
 | --- | ---: | ---: | ---: | ---: |
 | Must have | 45 | 0 | 135/135 | 135 |
-| Good to have | 53 | 0 | 144/159 | 159 |
-| Post-1.0 | 36 | 0 | 78/108 | 108 |
+| Good to have | 53 | 0 | 146/159 | 159 |
+| Post-1.0 | 36 | 0 | 82/108 | 108 |
 
 ## Glass and grouping
 
@@ -78,8 +78,8 @@ Must have covers the desktop workflows required for 1.0. Good to have can ship a
 | [`Label`](https://developer.apple.com/documentation/swiftui/text-input-and-output) | Must have | `GlassLabel` | [Partial](../evidence/interaction/links/results.json) | [Partial](../evidence/interaction/links/linux/light/results.json) | [Partial](../evidence/interaction/links/windows/light/results.json) | Compare title and icon arrangements, baseline, hidden labels and accessible name. |
 | [`TextField`](https://developer.apple.com/documentation/swiftui/text-input-and-output) | Must have | `GlassTextField` | [Partial](../evidence/interaction/fields/results.json) | [Partial](../evidence/interaction/fields/linux/light/results.json) | [Partial](../evidence/interaction/fields/ranges/windows/light/results.json) | Check key echo with a compositor that supports screen readers on native Wayland. Compare drag scrolling, validation, undo across focus changes, composition, assistive editing and clipboard commands. |
 | [`SecureField`](https://developer.apple.com/documentation/swiftui/text-input-and-output) | Must have | `GlassSecureField` | [Partial](../evidence/interaction/fields/results.json) | [Partial](../evidence/interaction/fields/linux/light/results.json) | [Partial](../evidence/interaction/fields/ranges/windows/light/results.json) | Verify secure keyboard entry, disclosure through accessibility, autofill and composition. |
-| [`TextInputBorderShape`](https://developer.apple.com/documentation/swiftui/shapes) | Post-1.0 | — | Planned | Planned | Planned | Compare native text input outlines, corner adaptation and focus indication. |
-| [`TextEditor`](https://developer.apple.com/documentation/swiftui/text-input-and-output) | Good to have | — | Planned | Planned | Planned | Check multiline selection, rich text, undo, find, scrolling and composition. |
+| [`TextInputBorderShape`](https://developer.apple.com/documentation/swiftui/shapes) | Post-1.0 | `GlassTextInputBorderShape` | Planned | [Partial](../evidence/interaction/quill/linux/results.json) | [Partial](../evidence/interaction/quill/windows/results.json) | Compare square, rounded and capsule field outlines, corner adaptation and focus rings with native controls at more sizes and contrast settings. |
+| [`TextEditor`](https://developer.apple.com/documentation/swiftui/text-input-and-output) | Good to have | `GlassTextEditor` | Planned | [Partial](../evidence/interaction/quill/linux/results.json) | [Partial](../evidence/interaction/quill/windows/results.json) | Compare wrapped movement, selection, replacement and grouped undo with live composition, mixed-direction text and assistive range geometry. |
 | [`ProgressView`](https://developer.apple.com/documentation/swiftui/controls-and-indicators) | Must have | `GlassProgressView` | [Partial](../evidence/interaction/indicators/results.json) | [Partial](../evidence/interaction/indicators/linux/light/results.json) | [Partial](../evidence/interaction/indicators/windows/light/results.json) | Check system Reduce Motion, time labels, spoken announcements, circular tint and hardware scaling. |
 | [`Gauge`](https://developer.apple.com/documentation/swiftui/controls-and-indicators) | Post-1.0 | `GlassGauge` | [Partial](../evidence/interaction/indicators/results.json) | [Partial](../evidence/interaction/indicators/linux/light/results.json) | [Partial](../evidence/interaction/indicators/windows/light/results.json) | Compare labeled and accessory styles, spoken range changes and hardware scaling. |
 | [`ContentUnavailableView`](https://developer.apple.com/documentation/swiftui/controls-and-indicators) | Good to have | `GlassContentUnavailableView` | [Partial](../evidence/interaction/search/results.json) | [Partial](../evidence/interaction/search/linux/light/results.json) | [Partial](../evidence/interaction/search/windows/light/results.json) | Check custom labels, actions, wrapping, localization and accessibility. |
@@ -96,7 +96,7 @@ Must have covers the desktop workflows required for 1.0. Good to have can ship a
 | [`InspectorCommands`](https://developer.apple.com/documentation/swiftui/menus-and-commands) | Post-1.0 | `GlassCommandGroup::inspector` | [Partial](../evidence/interaction/notebook/mac/results.json) | [Partial](../evidence/interaction/notebook/linux/results.json) | [Partial](../evidence/interaction/notebook/windows/results.json) | Compare visibility commands, restoration and focus in narrow windows. |
 | [`ToolbarCommands`](https://developer.apple.com/documentation/swiftui/menus-and-commands) | Post-1.0 | `GlassCommandGroup::toolbar` | [Partial](../evidence/interaction/notebook/mac/results.json) | [Partial](../evidence/interaction/notebook/linux/results.json) | [Partial](../evidence/interaction/notebook/windows/results.json) | Compare native customization, reordering and saved layouts across launches. |
 | [`TextEditingCommands`](https://developer.apple.com/documentation/swiftui/menus-and-commands) | Good to have | `GlassCommandMenu::edit` | [Partial](../evidence/interaction/notebook/mac/results.json) | [Partial](../evidence/interaction/notebook/linux/results.json) | [Partial](../evidence/interaction/notebook/windows/results.json) | Check system clipboard formats, input methods, assistive editing and multiple windows. |
-| [`TextFormattingCommands`](https://developer.apple.com/documentation/swiftui/menus-and-commands) | Post-1.0 | — | Planned | Planned | Planned | Compare font, alignment and attribute commands on mixed selections. |
+| [`TextFormattingCommands`](https://developer.apple.com/documentation/swiftui/menus-and-commands) | Post-1.0 | `GlassTextFormattingCommand` | Planned | [Partial](../evidence/interaction/quill/linux/results.json) | [Partial](../evidence/interaction/quill/windows/results.json) | Check mixed selections and alignment against native menu commands, font changes and system rich text interchange. |
 | [`ImportFromDevicesCommands`](https://developer.apple.com/documentation/swiftui/menus-and-commands) | Post-1.0 | — | Planned | Planned | Planned | Map available device import actions and unavailable states to host capabilities. |
 
 ## Navigation and search

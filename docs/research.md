@@ -2864,6 +2864,14 @@ A [37-step study](../evidence/interaction/studio/README.md) follows two editors,
 
 On Wayland, requesting activation after closing the source window lost the input serial. Sending the request while that surface is live restored automatic return to the desk under Sway's focus policy at 1× and 2×. Under the default policy, the compositor marked four destinations urgent per run and the harness granted focus. X11 needed no assistance. Mac and Windows each ran at 1×. The Mac host reduced transparency. File-backed saves, cross-app stacking, physical title-bar dismissal, spoken feedback and comparisons against native document scenes remain open.
 
+### Editing in Quill
+
+The [Quill study](../evidence/interaction/quill/README.md) follows 67 changes to one note, including a mixed selection, an emoji deletion, wrapping, replacement of three matches and a return to the original document. Changing the outline or glass strength keeps the selection. The note and both search fields use the same surface implementation.
+
+The first X11 run reported Bold and Italic in the toolbar without changing any letters. Resolving the default font family before choosing a variant changed 638 and 1,160 pixels respectively in the first two lines at 1×. The [X11 and Wayland checks](../evidence/interaction/quill/linux/results.json) also compare the full text, selection and focus against AT-SPI. The last Blue match occupies UTF-16 units 253–257 and Unicode scalar positions 252–256 because the wave emoji precedes it.
+
+The long paragraph wraps at UTF-16 offset 147 on Linux and 154 on [Windows](../evidence/interaction/quill/windows/results.json). Both positions are valid. At the end of a wrapped row the right arrow moves the caret to the start of the next row without skipping a character. Live composition, bidirectional selections and assistive navigation across wrapped rows remain open.
+
 ### Calendar selection in Almanac
 
 The [Almanac study](../evidence/interaction/almanac/README.md) follows one arrival and a set of sessions through leap day. Changing months moves focus without committing a selection. A restricted range, reversed columns and a switch to a smaller layout exercise the same two picker instances. The Help popover and title menu use the same strength setting as the calendars.

@@ -278,6 +278,51 @@ On Windows, `GlassTextField` exposes the document, caret, selection and range re
 
 The default clipboard belongs to the system. Pass `.private_clipboard(board.clone())` to each constructor's result with a shared `GlassFieldClipboard::default()` to keep transfers inside your app. The [comparison](research.md#single-line-fields) uses this option on Mac.
 
+## Edit a styled note
+
+On the development branch, keep a `GlassTextEditor` entity for each open note. It shares input handling, the clipboard and undo with text fields. Return inserts a paragraph. Tab moves to the next control. The editor wraps long lines and scrolls within the height you give it.
+
+```rust
+use glassloom::{
+    GlassFieldClipboard, GlassTextEditor, GlassTextFormattingCommand as Format,
+    GlassTextInputBorderShape, gpui::{Context, Window, px},
+};
+
+fn make_note(
+    window: &mut Window,
+    cx: &mut Context<GlassTextEditor>,
+    board: GlassFieldClipboard,
+) -> GlassTextEditor {
+    let mut note = GlassTextEditor::new("Notes", window, cx)
+        .height(px(216.))
+        .border_shape(GlassTextInputBorderShape::RoundedRectangle(px(12.)))
+        .strength(0.5)
+        .private_clipboard(board);
+    note.set_text("North pier\nBlue ink", cx);
+    note.select_utf16(0..10, cx);
+    note.format(Format::Bold, cx);
+    note
+}
+```
+
+Create the entity with `cx.new(|cx| make_note(window, cx, board.clone()))`. Read `command_state(Format::Bold)` when drawing the toolbar. Applying Bold to a mixed selection makes the whole selection bold. Bold, Italic, Underline and Clear need selected text. Alignment applies to the whole document. Use Command on Mac or Ctrl on Linux and Windows with B, I or U.
+
+Use `find_next("Blue", false, cx)` to search forward from the selection, or pass `true` to search backward. Search wraps and matches literal, case-sensitive text. `replace_all("Blue", "Gold", cx)` returns the match count. One Undo reverses all replacements and restores the styles between them. The editor defers these commands while an input method owns a marked range.
+
+### Save and reopen a note
+
+Call `document()` to get an owned `GlassTextDocument`. Store its `text()`, `spans()` and `alignment()` together. Reconstruct it with `GlassTextDocument::new(text, spans, alignment)?` before calling `set_document(document, cx)`. Opening resets history and places the caret at the end. Use `set_text` to discard all styles.
+
+Selection offsets count UTF-16 units. Each `GlassTextSpan::bytes` range indexes the UTF-8 string directly. For example, 🌊 takes two selection units and four bytes. Use LF line breaks and ordered, nonempty ranges that do not overlap. Invalid offsets fail validation before the editor changes.
+
+Two editors that share a `GlassFieldClipboard` transfer the selected styles and keep the receiving document’s alignment. Single-line fields and the system clipboard transfer plain text. Masked fields still block Copy and Cut.
+
+### Change the surface during editing
+
+`GlassTextEditor`, `GlassTextField` and `GlassSecureField` accept the same `border_shape` and `strength` builders. Use `set_strength(Some(value), cx)` to adjust the shared glass from 0 for Clear to 1 for Frosted. Pass `None` for the standard fill. Use `set_border_shape(shape, cx)` to change the outline and focus ring without recreating the field. The [Quill example](../crates/glassloom/examples/quill/scene.rs) applies one strength to the note and two search controls. Its Capsule option rounds the short inputs fully and gives the note a 24 pt radius.
+
+Run `cargo run --locked -p glassloom --example quill` on Mac. Add `--features windows-glass` on Windows. On Linux use `cargo run --locked --manifest-path ports/linux/Cargo.toml --example quill`. [Compare recorded edits](research.md#editing-in-quill) across desktops.
+
 ## Open a searchable library window
 
 Run `cargo run --locked -p glassloom --example library` in the macOS development workspace. Select a place, resize the window, then press Command-F and type “p”. Choose Next to select Pine. New Window opens a fresh list with Lake selected. Close it to return to Pine. The Linux and Windows examples use Ctrl-F.
