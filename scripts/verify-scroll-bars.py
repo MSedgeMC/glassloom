@@ -179,16 +179,73 @@ def check_linux(root):
             check_run(root / "wayland" / theme / s, theme == "dark", True, float(s))
 
 
+def check_reference(folder, dark):
+    rows = json.loads((folder / "frames.json").read_text())
+    assert [r["step"] for r in rows] == ["start", "middle", "hard", "hidden", "soft", "end",
+                                         "restored", "inspect", "dismiss"]
+    offsets = {"middle": 510, "hard": 510, "hidden": 510, "soft": 510, "end": 1620}
+    edges = {}
+    for row in rows:
+        name, frames, scale = row["step"], row["frames"], row["scale"]
+        assert row["key"] and ("Dark" in row["appearance"]) == dark, row
+        width = 520 if name == "inspect" else 720
+        assert frames["viewport"] == [0, 0, width, 400], row
+        assert frames["top"] == [0, 0, width, 56] and frames["bottom"] == [0, 356, width, 44], row
+        if name == "inspect":
+            assert frames["panel"] == [520, 0, 200, 400], row
+        else:
+            assert "panel" not in frames
+        offset = offsets.get(name, 0)
+        for cell in (0, 16, 47):
+            assert frames[str(cell)] == [0, 56+40*cell-offset, width, 40], row
+        image = rgb(folder / (name + ".png")).astype(int)
+        assert image.shape == (400*scale, 720*scale, 3), (name, image.shape)
+        # Check rendered colors independently of the native geometry callbacks.
+        for y in range(58, 355, 4):
+            index, pos = divmod(y-56+offset, 40)
+            if 2 <= pos <= 38:
+                assert abs(image[y*scale, 150*scale]-PALETTE[index % 6]).max() <= 3, name
+        edges[name] = image[np.r_[0:56*scale, 356*scale:400*scale], 150*scale:210*scale]
+    if all(row["reduced"] for row in rows):
+        for style in ("middle", "soft", "hard"):
+            assert np.array_equal(edges[style], edges["hidden"]), (folder, style)
+    print(folder, len(rows), "SwiftUI frames, Reduce Transparency", rows[0]["reduced"])
+
+
+def check_before():
+    # This regression selected Sample 16 when the pointer grabbed the divider
+    # at y=180. Sample 17 must still be selected in all new captures.
+    for port, scale, chrome in (("linux", 1.5, 0), ("mac", 1, 32), ("windows", 1, 0)):
+        folder = RECORD / "before" / port
+        for step, selected in (("inspect", 4), ("drag", 3)):
+            image = rgb(folder / (step + ".png"))
+            swatch = image[int((72+chrome)*scale), int(620*scale)]
+            assert abs(swatch-PALETTE[selected]).max() <= 3, (folder, step, swatch)
+    folder = RECORD / "before/mac"
+    assert json.loads((folder / "conditions.json").read_text())["middle.png"]["reduceTransparency"]
+    soft, bare = (rgb(folder / (name + ".png")).astype(int) for name in ("middle", "hidden"))
+    assert abs(soft[40, 150]-bare[40, 150]).max() > 100
+
+
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     mode = parser.add_mutually_exclusive_group()
     mode.add_argument("--linux", type=Path)
     mode.add_argument("--desktop", type=Path)
+    mode.add_argument("--swiftui", type=Path)
     args = parser.parse_args()
     if args.linux:
         check_linux(args.linux)
     elif args.desktop:
         for theme in ("light", "dark"):
             check_run(args.desktop / theme, theme == "dark")
+    elif args.swiftui:
+        for theme in ("light", "dark"):
+            check_reference(args.swiftui / theme, theme == "dark")
     else:
+        check_before()
         check_linux(RECORD / "linux")
+        for theme in ("light", "dark"):
+            check_reference(RECORD / "swiftui" / theme, theme == "dark")
+            for port in ("mac", "windows"):
+                check_run(RECORD / port / theme, theme == "dark")

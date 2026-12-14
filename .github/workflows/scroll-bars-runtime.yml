@@ -82,6 +82,7 @@ jobs:
           python3 -m venv "$RUNNER_TEMP/check"
           "$RUNNER_TEMP/check/bin/pip" install pillow numpy
           "$RUNNER_TEMP/check/bin/python" scripts/verify-scroll-bars.py --desktop target/bars
+          "$RUNNER_TEMP/check/bin/python" scripts/verify-scroll-bars.py --swiftui target/native
       - name: Compare existing collections and split views on Retina hosts
         run: |
           if [ "$(sips -g pixelWidth target/bars/light/start.png | awk '/pixelWidth/{print $2}')" = 1440 ]; then
