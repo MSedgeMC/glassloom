@@ -270,7 +270,7 @@ impl GlassColorPicker {
                     .child(div().flex_1().child(slider))
                     .child(
                         div()
-                            .w(px(27.))
+                            .w(px(28.))
                             .flex_none()
                             .text_right()
                             .child(value.to_string()),

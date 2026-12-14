@@ -252,6 +252,23 @@ impl GlassPopover {
             cx.stop_propagation();
         };
         let keys = self.clone();
+        // Keep controls reachable even when the host is smaller than the editor.
+        let content = if panel.size != self.extent {
+            div()
+                .id("popover-scroll")
+                .size_full()
+                .overflow_x_scroll()
+                .overflow_y_scroll()
+                .child(
+                    div()
+                        .w(self.extent.width)
+                        .h(self.extent.height)
+                        .child(content),
+                )
+                .into_any_element()
+        } else {
+            content
+        };
         let body = div()
             .id("popover-body")
             .absolute()
@@ -356,7 +373,8 @@ fn place(
     let width = extent.width.min(max.x - min.x);
     let height = extent.height.min(max.y - min.y);
     let center = anchor.center();
-    let gap = px(10.);
+    // Distance from the anchor to the content in the macOS 26 reference.
+    let gap = px(13.);
     let (left, right) = direction.edges(Leading, Trailing);
     let sides = match preferred {
         Bottom => [Bottom, Top, right, left],
@@ -364,8 +382,8 @@ fn place(
         side if side == left => [left, right, Bottom, Top],
         _ => [right, left, Bottom, Top],
     };
-    let x = (center.x - width * 0.5).clamp(min.x, max.x - width);
-    let y = (center.y - height * 0.5).clamp(min.y, max.y - height);
+    let x = (center.x - width * 0.5).clamp(min.x, (max.x - width).max(min.x));
+    let y = (center.y - height * 0.5).clamp(min.y, (max.y - height).max(min.y));
     for side in sides {
         let vertical = side == Bottom || side == Top;
         let start = if side == Bottom {
@@ -390,29 +408,29 @@ fn place(
         };
         let arrow = (span >= px(56.)).then(|| {
             let pos = target.clamp(px(28.), span - px(28.));
-            let at = |across: f32, depth: f32| {
+            let at = |across: f32, depth: Pixels| {
                 let offset = pos + px(across);
                 if vertical {
                     point(
                         x + offset,
                         if side == Bottom {
-                            panel.top() - px(depth)
+                            panel.top() - depth
                         } else {
-                            panel.bottom() + px(depth)
+                            panel.bottom() + depth
                         },
                     )
                 } else {
                     point(
                         if side == right {
-                            panel.left() - px(depth)
+                            panel.left() - depth
                         } else {
-                            panel.right() + px(depth)
+                            panel.right() + depth
                         },
                         y + offset,
                     )
                 }
             };
-            [at(-10., -1.), at(0., 10.), at(10., -1.)]
+            [at(-10., px(-1.)), at(0., gap), at(10., px(-1.))]
         });
         return Placement { panel, arrow };
     }
