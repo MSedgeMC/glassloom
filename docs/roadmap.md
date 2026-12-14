@@ -3,7 +3,7 @@
 <!-- progress:start -->
 **[SwiftUI component parity](components.md)** · 0 of 134 verified on all three platforms. 95 partial and 39 planned.
 
-402 of 402 component–platform pairs still need verification (100.0% pending). 279 have evidence (69.4%), including 0 verified. 123 have no recorded comparison.
+402 of 402 component–platform pairs still need verification (100.0% pending). 285 have evidence (70.9%), including 0 verified. 117 have no recorded comparison.
 
 **1.0 must-haves** · 0 of 45 components verified on all three platforms. 135/135 pairs have evidence (100.0%). 135 pairs still need verification.
 
@@ -217,7 +217,7 @@ The [shape study](research.md#shape-outlines-and-glass) compares six filled shap
 
 ### Application commands
 
-[Field Notes](research.md#commands-in-field-notes) shares actions across glass menus, toolbar controls and shortcuts. Linux and Windows recordings cover named menus, group placement, sidebar and inspector toggles, toolbar customization and focused text editing. Native macOS validation, switching windows, spoken feedback and shortcut localization remain open.
+[Field Notes](research.md#commands-in-field-notes) shares actions across glass menus, toolbar controls and shortcuts. Mac, Linux and Windows recordings cover named menus, group placement, sidebar and inspector toggles, toolbar customization and focused text editing. The Mac replay also dispatches through AppKit and checks keyboard equivalents. Switching windows, spoken feedback and shortcut localization remain open.
 
 ### Popovers and color editing
 

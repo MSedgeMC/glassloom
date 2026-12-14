@@ -4,11 +4,11 @@
 
 **0 of 134 verified on all three platforms. 95 partial and 39 planned.**
 
-402 of 402 component–platform pairs still need verification (100.0% pending). 279 have evidence (69.4%), including 0 verified. 123 have no recorded comparison.
+402 of 402 component–platform pairs still need verification (100.0% pending). 285 have evidence (70.9%), including 0 verified. 117 have no recorded comparison.
 
 | Platform | Verified | Partial | Planned | Still to verify |
 | --- | ---: | ---: | ---: | ---: |
-| macOS | 0 | 89 | 45 | 134 |
+| macOS | 0 | 95 | 39 | 134 |
 | Linux | 0 | 95 | 39 | 134 |
 | Windows | 0 | 95 | 39 | 134 |
 
@@ -29,8 +29,8 @@ Must have covers the desktop workflows required for 1.0. Good to have can ship a
 | Priority | Components | Verified on all three | Pairs with evidence | Pairs still open |
 | --- | ---: | ---: | ---: | ---: |
 | Must have | 45 | 0 | 135/135 | 135 |
-| Good to have | 53 | 0 | 122/159 | 159 |
-| Post-1.0 | 36 | 0 | 22/108 | 108 |
+| Good to have | 53 | 0 | 126/159 | 159 |
+| Post-1.0 | 36 | 0 | 24/108 | 108 |
 
 ## Glass and grouping
 
@@ -90,12 +90,12 @@ Must have covers the desktop workflows required for 1.0. Good to have can ship a
 | --- | --- | --- | --- | --- | --- | --- |
 | [`Menu`](https://developer.apple.com/documentation/swiftui/menus-and-commands) | Must have | `GlassMenu` | [Partial](../evidence/interaction/menu/results.json) | [Partial](../evidence/interaction/atspi/controls.json) | [Partial](../evidence/interaction/menu/windows/light/results.json) | Compare submenus, opening motion, press-through selection, dismissal and spoken feedback for disabled items. |
 | [`contextMenu`](https://developer.apple.com/documentation/swiftui/menus-and-commands) | Must have | `GlassMenu` | [Partial](../evidence/interaction/library-actions/results.json) | [Partial](../evidence/interaction/library-actions/linux/light/results.json) | [Partial](../evidence/interaction/library-actions/windows/light/results.json) | Compare offscreen and scrolling anchors, long press, submenus, previews, assistive invocation and dismissal. |
-| [`CommandMenu`](https://developer.apple.com/documentation/swiftui/menus-and-commands) | Good to have | `GlassCommandMenu` | Planned | [Partial](../evidence/interaction/notebook/linux/results.json) | [Partial](../evidence/interaction/notebook/windows/results.json) | Compare native menu validation, shortcuts, localization and changes of active window. |
-| [`CommandGroup`](https://developer.apple.com/documentation/swiftui/menus-and-commands) | Good to have | `GlassCommandGroup` | Planned | [Partial](../evidence/interaction/notebook/linux/results.json) | [Partial](../evidence/interaction/notebook/windows/results.json) | Check insertion and replacement alongside host and system groups on macOS. |
-| [`SidebarCommands`](https://developer.apple.com/documentation/swiftui/menus-and-commands) | Good to have | `GlassCommandGroup::sidebar` | Planned | [Partial](../evidence/interaction/notebook/linux/results.json) | [Partial](../evidence/interaction/notebook/windows/results.json) | Check native labels and focus after hiding a sidebar with a focused row. |
-| [`InspectorCommands`](https://developer.apple.com/documentation/swiftui/menus-and-commands) | Post-1.0 | `GlassCommandGroup::inspector` | Planned | [Partial](../evidence/interaction/notebook/linux/results.json) | [Partial](../evidence/interaction/notebook/windows/results.json) | Compare visibility commands, restoration and focus in narrow windows. |
-| [`ToolbarCommands`](https://developer.apple.com/documentation/swiftui/menus-and-commands) | Post-1.0 | `GlassCommandGroup::toolbar` | Planned | [Partial](../evidence/interaction/notebook/linux/results.json) | [Partial](../evidence/interaction/notebook/windows/results.json) | Compare native customization, reordering and saved layouts across launches. |
-| [`TextEditingCommands`](https://developer.apple.com/documentation/swiftui/menus-and-commands) | Good to have | `GlassCommandMenu::edit` | Planned | [Partial](../evidence/interaction/notebook/linux/results.json) | [Partial](../evidence/interaction/notebook/windows/results.json) | Check system clipboard formats, input methods, assistive editing and multiple windows. |
+| [`CommandMenu`](https://developer.apple.com/documentation/swiftui/menus-and-commands) | Good to have | `GlassCommandMenu` | [Partial](../evidence/interaction/notebook/mac/results.json) | [Partial](../evidence/interaction/notebook/linux/results.json) | [Partial](../evidence/interaction/notebook/windows/results.json) | Compare native menu validation, shortcuts, localization and changes of active window. |
+| [`CommandGroup`](https://developer.apple.com/documentation/swiftui/menus-and-commands) | Good to have | `GlassCommandGroup` | [Partial](../evidence/interaction/notebook/mac/results.json) | [Partial](../evidence/interaction/notebook/linux/results.json) | [Partial](../evidence/interaction/notebook/windows/results.json) | Check insertion and replacement alongside host and system groups on macOS. |
+| [`SidebarCommands`](https://developer.apple.com/documentation/swiftui/menus-and-commands) | Good to have | `GlassCommandGroup::sidebar` | [Partial](../evidence/interaction/notebook/mac/results.json) | [Partial](../evidence/interaction/notebook/linux/results.json) | [Partial](../evidence/interaction/notebook/windows/results.json) | Check native labels and focus after hiding a sidebar with a focused row. |
+| [`InspectorCommands`](https://developer.apple.com/documentation/swiftui/menus-and-commands) | Post-1.0 | `GlassCommandGroup::inspector` | [Partial](../evidence/interaction/notebook/mac/results.json) | [Partial](../evidence/interaction/notebook/linux/results.json) | [Partial](../evidence/interaction/notebook/windows/results.json) | Compare visibility commands, restoration and focus in narrow windows. |
+| [`ToolbarCommands`](https://developer.apple.com/documentation/swiftui/menus-and-commands) | Post-1.0 | `GlassCommandGroup::toolbar` | [Partial](../evidence/interaction/notebook/mac/results.json) | [Partial](../evidence/interaction/notebook/linux/results.json) | [Partial](../evidence/interaction/notebook/windows/results.json) | Compare native customization, reordering and saved layouts across launches. |
+| [`TextEditingCommands`](https://developer.apple.com/documentation/swiftui/menus-and-commands) | Good to have | `GlassCommandMenu::edit` | [Partial](../evidence/interaction/notebook/mac/results.json) | [Partial](../evidence/interaction/notebook/linux/results.json) | [Partial](../evidence/interaction/notebook/windows/results.json) | Check system clipboard formats, input methods, assistive editing and multiple windows. |
 | [`TextFormattingCommands`](https://developer.apple.com/documentation/swiftui/menus-and-commands) | Post-1.0 | — | Planned | Planned | Planned | Compare font, alignment and attribute commands on mixed selections. |
 | [`ImportFromDevicesCommands`](https://developer.apple.com/documentation/swiftui/menus-and-commands) | Post-1.0 | — | Planned | Planned | Planned | Map available device import actions and unavailable states to host capabilities. |
 

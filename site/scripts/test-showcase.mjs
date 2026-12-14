@@ -746,9 +746,9 @@ async function checkStudyFrames(page, appearance, id, steps) {
 
 async function checkNotebook(page, appearance) {
   const study = page.locator("#notebook");
-  const active = study.locator("figure:visible");
+  const active = study.locator(":scope > figure:visible");
   assert(await active.evaluate((figure, theme) => figure.classList.contains("capture-" + theme), appearance));
-  for (const host of ["windows", "wayland"]) {
+  for (const host of ["mac", "windows", "wayland"]) {
     await study.locator(`input[value="${host}"]`).check();
     for (const [before, after] of [
       ["notebook", "enabled"], ["last", "archived"], ["file", "snapshot"],
@@ -763,12 +763,26 @@ async function checkNotebook(page, appearance) {
       for (const image of await images.all()) await decodeCapture(image);
     }
   }
+  const tuning = study.locator("#note-material");
+  for (const preset of ["clear", "regular", "frosted", "return"]) {
+    await tuning.locator(`input[value="${preset}"]`).check();
+    const image = tuning.locator("img:visible");
+    assert.equal(await image.getAttribute("data-strength"), preset);
+    assert((await image.getAttribute("alt")).includes(appearance));
+    await decodeCapture(image);
+  }
+  const report = await (await page.request.get(await tuning.locator("a").getAttribute("href"))).json();
+  const run = report["wayland/" + appearance + "/1"];
+  assert(run.clearRestoredExactly && run.changedAreaPt2["clear-frosted"].menu > 500);
   const links = await active.locator("a").evaluateAll(nodes => nodes.map(a => a.href));
   const tree = await (await page.request.get(links[0])).json();
   const focused = step => tree.find(row => row.step === step).controls.find(c => c.focused);
   assert.equal(focused("inspect").name, "Glass strength");
   assert.deepEqual(focused("revert").selection, [0, 5]);
   assert.equal(focused("paste").value, "North");
+  const mac = await (await page.request.get(links[4])).json();
+  assert(!mac[appearance].nativeAvailable["native-disabled"].includes("Archive Copy"));
+  assert(mac[appearance].nativeAvailable["native-archive"].includes("Archive Copy"));
   const windows = await (await page.request.get(links[1])).json();
   assert(windows[appearance].changedAreaPt2.paste >= 12);
   assert((await (await page.request.get(links[2])).text()).includes("GlassCommandPlacement"));

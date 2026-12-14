@@ -1,6 +1,9 @@
 ---
-const captures = import.meta.glob<string>("../../../evidence/interaction/notebook/{windows/{light,dark},linux/wayland/{light,dark}/1}/{notebook,enabled,last,archived,file,snapshot,sidebar,hidden,restored,inspect,view,unavailable,custom,removed,cut-choice,cut,undo-choice,revert,second,paste}.png",
+const captures = import.meta.glob<string>("../../../evidence/interaction/notebook/{mac/{light,dark},windows/{light,dark},linux/wayland/{light,dark}/1}/{notebook,enabled,last,archived,file,snapshot,sidebar,hidden,restored,inspect,view,unavailable,custom,removed,cut-choice,cut,undo-choice,revert,second,paste}.png",
   { eager: true, query: "?url", import: "default" });
+const materials = import.meta.glob<string>("../../../evidence/interaction/notebook/tuning/wayland/{light,dark}/1/{clear,regular,frosted,return}-menu.png",
+  { eager: true, query: "?url", import: "default" });
+const strengths = [["clear", "Clear · 0%"], ["regular", "Regular · 50%"], ["frosted", "Frosted · 100%"], ["return", "Back to Clear"]] as const;
 const changes = [
   ["Pin", "notebook", "enabled", "Pin Note turns the preview orange and enables Archive Copy. Look at the second item in Notebook."],
   ["Archive", "last", "archived", "Archive Copy adds the current note to the sidebar. Focus returns to Title."],
@@ -13,7 +16,7 @@ const changes = [
   ["Undo", "undo-choice", "revert", "Undo restores both the title and its selection."],
   ["Paste", "second", "paste", "After copying North, paste replaces Lake in the second field. The title stays intact."],
 ] as const;
-const hosts = [["wayland", "Linux · Wayland"], ["windows", "Windows"]] as const;
+const hosts = [["mac", "Mac"], ["wayland", "Linux · Wayland"], ["windows", "Windows"]] as const;
 ---
 <section id="notebook" tabindex="-1" class="measurement-study">
   <h2>Commands in Field Notes</h2>
@@ -30,7 +33,7 @@ const hosts = [["wayland", "Linux · Wayland"], ["windows", "Windows"]] as const
     <legend>Recorded on</legend>
     <div class="air-segments">
       {hosts.map(([key, title]) => <label class="air-segment">
-        <input type="radio" name="note-platform" value={key} checked={key === "wayland"} /><span>{title}</span>
+        <input type="radio" name="note-platform" value={key} checked={key === "mac"} /><span>{title}</span>
       </label>)}
     </div>
   </fieldset>
@@ -39,15 +42,17 @@ const hosts = [["wayland", "Linux · Wayland"], ["windows", "Windows"]] as const
       <div class="pair">
         {["Before", "After"].map((caption, side) => <div>
           <strong>{caption}</strong>
+          <div class="window-crop">
           {hosts.map(([host, os]) => changes.map(([title, before, after, description]) => {
-            const folder = host === "windows" ? "windows/" + theme : "linux/wayland/" + theme + "/1";
+            const folder = host === "wayland" ? "linux/wayland/" + theme + "/1" : host + "/" + theme;
             const step = side ? after : before;
             const src = captures["../../../evidence/interaction/notebook/" + folder + "/" + step + ".png"];
             if (!src) throw new Error("Missing Field Notes capture " + folder + "/" + step);
-            return <img data-host={host} data-frame={before} data-step={step} width="800" height="460"
+            return <img data-host={host} data-frame={before} data-step={step} width="800" height={host === "mac" ? 492 : 460}
               alt={os + " in " + theme + " mode. " + caption + " " + title + ". " + description}
               src={src} loading="lazy" />;
           }))}
+          </div>
         </div>)}
       </div>
       <figcaption>
@@ -57,16 +62,47 @@ const hosts = [["wayland", "Linux · Wayland"], ["windows", "Windows"]] as const
           <a href="/source/notebook-windows.txt">Windows results</a>
           <a href="/source/notebook.rs.txt">Field Notes source</a>
           <a href="/docs/add-a-glass-menu/#route-application-commands">Use commands</a>
+          <a href="/source/notebook-mac.txt">AppKit command availability</a>
         </span>
       </figcaption>
     </figure>
   ))}
+  <div id="note-material">
+    <h3>One slider, five glass surfaces</h3>
+    <p>Adjust Glass strength in the inspector and reopen Notebook. Watch its panel, Pin Note, Details, Field Notes and Done.
+      The final Clear frame matches the first Clear frame pixel for pixel in all eight Linux runs.</p>
+    <fieldset class="picker">
+      <legend>Wayland · 1×</legend>
+      <div class="air-segments">
+        {strengths.map(([key, label]) => <label class="air-segment">
+          <input type="radio" name="note-strength" value={key} checked={key === "regular"} /><span>{label}</span>
+        </label>)}
+      </div>
+    </fieldset>
+    {(["light", "dark"] as const).map(theme => <figure class={"capture-" + theme}>
+      {strengths.map(([key, label]) => {
+        const src = materials["../../../evidence/interaction/notebook/tuning/wayland/" + theme + "/1/" + key + "-menu.png"];
+        if (!src) throw new Error("Missing notebook strength " + theme + "/" + key);
+        return <img data-strength={key} width="800" height="460" alt={"Open Notebook menu and inspector in " + theme + " mode. " + label}
+          src={src} loading="lazy" />;
+      })}
+    </figure>)}
+    <a href="/source/notebook-tuning.txt">Changed area at each strength</a>
+  </div>
 </section>
 <style>
   .air-segments { flex-wrap: wrap; }
   .pair { display: grid; gap: var(--air-space-16); grid-template-columns: repeat(auto-fit, minmax(min(100%, 19rem), 1fr)); }
   .pair strong { display: block; font-size: var(--air-text-label); margin-block-end: var(--air-space-8); }
-  .pair img { display: block; width: 100%; height: auto; border-radius: var(--air-radius-control); }
+  #note-material img { width: min(100%, 800px); height: auto; border-radius: var(--air-radius-control); margin-block: var(--air-space-16); }
+  #note-material:not(:has([value="clear"]:checked)) [data-strength="clear"],
+  #note-material:not(:has([value="regular"]:checked)) [data-strength="regular"],
+  #note-material:not(:has([value="frosted"]:checked)) [data-strength="frosted"],
+  #note-material:not(:has([value="return"]:checked)) [data-strength="return"] { display: none; }
+  .window-crop { aspect-ratio: 800 / 460; overflow: hidden; border-radius: var(--air-radius-control); }
+  .pair img { display: block; width: 100%; height: auto; }
+  .pair img[data-host="mac"] { margin-block-start: -4%; }
+  #notebook:not(:has([value="mac"]:checked)) [data-host="mac"],
   #notebook:not(:has([value="wayland"]:checked)) [data-host="wayland"],
   #notebook:not(:has([value="windows"]:checked)) [data-host="windows"],
   #notebook:not(:has([value="notebook"]:checked)) [data-frame="notebook"],
