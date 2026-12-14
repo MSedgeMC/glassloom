@@ -826,6 +826,39 @@ Run the [swatch browser](../crates/glassloom/examples/collections.rs) with `carg
 
 Run `./scripts/compare-collections` on a 2× Mac. Repeat `./scripts/compare-linux --collections` in light and with `GLASS_APPEARANCE=dark` on the Docker host. The [collection study](research.md#scrolling-and-grid-placement) describes the measured states and remaining gaps.
 
+### Pin controls and show an inspector
+
+On the development branch, give a scroll view a `GlassSafeAreaBar` at either end. Each bar takes its extent and any GPUI element. A vertical view reserves height at the top and bottom. A horizontal view reserves width on the left and right.
+
+```rust
+use glassloom::{
+    GlassSafeAreaBar, GlassScrollEdgeStyle, GlassScrollReader, GlassScrollView,
+    gpui::{div, prelude::*, px, size},
+};
+
+fn palette(reader: &GlassScrollReader, details: impl IntoElement,
+           top: impl IntoElement, strength: f32) -> impl IntoElement {
+    GlassScrollView::vertical("samples", reader, px(400.))
+        .start_bar(GlassSafeAreaBar::new(px(56.), details).strength(strength))
+        .end_bar(GlassSafeAreaBar::new(px(44.), top)
+            .edge_style(GlassScrollEdgeStyle::Hard)
+            .strength(strength))
+        .items(48, size(px(320.), px(40.)), |index, _, _| {
+            div().child(format!("Sample {}", index + 1))
+        })
+}
+```
+
+Here the first item starts at 56 pt. A centered jump targets 206 pt, halfway through the remaining 300 pt. Rows pass under the controls while scrolling. The bar receives clicks and lets wheel events reach the viewport. These insets also work with `content` for variable-sized children.
+
+`GlassScrollEdgeStyle::Soft` fades toward the outer edge. `Hard` uses the window’s shared glass calibration without refraction. `Hidden` keeps the controls and insets while removing the edge background. On Mac, Reduce Transparency suppresses the automatic edge effect and glass controls supply their own solid faces. Use `.opaque(true)` on a visible edge for an explicit solid background. Pass the same strength to the bar and its glass controls to tune them together.
+
+Keep a `GlassInspector` in the window’s view state. Configure it once with `.column_width(px(164.), px(200.), px(280.))` for the minimum, initial and maximum widths. Call `inspector.view("details", main, || panel)` on each render. The closure runs only while the panel is open. Use `GlassGeometryReader` for content that depends on the remaining width.
+
+Call `inspector.present(&opener, &initial, window, cx)` with focus handles for the opening button and a control in the pane. Drag the divider or use Left and Right while it has focus. Home and End choose the width limits. The inspector keeps the chosen width on reopening. Set `.layout_direction(GlassLayoutDirection::RightToLeft)` to place it on the left. An unhandled Escape or `inspector.dismiss(window, cx)` closes the pane and restores focus.
+
+Run the [palette example](../crates/glassloom/examples/scroll_bars/scene.rs) with `cargo run --locked -p glassloom --example scroll_bars`. Press **M** to center Sample 17, **E** to jump to the end or **T** to return to the start. Choose a row and open **Details** to adjust the glass. **S**, **H** and **V** select soft, hard and hidden edges. **A** changes the axis and **G** switches between lazy and eager content. The index shortcuts apply to lazy rows. [Compare the recorded positions](research.md#pinned-bars-and-inspector-resizing).
+
 ## Scroll variable-sized content
 
 Use `GlassScrollView::content` for a row or column whose children have different sizes. Keep a `GlassScrollReader` in the host view and use the same element ID on each render. In this horizontal example the viewport is 320 pt wide and 64 pt high. The four bands add up to 400 pt, leaving 80 pt of travel.

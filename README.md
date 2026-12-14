@@ -43,6 +43,7 @@ The macOS preview uses Metal. An experimental Linux port runs the same surface A
 - [Draw shapes](docs/integration.md#draw-shapes) with fills, inside borders and pointer tests. Choose continuous glass corners or circular ends. [Rust example](crates/glassloom/examples/shapes.rs)
 - [Build a sortable table](docs/integration.md#build-a-table) with nested rows, resizable columns and stable selection. [Rust example](crates/glassloom/examples/table.rs) · [Desktop comparison](docs/research.md#table-selection-and-column-resizing)
 - [Build a sidebar](docs/integration.md#build-a-sidebar) with sections, nested folders and unread counts. Selection follows the folder when favorites move. [Rust example](crates/glassloom/examples/sidebar.rs)
+- [Adjust the glass over a scrolling palette](crates/glassloom/examples/scroll_bars/scene.rs) on the development branch. Pick a sample, open Details and resize the inspector. [Pinned controls](docs/integration.md#pin-controls-and-show-an-inspector)
 - [Browse 1,250 swatches](crates/glassloom/examples/collections.rs) with a virtualized grid. Jump to the selected color or move with the arrow keys. [Collection guide](docs/integration.md#scroll-through-a-collection)
 - [Edit a name and a masked value](docs/integration.md#edit-single-line-fields) with keyboard selection, clipboard shortcuts and Return. Masking is a preview without OS secure entry.
 - [Search a collection](docs/integration.md#search-a-collection) with keyboard suggestions, filters and an empty state. [Rust example](crates/glassloom/examples/search.rs)

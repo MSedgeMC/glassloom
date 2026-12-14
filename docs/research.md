@@ -1407,6 +1407,16 @@ On Linux at 1×, rounding both the parent and a centered offset toward zero init
 
 Run `./scripts/compare-adaptive` on a 2× Mac and `./scripts/compare-linux --adaptive` with `GLASS_APPEARANCE=light` and `dark`. Use `./scripts/check-preview` to regrade the saved captures.
 
+### Pinned bars and inspector resizing
+
+The [SwiftUI palette](../reference/interaction/ScrollBars.swift) and the [Glassloom example](../crates/glassloom/examples/scroll_bars/scene.rs) each contain 48 rows of 40 pt. Two bars reserve 56 and 44 pt in a 400 pt viewport. At the start, the first row begins at 56 pt. A centered jump puts Sample 17 at 186–226 pt. At the end, the last row ends at 356 pt. The [recordings](../evidence/interaction/scroll-bars/README.md) pair the native geometry callbacks with pixels from both appearances.
+
+A divider grab used to select the covered row on Mac, Windows and 1.5× X11. Painting the seven-point hit area after both panes keeps the selection on Sample 17 as the inspector grows from 200 to 240 pt. The mirrored drag narrows the left pane from 280 to 228 pt. The Linux recordings also check the accessible separator against its painted position and follow focus from Details to Done and back.
+
+The macOS 26.7.3 reference had Reduce Transparency and Reduce Motion enabled. In both appearances the soft, hard and hidden backgrounds looked identical over the sampled rows. Glassloom now suppresses the automatic edge background under that setting. The Linux and Windows recordings exercise the regular treatments. Comparing their blur and fade profiles with SwiftUI still requires a Mac with transparency enabled.
+
+Run `./scripts/compare-scroll-bars-linux` for fresh X11 and Wayland recordings. Run `python3 scripts/verify-scroll-bars.py` to repeat the measurements from the saved frames.
+
 ### Resizable split views
 
 The [SwiftUI reference](../reference/interaction/SplitReference.swift) uses an HSplitView measuring 400 × 88 pt and a VSplitView measuring 400 × 208 pt. The [same pane layout](../crates/glassloom/examples/splits/scene.rs) runs through the public GlassSplitView. Both axes start with equal panes around a 1 pt divider. That leaves 199.5 pt for each column and 103.5 pt for each row.
