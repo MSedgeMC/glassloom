@@ -169,7 +169,24 @@ def toolbar_steps():
     )]
 
 
+# Type the query outside the speech window. Wayland key echo depends on
+# compositor support and is graded separately in the library key study.
+SEARCH_STEPS = [
+    ("opened", None, ("Find places",)),
+    ("water", "ctrl+Next", ("Water",)),
+    ("all", "ctrl+Prior", ("All",)),
+    ("last", "Up", ("Lyon",)),
+    ("filter-water", "ctrl+Next", ("Water",)),
+    ("first", "Down", ("Lake",)),
+    ("second", "Down", ("Lagoon",)),
+    ("previous", "Up", ("Lake",)),
+    ("submit", "Return", ("Find places", "Lake")),
+]
+
+
 def checkpoints(client, delivery=False):
+    if client == "search":
+        return SEARCH_STEPS
     if client == "toolbar":
         return toolbar_steps()
     steps = {"gtk": GTK_STEPS, "glassloom": STEPS, "sidebar": SIDEBAR_STEPS}[client]
@@ -197,6 +214,12 @@ def failures(report):
         if client == "toolbar":
             target = dict(role="button" if name in ("more", "return") else "menu item",
                           name=" / ".join(expected))
+        elif client == "search":
+            if name in ("opened", "submit"):
+                target = SEARCH
+            else:
+                role = "radio button" if name in ("water", "all", "filter-water") else "list item"
+                target = dict(role=role, name=expected[0])
         elif client == "sidebar":
             target = dict(role="tree item", name=expected[0])
         else:
@@ -209,7 +232,7 @@ def failures(report):
             problems.append("interrupted")
         if problems:
             issues[name] = problems
-    if client == "toolbar" and "reader_exit" in report:
+    if client in ("toolbar", "search") and "reader_exit" in report:
         # Orca can report the number of the signal it handled on a clean exit.
         if report["reader_exit"] not in (0, 15) or not report["shutdown_complete"]:
             issues["shutdown"] = ["Orca failed to finish shutdown"]
@@ -262,8 +285,8 @@ def replay(backend, out, binary):
     command = [sys.executable, str(Path(__file__).with_name("orca_gtk.py"))] if client == "gtk" else [binary]
     if client == "sidebar":
         command.extend(["--study", "--height=192"])
-    elif client == "toolbar":
-        command.append("--bidi-study")
+    elif client in ("toolbar", "search"):
+        command.append("--search-study" if client == "search" else "--bidi-study")
     route = os.environ.get("GLASS_ORCA_DELIVERY")
     app_env = None
     debug = out / "orca.log"
@@ -318,6 +341,9 @@ def replay(backend, out, binary):
             time.sleep(3)
             before_tab = focused_control(application, client)
         for name, shortcut, _ in checkpoints(client, bool(route)):
+            if client == "search" and name == "last":
+                press("l")
+                time.sleep(2)
             if client == "sidebar" and name in PREPARE_SIDEBAR:
                 press(PREPARE_SIDEBAR[name])
                 time.sleep(2)
@@ -365,7 +391,7 @@ def replay(backend, out, binary):
             if interrupted:
                 break
 
-        if client == "toolbar" and reader.poll() is None:
+        if client in ("toolbar", "search") and reader.poll() is None:
             # Stop listening before the menu's accessibility objects disappear.
             # Tearing both processes down together can crash Orca in deregistration.
             reader.terminate()
@@ -407,10 +433,10 @@ def replay(backend, out, binary):
     if client == "sidebar":
         report["before_tab"] = before_tab
         report["rows"] = sidebar
-    if client == "toolbar":
+    if client in ("toolbar", "search"):
         report["reader_exit"] = reader.returncode
         report["shutdown_complete"] = any("ORCA: Shutdown complete" in line for line in lines)
-    if client in ("sidebar", "toolbar"):
+    if client in ("sidebar", "toolbar", "search"):
         del report["settings_action"]
     report["failures"] = failures(report)
     (out / "results.json").write_text(json.dumps(report, indent=2) + "\n")

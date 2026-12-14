@@ -75,6 +75,9 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
     for line in io::stdin().lines() {
         // Linux input-event-codes.h values, before the XKB offset.
         let (code, ctrl) = match line?.as_str() {
+            "l" => (38, false),
+            "ctrl+Prior" => (104, true),
+            "ctrl+Next" => (109, true),
             "p" => (25, false),
             "Tab" => (15, false),
             "space" => (57, false),

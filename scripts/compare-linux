@@ -77,17 +77,19 @@ elif [ "${1:-}" = --shape-motion ] || [ "${1:-}" = --shapes ]; then
     if [ "$1" = --shape-motion ]; then shape_motion=1; fi
     example=shapes
     shift
-elif [ "${1:-}" = --sidebar ] || [ "${1:-}" = --bidi-toolbar ]; then
+elif [ "${1:-}" = --sidebar ] || [ "${1:-}" = --bidi-toolbar ] || [ "${1:-}" = --search-toolbar ]; then
     example=sidebar
-    if [ "$1" = --bidi-toolbar ]; then
+    toolbar_client=toolbar
+    if [ "$1" = --search-toolbar ]; then toolbar_client=search; fi
+    if [ "$1" != --sidebar ]; then
         example=adaptive_toolbar
-        [ "${2:-}" = --orca ] || { echo 'Use --bidi-toolbar --orca x11 or --bidi-toolbar --orca wayland' >&2; exit 2; }
+        [ "${2:-}" = --orca ] || { echo "Use $1 --orca x11 or $1 --orca wayland" >&2; exit 2; }
     fi
     shift
     if [ "${1:-}" = --orca ]; then
         library_settings=orca; shift
         isolated_keymap=0; fixed_keymap=0; orca_client=sidebar; orca_button=0; orca_delivery=0
-        if [ "$example" = adaptive_toolbar ]; then orca_client=toolbar; fi
+        if [ "$example" = adaptive_toolbar ]; then orca_client=$toolbar_client; fi
         case "${1:-}" in
             x11) orca_backend=x11; shift ;;
             wayland) orca_backend=wayland; fixed_keymap=1; shift ;;
