@@ -10,13 +10,19 @@ verify=verify-adaptive-toolbar.py
 if [[ ${1:-} == --composition ]]; then
     shift
     verify=verify-toolbar-composition.py
-elif [[ ${1:-} == --material ]]; then
+elif [[ ${1:-} == --material || ${1:-} == --activation ]]; then
+    study=$1
     shift
     export GLASS_TOOLBAR_MATERIAL=1
     example=search_toolbar
     title="Glass sampler"
     driver=toolbar_material.py
     verify=verify-toolbar-material.py
+    if [[ $study == --activation ]]; then
+        export GLASS_TOOLBAR_ACTIVATION=1
+        driver=toolbar_activation.py
+        verify=verify-toolbar-activation.py
+    fi
 elif [[ ${1:-} == --edge ]]; then
     shift
     export GLASS_TOOLBAR_EDGE=1

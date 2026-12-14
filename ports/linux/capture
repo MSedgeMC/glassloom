@@ -285,6 +285,7 @@ if [[ ${GLASS_TABLE:-0} == 1 || ${GLASS_ADAPTIVE_TOOLBAR:-0} == 1 ]]; then
     if [[ ${GLASS_ADAPTIVE_TOOLBAR:-0} == 1 ]]; then driver=adaptive_toolbar.py; fi
     if [[ ${GLASS_TOOLBAR_FOCUS:-0} == 1 ]]; then driver=toolbar_focus.py; fi
     if [[ ${GLASS_TOOLBAR_MATERIAL:-0} == 1 ]]; then driver=toolbar_material.py; fi
+    if [[ ${GLASS_TOOLBAR_ACTIVATION:-0} == 1 ]]; then driver=toolbar_activation.py; fi
     if [[ $backend == x11 ]]; then
         geometry="$wid"
     else

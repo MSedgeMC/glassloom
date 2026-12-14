@@ -59,6 +59,14 @@ def run(scale, window, folder, backend):
             click(width-43, 335)
             frame(prefix + "restored")
 
+        # A mapped X11 window can still show the inactive material until
+        # the first focused redraw. Keep cold-start samples in --activation.
+        for _ in range(200):
+            if any(line.endswith(" render true") for line in (folder / "app.log").read_text().splitlines()):
+                break
+            time.sleep(.05)
+        else:
+            raise RuntimeError("No active toolbar render")
         frame("start")
         click(77, 63)
         key("s", "Down", "Down", "Return")

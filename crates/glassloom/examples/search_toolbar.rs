@@ -24,8 +24,22 @@ struct Sampler {
     opaque: bool,
 }
 
+// Correlate each render with captures from a separate compositor client.
+// This hook does not request another frame or send input to the window.
+fn trace_activation(event: &str, window: &Window) {
+    let timestamp = std::time::SystemTime::now()
+        .duration_since(std::time::UNIX_EPOCH)
+        .unwrap_or_default()
+        .as_micros();
+    println!("sampler {timestamp} {event} {}", window.is_window_active());
+}
+
 impl Sampler {
     fn new(w: &mut Window, cx: &mut Context<Self>) -> Self {
+        if std::env::var_os("GLASS_TOOLBAR_ACTIVATION").is_some() {
+            cx.observe_window_activation(w, |_, w, _| trace_activation("focus", w))
+                .detach();
+        }
         let search = cx.new(|cx| {
             GlassSearch::new("Find a palette", w, cx).suggestions(|query, _| {
                 let filter = query.to_lowercase();
@@ -60,6 +74,9 @@ impl Sampler {
 
 impl Render for Sampler {
     fn render(&mut self, w: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
+        if std::env::var_os("GLASS_TOOLBAR_MATERIAL").is_some() {
+            trace_activation("render", w);
+        }
         let dark = matches!(
             w.appearance(),
             WindowAppearance::Dark | WindowAppearance::VibrantDark
