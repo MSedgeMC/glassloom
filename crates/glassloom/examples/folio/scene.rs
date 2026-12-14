@@ -122,7 +122,7 @@ impl Note {
     }
 }
 
-struct Reader(Note);
+struct Reader(Note, FocusHandle);
 impl Render for Reader {
     fn render(&mut self, _: &mut Window, _: &mut Context<Self>) -> impl IntoElement {
         div()
@@ -140,9 +140,13 @@ impl Render for Reader {
                     .overflow_y_scroll()
                     .child(GlassText::new("note", self.0.text.clone())),
             )
-            .child(line(60.).justify_center().child(
-                GlassButton::new("close", "Close", |w, _| w.remove_window()).strength(STRENGTH),
-            ))
+            .child(
+                line(60.).justify_center().child(
+                    GlassButton::new("close", "Close", |w, _| w.remove_window())
+                        .track_focus(&self.1)
+                        .strength(STRENGTH),
+                ),
+            )
     }
 }
 
@@ -175,6 +179,8 @@ struct Folio {
     board: GlassFieldClipboard,
     rename: Entity<GlassRenameButton>,
     start: FocusHandle,
+    cancel: FocusHandle,
+    edit: FocusHandle,
     mode: Mode,
     selected: Vec<usize>,
     busy: bool,
@@ -218,6 +224,8 @@ impl Folio {
             board: Default::default(),
             rename,
             start,
+            cancel: cx.focus_handle().tab_stop(true),
+            edit: cx.focus_handle().tab_stop(true),
             mode: Mode::Home,
             selected: vec![],
             busy: false,
@@ -384,7 +392,13 @@ impl Folio {
         .disabled(self.busy)
     }
 
-    fn mode(&mut self, next: Mode, cx: &mut Context<Self>) {
+    fn mode(&mut self, next: Mode, w: &mut Window, cx: &mut Context<Self>) {
+        let target = match next {
+            Mode::Edit => &self.edit,
+            Mode::Home => &self.start,
+            _ => &self.cancel,
+        };
+        focus(target, w, cx);
         self.mode = next;
         self.selected.clear();
         self.status(
@@ -504,7 +518,11 @@ impl Folio {
                 .child(
                     line(56.)
                         .justify_center()
-                        .child("Choose a destination or cancel"),
+                        .child(if self.mode == Mode::Import {
+                            "Choose files or browse another folder"
+                        } else {
+                            "Choose a destination or cancel"
+                        }),
                 )
                 .child(
                     line(72.)
@@ -518,9 +536,12 @@ impl Folio {
                                     || (self.mode == Mode::Import && self.selected.is_empty()),
                             ),
                         ))
-                        .child(slot(self.action("cancel", "Cancel", cx, |s, w, cx| {
-                            s.finish(false, true, w, cx)
-                        })))
+                        .child(slot(
+                            self.action("cancel", "Cancel", cx, |s, w, cx| {
+                                s.finish(false, true, w, cx)
+                            })
+                            .track_focus(&self.cancel),
+                        ))
                         .child(slot(self.action("browse", "Browse…", cx, |s, w, cx| {
                             s.finish(true, false, w, cx)
                         }))),
@@ -583,11 +604,13 @@ impl Folio {
                 locked || self.board.text().is_none_or(|s| s.is_empty()),
             )))
             .child(slot(
-                self.action("export", "Export", cx, |s, _, cx| s.mode(Mode::Export, cx))
-                    .disabled(locked),
+                self.action("export", "Export", cx, |s, w, cx| {
+                    s.mode(Mode::Export, w, cx)
+                })
+                .disabled(locked),
             ))
             .child(slot(
-                self.action("move", "Move", cx, |s, _, cx| s.mode(Mode::Move, cx))
+                self.action("move", "Move", cx, |s, w, cx| s.mode(Mode::Move, w, cx))
                     .disabled(locked || !owned || in_use || folder == "Archive"),
             ));
         details.child(actions)
@@ -600,11 +623,12 @@ impl Render for Folio {
         let locked =
             self.busy || self.rename.read(cx).is_editing() || (!editing && self.mode != Mode::Home);
         let weak = cx.weak_entity();
-        let edit = GlassButton::edit("edit", editing, move |active, _, cx| {
+        let edit = GlassButton::edit("edit", editing, move |active, w, cx| {
             let _ = weak.update(cx, |s, cx| {
-                s.mode(if active { Mode::Edit } else { Mode::Home }, cx)
+                s.mode(if active { Mode::Edit } else { Mode::Home }, w, cx)
             });
         })
+        .track_focus(&self.edit)
         .disabled(locked || (!editing && self.recent.is_empty()));
         let mut view = GlassDocumentLaunchView::new("Recent", self.detail(cx))
             .edit_control(edit)
@@ -639,9 +663,11 @@ impl Render for Folio {
             view = view.template(template);
         }
         view = view.template(
-            self.action("import", "Import", cx, |s, _, cx| s.mode(Mode::Import, cx))
-                .prominent(true)
-                .disabled(locked || editing),
+            self.action("import", "Import", cx, |s, w, cx| {
+                s.mode(Mode::Import, w, cx)
+            })
+            .prominent(true)
+            .disabled(locked || editing),
         );
         div()
             .size_full()
@@ -653,7 +679,7 @@ impl Render for Folio {
             .on_key_down(cx.listener(|s, event: &gpui::KeyDownEvent, w, cx| {
                 if event.keystroke.key == "escape" {
                     if s.mode == Mode::Edit {
-                        s.mode(Mode::Home, cx);
+                        s.mode(Mode::Home, w, cx);
                     } else if s.mode != Mode::Home {
                         s.finish(false, true, w, cx);
                     }
@@ -693,7 +719,9 @@ pub fn install(cx: &mut App, configure: fn(&Window)) {
                     });
                 })
                 .detach();
-                Reader(Note::draft(("Loading…", "")))
+                let close = cx.focus_handle().tab_stop(true);
+                focus(&close, w, cx);
+                Reader(Note::draft(("Loading…", "")), close)
             })
         },
     );
