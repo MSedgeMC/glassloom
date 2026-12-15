@@ -1381,7 +1381,11 @@ The first Glassloom layout placed content 18 pt too close to the outer edges. Th
 
 Glassloom preserves the full fixed label and places the value below it with an 8 pt gap. The next section starts 24 pt lower. For an inline switch the text wraps beside the control. The Glassloom switch is 54 × 24 pt and the grouped SwiftUI switch is 36 × 16 pt. They can wrap the same text at different words.
 
-The [33-step recording](../evidence/interaction/preferences/README.md) checks keyboard edits, pointer changes, material restoration and mirrored layout. The Linux accessibility tree retained control names, values and focus during reflow. Tab moved the focus ring from switch to stepper on Windows and Linux. Shift-Tab brought it back. On the hosted Mac those three frames were identical. Confirm the keyboard navigation setting and check spoken feedback on a physical Mac. The SwiftUI comparisons cover layout only.
+The [61-step recording](../evidence/interaction/preferences/README.md) checks keyboard edits, pointer changes, material restoration and mirrored layout. The Linux accessibility tree retained control names, values and focus during reflow. Tab moved the focus ring from switch to stepper on Windows and Linux. Shift-Tab brought it back. On the hosted Mac those three frames were identical. Confirm the keyboard navigation setting and check spoken feedback on a physical Mac. The SwiftUI comparisons cover layout only.
+
+In a 500 × 192 pt pane the second marker label moved from y = 165 pt to y = 78 pt. At both scroll limits the visible label and value bounds matched SwiftUI on all six configurations. We measured intermediate positions separately because the first wheel step moved 60 pt on Mac and 48 pt on Windows and Linux.
+
+With the switch focused, Page Down revealed Sound without moving focus. Page Up returned to the top. With the slider focused, Page Up instead increased its value from 50% to 100%. The slider stayed visible as the width fell from 500 to 274 pt, the text grew from 13 to 17 pt and the height dropped from 192 to 108 pt. After mirroring the form and applying the Thin material, two clicks on the scrolled switch changed and restored its value.
 
 ### Stack spacing and layer order
 

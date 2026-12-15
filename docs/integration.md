@@ -807,11 +807,15 @@ Use `GlassForm::grouped()` for a settings pane that can change width. Each secti
 ```rust
 use glassloom::{
     GlassForm, GlassFormSection, GlassLabeledContent, GlassMaterialSurface,
-    GlassMaterialThickness, GlassSlider, GlassSwitch,
+    GlassMaterialThickness, GlassScrollReader, GlassSlider, GlassSwitch,
 };
-use glassloom::gpui::{prelude::*, px};
+use glassloom::gpui::{prelude::*, px, size};
 
-fn preferences(previews: GlassSwitch, volume: GlassSlider) -> impl IntoElement {
+fn preferences(
+    previews: GlassSwitch,
+    volume: GlassSlider,
+    reader: &GlassScrollReader,
+) -> impl IntoElement {
     GlassForm::grouped()
         .material(GlassMaterialSurface::new(GlassMaterialThickness::Thin, px(11.)))
         .section(GlassFormSection::new("Notifications")
@@ -820,6 +824,7 @@ fn preferences(previews: GlassSwitch, volume: GlassSlider) -> impl IntoElement {
             .footer("Hidden previews still show the sender."))
         .section(GlassFormSection::new("Sound")
             .stacked(volume.labeled()))
+        .scrollable("preferences", reader, size(px(500.), px(192.)))
 }
 ```
 
@@ -831,9 +836,13 @@ Choose the row according to how the control should fit.
 | `.row(row)` or `.rows(rows)` | Move the value below its label when they no longer fit side by side. Use for a picker or a read-only value. |
 | `.stacked(row)` | Always place the value below the label and give it the full content width. Use for a slider or text field. |
 
-Allow 20 pt on each side of the form and another 10 pt inside each section. A fixed-size control still needs to fit within that content width. The host owns scrolling, control values and stable IDs. Call `.mirrored()` on the form to reverse the row positions while preserving the focus order. Omit `.material(...)` for a plain tinted section. The standard material uses the shared appearance profile and honors Reduce Transparency.
+Allow 20 pt on each side of the form and another 10 pt inside each section. A fixed-size control still needs to fit within that content width. Keep the control values and stable IDs in your view. Call `.mirrored()` on the form to reverse the row positions while preserving the focus order. Omit `.material(...)` for a plain tinted section. The standard material uses the shared appearance profile and honors Reduce Transparency.
 
-Run the [Preferences example](../crates/glassloom/examples/preferences/scene.rs) with `cargo run --locked -p glassloom --example preferences` on Mac. Add `--features windows-glass` on Windows. On Linux use `cargo run --locked --manifest-path ports/linux/Cargo.toml --example preferences`. Press **N** to change width, **R** to mirror, **L** for larger labels, **M** to change the material and **G** for layout markers. Keys **1** through **4** focus the four controls. [Compare grouped settings](research.md#grouped-settings) across desktops.
+For a short pane, store one `GlassScrollReader::new()` per form in your view. Pass it to `.scrollable()` with the available width and height in logical pixels. Reuse the reader and ID when resizing. Omit this last call when the parent already handles scrolling.
+
+The form keeps every row mounted. When focus moves, the pane scrolls just enough to show the label, control and focus ring. If the label takes too much space, the control gets priority. Changing the text size or width can move the focused row and bring it into view again. You can still scroll away with the wheel. Page Up and Page Down scroll a pane when the focused control leaves them unused. A focused slider uses those keys to change its value. For large collections of equal-height cells, use `GlassScrollView::items` for virtualization and index jumps.
+
+Run the [Preferences example](../crates/glassloom/examples/preferences/scene.rs) with `cargo run --locked -p glassloom --example preferences` on Mac. Add `--features windows-glass` on Windows. On Linux use `cargo run --locked --manifest-path ports/linux/Cargo.toml --example preferences`. Press **N** to change width, **R** to mirror, **L** for larger labels, **M** to change the material and **G** for layout markers. Keys **1** through **4** focus the four controls. Press **S** for a scrolling pane, then **4** to reach the slider. Use **H** to change the height and **1** to return to the switch. [Compare grouped settings](research.md#grouped-settings) across desktops.
 
 ## Lay out a glass panel
 
