@@ -21,6 +21,38 @@ pub struct GlassLens {
     pub group_edge: GlassGroupEdge,
 }
 
+impl GlassLens {
+    /// A flat, diffused background with no refracting members. Zero members
+    /// selects this branch in the existing quad layout on all three backends.
+    /// Strength is the tint opacity and brightness is the neutral tint level.
+    pub fn standard_material(
+        radius: Pixels,
+        blur: Pixels,
+        tint: f32,
+        opacity: f32,
+        saturation: f32,
+    ) -> Self {
+        Self {
+            radius,
+            frost: blur,
+            bend: Pixels::ZERO,
+            strength: opacity,
+            brightness: tint,
+            center_offset: Pixels::ZERO,
+            spacing: Pixels::ZERO,
+            members: 0,
+            vertical: false,
+            diameters: [0.; 3],
+            button: false,
+            finish: GlassFinish {
+                saturation,
+                ..GlassFinish::default()
+            },
+            group_edge: GlassGroupEdge::default(),
+        }
+    }
+}
+
 /// Dimensionless multipliers for the calibrated material. Metal reads this
 /// structure directly from the quad. Each channel is neutral at one.
 #[derive(Clone, Copy, Debug, PartialEq)]

@@ -332,6 +332,12 @@ override ordinary_surface: bool = false;
             // @end-general
         }
     }
+    // Zero lenses select a standard material. Reuse the ordered, filtered
+    // scene sample, without applying the glass rim or focal displacement.
+    if material.members == 0.0 {
+        let face = mix(glass_saturation(color), vec3f(material.brightness), material.strength);
+        return mix(original, vec4f(saturate(face), 1.0), coverage);
+    }
     // @general-only
     if !ordinary_surface && material.inactive > 0.5 {
         let luma = vec3f(0.2126, 0.7152, 0.0722);
