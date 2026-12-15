@@ -816,6 +816,28 @@ async function checkMaterial(page) {
   await comparison.locator("summary").click();
 }
 
+async function checkPostcard(page) {
+  await checkWindowActions(page, "#postcard", [
+    ["start", "panel-image"], ["panel-image", "panel-icon"], ["panel-icon", "panel-text"],
+    ["panel-text", "panel-url"], ["panel-cancel", "panel-copy"], ["panel-choose", "panel-wrap"],
+    ["panel-reverse", "declined"], ["panel-again", "escaped"], ["failed", "panel-retry"],
+    ["panel-retry", "outside"], ["panel-text-copy", "copied"], ["panel-url", "cancelled"],
+    ["panel-link-copy", "urlcopy"], ["panel-final", "accepted"],
+  ]);
+  const report = await (await page.request.get("/source/postcard-linux.txt")).json();
+  for (const display of ["wayland", "x11"]) {
+    for (const scale of [1, 2]) {
+      const run = report[display + "/" + scale];
+      assert.equal(run.focus["panel-reverse"], "button · Choose…");
+      assert.equal(run.focus.declined, "button · Share");
+      assert.equal(run.outcomes.failed, "Failed");
+      assert.equal(run.outcomes.urlcopy, "Copied");
+      assert.equal(run.clipboardReads, 2);
+      assert(run.artworkAreaPt2.image > run.artworkAreaPt2.icon && run.artworkAreaPt2.icon > 1100);
+    }
+  }
+}
+
 async function checkDispatch(page) {
   await checkWindowActions(page, "#dispatch", [
     ["pinopen", "pinned"], ["trailing", "cancel"], ["armed", "reverse"], ["pullout", "outside"],
@@ -1666,6 +1688,7 @@ async function checkCaptures(page) {
     }
     if (appearance === "light") {
       await checkMaterial(page);
+      await checkPostcard(page);
       await checkDispatch(page);
       await checkAtlas(page);
       await checkQuill(page);
