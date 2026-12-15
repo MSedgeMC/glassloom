@@ -33,6 +33,20 @@ class RegistryTests(unittest.TestCase):
         self.assertEqual(tomllib.loads(check["package_manifest"](source)), expected)
         self.assertEqual(check["package_manifest"]("[package]\n[dev-dependencies]\n"), "[package]\n")
 
+    def test_staged_renderers_share_their_platform_tables_with_the_native_adapters(self):
+        source = (check["LIB"] / "Cargo.toml").read_text().replace("../../.deps/gpui", "gpui")
+        port = (check["ROOT"] / "ports/linux/Cargo.toml").read_text()
+        manifest = check["target_manifest"](check["package_manifest"](source), port, "0.1.0")
+        parsed = tomllib.loads(manifest)
+        self.assertNotIn("gpui", parsed["dependencies"])
+        mac_win = parsed["target"][check["DESKTOP_TARGET"]]["dependencies"]
+        self.assertIn("raw-window-handle", mac_win)
+        self.assertEqual(mac_win["gpui"]["package"], desktop)
+        self.assertNotIn("ashpd", mac_win)
+        linux_deps = parsed["target"][check["LINUX_TARGET"]]["dependencies"]
+        self.assertEqual(linux_deps["ashpd"], tomllib.loads(port)["dependencies"]["ashpd"])
+        self.assertEqual(linux_deps["gpui_modern"]["package"], core)
+
     def test_only_development_can_update_the_copied_release_lock(self):
         with tempfile.TemporaryDirectory() as temp:
             root = Path(temp)
