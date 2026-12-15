@@ -1402,6 +1402,12 @@ Mac accessibility, Windows UI Automation and Linux AT-SPI agreed on all 16 moves
 
 The table omits key echoes and repeated group names. At 1× and 2×, Wayland also exposed the radio cursor separately from selection and read the shorter decimal. On Space, AT-SPI reported Bell unchecked and Drop checked. Orca was silent until later navigation and read “Drop selected radio button” on return. The reader used a separate X display for its keymap. Check immediate feedback on a physical Wayland session. These are Orca debug utterances. VoiceOver, Narrator and audible output still need checking.
 
+#### Unavailable choices and interrupted edits
+
+In the [42-step Preferences replay](../evidence/interaction/preferences-availability/README.md), the same controls stayed mounted while individual options and whole rows became unavailable. X11 and Wayland at 1× and 2× and [Windows at 96 DPI](../evidence/interaction/preferences-availability/windows/results.json) each recorded 30 focus moves and two selection changes. Escape cancelled an arrow preview and a held press. Disabling the selected sound left its dimmed face visible while the ring moved to an available sound.
+
+Blurring a control before finding its successor produced an extra AT-SPI focus gain on the window on all four runs. Orca also announced “Preferences frame” twice on X11 at 1×. Glassloom now uses the previous tab order to focus the next control during rendering, then checks after layout that the destination still exists. Locking both notification controls moved directly to the selected sound. The [recorded observations](../evidence/interaction/preferences-availability/linux/results.json) distinguish keyboard focus, committed selection and Orca feedback.
+
 ### Stack spacing and layer order
 
 The [SwiftUI reference](../reference/interaction/StackReference.swift) and [Rust scene](../crates/glassloom/examples/stacks/scene.rs) display the same 520 × 352 pt layout. We recorded a wide row, a narrow mirrored row and the restored wide layout in each appearance. The second row changes from bottom to top alignment and the column from trailing to leading. The [grader](../scripts/verify-stacks.py) measures 14 colored tile bounds and visible areas, three one-point dividers and two flexible spaces in every frame. It excludes the window controls and the Mac window’s extra bottom border.

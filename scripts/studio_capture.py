@@ -51,7 +51,7 @@ def read_rows(folder, host, steps):
     return rows, conditions
 
 
-def run(archive, verify):
+def run(archive, verify, *, hosts=("linux", "windows", "mac")):
     parser = argparse.ArgumentParser(description=f"Grade the {archive.name} recordings.")
     args = parser.add_mutually_exclusive_group()
     args.add_argument("--linux", type=Path)
@@ -64,7 +64,7 @@ def run(archive, verify):
         mac = any((opt.desktop/f).exists() for f in ("conditions.json", "keyboard-navigation.txt"))
         verify(opt.desktop, "mac" if mac else "windows")
     else:
-        for name in ("linux", "windows", "mac"):
+        for name in hosts:
             folder = archive / name
             data = verify(folder, name)
             summary = folder / "results.json"

@@ -69,19 +69,64 @@ def speech(folder):
     return "selected" in states["choose-drop"]
 
 
+def appearance(folder, scale):
+    """Sample the ring and face independently, above the label and pointer."""
+    from PIL import Image, ImageStat
+
+    def samples(step):
+        with Image.open(folder/(step + ".png")) as image:
+            assert image.size == (640 * scale, 536 * scale)
+            def band(y):
+                return [ImageStat.Stat(image.crop(((x-5)*scale, y*scale, (x+5)*scale, (y+2)*scale))).median[:3]
+                        for x in (402, 457, 512)]
+            return band(287), band(292)
+
+    def blue(row):
+        return [name for name, (r, _, b) in zip(CHOICES, row) if b - r > 80]
+
+    original = samples("sound")
+    ring, face = samples("preview")
+    assert blue(original[0]) == ["Bell"] and blue(ring) == ["Drop"], folder
+    assert blue(face) == ["Bell"] and face == original[1], folder
+    assert samples("cancel") == original, folder
+    rest = samples("remove-drop")
+    held = samples("hold")
+    assert held[0] == rest[0] and held[1][:2] == rest[1][:2], folder
+    assert held[1][2][0] < rest[1][2][0], folder
+    assert samples("cancel-hold") == samples("blocked-release") == rest, folder
+    assert blue(samples("choose-ping")[1]) == ["Ping"], folder
+    selected = samples("choose-drop")
+    unavailable = samples("unavailable-selection")
+    assert blue(unavailable[0]) == ["Bell"] and blue(selected[0]) == ["Drop"], folder
+    assert blue(unavailable[1]) == blue(selected[1]) == ["Drop"], folder
+    assert selected[1][1][0] < unavailable[1][1][0] < rest[1][1][0], folder
+    return dict(pressed=held[1][2], cancelled=rest[1][2],
+                selected=selected[1][1], unavailable=unavailable[1][1])
+
+
 def verify(folder, host):
     if host != "linux":
-        return replay(folder, host)
+        result = replay(folder, host)
+        if folder == ARCHIVE/"windows":
+            result["faceRGB"] = appearance(folder, 1)
+        return result
     data = {}
     for backend in ("x11", "wayland"):
         for scale in (1, 2):
             key = f"{backend}/{scale}"
             path = folder/key
             data[key] = result = replay(path, host)
+            if folder == ARCHIVE/"linux":
+                result["faceRGB"] = appearance(path, scale)
+                before = load(path/"before.json")
+                for step, target in (("lock-previews", STEPPER), ("lock-sound", SLIDER)):
+                    assert [event["name"] for event in before[step]["events"]] == ["Preferences", target]
+                result["windowAnnouncementsBefore"] = sum(
+                    row["speech"].count("Preferences frame") for row in before.values())
             if folder == ARCHIVE/"linux" or os.getenv("GLASS_PREFERENCES_ORCA") or (path/"utterances.json").exists():
                 result["announcedSelection"] = speech(path)
     return data
 
 
 if __name__ == "__main__":
-    run(ARCHIVE, verify)
+    run(ARCHIVE, verify, hosts=("linux", "windows"))

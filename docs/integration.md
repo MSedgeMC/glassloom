@@ -1962,7 +1962,13 @@ let picker = GlassSegmentedPicker::new(
 div().child(picker)
 ```
 
-Dragging previews the segment under the pointer. Releasing inside commits the choice. Releasing outside cancels. Left and Right move the keyboard focus ring and wrap at either end. Space selects the focused segment. An out-of-range index leaves every option unselected, as the preview does when the strength slider sits between presets.
+Use `.disabled_option(1, is_mid_unavailable)` to keep Mid visible while making it unavailable. Indices start at zero. You can call the method for several options. The whole-picker setting `.disabled(true)` takes precedence. An out-of-range selection leaves every segment unselected.
+
+Left and Right move the ring through available choices and wrap. Space commits. Escape cancels a pending arrow-key choice or a press while the picker has focus. A drag commits on release over an available option. Releasing outside or over a disabled option cancels it.
+
+If the selected option becomes unavailable, the app keeps its stored index. The picker dims the selected face and puts the ring on an available choice. No change callback fires until the user commits a different choice. When every choice is unavailable, Tab skips the picker. Disabling the focused picker or switch hands focus to the next available control.
+
+Try this in [Preferences](../crates/glassloom/examples/preferences/scene.rs). Press **3** to focus the sound picker, **Right** to preview Drop and **D** to toggle its availability. **A** locks the sound picker, **V** locks previews and **B** locks both notification controls. Press the same key again to unlock. [Compare a cancelled edit](https://glassloom.cloakyard.com/showcase/studies/#preferences).
 
 The default track follows the measured translucent Mac control. Call `.strength(fraction)` to paint the app’s Clear–Regular–Frosted material behind it. Use `.opaque(reduce_transparency)`, `.disabled(is_disabled)`, `.accent(color)`, or `.track_focus(&handle)` to supply host settings. Each option gets the same width, based on the longest label. [Complete example](../crates/glassloom/examples/picker.rs) · [Native comparison](research.md#desktop-segmented-picker)
 
