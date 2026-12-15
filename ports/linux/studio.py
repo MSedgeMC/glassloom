@@ -18,6 +18,8 @@ app.set_cache_mask(Atspi.Cache.NONE)
 study = "folio" if os.getenv("GLASS_FOLIO") == "1" else "studio"
 if os.getenv("GLASS_DAYBREAK") == "1":
     study = "daybreak"
+if os.getenv("GLASS_MATERIAL") == "1":
+    study = "material"
 if os.getenv("GLASS_DISPATCH") == "1":
     study = "dispatch"
 if os.getenv("GLASS_ATLAS") == "1":

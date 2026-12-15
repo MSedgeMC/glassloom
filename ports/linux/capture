@@ -7,6 +7,7 @@ binary=${3:-/build/debug/examples/linux_glass}
 title='GPUI Linux Glass'
 if [[ ${GLASS_STUDIO:-0} == 1 ]]; then title="Writing Desk"; fi
 if [[ ${GLASS_DISPATCH:-0} == 1 ]]; then title=Dispatch; fi
+if [[ ${GLASS_MATERIAL:-0} == 1 ]]; then title=Materials; fi
 if [[ ${GLASS_ATLAS:-0} == 1 ]]; then
     title=Atlas
     export GLASS_STUDIO=1 GLASS_QUILL_REPORT="$out/latest.tsv"

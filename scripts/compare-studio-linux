@@ -8,6 +8,11 @@ if [[ ${1:-} == --folio ]]; then
     example=folio
     displays="x11 wayland"
     export GLASS_FOLIO=1
+elif [[ ${1:-} == --material ]]; then
+    shift
+    example=material
+    displays="x11 wayland"
+    export GLASS_MATERIAL=1
 elif [[ ${1:-} == --dispatch ]]; then
     shift
     example=dispatch
