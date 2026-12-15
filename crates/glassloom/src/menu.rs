@@ -365,11 +365,35 @@ impl GlassMenu {
         let restore = w.focused(cx);
         let state = cx.new(|cx| State::new(cx.focus_handle(), restore, w, cx));
         w.observe(&state, cx, |_, w, _| w.refresh()).detach();
-        if !self.disabled && !self.commands.items.is_empty() {
+        // A point popup opens before its first render. Install the command
+        // tree now so availability is captured on the original focus path.
+        let has_items = if let Some(menu) = &self.app_menu {
+            state.update(cx, |s, _| s.app_menu = Some(menu.clone()));
+            menu.commands().next().is_some()
+        } else {
+            !self.commands.items.is_empty()
+        };
+        if !self.disabled && has_items {
             open(&state, false, w, cx);
         }
         self.popup = Some((state, position));
         self
+    }
+
+    /// Whether a retained point popup still owns its menu. Inline triggers
+    /// manage their own state and are unaffected by these popup methods.
+    pub fn is_popup_open(&self, cx: &App) -> bool {
+        self.popup
+            .as_ref()
+            .is_some_and(|(state, _)| state.read(cx).tracking.open)
+    }
+
+    pub fn dismiss_popup(&self, w: &mut Window, cx: &mut App) {
+        if let Some((state, _)) = &self.popup
+            && state.read(cx).tracking.open
+        {
+            close(state, w, cx);
+        }
     }
 
     pub fn item(

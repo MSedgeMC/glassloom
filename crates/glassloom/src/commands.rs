@@ -11,6 +11,9 @@ gpui::actions!(
         ToggleInspector,
         ToggleToolbar,
         CustomizeToolbar,
+        TakePhoto,
+        ScanDocument,
+        AddSketch,
         Undo,
         Redo,
         Cut,
@@ -112,6 +115,16 @@ impl GlassCommandGroup {
     pub fn item(mut self, command: GlassCommand) -> Self {
         self.commands.push(command);
         self
+    }
+
+    /// Desktop capture providers register only the actions available on the
+    /// current device. Both the glass menu and the native menu use the same
+    /// actions. Missing handlers leave a visible, disabled command.
+    pub fn import_from_devices() -> Self {
+        Self::new("import-from-devices")
+            .item(GlassCommand::new("Take Photo", TakePhoto))
+            .item(GlassCommand::new("Scan Document", ScanDocument))
+            .item(GlassCommand::new("Add Sketch", AddSketch))
     }
 
     pub fn sidebar() -> Self {

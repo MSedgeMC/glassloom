@@ -1,10 +1,13 @@
 //! A content toolbar with leading content and trailing actions.
 mod adaptive;
+mod defaults;
 use crate::GlassLayoutDirection;
 pub use adaptive::{
     GlassAdaptiveToolbar, GlassControlGroup, GlassToolbarAction, GlassToolbarMetrics,
     GlassToolbarSpacer,
 };
+use defaults::DefaultSlot;
+pub use defaults::{GlassDefaultToolbarItem, GlassToolbarPlacement};
 use gpui::{AnyElement, App, ElementId, Window, div, prelude::*, px};
 
 /// Resolve the toolbar policy once. A bar can override the strength of
@@ -44,6 +47,8 @@ pub struct GlassToolbar {
     leading: AnyElement,
     direction: GlassLayoutDirection,
     items: Vec<AnyElement>,
+    defaults: Vec<DefaultSlot>,
+    material: ToolbarMaterial,
 }
 
 impl GlassToolbar {
@@ -53,6 +58,8 @@ impl GlassToolbar {
             leading: leading.into_any_element(),
             direction: GlassLayoutDirection::default(),
             items: Vec::new(),
+            defaults: Vec::new(),
+            material: ToolbarMaterial::default(),
         }
     }
 
@@ -92,8 +99,14 @@ impl RenderOnce for GlassToolbar {
             .items_center()
             .when(rtl, |items| items.flex_row_reverse())
             .gap(px(8.));
+        let (leading, trailing): (Vec<_>, Vec<_>) = self
+            .defaults
+            .into_iter()
+            .partition(|slot| slot.placement == GlassToolbarPlacement::Leading);
+        let material = self.material;
+        let bar = bar.children(leading.into_iter().map(|slot| slot.render(material)));
         #[cfg(target_os = "macos")]
-        let items = if self.items.is_empty() {
+        let items = if self.items.is_empty() && trailing.is_empty() {
             items
         } else {
             items.child(titlebar::area())
@@ -106,7 +119,11 @@ impl RenderOnce for GlassToolbar {
                 .overflow_hidden()
                 .child(self.leading),
         )
-        .child(items.children(self.items))
+        .child(
+            items
+                .children(self.items)
+                .children(trailing.into_iter().map(|slot| slot.render(material))),
+        )
     }
 }
 

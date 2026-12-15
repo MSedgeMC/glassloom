@@ -149,8 +149,8 @@ pub use settings_window::{GlassSettingsWindow, GlassWindow};
 pub use slider::{GlassSliderThumb, GlassSliderThumbFrame};
 pub use switch::{GlassSwitch, GlassSwitchFrame, GlassSwitchMotion, GlassSwitchThumb};
 pub use toolbar::{
-    GlassAdaptiveToolbar, GlassControlGroup, GlassToolbar, GlassToolbarAction, GlassToolbarMetrics,
-    GlassToolbarSpacer,
+    GlassAdaptiveToolbar, GlassControlGroup, GlassDefaultToolbarItem, GlassToolbar,
+    GlassToolbarAction, GlassToolbarMetrics, GlassToolbarPlacement, GlassToolbarSpacer,
 };
 pub use toolbar_group::GlassToolbarGroup;
 pub use window_group::GlassWindowGroup;
