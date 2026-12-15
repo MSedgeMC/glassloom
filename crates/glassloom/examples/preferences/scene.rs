@@ -105,6 +105,7 @@ impl Preferences {
             Self::update(cx, |view, value| view.volume = value),
         )
         .step(0.1)
+        .ticks(true)
         .track_focus(&self.controls[3]);
         let note = match self.repeats as usize {
             0 => "Alerts play once.".to_owned(),
@@ -113,8 +114,8 @@ impl Preferences {
         };
         [
             GlassFormSection::new("Notifications")
-                .row(previews.labeled())
-                .row(repeats.labeled())
+                .inline(previews.labeled())
+                .inline(repeats.labeled())
                 .footer(note),
             GlassFormSection::new("Sound")
                 .row(tone.labeled())

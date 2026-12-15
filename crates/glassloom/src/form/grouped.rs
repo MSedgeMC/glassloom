@@ -20,6 +20,7 @@ pub struct GlassFormSection {
 
 enum Row {
     Adaptive(GlassLabeledContent),
+    Inline(GlassLabeledContent),
     Stacked(GlassLabeledContent),
 }
 
@@ -50,6 +51,13 @@ impl GlassFormSection {
         self
     }
 
+    /// Reserve the control's intrinsic width and wrap the label beside it.
+    /// Use for a compact switch or stepper that must remain inline.
+    pub fn inline(mut self, row: GlassLabeledContent) -> Self {
+        self.rows.push(Row::Inline(row));
+        self
+    }
+
     /// Put the value below its label and offer it the entire content width.
     pub fn stacked(mut self, row: GlassLabeledContent) -> Self {
         self.rows.push(Row::Stacked(row));
@@ -68,8 +76,13 @@ impl Row {
                 .child(element)
         };
         match self {
+            Self::Inline(row) => frame
+                .when(row.centered, |d| d.items_center())
+                .when(rtl, |d| d.flex_row_reverse())
+                .child(label(row.label).flex_1())
+                .child(div().flex_none().child(row.value)),
             Self::Adaptive(row) => frame
-                .items_center()
+                .when(row.centered, |d| d.items_center())
                 .flex_wrap()
                 .when(rtl, |d| d.flex_row_reverse())
                 .child(label(row.label))
@@ -125,12 +138,14 @@ impl RenderOnce for GlassGroupedForm {
             window.appearance(),
             WindowAppearance::Dark | WindowAppearance::VibrantDark
         );
-        let mut form = div().flex().flex_col().w_full().gap(px(18.));
+        // SwiftUI grouped forms inset each section by 20 pt, then inset
+        // its content another 10 pt. Header and footer follow the inner edge.
+        let mut form = div().flex().flex_col().w_full().p(px(20.)).gap(px(30.));
         let caption = |text| {
             div()
                 .w_full()
-                .px(px(4.))
-                .text_size(px(12.))
+                .px(px(10.))
+                .text_size(px(13.))
                 .line_height(px(16.))
                 .when(self.rtl, |d| d.text_right())
                 .child(text)
@@ -139,7 +154,7 @@ impl RenderOnce for GlassGroupedForm {
             if section.rows.is_empty() {
                 continue;
             }
-            let mut body = div().relative().flex().flex_col().w_full().px(px(12.));
+            let mut body = div().relative().flex().flex_col().w_full().px(px(10.));
             let separator = if let Some(surface) = self.material {
                 let ink = surface.foreground(window).primary;
                 body = body.text_color(ink).child(surface);
@@ -160,11 +175,16 @@ impl RenderOnce for GlassGroupedForm {
                 .flex()
                 .flex_col()
                 .w_full()
-                .gap(px(6.))
+                .gap(px(10.))
                 .child(caption(section.title).font_weight(gpui::FontWeight::SEMIBOLD))
                 .child(body);
             if let Some(note) = section.footer {
-                group = group.child(caption(note).opacity(0.75));
+                group = group.child(
+                    caption(note)
+                        .text_size(px(11.))
+                        .line_height(px(14.))
+                        .opacity(0.65),
+                );
             }
             form = form.child(group);
         }

@@ -26,8 +26,8 @@ reverse:Preferences:1:r
 reverse-wide:Preferences:1:n
 forward:Preferences:1:r
 restored:Preferences:1:g
-pointer:Preferences:1:530,108
-pointer-back:Preferences:1:530,108
+pointer:Preferences:1:514,132
+pointer-back:Preferences:1:514,132
 focus-switch:Preferences:1:1
 forward-tab:Preferences:1:tab
 back-tab:Preferences:1:shift-tab
