@@ -8,7 +8,7 @@ import subprocess
 import sys
 import time
 
-from atspi_fixture import Atspi, descendants, example_application
+from atspi_fixture import Atspi, click_state, descendants, example_application
 from gi.repository import GLib
 from PIL import Image, ImageChops
 from pointer_fixture import fixture_pointer, visible_snapshot
@@ -37,7 +37,10 @@ if os.getenv("GLASS_QUILL") == "1":
 if os.getenv("GLASS_ALMANAC") == "1":
     study = "almanac"
 preferences_focus = study == "preferences" and os.getenv("GLASS_PREFERENCES_FOCUS") == "1"
+availability = preferences_focus and os.getenv("GLASS_PREFERENCES_AVAILABILITY") == "1"
 trace = "preferences-focus" if preferences_focus else study
+if availability:
+    trace = "preferences-availability"
 steps = [line.split(":") for line in (Path(__file__).parents[1] / (trace + ".steps")).read_text().splitlines()]
 titles = {line[1] for line in steps}
 
@@ -88,6 +91,8 @@ def tree():
                    enabled=state.contains(Atspi.StateType.ENABLED))
         if study == "atlas" and role == "page tab":
             row["selected"] = state.contains(Atspi.StateType.SELECTED)
+        if availability and role in ("toggle button", "radio button"):
+            row.update(click_state(node))
         if role in ("toggle button", "check box", "radio button"):
             row["checked"] = state.contains(Atspi.StateType.PRESSED if role == "toggle button" else Atspi.StateType.CHECKED)
         if role in ("entry", "text") and (t := node.get_text_iface()):
@@ -170,6 +175,15 @@ with fixture_pointer(backend, scale, lambda: geometry) as pointer, reader as sta
                 assert target.get_value_iface().set_current_value(0.8), step
             else:
                 assert target.get_component_iface().grab_focus(), step
+        elif availability and action.startswith(("press-", "release-", "click-")):
+            kind, name = action.split("-")
+            target, = [n for n in descendants(app) if n.get_role_name() == "radio button" and n.get_name() == name]
+            r = target.get_component_iface().get_extents(Atspi.CoordType.WINDOW)
+            pointer("move", round((r.x + r.width / 2) / scale), round((r.y + r.height / 2) / scale))
+            if kind != "release":
+                pointer("press")
+            if kind != "press":
+                pointer("release")
         elif study == "lightbox" and action == "a":
             activate_status(step)
         elif action.startswith("wait,"):

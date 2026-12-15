@@ -19,12 +19,13 @@ elif [[ ${1:-} == --library-settings || ${1:-} == --library-settings-return ]]; 
     [[ $appearance == light || $appearance == dark ]] || { echo "Expected light or dark" >&2; exit 2; }
     export GLASS_LIBRARY=1 GLASS_LIBRARY_SETTINGS=1
     if [[ $verifier == library-settings-return ]]; then export GLASS_LIBRARY_SETTINGS=return; fi
-elif [[ ${1:-} == --preferences-focus ]]; then
+elif [[ ${1:-} == --preferences-focus || ${1:-} == --preferences-availability ]]; then
+    verifier=${1#--}
     shift
     example=preferences
-    verifier=preferences-focus
     displays="x11 wayland"
     export GLASS_GROUPED_FORM=1 GLASS_PREFERENCES_FOCUS=1
+    if [[ $verifier == preferences-availability ]]; then export GLASS_PREFERENCES_AVAILABILITY=1; fi
 elif [[ ${1:-} == --preferences ]]; then
     shift
     example=preferences

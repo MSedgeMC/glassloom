@@ -20,6 +20,10 @@ struct Preferences {
     material: bool,
     markers: bool,
     previews: bool,
+    previews_locked: bool,
+    alerts_locked: bool,
+    sound_locked: bool,
+    drop_unavailable: bool,
     repeats: f64,
     tone: usize,
     volume: f64,
@@ -32,6 +36,10 @@ impl Preferences {
         }
         match event.keystroke.key.as_str() {
             "s" => self.scroll = !self.scroll,
+            "d" => self.drop_unavailable = !self.drop_unavailable,
+            "a" => self.sound_locked = !self.sound_locked,
+            "v" => self.previews_locked = !self.previews_locked,
+            "b" => self.alerts_locked = !self.alerts_locked,
             "h" if self.scroll => self.short = !self.short,
             "n" => self.compact = !self.compact,
             "r" => self.mirrored = !self.mirrored,
@@ -47,9 +55,9 @@ impl Preferences {
             }
             key => {
                 let target = match key {
-                    "1" => &self.controls[0],
-                    "2" => &self.controls[1],
-                    "3" => &self.controls[2],
+                    "1" if !self.previews_locked && !self.alerts_locked => &self.controls[0],
+                    "2" if !self.alerts_locked => &self.controls[1],
+                    "3" if !self.sound_locked => &self.controls[2],
                     "4" => &self.controls[3],
                     _ => return,
                 };
@@ -85,6 +93,7 @@ impl Preferences {
             self.previews,
             Self::update(cx, |view, value| view.previews = value),
         )
+        .disabled(self.previews_locked || self.alerts_locked)
         .track_focus(&self.controls[0]);
         let repeats = GlassStepper::new(
             "repeats",
@@ -93,6 +102,7 @@ impl Preferences {
             self.repeats,
             Self::update(cx, |view, value| view.repeats = value),
         )
+        .disabled(self.alerts_locked)
         .track_focus(&self.controls[1]);
         let tone = GlassSegmentedPicker::new(
             "tone",
@@ -101,6 +111,8 @@ impl Preferences {
             self.tone,
             Self::update(cx, |view, value| view.tone = value),
         )
+        .disabled_option(1, self.drop_unavailable)
+        .disabled(self.sound_locked)
         .track_focus(&self.controls[2]);
         let volume = GlassSlider::new(
             "volume",
@@ -225,9 +237,11 @@ impl Render for Preferences {
                     .pb(px(12.))
                     .text_size(px(11.))
                     .text_color(rgb(if dark { 0xc2c5ca } else { 0x485460 }))
-                    .child(
-                        "S   Scroll      N   Width      R   Mirror      L   Text size      M   Material",
-                    ),
+                    .child(if self.drop_unavailable || self.sound_locked || self.previews_locked || self.alerts_locked {
+                        "D   Drop     A   Sound     V   Previews     B   Both alerts"
+                    } else {
+                        "S   Scroll      N   Width      R   Mirror      L   Text size      M   Material"
+                    }),
             )
     }
 }
@@ -261,6 +275,10 @@ pub fn install(cx: &mut App, configure: fn(&Window)) {
                     material: false,
                     markers: false,
                     previews: true,
+                    previews_locked: false,
+                    alerts_locked: false,
+                    sound_locked: false,
+                    drop_unavailable: false,
                     repeats: 1.,
                     tone: 0,
                     volume: 0.5,
