@@ -52,6 +52,19 @@ impl GlassScrollReader {
         Self::default()
     }
 
+    pub(crate) fn viewport(&self) -> gpui::Bounds<Pixels> {
+        self.handle.bounds()
+    }
+
+    pub(crate) fn move_vertical(&self, offset: Pixels) -> bool {
+        let next = offset.clamp(px(0.), self.handle.max_offset().along(Axis::Vertical));
+        if next == self.vertical_offset() {
+            return false;
+        }
+        self.set_vertical_offset(next);
+        true
+    }
+
     pub(crate) fn vertical_offset(&self) -> Pixels {
         -self.handle.offset().y
     }

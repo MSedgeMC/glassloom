@@ -1,8 +1,13 @@
 //! Grouped forms let GPUI decide line breaks at the actual container width.
 //! No extra layout pass or duplicate interactive elements are needed.
+mod scroll;
+
 use super::{GlassForm, GlassLabeledContent};
-use crate::GlassMaterialSurface;
-use gpui::{AnyElement, App, Div, Window, WindowAppearance, div, prelude::*, px, rgba};
+use crate::{GlassMaterialSurface, GlassScrollReader, GlassScrollView};
+use gpui::{
+    AnyElement, App, Div, ElementId, Pixels, Size, Window, WindowAppearance, div, prelude::*, px,
+    rgba,
+};
 
 impl GlassForm {
     /// A list of rounded settings sections with adaptive label and value rows.
@@ -103,13 +108,14 @@ impl Row {
     }
 }
 
-/// A grouped settings form. The host owns scrolling and the control state.
+/// A grouped settings form. The host owns the control state.
 /// Grouping and direction never reorder the children in the focus chain.
 #[derive(Default, IntoElement)]
 pub struct GlassGroupedForm {
     sections: Vec<GlassFormSection>,
     rtl: bool,
     material: Option<GlassMaterialSurface>,
+    scroll: Option<GlassScrollReader>,
 }
 
 impl GlassGroupedForm {
@@ -125,6 +131,21 @@ impl GlassGroupedForm {
         self
     }
 
+    /// Constrain the form to a vertical viewport. Keep a reader and a stable
+    /// ID per form. All controls stay mounted for keyboard navigation. Moving
+    /// focus or reflowing a row brings its control into view. Wheel and page
+    /// scrolling otherwise leave focus and the chosen scroll position alone.
+    /// Index jumps are only available for fixed-cell collections.
+    pub fn scrollable(
+        mut self,
+        id: impl Into<ElementId>,
+        reader: &GlassScrollReader,
+        viewport: Size<Pixels>,
+    ) -> impl IntoElement {
+        self.scroll = Some(reader.clone());
+        GlassScrollView::vertical(id, reader, viewport.height).content(viewport.width, self)
+    }
+
     /// Place labels on the right and values on the left.
     pub fn mirrored(mut self) -> Self {
         self.rtl = !self.rtl;
@@ -133,7 +154,7 @@ impl GlassGroupedForm {
 }
 
 impl RenderOnce for GlassGroupedForm {
-    fn render(self, window: &mut Window, _: &mut App) -> impl IntoElement {
+    fn render(self, window: &mut Window, cx: &mut App) -> impl IntoElement {
         let dark = matches!(
             window.appearance(),
             WindowAppearance::Dark | WindowAppearance::VibrantDark
@@ -141,6 +162,9 @@ impl RenderOnce for GlassGroupedForm {
         // SwiftUI grouped forms inset each section by 20 pt, then inset
         // its content another 10 pt. Header and footer follow the inner edge.
         let mut form = div().flex().flex_col().w_full().p(px(20.)).gap(px(30.));
+        let mut tracking = self
+            .scroll
+            .map(|reader| scroll::Rows::new(reader, window, cx));
         let caption = |text| {
             div()
                 .w_full()
@@ -169,7 +193,11 @@ impl RenderOnce for GlassGroupedForm {
                 if index != 0 {
                     body = body.child(div().h(px(1.)).w_full().bg(separator));
                 }
-                body = body.child(row.view(self.rtl));
+                let row = row.view(self.rtl);
+                body = body.child(match &mut tracking {
+                    Some(rows) => rows.track(row, cx),
+                    None => row,
+                });
             }
             let mut group = div()
                 .flex()
@@ -188,6 +216,9 @@ impl RenderOnce for GlassGroupedForm {
             }
             form = form.child(group);
         }
-        form
+        match tracking {
+            Some(rows) => rows.attach(form.flex_none(), window),
+            None => form,
+        }
     }
 }
