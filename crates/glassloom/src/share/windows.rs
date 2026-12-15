@@ -3,7 +3,7 @@ use super::{GlassShareItem, GlassShareResult};
 use futures_channel::oneshot;
 use gpui::{App, Task, Window};
 use raw_window_handle::{HasWindowHandle, RawWindowHandle};
-use std::time::Duration;
+use std::{sync::Mutex, time::Duration};
 use windows::{
     ApplicationModel::DataTransfer::{DataRequestedEventArgs, DataTransferManager},
     Foundation::{TypedEventHandler, Uri},
@@ -28,10 +28,11 @@ fn open(hwnd: HWND, item: &GlassShareItem, cx: &mut App) -> Result<Task<GlassSha
         item.is_url(),
     );
     let (tx, rx) = oneshot::channel();
-    let mut reply = Some(tx);
+    // Claim the request once and release the lock before calling back into WinRT.
+    let reply = Mutex::new(Some(tx));
     let handler =
         TypedEventHandler::<DataTransferManager, DataRequestedEventArgs>::new(move |_, args| {
-            let Some(tx) = reply.take() else {
+            let Some(tx) = reply.lock().unwrap().take() else {
                 return Ok(());
             };
             let result = (|| -> Result<()> {
