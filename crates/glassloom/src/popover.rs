@@ -52,6 +52,7 @@ pub struct GlassPopover {
     edge: GlassPopoverEdge,
     direction: GlassLayoutDirection,
     strength: f32,
+    backing: f32,
     opaque: bool,
     label: SharedString,
     dismissed: Option<Dismiss>,
@@ -72,6 +73,7 @@ impl GlassPopover {
             edge: Default::default(),
             direction: Default::default(),
             strength: 0.5,
+            backing: 0.,
             opaque: false,
             label: "Popover".into(),
             dismissed: None,
@@ -94,6 +96,13 @@ impl GlassPopover {
 
     pub fn strength(mut self, value: f32) -> Self {
         self.strength = value;
+        self
+    }
+
+    /// Add neutral contrast behind the contents while keeping the shared
+    /// surface and its adaptive foreground. The default is fully clear.
+    pub fn content_backing(mut self, opacity: f32) -> Self {
+        self.backing = opacity;
         self
     }
 
@@ -243,6 +252,7 @@ impl GlassPopover {
         let placement = place(bounds, anchor, self.extent, self.edge, self.direction);
         let panel = placement.panel;
         let (surface, ink) = GlassSurface::at_strength(self.strength, px(18.))
+            .content_backing(self.backing)
             .opaque(self.opaque)
             .with_adaptive_foreground(w);
         let arrow = match surface.paired_tones {

@@ -133,6 +133,11 @@ impl GlassMenuBarExtra {
         self.strength = value;
         self
     }
+    /// Tune panel contrast independently of the command menu and trigger.
+    pub fn content_backing(mut self, opacity: f32) -> Self {
+        self.panel = self.panel.content_backing(opacity);
+        self
+    }
     pub fn opaque(mut self, value: bool) -> Self {
         self.panel = self.panel.opaque(value);
         self.opaque = value;
