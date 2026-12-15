@@ -58,6 +58,7 @@ on:
       - 'scripts/studio_capture.py'
       - 'scripts/studio_editor.py'
       - 'scripts/verify-dispatch.py'
+      - 'scripts/verify-lightbox.py'
       - 'scripts/verify-postcard.py'
       - 'scripts/verify-material.py'
       - 'evidence/interaction/material/swiftui/**'
@@ -250,6 +251,7 @@ jobs:
           "$RUNNER_TEMP/check/bin/python" scripts/verify-studio.py --desktop target/studio
           "$RUNNER_TEMP/check/bin/python" scripts/verify-folio.py --desktop target/folio
           "$RUNNER_TEMP/check/bin/python" scripts/verify-daybreak.py --desktop target/daybreak
+          "$RUNNER_TEMP/check/bin/python" scripts/verify-lightbox.py --desktop target/lightbox
           "$RUNNER_TEMP/check/bin/python" scripts/verify-postcard.py --desktop target/postcard
           "$RUNNER_TEMP/check/bin/python" scripts/verify-material.py --desktop target/material
           "$RUNNER_TEMP/check/bin/python" scripts/verify-dispatch.py --desktop target/dispatch
@@ -417,6 +419,7 @@ jobs:
           python scripts/verify-studio.py --desktop target/studio
           python scripts/verify-folio.py --desktop target/folio
           python scripts/verify-daybreak.py --desktop target/daybreak
+          python scripts/verify-lightbox.py --desktop target/lightbox
           python scripts/verify-postcard.py --desktop target/postcard
           python scripts/verify-material.py --desktop target/material
           python scripts/verify-dispatch.py --desktop target/dispatch
