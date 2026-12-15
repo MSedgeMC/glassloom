@@ -48,8 +48,8 @@ unsafe extern "C" {
         count: usize,
         selected: usize,
         enabled: bool,
-        focused: bool,
     );
+    fn gpg_picker_commit(peer: *mut c_void, focused: bool);
     fn gpg_picker_choice_label(peer: *mut c_void, index: usize, name: *const u8, len: usize);
     fn gpg_picker_drop(peer: *mut c_void);
 }
@@ -122,11 +122,11 @@ impl Peer {
                 labels.len(),
                 selected,
                 enabled,
-                focused,
             );
             for (i, name) in labels.iter().enumerate() {
                 gpg_picker_choice_label(self.view.as_ptr(), i, name.as_ptr(), name.len());
             }
+            gpg_picker_commit(self.view.as_ptr(), focused);
         }
     }
 }

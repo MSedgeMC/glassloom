@@ -1,13 +1,12 @@
-#import <AppKit/AppKit.h>
+#import "focus_access.h"
 
 // This view participates only in accessibility. GPUI owns drawing and input.
 typedef void (*SliderAction)(void *, int, double);
 @class GPGStepperArrow;
-@interface GPGGlassSliderPeer : NSView <NSAccessibilitySlider>
+@interface GPGGlassSliderPeer : GPGFocusPeer <NSAccessibilitySlider>
 @property(nonatomic) void *context;
 @property(nonatomic) SliderAction bridge;
 @property(nonatomic) BOOL available, incrementor;
-@property(nonatomic) BOOL keyboardFocused;
 @property(nonatomic) double minimum, maximum, current;
 @property(nonatomic, copy) NSString *name;
 @property(nonatomic, strong) GPGStepperArrow *up, *down;
@@ -43,7 +42,6 @@ typedef void (*SliderAction)(void *, int, double);
 @end
 
 @implementation GPGGlassSliderPeer
-- (NSView *)hitTest:(NSPoint)point { return nil; }
 - (BOOL)isAccessibilityElement { return !self.hidden; }
 - (NSString *)accessibilityRole { return self.incrementor ? NSAccessibilityIncrementorRole : NSAccessibilitySliderRole; }
 - (NSArray *)accessibilityChildren {
@@ -52,7 +50,6 @@ typedef void (*SliderAction)(void *, int, double);
 - (id)accessibilityIncrementButton { return self.up; }
 - (id)accessibilityDecrementButton { return self.down; }
 - (NSString *)accessibilityLabel { return self.name; }
-- (BOOL)isAccessibilityFocused { return self.keyboardFocused; }
 - (BOOL)isAccessibilityEnabled { return self.available; }
 - (id)accessibilityMinValue { return @(self.minimum); }
 - (id)accessibilityMaxValue { return @(self.maximum); }
@@ -95,7 +92,6 @@ void gpg_slider_update(void *ptr, const uint8_t *label, size_t length,
     BOOL changed = peer.name && peer.current != value;
     peer.name = [[NSString alloc] initWithBytes:label length:length encoding:NSUTF8StringEncoding];
     peer.available = enabled;
-    peer.keyboardFocused = focused;
     peer.minimum = min;
     peer.maximum = max;
     peer.current = value;
@@ -103,7 +99,8 @@ void gpg_slider_update(void *ptr, const uint8_t *label, size_t length,
     NSView *host = peer.superview;
     NSRect frame = NSMakeRect(x, host.isFlipped ? y : NSHeight(host.bounds)-y-h, MAX(w,0), MAX(h,0));
     if (!NSEqualRects(frame, peer.frame)) peer.frame = frame;
-    if (changed) NSAccessibilityPostNotification(peer, NSAccessibilityValueChangedNotification);
+    [peer updateKeyboardFocus:enabled && focused];
+    if (changed && !peer.hidden) NSAccessibilityPostNotification(peer, NSAccessibilityValueChangedNotification);
 }
 
 void gpg_slider_drop(void *ptr) {

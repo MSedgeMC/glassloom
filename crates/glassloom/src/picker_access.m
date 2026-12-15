@@ -1,12 +1,12 @@
-#import <AppKit/AppKit.h>
+#import "focus_access.h"
 
 typedef void (*PickerAction)(void *, NSUInteger);
-@interface GPGPickerGroup : NSView
+@interface GPGPickerGroup : GPGFocusPeer
 @property(nonatomic) void *context;
 @property(nonatomic) PickerAction action;
 @property(nonatomic) NSUInteger selected;
 @property(nonatomic) BOOL enabled;
-@property(nonatomic) BOOL focused;
+@property(nonatomic) BOOL selectionChanged;
 @end
 
 @interface GPGPickerChoice : NSView
@@ -14,11 +14,9 @@ typedef void (*PickerAction)(void *, NSUInteger);
 @end
 
 @implementation GPGPickerGroup
-- (NSView *)hitTest:(NSPoint)p { return nil; }
 - (BOOL)isAccessibilityElement { return !self.hidden; }
 - (NSString *)accessibilityRole { return NSAccessibilityRadioGroupRole; }
 - (BOOL)isAccessibilityEnabled { return self.enabled; }
-- (BOOL)isAccessibilityFocused { return self.focused; }
 - (void)setAccessibilityFocused:(BOOL)value {
     if (value && self.enabled && !self.hidden && self.action) self.action(self.context, NSUIntegerMax);
 }
@@ -69,13 +67,13 @@ static void setLabel(NSView *view, const uint8_t *bytes, size_t len) {
 }
 
 void gpg_picker_update(void *ptr, const uint8_t *name, size_t len, NSRect bounds, NSRect visible,
-                       size_t count, size_t selected, bool enabled, bool focused) {
+                       size_t count, size_t selected, bool enabled) {
     GPGPickerGroup *group = (__bridge GPGPickerGroup *)ptr;
     NSView *host = group.superview;
     setLabel(group, name, len);
+    group.selectionChanged = group.subviews.count && group.selected != selected;
     group.selected = selected;
     group.enabled = enabled;
-    group.focused = focused;
     group.hidden = NSIsEmptyRect(visible) || !count;
     NSRect frame = NSIsEmptyRect(visible) ? NSZeroRect : visible;
     if (!host.isFlipped) frame.origin.y = NSHeight(host.bounds) - NSMaxY(visible);
@@ -99,6 +97,15 @@ void gpg_picker_update(void *ptr, const uint8_t *name, size_t len, NSRect bounds
 void gpg_picker_choice_label(void *ptr, size_t index, const uint8_t *name, size_t len) {
     GPGPickerGroup *group = (__bridge GPGPickerGroup *)ptr;
     setLabel(group.subviews[index], name, len);
+}
+// Publish only after all of the choice labels are current.
+void gpg_picker_commit(void *ptr, bool focused) {
+    GPGPickerGroup *group = (__bridge GPGPickerGroup *)ptr;
+    [group updateKeyboardFocus:group.enabled && focused];
+    if (!group.selectionChanged || group.hidden || group.selected >= group.subviews.count) return;
+    NSAccessibilityPostNotification(group, NSAccessibilitySelectedChildrenChangedNotification);
+    NSView *choice = group.subviews[group.selected];
+    if (!choice.hidden) NSAccessibilityPostNotification(choice, NSAccessibilityValueChangedNotification);
 }
 void gpg_picker_drop(void *ptr) {
     GPGPickerGroup *group = (__bridge_transfer GPGPickerGroup *)ptr;

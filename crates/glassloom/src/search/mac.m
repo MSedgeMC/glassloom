@@ -1,4 +1,4 @@
-#import <AppKit/AppKit.h>
+#import "../focus_access.h"
 
 typedef struct {
     double x, y, width, height;
@@ -9,7 +9,7 @@ typedef struct {
 
 typedef void (*SearchAction)(void *, uint8_t, const uint8_t *, size_t, size_t);
 
-@interface GlassSearchPeer : NSView
+@interface GlassSearchPeer : GPGFocusPeer
 @property(nonatomic) void *context;
 @property(nonatomic) SearchAction action;
 @property(nonatomic) SearchState snapshot;
@@ -18,7 +18,6 @@ typedef void (*SearchAction)(void *, uint8_t, const uint8_t *, size_t, size_t);
 @end
 
 @implementation GlassSearchPeer
-- (NSView *)hitTest:(NSPoint)point { return nil; }
 - (BOOL)isAccessibilityElement { return !self.hidden; }
 - (NSString *)accessibilityRole {
     switch (self.snapshot.kind) {
@@ -30,7 +29,6 @@ typedef void (*SearchAction)(void *, uint8_t, const uint8_t *, size_t, size_t);
 - (NSString *)accessibilitySubrole { return self.snapshot.kind == 0 ? NSAccessibilitySearchFieldSubrole : nil; }
 - (NSString *)accessibilityLabel { return self.name; }
 - (BOOL)isAccessibilityEnabled { return YES; }
-- (BOOL)isAccessibilityFocused { return self.snapshot.focused; }
 - (BOOL)isAccessibilitySelected { return self.snapshot.selected; }
 - (id)accessibilityValue {
     if (self.snapshot.kind == 0) return self.text;
@@ -85,12 +83,11 @@ void glass_search_update(void *handle, const SearchState *state,
     if (!host.isFlipped) frame.origin.y = NSHeight(host.bounds) - NSMaxY(frame);
     view.hidden = NSIsEmptyRect(frame);
     if (!NSEqualRects(frame, view.frame)) view.frame = frame;
+    [view updateKeyboardFocus:state->focused];
     if (view.hidden) return;
     if (changed) NSAccessibilityPostNotification(view, NSAccessibilityValueChangedNotification);
     if (!state->kind && (old.start != state->start || old.end != state->end))
         NSAccessibilityPostNotification(view, NSAccessibilitySelectedTextChangedNotification);
-    if (!old.focused && state->focused)
-        NSAccessibilityPostNotification(view, NSAccessibilityFocusedUIElementChangedNotification);
 }
 
 void glass_search_drop(void *handle) {

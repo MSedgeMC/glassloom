@@ -1,4 +1,20 @@
-#import <AppKit/AppKit.h>
+#import "focus_access.h"
+
+@implementation GPGFocusPeer {
+    BOOL _keyboardFocused;
+}
+- (NSView *)hitTest:(NSPoint)point { return nil; }
+- (BOOL)isAccessibilityFocused { return _keyboardFocused; }
+- (void)updateKeyboardFocus:(BOOL)focused {
+    // A scroll reveal can require a second paint. Wait until the target is
+    // visible, and avoid announcing each subsequent layout or value change.
+    BOOL next = focused && !self.hidden;
+    if (_keyboardFocused == next) return;
+    _keyboardFocused = next;
+    if (next)
+        NSAccessibilityPostNotification(self, NSAccessibilityFocusedUIElementChangedNotification);
+}
+@end
 
 bool gpg_reduce_motion(void) {
     return NSWorkspace.sharedWorkspace.accessibilityDisplayShouldReduceMotion;
@@ -20,11 +36,10 @@ typedef void (*GlassAXAction)(void *, bool);
 
 // GPUI 0.2.2 paints the button and owns all mouse and keyboard input. This peer
 // exposes its visible bounds and action through AppKit's accessibility tree.
-@interface GPGGlassButtonPeer : NSView <NSAccessibilityButton>
+@interface GPGGlassButtonPeer : GPGFocusPeer <NSAccessibilityButton>
 @property(nonatomic) void *context;
 @property(nonatomic) GlassAXAction bridge;
 @property(nonatomic) BOOL available;
-@property(nonatomic) BOOL keyboardFocused;
 @property(nonatomic) BOOL toggle;
 @property(nonatomic) BOOL menuButton;
 @property(nonatomic) BOOL menuItem;
@@ -36,7 +51,6 @@ typedef void (*GlassAXAction)(void *, bool);
 @end
 
 @implementation GPGGlassButtonPeer
-- (NSView *)hitTest:(NSPoint)point { return nil; }
 - (BOOL)isAccessibilityElement { return !self.hidden; }
 - (NSString *)accessibilityRole {
     if (self.destination) return NSAccessibilityLinkRole;
@@ -49,7 +63,6 @@ typedef void (*GlassAXAction)(void *, bool);
 - (NSString *)accessibilitySubrole { return self.toggle && !self.checkbox ? @"AXToggle" : nil; }
 - (id)accessibilityValue { return self.toggle ? @(self.checked) : nil; }
 - (NSString *)accessibilityLabel { return self.name; }
-- (BOOL)isAccessibilityFocused { return self.keyboardFocused; }
 - (BOOL)isAccessibilityEnabled { return self.available; }
 - (BOOL)accessibilityPerformPress {
     if (!self.available || self.hidden || !self.bridge) return NO;
@@ -73,18 +86,18 @@ void gpg_button_peer_update(void *ptr, const uint8_t *label, size_t length,
                             double x, double y, double w, double h, bool enabled, bool focused, bool toggle, bool checkbox, uint8_t checked) {
     GPGGlassButtonPeer *peer = (__bridge GPGGlassButtonPeer *)ptr;
     NSString *name = [[NSString alloc] initWithBytes:label length:length encoding:NSUTF8StringEncoding];
+    BOOL changed = peer.name && peer.checked != checked;
     peer.name = name;
     peer.toggle = toggle;
     peer.checkbox = checkbox;
-    BOOL changed = peer.checked != checked;
     peer.checked = checked;
     peer.available = enabled;
     peer.hidden = w <= 0 || h <= 0;
     NSView *host = peer.superview;
     NSRect frame = NSMakeRect(x, host.isFlipped ? y : NSHeight(host.bounds)-y-h, MAX(w,0), MAX(h,0));
     if (!NSEqualRects(frame, peer.frame)) peer.frame = frame;
-    peer.keyboardFocused = focused;
-    if (toggle && changed) NSAccessibilityPostNotification(peer, NSAccessibilityValueChangedNotification);
+    [peer updateKeyboardFocus:enabled && focused];
+    if (toggle && changed && !peer.hidden) NSAccessibilityPostNotification(peer, NSAccessibilityValueChangedNotification);
 }
 void gpg_button_peer_link(void *ptr, const uint8_t *url, size_t length) {
     GPGGlassButtonPeer *peer = (__bridge GPGGlassButtonPeer *)ptr;

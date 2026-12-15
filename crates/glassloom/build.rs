@@ -2,6 +2,7 @@ fn main() {
     println!("cargo:rustc-check-cfg=cfg(gpui_accesskit)");
     if std::env::var("CARGO_CFG_TARGET_OS").as_deref() == Ok("macos") {
         println!("cargo:rerun-if-changed=src/outline_access.m");
+        println!("cargo:rerun-if-changed=src/focus_access.h");
         println!("cargo:rerun-if-changed=src/button_access.m");
         println!("cargo:rerun-if-changed=src/picker_access.m");
         println!("cargo:rerun-if-changed=src/extra/mac.m");
