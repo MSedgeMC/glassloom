@@ -78,6 +78,10 @@ impl GlassPopover {
         }
     }
 
+    pub(crate) fn anchor_bounds(&self) -> Option<Bounds<Pixels>> {
+        self.anchor.get()
+    }
+
     pub fn edge(mut self, edge: GlassPopoverEdge) -> Self {
         self.edge = edge;
         self

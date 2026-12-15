@@ -57,6 +57,8 @@ pub use editor::{
     GlassTextFormattingCommand, GlassTextSpan,
 };
 mod field;
+mod extra;
+pub use extra::{GlassMenuBarExtra, GlassMenuBarStyle, GlassStatusItem};
 mod share;
 pub use share::{GlassShareItem, GlassShareLink, GlassSharePreview, GlassShareResult};
 mod files;

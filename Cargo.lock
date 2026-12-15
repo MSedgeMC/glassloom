@@ -1922,6 +1922,7 @@ name = "glassloom"
 version = "0.1.0"
 dependencies = [
  "anyhow",
+ "async-channel 2.5.0",
  "cc",
  "futures-channel",
  "futures-lite 2.6.1",

@@ -1659,6 +1659,7 @@ name = "glassloom"
 version = "0.1.0"
 dependencies = [
  "ashpd",
+ "async-channel",
  "bytemuck",
  "env_logger",
  "gpui",

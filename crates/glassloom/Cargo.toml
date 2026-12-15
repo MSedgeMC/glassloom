@@ -15,6 +15,7 @@ publish = false
 windows-glass = ["gpui/windows-glass"]
 
 [dependencies]
+async-channel = "2.5"
 url = "2.5"
 image = { version = "0.25", default-features = false }
 unicode-segmentation = "1.12"
@@ -30,6 +31,7 @@ windows = { version = "0.61", features = [
     "ApplicationModel_DataTransfer",
     "Foundation",
     "Win32_UI_Shell",
+    "Win32_UI_WindowsAndMessaging",
 ] }
 
 [build-dependencies]

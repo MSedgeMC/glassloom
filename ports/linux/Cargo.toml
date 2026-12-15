@@ -17,6 +17,8 @@ presentation-probe = ["gpui_linux/glass-presentation-probe"]
 path = "../../crates/glassloom/src/lib.rs"
 
 [dependencies]
+async-channel = "2.5"
+zbus = { version = "5", default-features = false, features = ["async-io"] }
 url = "2.5"
 ashpd = { version = "0.13", default-features = false, features = ["async-io", "open_uri"] }
 image = { version = "0.25", default-features = false }
@@ -24,7 +26,6 @@ unicode-segmentation = "1.12"
 gpui = { path = "../../.deps/zed-linux/crates/gpui" }
 
 [dev-dependencies]
-zbus = { version = "5", default-features = false, features = ["async-io"] }
 image = { version = "0.25", default-features = false, features = ["png", "webp"] }
 serde = { version = "1", features = ["derive"] }
 rustix = { version = "1", features = ["fs", "time"] }
