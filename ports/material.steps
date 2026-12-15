@@ -11,6 +11,8 @@ light-sharp:Materials:1:u
 light-blur-reset:Materials:1:r
 light-tint:Materials:1:t
 light-tint-reset:Materials:1:r
+light-tone:Materials:1:p
+light-tone-reset:Materials:1:r
 light-opaque:Materials:1:o
 light-opaque-shift:Materials:1:s
 light-opaque-restored:Materials:1:s
@@ -28,6 +30,8 @@ dark-sharp:Materials:1:u
 dark-blur-reset:Materials:1:r
 dark-tint:Materials:1:t
 dark-tint-reset:Materials:1:r
+dark-tone:Materials:1:p
+dark-tone-reset:Materials:1:r
 dark-opaque:Materials:1:o
 dark-opaque-shift:Materials:1:s
 dark-opaque-restored:Materials:1:s

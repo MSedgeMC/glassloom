@@ -27,6 +27,10 @@ impl Chart {
             "r" => GlassProfiles::default().apply(cx),
             key => {
                 let (parameter, value) = match key {
+                    "p" => (
+                        GlassParameter::MaterialBrightness,
+                        if self.dark { 24. } else { -24. },
+                    ),
                     "c" => (GlassParameter::MaterialSaturation, 0.),
                     "t" => (GlassParameter::MaterialTintScale, 0.5),
                     "u" => (GlassParameter::MaterialBlurScale, 0.),
@@ -111,7 +115,7 @@ impl Render for Chart {
                         div()
                             .absolute()
                             .left(px(24.))
-                            .top(px(18.))
+                            .top(px(15.))
                             .text_size(px(17.))
                             .font_weight(FontWeight::SEMIBOLD)
                             .text_color(ink.primary)
@@ -121,7 +125,7 @@ impl Render for Chart {
                         div()
                             .absolute()
                             .left(px(24.))
-                            .top(px(44.))
+                            .top(px(41.))
                             .text_size(px(13.))
                             .text_color(ink.secondary)
                             .child("Material"),
