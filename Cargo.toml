@@ -15,7 +15,7 @@ resolver = "3"
 presentation-trace = ["gpui/glass-presentation-trace"]
 
 [dependencies]
-dirs = "5"
+dirs = "7"
 tempfile = "3"
 glassloom = { path = "crates/glassloom" }
 gpui = { path = ".deps/gpui", features = ["runtime_shaders"] }

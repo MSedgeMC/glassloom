@@ -18,7 +18,7 @@ windows-glass = ["gpui/windows-glass"]
 async-channel = "2.5"
 url = "2.5"
 image = { version = "0.25", default-features = false }
-unicode-segmentation = "1.12"
+unicode-segmentation = "1.14"
 gpui = { path = "../../.deps/gpui", features = ["runtime_shaders"] }
 
 [target.'cfg(any(target_os = "macos", target_os = "windows"))'.dependencies]
@@ -27,7 +27,7 @@ futures-channel = "0.3"
 
 [target.'cfg(target_os = "windows")'.dependencies]
 futures-lite = "2"
-windows = { version = "0.61", features = [
+windows = { version = "0.101", features = [
     "ApplicationModel_DataTransfer",
     "Foundation",
     "Win32_UI_Shell",
@@ -44,7 +44,7 @@ serde_json = "1"
 
 [target.'cfg(target_os = "windows")'.dev-dependencies]
 anyhow = "1"
-windows = { version = "0.61", features = [
+windows = { version = "0.101", features = [
     "Win32_UI_Input_KeyboardAndMouse",
     "Win32_UI_WindowsAndMessaging",
     "Win32_Graphics_Direct3D_Fxc",

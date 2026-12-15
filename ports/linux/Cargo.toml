@@ -18,11 +18,11 @@ path = "../../crates/glassloom/src/lib.rs"
 
 [dependencies]
 async-channel = "2.5"
-zbus = { version = "5", default-features = false, features = ["async-io"] }
+zbus = { version = "6", default-features = false, features = ["default-rt", "service", "proxy"] }
 url = "2.5"
-ashpd = { version = "0.13", default-features = false, features = ["async-io", "open_uri"] }
+ashpd = { version = "0.14", default-features = false, features = ["async-io", "open_uri"] }
 image = { version = "0.25", default-features = false }
-unicode-segmentation = "1.12"
+unicode-segmentation = "1.14"
 gpui = { path = "../../.deps/zed-linux/crates/gpui" }
 
 [dev-dependencies]
@@ -30,7 +30,7 @@ image = { version = "0.25", default-features = false, features = ["png", "webp"]
 serde = { version = "1", features = ["derive"] }
 rustix = { version = "1", features = ["fs", "time"] }
 bytemuck = "1"
-pollster = "0.4"
+pollster = "1"
 serde_json = "1"
 gpui_wgpu = { path = "../../.deps/zed-linux/crates/gpui_wgpu", features = ["glass-recovery-probe"] }
 gpui_linux = { path = "../../.deps/zed-linux/crates/gpui_linux" }
@@ -38,7 +38,7 @@ env_logger = "0.11"
 wayland-client = "0.31"
 wayland-protocols-misc = { version = "0.3", features = ["client"] }
 wayland-protocols-wlr = { version = "0.3", features = ["client"] }
-xkbcommon = "0.8"
+xkbcommon = "0.9"
 
 [profile.dev]
 debug = 0

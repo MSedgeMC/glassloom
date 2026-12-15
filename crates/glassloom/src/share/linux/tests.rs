@@ -7,12 +7,7 @@ use std::{
     process::{Child, Command, Stdio},
     time::Duration,
 };
-use zbus::{
-    Connection,
-    connection::Builder,
-    message::Header,
-    zvariant::{OwnedObjectPath, OwnedValue},
-};
+use zbus::{Connection, OwnedObjectPath, OwnedVariant, connection::Builder, message::Header};
 
 struct Bus(Child);
 
@@ -40,7 +35,7 @@ impl Portal {
         &mut self,
         _parent: &str,
         uri: &str,
-        mut options: HashMap<String, OwnedValue>,
+        mut options: HashMap<String, OwnedVariant>,
         #[zbus(header)] header: Header<'_>,
         #[zbus(connection)] conn: &Connection,
     ) -> zbus::fdo::Result<OwnedObjectPath> {
@@ -60,7 +55,7 @@ impl Portal {
             &path,
             "org.freedesktop.portal.Request",
             "Response",
-            &(self.code, HashMap::<String, OwnedValue>::new()),
+            &(self.code, HashMap::<String, OwnedVariant>::new()),
         )
         .await?;
         self.code += 1;
@@ -85,19 +80,12 @@ fn portal_requests_a_chooser_and_preserves_cancellation_failure_and_draft_fields
         pollster::block_on(async move {
             let (seen, requests) = std::sync::mpsc::channel();
             let _server = Builder::address(address.as_str())
-                .unwrap()
                 .name("org.freedesktop.portal.Desktop")
-                .unwrap()
                 .serve_at("/org/freedesktop/portal/desktop", Portal { code: 0, seen })
-                .unwrap()
                 .build()
                 .await
                 .unwrap();
-            let client = Builder::address(address.as_str())
-                .unwrap()
-                .build()
-                .await
-                .unwrap();
+            let client = Builder::address(address.as_str()).build().await.unwrap();
             let item = GlassShareItem::text("tea + café?\n&bcc=a#b")
                 .unwrap()
                 .preview(GlassSharePreview::new("Meet & plan"));

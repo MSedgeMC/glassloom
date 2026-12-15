@@ -39,8 +39,8 @@ impl Item {
         false
     }
     #[zbus(property)]
-    fn menu(&self) -> zbus::zvariant::ObjectPath<'static> {
-        zbus::zvariant::ObjectPath::from_static_str("/NO_DBUSMENU").unwrap()
+    fn menu(&self) -> zbus::ObjectPath<'static> {
+        zbus::ObjectPath::from_static_str("/NO_DBUSMENU").unwrap()
     }
     fn activate(&self, _x: i32, _y: i32) {
         let _ = self.send.try_send(());
@@ -58,7 +58,7 @@ pub(super) type Registration = Connection;
 async fn attach(builder: Builder<'_>, item: Item) -> zbus::Result<Connection> {
     let connection = builder
         .method_timeout(Duration::from_secs(5))
-        .serve_at(PATH, item)?
+        .serve_at(PATH, item)
         .build()
         .await?;
     let name = connection
@@ -83,8 +83,7 @@ pub(super) fn register(
     cx: &mut App,
 ) -> Task<io::Result<Registration>> {
     cx.background_executor().spawn(async move {
-        let builder = Builder::session().map_err(io::Error::other)?;
-        attach(builder, Item { title, send })
+        attach(Builder::session(), Item { title, send })
             .await
             .map_err(io::Error::other)
     })
