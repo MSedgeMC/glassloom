@@ -21,6 +21,7 @@ pub(crate) fn snapshot(opener: &FocusHandle, window: &mut Window) -> Rc<[WeakFoc
 }
 
 /// Remember the traversal order before an overlay changes the focus tree.
+#[derive(Clone)]
 pub(crate) struct ReturnFocus {
     opener: FocusHandle,
     successors: Rc<[WeakFocusHandle]>,

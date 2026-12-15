@@ -112,6 +112,8 @@ mod shape;
 pub use shape::GlassShape;
 mod swipe;
 pub use swipe::{GlassSwipeAction, GlassSwipeActions};
+mod presentation;
+pub use presentation::{GlassPresentation, GlassPresentationDetent, GlassPresentationLayout};
 mod sheet;
 mod sheet_motion;
 pub use sheet::{GlassSheet, SheetAction};
