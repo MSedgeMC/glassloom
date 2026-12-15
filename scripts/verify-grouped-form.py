@@ -85,10 +85,10 @@ def check_access(row):
     assert not row["assisted"]
     controls = row["controls"]
     expected = until(step, ("wide", "Preferences"), ("switch", PREVIEWS), ("stepper", "Repeat alerts"),
-                     ("tone", "Notification sound"), ("volume", "Alert volume"), ("markers", "Preferences"),
+                     ("tone", "Bell"), ("next", "Drop"), ("volume", "Alert volume"), ("markers", "Preferences"),
                      ("focus-switch", PREVIEWS), ("forward-tab", "Repeat alerts"), ("back-tab", PREVIEWS),
                      ("bottom", "Alert volume"), ("top", PREVIEWS), ("traverse", "Repeat alerts"),
-                     ("picker", "Notification sound"), ("last", "Alert volume"), ("glass-top", PREVIEWS))
+                     ("picker", "Drop"), ("last", "Alert volume"), ("glass-top", PREVIEWS))
     focused = [n["name"] for n in controls if n["focused"]]
     assert focused == [expected], (step, focused, expected)
     if step in MARKERS or step.startswith("marker-"):
@@ -105,7 +105,7 @@ def check_access(row):
     assert visible[1]["value"] == (2 if step in ("twice", "small") else 1), step
     assert [n["name"] for n in visible[2:5] if n["checked"]] == [until(step, ("wide", "Bell"), ("drop", "Drop"))]
     expected_volume = until(step, ("wide", 0.5), ("louder", 0.6), ("softer", 0.5), ("page-edit", 1.0))
-    assert abs(visible[-1]["value"] - expected_volume) < 1e-6, step
+    assert visible[-1]["value"] == expected_volume, step
     return expected
 
 

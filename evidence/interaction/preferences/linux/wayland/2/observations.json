@@ -639,15 +639,9 @@
         "value": 1.0
       },
       {
-        "name": "Notification sound",
-        "role": "panel",
-        "focused": true,
-        "enabled": true
-      },
-      {
         "name": "Bell",
         "role": "radio button",
-        "focused": false,
+        "focused": true,
         "enabled": true,
         "checked": true
       },
@@ -696,12 +690,6 @@
         "value": 1.0
       },
       {
-        "name": "Notification sound",
-        "role": "panel",
-        "focused": true,
-        "enabled": true
-      },
-      {
         "name": "Bell",
         "role": "radio button",
         "focused": false,
@@ -711,7 +699,7 @@
       {
         "name": "Drop",
         "role": "radio button",
-        "focused": false,
+        "focused": true,
         "enabled": true,
         "checked": false
       },
@@ -753,12 +741,6 @@
         "value": 1.0
       },
       {
-        "name": "Notification sound",
-        "role": "panel",
-        "focused": true,
-        "enabled": true
-      },
-      {
         "name": "Bell",
         "role": "radio button",
         "focused": false,
@@ -768,7 +750,7 @@
       {
         "name": "Drop",
         "role": "radio button",
-        "focused": false,
+        "focused": true,
         "enabled": true,
         "checked": true
       },
@@ -810,12 +792,6 @@
         "value": 1.0
       },
       {
-        "name": "Notification sound",
-        "role": "panel",
-        "focused": true,
-        "enabled": true
-      },
-      {
         "name": "Bell",
         "role": "radio button",
         "focused": false,
@@ -825,7 +801,7 @@
       {
         "name": "Drop",
         "role": "radio button",
-        "focused": false,
+        "focused": true,
         "enabled": true,
         "checked": true
       },
@@ -943,7 +919,7 @@
         "role": "slider",
         "focused": true,
         "enabled": true,
-        "value": 0.6000000000000001
+        "value": 0.6
       }
     ]
   },
@@ -994,7 +970,7 @@
         "role": "slider",
         "focused": true,
         "enabled": true,
-        "value": 0.6000000000000001
+        "value": 0.6
       }
     ]
   },
@@ -2406,12 +2382,6 @@
         "value": 1.0
       },
       {
-        "name": "Notification sound",
-        "role": "panel",
-        "focused": true,
-        "enabled": true
-      },
-      {
         "name": "Bell",
         "role": "radio button",
         "focused": false,
@@ -2421,7 +2391,7 @@
       {
         "name": "Drop",
         "role": "radio button",
-        "focused": false,
+        "focused": true,
         "enabled": true,
         "checked": true
       },
