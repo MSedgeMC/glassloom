@@ -587,3 +587,69 @@ impl RenderOnce for Panel {
         })
     }
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use GlassPresentationDetent::*;
+    use std::time::Duration;
+
+    #[test]
+    fn resize_merges_and_restores_stops_in_height_order() {
+        let values = [
+            Large,
+            Fraction(0.75),
+            Height(px(300.)),
+            Medium,
+            Fraction(0.5),
+        ];
+        let compact = stops(&values, px(400.));
+        assert_eq!(
+            compact,
+            [
+                (Medium, px(200.)),
+                (Fraction(0.75), px(300.)),
+                (Large, px(400.))
+            ]
+        );
+        let wide = stops(&values, px(800.));
+        assert_eq!(wide[0], (Height(px(300.)), px(300.)));
+        assert_eq!(nearest(&wide, px(350.)), Height(px(300.)));
+        assert_eq!(nearest(&wide, px(350.25)), Medium);
+        assert_eq!(stops(&values, px(20.)).len(), 1);
+    }
+
+    #[test]
+    fn grabbing_mid_settle_uses_the_painted_height_and_respects_limits() {
+        let values = stops(&[Height(px(120.)), Large], px(520.));
+        let since = Instant::now();
+        let travel = Travel::Settle {
+            start: px(120.),
+            since,
+        };
+        let sample = |ms, reduced| {
+            travel.sample(
+                px(520.),
+                &values,
+                since + Duration::from_millis(ms),
+                reduced,
+            )
+        };
+        let (start, moving) = sample(90, false);
+        assert!(moving);
+        assert_eq!(start, px(470.));
+        let grab = |y| {
+            Travel::Drag {
+                down: px(50.),
+                start,
+                y: px(y),
+            }
+            .sample(px(520.), &values, since, false)
+        };
+        assert_eq!(grab(50.), (start, false));
+        assert_eq!(grab(495.), (px(120.), false));
+        assert_eq!(grab(-24.), (px(520.), false));
+        assert_eq!(sample(180, false), (px(520.), false));
+        assert_eq!(sample(0, true), (px(520.), false));
+    }
+}

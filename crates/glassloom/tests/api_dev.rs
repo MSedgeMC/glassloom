@@ -785,3 +785,32 @@ fn measure_a_custom_tab_bar_without_constructing_its_views() {
     assert_eq!(accessory.height, px(57.));
     assert_eq!(tabs(false).bar_layout().unwrap().content_inset, px(0.));
 }
+
+#[test]
+fn presentation_validates_the_initial_detent_and_defers_closed_content() {
+    use glassloom::{
+        GlassPresentation,
+        GlassPresentationDetent::*,
+        gpui::{Div, px},
+    };
+    let sheet = GlassPresentation::sheet(
+        "Details",
+        [
+            Fraction(f32::NAN),
+            Height(px(-1.)),
+            Fraction(2.),
+            Medium,
+            Large,
+        ],
+    );
+    assert_eq!(sheet.selected(), Medium);
+    assert_eq!(sheet.selected().resolve(px(501.)), Some(px(250.5)));
+    assert_eq!(Height(px(140.)).resolve(px(70.)), Some(px(70.)));
+    assert_eq!(Fraction(0.).resolve(px(600.)), None);
+    assert_eq!(Large.resolve(px(f32::INFINITY)), None);
+    let cover = GlassPresentation::full_screen_cover("Reader");
+    assert_eq!(cover.selected(), Large);
+    for panel in [sheet, cover] {
+        element(panel.overlay("details", |_| -> Div { panic!("closed content built") }));
+    }
+}

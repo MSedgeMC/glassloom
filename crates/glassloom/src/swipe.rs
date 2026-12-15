@@ -520,3 +520,77 @@ impl RenderOnce for GlassSwipeActions {
         }))
     }
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use gpui::point;
+
+    fn at(x: f32) -> Point<Pixels> {
+        point(px(x), px(20.))
+    }
+    const EDGES: Edges = Edges {
+        width: 400.,
+        action_width: 80.,
+        counts: [1, 2],
+        full: [true, false],
+    };
+
+    #[test]
+    fn swipe_commits_once_at_release_and_can_retreat_before_then() {
+        let mut row = Swipe::default();
+        row.start(at(50.));
+        row.update(at(370.));
+        assert_eq!(row.offset(EDGES), (320., true));
+        assert_eq!(row.release(at(60.), EDGES), None);
+        assert_eq!(row.open, None);
+        row.start(at(50.));
+        assert_eq!(
+            row.release(at(310.), EDGES),
+            Some(Outcome::Perform(Side::Left))
+        );
+        assert_eq!(row.release(at(310.), EDGES), None);
+        assert_eq!(row.offset(EDGES), (0., false));
+    }
+
+    #[test]
+    fn revealing_and_closing_cannot_invoke_the_other_edge() {
+        let mut row = Swipe::default();
+        row.start(at(390.));
+        assert_eq!(row.release(at(10.), EDGES), None);
+        assert_eq!(row.open, Some(Side::Right));
+        assert_eq!(row.offset(EDGES), (-160., false));
+        row.start(at(10.));
+        assert_eq!(row.release(at(390.), EDGES), None);
+        assert_eq!(row.open, None);
+        row.start(at(70.));
+        row.release(at(112.), EDGES);
+        assert_eq!(row.open, Some(Side::Left));
+        row.start(at(180.));
+        assert_eq!(row.release(at(180.), EDGES), None);
+        assert_eq!(row.release(at(180.), EDGES), None);
+        row.start(at(180.));
+        assert_eq!(row.release(at(182.), EDGES), Some(Outcome::Activate));
+    }
+
+    #[test]
+    fn no_action_for_a_vertical_drag_or_an_unconfigured_edge() {
+        let mut row = Swipe::default();
+        row.start(at(30.));
+        row.update(point(px(31.), px(31.)));
+        assert_eq!(row.release(at(390.), EDGES), None);
+        assert_eq!(row.open, None);
+        row.start(at(30.));
+        assert_eq!(
+            row.release(
+                at(390.),
+                Edges {
+                    counts: [0, 1],
+                    ..EDGES
+                }
+            ),
+            None
+        );
+        assert_eq!(row.open, None);
+    }
+}
