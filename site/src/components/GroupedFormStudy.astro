@@ -1,5 +1,15 @@
 ---
 import WindowStudy from "./WindowStudy.astro";
+import mac from "../../../evidence/interaction/preferences-focus/mac/results.json";
+import before from "../../../evidence/interaction/preferences-focus/before/x11/utterances.json";
+import x11 from "../../../evidence/interaction/preferences-focus/linux/x11/1/utterances.json";
+import wayland from "../../../evidence/interaction/preferences-focus/linux/wayland/1/utterances.json";
+const speech = [
+  ["sound", "Tab to the picker"], ["next", "Move right"], ["drop", "Press Space"],
+  ["louder", "Raise the volume"], ["third", "Return to the picker"],
+] as const;
+const announcement = (lines: string[]) => lines.filter(line => !["tab", "space"].includes(line)).at(-1) ?? "No announcement";
+
 const captures = import.meta.glob<string>("../../../evidence/interaction/preferences/{mac,windows,linux/{wayland,x11}/1}/*.png",
   { eager: true, query: "?url", import: "default" });
 const native = import.meta.glob<string>("../../../evidence/interaction/preferences/mac/swiftui/*.png",
@@ -43,6 +53,27 @@ const reference = [["wide", "Settings"], ["markers", "Wide markers"], ["narrow",
       </div>
     </div>)}
   </details>
+  <details class="form-access">
+    <summary>Compare focus and Orca announcements</summary>
+    <p>In a separate 28-step run, Mac accessibility, Windows UI Automation and Linux AT-SPI agreed on all {mac.moves} focus moves. The Mac had Keyboard Navigation on. Moving right focused Drop while Bell was still selected.</p>
+    <p>These are the last words Orca logged for each action at 1×, with key echoes omitted.</p>
+    <ol>
+      {speech.map(([step, action]) => <li data-action={step}>
+        <strong>{action} <span>· Focus on {mac.focus[step]}</span></strong>
+        <dl>
+          <div><dt>Earlier X11</dt><dd>{announcement(before.states[step])}</dd></div>
+          <div><dt>X11</dt><dd>{announcement(x11.states[step])}</dd></div>
+          <div><dt>Wayland</dt><dd>{announcement(wayland.states[step])}</dd></div>
+        </dl>
+      </li>)}
+    </ol>
+    <p>Both Linux sessions reported the selection change on Space. On Wayland, Orca used a separate display for its keyboard map and only read the selection when focus returned. VoiceOver and Narrator still need testing.</p>
+    <div class="study-links">
+      <a href="/source/preferences-focus-mac.txt">Mac focus</a>
+      <a href="/source/preferences-focus-windows.txt">Windows focus</a>
+      <a href="/source/preferences-focus-linux.txt">Linux focus</a>
+    </div>
+  </details>
   <Fragment slot="links">
     <a href="/docs/build-a-settings-form/">Build a settings form</a>
     <a href="/source/preferences.rs.txt">Preferences example</a>
@@ -50,6 +81,14 @@ const reference = [["wide", "Settings"], ["markers", "Wide markers"], ["narrow",
 </WindowStudy>
 <style>
   summary { cursor: pointer; font-weight: 550; }
+  .form-access { margin-block: var(--air-space-16); }
+  .form-access p { margin-block: var(--air-space-12); }
+  .form-access ol { margin: 0; padding: 0; list-style: none; }
+  .form-access li { padding-block: var(--air-space-12); border-block: 1px solid var(--air-line); }
+  .form-access li + li { border-block-start: 0; }
+  .form-access dl { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 13rem), 1fr)); gap: var(--air-space-8); margin: var(--air-space-8) 0 0; }
+  .form-access dt, .form-access span { font-size: var(--air-text-label); color: var(--air-ink-secondary); font-weight: 400; }
+  .form-access dd { margin: 0; overflow-wrap: anywhere; font-variant-numeric: tabular-nums; }
   .reference-row { display: grid; gap: 16px; grid-template-columns: repeat(auto-fit, minmax(min(100%, 16rem), 1fr)); margin-block: 20px; }
   .reference-row img { display: block; width: 100%; height: auto; }
   /* Hide the 32 pt GPUI title bar so both content areas have the same origin. */

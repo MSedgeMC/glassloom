@@ -868,6 +868,26 @@ async function checkGroupedForm(page) {
     assert.equal(run.scrollOffsetsPt["marker-reset"], 0);
   }
   await study.locator("summary").click();
+
+  const access = page.locator("#preferences .form-access");
+  await access.locator("summary").click();
+  const readings = step => access.locator('[data-action="' + step + '"] dd').allTextContents();
+  assert.deepEqual(await readings("next"), ["No announcement", "Drop not selected radio button.", "Drop not selected radio button."]);
+  assert.deepEqual(await readings("drop"), ["No announcement", "selected", "No announcement"]);
+  assert.deepEqual(await readings("louder"), ["0.6000000000000001", "0.6", "0.6"]);
+  const records = {};
+  for (const link of await access.locator("a").all()) {
+    const href = await link.getAttribute("href");
+    const platform = href.match(/focus-(mac|windows|linux)\.txt$/)[1];
+    records[platform] = await (await page.request.get(href)).json();
+  }
+  assert.equal(records.mac.moves, 16);
+  assert.equal(records.mac.focus.next, "Drop");
+  assert.deepEqual(records.windows.focus, records.mac.focus);
+  for (const result of Object.values(records.linux)) assert.deepEqual(result.focus, records.mac.focus);
+  assert(records.linux["x11/1"].announcedSelection);
+  assert(!records.linux["wayland/1"].announcedSelection);
+  await access.locator("summary").click();
 }
 
 async function checkLightbox(page) {
