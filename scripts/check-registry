@@ -51,6 +51,7 @@ def stage(work, inputs):
     # Keep shared editing dependencies available on both renderer targets.
     source = source.replace('\ngpui = ', f"""
 [target.'{LINUX_TARGET}'.dependencies]
+ashpd = {{ version = "0.13", default-features = false, features = ["async-io", "open_uri"] }}
 gpui_modern = {{ package = "{LINUX_CORE}", version = "={version}", path = "../gpui" }}
 gpui_linux = {{ workspace = true, default-features = true }}
 

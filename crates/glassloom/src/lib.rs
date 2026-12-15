@@ -57,6 +57,8 @@ pub use editor::{
     GlassTextFormattingCommand, GlassTextSpan,
 };
 mod field;
+mod share;
+pub use share::{GlassShareItem, GlassShareLink, GlassSharePreview, GlassShareResult};
 mod files;
 pub use field::{
     GlassField, GlassFieldClipboard, GlassFieldSubmit, GlassSecureField, GlassTextEditor,

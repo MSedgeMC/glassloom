@@ -1658,6 +1658,7 @@ dependencies = [
 name = "glassloom"
 version = "0.1.0"
 dependencies = [
+ "ashpd",
  "bytemuck",
  "env_logger",
  "gpui",
@@ -1669,6 +1670,7 @@ dependencies = [
  "serde",
  "serde_json",
  "unicode-segmentation",
+ "url",
  "wayland-client",
  "wayland-protocols-misc",
  "wayland-protocols-wlr",

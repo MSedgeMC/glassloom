@@ -15,12 +15,22 @@ publish = false
 windows-glass = ["gpui/windows-glass"]
 
 [dependencies]
+url = "2.5"
 image = { version = "0.25", default-features = false }
 unicode-segmentation = "1.12"
 gpui = { path = "../../.deps/gpui", features = ["runtime_shaders"] }
 
-[target.'cfg(target_os = "macos")'.dependencies]
+[target.'cfg(any(target_os = "macos", target_os = "windows"))'.dependencies]
 raw-window-handle = "0.6"
+futures-channel = "0.3"
+
+[target.'cfg(target_os = "windows")'.dependencies]
+futures-lite = "2"
+windows = { version = "0.61", features = [
+    "ApplicationModel_DataTransfer",
+    "Foundation",
+    "Win32_UI_Shell",
+] }
 
 [build-dependencies]
 cc = "1"
