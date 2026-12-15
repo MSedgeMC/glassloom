@@ -623,11 +623,8 @@ impl RenderOnce for GlassSwitch {
             s.finishing_disabled_drag =
                 disabled && s.gesture.survives_disable(self.finish_drag_when_disabled);
         });
-        if disabled && focus.is_focused(window) {
-            #[cfg(gpui_accesskit)]
-            window.blur(cx);
-            #[cfg(not(gpui_accesskit))]
-            window.blur();
+        if disabled {
+            crate::focus::leave_disabled(&focus, window, cx);
         }
         let motion = GlassSwitchMotion::resolve(disabled, self.reduce_motion, reduced_motion(cx));
         #[cfg(all(target_os = "linux", gpui_accesskit))]
@@ -756,7 +753,10 @@ impl RenderOnce for GlassSwitch {
             .flex_none()
             .w(px(54.))
             .h(px(24.))
-            .child(face);
+            .child(face)
+            .when(disabled, |el| {
+                el.on_mouse_down(MouseButton::Left, |_, w, _| w.prevent_default())
+            });
         #[cfg(target_os = "windows")]
         let control = {
             use crate::windows_access::{self, Action, Node, Role};
@@ -777,8 +777,8 @@ impl RenderOnce for GlassSwitch {
                 node,
                 Some(handle.clone()),
                 move |request, w, cx| match request.action {
-                    Action::Focus => crate::focus::focus(&handle, w, cx),
-                    Action::Click => change(!checked, w, cx),
+                    Action::Focus if !disabled => crate::focus::focus(&handle, w, cx),
+                    Action::Click if !disabled => change(!checked, w, cx),
                     _ => {}
                 },
             ))

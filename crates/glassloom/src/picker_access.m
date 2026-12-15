@@ -11,6 +11,7 @@ typedef void (*PickerAction)(void *, NSUInteger);
 
 @interface GPGPickerChoice : NSView
 @property(nonatomic) NSUInteger index;
+@property(nonatomic) BOOL enabled;
 @end
 
 @implementation GPGPickerGroup
@@ -27,11 +28,11 @@ typedef void (*PickerAction)(void *, NSUInteger);
 - (BOOL)isAccessibilityElement { return !self.hidden && self.group && !self.group.hidden; }
 - (NSString *)accessibilityRole { return NSAccessibilityRadioButtonRole; }
 - (id)accessibilityValue { return @(self.group.selected == self.index); }
-- (BOOL)isAccessibilityEnabled { return self.group.enabled; }
+- (BOOL)isAccessibilityEnabled { return self.enabled && self.group.enabled; }
 - (BOOL)isAccessibilityFocused { return self.group.glassloomFocusedElement == self; }
 - (BOOL)accessibilityPerformPress {
     GPGPickerGroup *group = self.group;
-    if (!self.isAccessibilityElement || !group.enabled || !group.action) return NO;
+    if (!self.isAccessibilityElement || !self.isAccessibilityEnabled || !group.action) return NO;
     if (group.selected != self.index) group.action(group.context, self.index);
     return YES;
 }
@@ -95,9 +96,11 @@ void gpg_picker_update(void *ptr, const uint8_t *name, size_t len, NSRect bounds
         if (!NSEqualRects(choice.frame,clipped)) choice.frame = clipped;
     }
 }
-void gpg_picker_choice_label(void *ptr, size_t index, const uint8_t *name, size_t len) {
+void gpg_picker_choice(void *ptr, size_t index, const uint8_t *name, size_t len, bool enabled) {
     GPGPickerGroup *group = (__bridge GPGPickerGroup *)ptr;
-    setLabel(group.subviews[index], name, len);
+    GPGPickerChoice *choice = (GPGPickerChoice *)group.subviews[index];
+    choice.enabled = enabled;
+    setLabel(choice, name, len);
 }
 // Publish only after all of the choice labels are current.
 void gpg_picker_commit(void *ptr, bool focused, size_t cursor) {

@@ -45,31 +45,35 @@ impl ReturnFocus {
     }
 }
 
-// Rendering a disabled control removes its tab stop. The previous frame still
-// contains it, so save its successors now and resolve them after layout. An
-// explicit focus change (e.g. from the editing callback) takes precedence.
-pub(crate) fn leave_disabled(handle: &FocusHandle, window: &mut Window, cx: &mut App) {
-    if !handle.is_focused(window) {
+// Move directly while the next control can still paint its focus state.
+// Blurring first would publish a spurious window focus event to screen readers.
+// The tab order belongs to the last frame, so recheck the target after layout.
+pub(crate) fn leave_disabled(handle: &FocusHandle, w: &mut Window, cx: &mut App) {
+    if !handle.is_focused(w) {
         return;
     }
-    let stops = snapshot(handle, window);
-    #[cfg(gpui_accesskit)]
-    window.blur(cx);
-    #[cfg(not(gpui_accesskit))]
-    window.blur();
-    window.defer(cx, move |window, cx| {
-        if window.focused(cx).is_none() {
-            fallback(&stops, window, cx);
+    let stops = snapshot(handle, w);
+    let target = next_rendered(&stops, w).unwrap_or_else(|| handle.clone());
+    if target != *handle {
+        focus(&target, w, cx);
+    }
+    w.defer(cx, move |w, cx| {
+        // Don't override an explicit focus change made by the host.
+        if target.is_focused(w) && !target.is_rendered(w) {
+            fallback(&stops, w, cx);
         }
     });
 }
 
-pub(crate) fn fallback(successors: &[WeakFocusHandle], w: &mut Window, cx: &mut App) {
-    if let Some(next) = successors
+fn next_rendered(successors: &[WeakFocusHandle], w: &Window) -> Option<FocusHandle> {
+    successors
         .iter()
         .filter_map(WeakFocusHandle::upgrade)
         .find(|handle| handle.tab_stop && handle.is_rendered(w))
-    {
+}
+
+pub(crate) fn fallback(successors: &[WeakFocusHandle], w: &mut Window, cx: &mut App) {
+    if let Some(next) = next_rendered(successors, w) {
         focus(&next, w, cx);
         return;
     }

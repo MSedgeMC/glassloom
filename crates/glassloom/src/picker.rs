@@ -11,18 +11,48 @@ pub(crate) type SelectAction = Rc<dyn Fn(usize, &mut Window, &mut App)>;
 
 #[derive(Default, PartialEq, Copy, Clone)]
 struct Interaction {
-    tracking: bool,
+    origin: Option<usize>,
     pressed: Option<usize>,
     keyboard: Option<usize>,
 }
 
 impl Interaction {
-    fn keyboard_index(self, selected: usize, count: usize) -> usize {
+    fn cursor(self, selected: usize, enabled: &[bool]) -> Option<usize> {
         self.keyboard
-            .filter(|i| *i < count)
-            .or((selected < count).then_some(selected))
-            .unwrap_or(0)
+            .or(Some(selected))
+            .filter(|&i| enabled.get(i) == Some(&true))
+            .or_else(|| enabled.iter().position(|&available| available))
     }
+
+    // Reconcile a live preview before painting or exposing it to an assistive client.
+    // Do not revive a cancelled drag or a stale cursor when an option returns.
+    fn reconcile(self, enabled: &[bool]) -> Self {
+        let unavailable = |i: usize| enabled.get(i) != Some(&true);
+        if self.origin.is_some_and(unavailable)
+            || self.pressed.is_some_and(unavailable)
+            || self.keyboard.is_some_and(unavailable)
+        {
+            Self::default()
+        } else {
+            self
+        }
+    }
+}
+
+fn adjacent(enabled: &[bool], mut index: usize, forward: bool) -> usize {
+    for _ in 0..enabled.len() {
+        index = if forward {
+            (index + 1) % enabled.len()
+        } else if index == 0 {
+            enabled.len() - 1
+        } else {
+            index - 1
+        };
+        if enabled[index] {
+            break;
+        }
+    }
+    index
 }
 
 struct PickerState {
@@ -47,6 +77,7 @@ pub struct GlassSegmentedPicker {
     id: ElementId,
     label: SharedString,
     labels: Vec<SharedString>,
+    enabled: Rc<[bool]>,
     selected: usize,
     select: SelectAction,
     disabled: bool,
@@ -69,10 +100,12 @@ impl GlassSegmentedPicker {
         selected: usize,
         on_change: impl Fn(usize, &mut Window, &mut App) + 'static,
     ) -> Self {
+        let labels: Vec<_> = options.into_iter().map(Into::into).collect();
         Self {
             id: id.into(),
             label: label.into(),
-            labels: options.into_iter().map(Into::into).collect(),
+            enabled: vec![true; labels.len()].into(),
+            labels,
             selected,
             select: Rc::new(on_change),
             disabled: false,
@@ -87,6 +120,16 @@ impl GlassSegmentedPicker {
         self.disabled = value;
         self
     }
+    /// Make one zero-based option unavailable without changing the selection.
+    /// Navigation skips it. An out-of-range index is ignored. Disabling the
+    /// entire picker takes precedence over individual options.
+    pub fn disabled_option(mut self, index: usize, disabled: bool) -> Self {
+        if let Some(option) = Rc::make_mut(&mut self.enabled).get_mut(index) {
+            *option = !disabled;
+        }
+        self
+    }
+
     pub fn opaque(mut self, value: bool) -> Self {
         self.opaque = value;
         self
@@ -131,30 +174,29 @@ impl RenderOnce for GlassSegmentedPicker {
             }
         });
         let count = self.labels.len();
-        let disabled = self.disabled || count == 0;
-        if disabled && state.read(cx).interaction != Interaction::default() {
-            state.update(cx, |s, cx| s.set(Interaction::default(), cx));
+        let mut enabled = self.enabled;
+        if self.disabled {
+            Rc::make_mut(&mut enabled).fill(false);
         }
-        if state.read(cx).selected != self.selected {
+        let selected = self.selected;
+        let focus = state.read(cx).focus.clone();
+        let interaction = if state.read(cx).selected != selected {
+            Interaction::default()
+        } else {
+            state.read(cx).interaction.reconcile(&enabled)
+        };
+        if state.read(cx).selected != selected || state.read(cx).interaction != interaction {
             state.update(cx, |s, cx| {
-                s.selected = self.selected;
-                let keyboard = s
-                    .interaction
-                    .keyboard
-                    .and((self.selected < count).then_some(self.selected));
-                s.set(
-                    Interaction {
-                        keyboard,
-                        ..Interaction::default()
-                    },
-                    cx,
-                );
+                s.selected = selected;
+                s.set(interaction, cx);
             });
         }
-        let focus = state.read(cx).focus.clone();
-        let interaction = state.read(cx).interaction;
-        let selected = self.selected;
-        let cursor_index = interaction.keyboard_index(selected, count);
+        let cursor = interaction.cursor(selected, &enabled);
+        let disabled = cursor.is_none();
+        if disabled {
+            crate::focus::leave_disabled(&focus, window, cx);
+        }
+        let cursor_index = cursor.unwrap_or_default();
         let dark = matches!(
             window.appearance(),
             WindowAppearance::Dark | WindowAppearance::VibrantDark
@@ -227,12 +269,14 @@ impl RenderOnce for GlassSegmentedPicker {
         }
 
         let tracking_state = state.clone();
+        let pointer_enabled = enabled.clone();
         let strength = self.strength;
         let opaque = self.opaque;
         #[cfg(all(target_os = "macos", not(gpui_accesskit)))]
         let peer_spec = (
             self.label,
             self.labels.clone(),
+            enabled.clone(),
             self.select.clone(),
             focus.clone(),
         );
@@ -249,7 +293,7 @@ impl RenderOnce for GlassSegmentedPicker {
                         );
                 }
                 w.paint_quad(gpui::fill(bounds, track).corner_radii(px(6.)));
-                if interaction.tracking {
+                if let Some(origin) = interaction.origin {
                     w.on_mouse_event(move |event: &MouseMoveEvent, phase, w, cx| {
                         if !phase.capture() {
                             return;
@@ -259,11 +303,11 @@ impl RenderOnce for GlassSegmentedPicker {
                             && hitbox.is_hovered(w)
                             && bounds.contains(&event.position))
                         .then(|| ((event.position.x - bounds.origin.x) / width).floor() as usize)
-                        .filter(|&i| i < count);
+                        .filter(|&i| pointer_enabled.get(i) == Some(&true));
                         tracking_state.update(cx, |s, cx| {
                             s.set(
                                 Interaction {
-                                    tracking,
+                                    origin: tracking.then_some(origin),
                                     pressed,
                                     keyboard: None,
                                 },
@@ -274,7 +318,7 @@ impl RenderOnce for GlassSegmentedPicker {
                 }
                 #[cfg(all(target_os = "macos", not(gpui_accesskit)))]
                 {
-                    let (label, labels, action, focus) = peer_spec;
+                    let (label, labels, enabled_for_peer, action, focus) = peer_spec;
                     let peer = w.use_keyed_state("picker-accessibility", cx, |w, cx| {
                         crate::picker_access::Peer::new(w, cx, action.clone(), focus.clone())
                     });
@@ -286,7 +330,7 @@ impl RenderOnce for GlassSegmentedPicker {
                                 &labels,
                                 selected,
                                 cursor_index,
-                                !disabled,
+                                &enabled_for_peer,
                                 focus.is_focused(w),
                                 bounds,
                                 visible,
@@ -305,6 +349,7 @@ impl RenderOnce for GlassSegmentedPicker {
         group = group.child(track_face);
 
         for (index, label) in self.labels.into_iter().enumerate() {
+            let disabled = !enabled[index];
             let checked = index == selected;
             let pressed = interaction.pressed == Some(index);
             let mut item = div()
@@ -374,7 +419,7 @@ impl RenderOnce for GlassSegmentedPicker {
                     node,
                     focused_item.then(|| handle.clone()),
                     move |request, w, cx| match request.action {
-                        Action::Focus => {
+                        Action::Focus if !disabled => {
                             crate::focus::focus(&handle, w, cx);
                             cursor.update(cx, |s, cx| {
                                 s.set(
@@ -386,7 +431,7 @@ impl RenderOnce for GlassSegmentedPicker {
                                 )
                             });
                         }
-                        Action::Click if !checked => action(index, w, cx),
+                        Action::Click if !disabled && !checked => action(index, w, cx),
                         _ => {}
                     },
                 ));
@@ -426,7 +471,7 @@ impl RenderOnce for GlassSegmentedPicker {
                         down.update(cx, |s, cx| {
                             s.set(
                                 Interaction {
-                                    tracking: true,
+                                    origin: Some(index),
                                     pressed: Some(index),
                                     keyboard: None,
                                 },
@@ -435,10 +480,19 @@ impl RenderOnce for GlassSegmentedPicker {
                         });
                     })
                     .on_mouse_up(MouseButton::Left, move |_, w, cx| {
-                        let armed = up.read(cx).interaction.tracking;
+                        let armed = up.read(cx).interaction.origin.is_some();
                         up.update(cx, |s, cx| s.set(Interaction::default(), cx));
                         if armed && !checked {
                             action(index, w, cx);
+                        }
+                    });
+            } else {
+                let up = state.clone();
+                item = item
+                    .on_mouse_down(MouseButton::Left, |_, w, _| w.prevent_default())
+                    .on_mouse_up(MouseButton::Left, move |_, _, cx| {
+                        if up.read(cx).interaction.origin.is_some() {
+                            up.update(cx, |s, cx| s.set(Interaction::default(), cx));
                         }
                     });
             }
@@ -469,7 +523,7 @@ impl RenderOnce for GlassSegmentedPicker {
                 .tab_stop(true)
                 .on_mouse_up_out(MouseButton::Left, move |_, _, cx| {
                     outside.update(cx, |s, cx| {
-                        if s.interaction.tracking {
+                        if s.interaction.origin.is_some() {
                             s.set(Interaction::default(), cx);
                         }
                     });
@@ -478,18 +532,24 @@ impl RenderOnce for GlassSegmentedPicker {
                     if event.keystroke.modifiers != Default::default() {
                         return;
                     }
-                    let current = state.read(cx).interaction.keyboard_index(selected, count);
+                    let input = state.read(cx).interaction;
+                    let Some(current) = input.cursor(selected, &enabled) else {
+                        return;
+                    };
                     let cursor = match event.keystroke.key.as_str() {
-                        "left" => {
-                            if current == 0 {
-                                count - 1
-                            } else {
-                                current - 1
-                            }
+                        "left" => adjacent(&enabled, current, false),
+                        "right" => adjacent(&enabled, current, true),
+                        "escape"
+                            if input.origin.is_some()
+                                || Some(current)
+                                    != Interaction::default().cursor(selected, &enabled) =>
+                        {
+                            state.update(cx, |s, cx| s.set(Interaction::default(), cx));
+                            cx.stop_propagation();
+                            return;
                         }
-                        "right" => (current + 1) % count,
                         "space" => {
-                            if current != selected {
+                            if !event.is_held && current != selected {
                                 action(current, w, cx);
                             }
                             cx.stop_propagation();
