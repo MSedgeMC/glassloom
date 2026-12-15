@@ -504,6 +504,8 @@ export const sources = [
   { path: "evidence/macos/metal-motion/batches/live/window.json", file: "metal-window", label: "Live GPUI backdrop copies with Reduce Transparency enabled" },
   { path: "evidence/macos/metal-motion/shadow.json", file: "metal-toolbar-shadow", label: "Metal toolbar motion with the group shadow enabled" },
   { path: "evidence/macos/metal-motion/results.json", file: "metal-reflection", label: "Moving button reflections on Metal" },
+  { path: "evidence/macos/metal-motion/diffusion/results.json", file: "group-diffusion", label: "Diffusion on moving toolbar edges, stacked photos and stripes" },
+  { path: "evidence/linux/calibration/diffusion/diffusion.calibration", file: "diffusion-profile", label: "Group edge diffusion profile for the calibration workbench" },
   { path: "evidence/macos/metal-motion/reflection/toolbar.json", file: "group-reflection", label: "Moving text and photographs with the outer reflection" },
   { path: "evidence/macos/metal-motion/layers.json", file: "group-layers-before", label: "Overlapping groups before the outer reflection" },
   { path: "evidence/macos/metal-motion/color/layers.json", file: "layer-color", label: "Color through stacked toolbars on Metal" },

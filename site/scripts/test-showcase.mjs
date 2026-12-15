@@ -672,23 +672,37 @@ async function checkToolbarReflection(page) {
   const slider = section.locator("input[type=range]");
   const adjacent = page.locator("#rim-offset");
   const saved = await adjacent.inputValue();
-  const links = await section.locator("figure:visible a").evaluateAll(items => items.map(a => a.href));
-  const runs = await Promise.all(links.slice(0, 2).map(async href => (await page.request.get(href)).json()));
+  const scores = async file => (await page.request.get(new URL("/source/" + file + ".txt", origin).href)).json();
+  const [earlier, revised, diffusion] = await Promise.all(
+    ["metal-toolbar-motion", "group-reflection", "group-diffusion"].map(scores));
+  const profile = section.locator("a[download]:visible");
+  assert.equal(await profile.getAttribute("download"), "diffusion.calibration");
+  const source = await page.request.get(await profile.evaluate(link => link.href));
+  assert((await source.body()).equals(await readFile(
+    new URL("../../evidence/linux/calibration/diffusion/diffusion.calibration", import.meta.url))));
   for (const theme of ["dark", "light"]) {
     await page.locator("input[name=appearance][value=" + theme + "]").check();
     for (const scene of ["text", "photo"]) {
       await section.locator("[name=group-scene][value=" + scene + "]").check();
-      const view = section.locator("[data-group-scene]:visible");
-      assert.deepEqual(await view.locator(".group-score strong").allTextContents(),
-        runs.flatMap(data => [data[theme][scene].highlight.toFixed(2), data[theme][scene].highlight_change.toFixed(2)]));
-      const images = await checkMotionStrip(view,
-        "macos/metal-motion/reflection/" + theme + "-" + scene + ".webp");
-      for (const [key, row, zoom] of [["Home", 0, false], ["End", 64, true], ["ArrowLeft", 63, false]]) {
-        await slider.press(key);
-        await section.locator("[name=group-zoom]").setChecked(zoom);
-        assert.equal(await section.locator("output").innerText(), row + " pt");
-        assert.deepEqual(await sourceCrops(images, ".group-view"), [0, 1, 2].map(i =>
-          [i * 240 + (zoom ? 144 : 0), row * 112 + (zoom ? 4 : 0), zoom ? 60 : 240]));
+      for (const study of ["diffusion", "reflection"]) {
+        const position = await slider.inputValue();
+        await section.locator("[name=group-study][value=" + study + "]").check();
+        assert.equal(await slider.inputValue(), position);
+        const view = section.locator("[data-group-scene]:visible");
+        assert.equal(await view.getAttribute("data-group-study"), study);
+        const pair = diffusion[theme].motion[scene];
+        const runs = study === "diffusion" ? [pair.default, pair.diffusion] : [earlier[theme][scene], revised[theme][scene]];
+        assert.deepEqual(await view.locator(".group-score strong").allTextContents(),
+          runs.flatMap(row => [row.highlight.toFixed(2), row.highlight_change.toFixed(2)]));
+        const images = await checkMotionStrip(view,
+          "macos/metal-motion/" + study + "/" + theme + "-" + scene + ".webp");
+        for (const [key, row, zoom] of [["Home", 0, false], ["End", 64, true], ["ArrowLeft", 63, false]]) {
+          await slider.press(key);
+          await section.locator("[name=group-zoom]").setChecked(zoom);
+          assert.equal(await section.locator("output").innerText(), row + " pt");
+          assert.deepEqual(await sourceCrops(images, ".group-view"), [0, 1, 2].map(i =>
+            [i * 240 + (zoom ? 144 : 0), row * 112 + (zoom ? 4 : 0), zoom ? 60 : 240]));
+        }
       }
     }
   }
