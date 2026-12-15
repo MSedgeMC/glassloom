@@ -843,11 +843,13 @@ async function checkGroupedForm(page) {
     ["hidden", "compact"], ["shown", "large"], ["large", "mirrored"], ["mirrored", "mirrored-off"],
     ["stepper", "twice"], ["next", "drop"], ["volume", "louder"], ["louder", "material"],
     ["restored", "pointer"], ["markers", "reverse-wide"], ["narrow", "reverse"],
+    ["marker-pane", "marker-end"], ["pane", "page-down"], ["page-up", "bottom"],
+    ["bottom", "page-edit"], ["page-edit", "reflow"], ["enlarged", "short"], ["glass-top", "glass-click"],
   ]);
   const study = page.locator("#preferences .native-form");
   await study.locator("summary").click();
   const images = study.locator("img:visible");
-  assert.equal(await images.count(), 6);
+  assert.equal(await images.count(), 10);
   for (const image of await images.all()) {
     await decodeCapture(image);
     assert(await image.evaluate(el => el.naturalWidth === 640 && el.naturalHeight === Number(el.getAttribute("height"))));
@@ -859,6 +861,11 @@ async function checkGroupedForm(page) {
     assert.deepEqual(run.layout, mac.layout);
     assert.equal(run.focus["forward-tab"], "Repeat alerts");
     assert.equal(run.focus["back-tab"], run.focus.switch);
+    assert.equal(run.focus["page-down"], run.focus.switch);
+    assert.equal(run.focus.short, "Alert volume");
+    assert.equal(run.focus["glass-top"], run.focus.switch);
+    assert.equal(run.scrollOffsetsPt["marker-end"], 87);
+    assert.equal(run.scrollOffsetsPt["marker-reset"], 0);
   }
   await study.locator("summary").click();
 }

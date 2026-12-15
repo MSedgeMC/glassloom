@@ -16,12 +16,19 @@ const pairs = [
   ["Pointer", "restored", "pointer", "Previews off", "Previews on", "After returning from the layout study, clicking the switch updates the original setting."],
   ["Wide markers", "markers", "reverse-wide", "Leading labels", "Mirrored labels", "At 500 pt the three red labels and three blue values match the SwiftUI rectangles."],
   ["Compact markers", "narrow", "reverse", "Wrapped values", "Mirrored values", "The second red label stays 186 pt wide. Its value occupies the next line, adding 24 pt to the section."],
+  ["Scroll limits", "marker-pane", "marker-end", "Top of pane", "Bottom of pane", "The middle row stays visible throughout the 87 pt scroll. The first and last rows take turns inside the 192 pt pane."],
+  ["Page Down", "pane", "page-down", "Notifications", "Sound", "Page Down scrolls to Sound while the switch keeps keyboard focus. Page Up brings the same switch back."],
+  ["Focus", "page-up", "bottom", "Focus the switch", "Focus the slider", "Pressing 4 focuses the slider. The pane scrolls just far enough to show its label and focus ring."],
+  ["Page Up", "bottom", "page-edit", "50% volume", "100% volume", "The slider handles Page Up before the form can scroll. The label and focus ring stay in place."],
+  ["Reflow", "page-edit", "reflow", "500 pt wide", "274 pt wide", "The sound picker wraps to a new line and the pane follows the focused slider."],
+  ["Height", "enlarged", "short", "192 pt high", "108 pt high", "The pane keeps the focused slider in view as the available height shrinks."],
+  ["Scrolled switch", "glass-top", "glass-click", "Previews on", "Previews off", "After returning to the first row, a click hits the switch in its new position on the mirrored Thin material."],
 ] as const;
 const dimensions = () => [640, 536];
-const reference = [["wide", "Settings"], ["markers", "Wide markers"], ["narrow", "Compact markers"]] as const;
+const reference = [["wide", "Settings"], ["markers", "Wide markers"], ["narrow", "Compact markers"], ["marker-pane", "Top of pane"], ["marker-end", "Bottom of pane"]] as const;
 ---
 <WindowStudy id="preferences" title="Grouped settings" initial="hidden" {pairs} {captures} {dimensions}>
-  <p slot="intro">Follow the switch and sound picker as a settings pane narrows. The switch reserves space beside its label. The picker can take a line of its own.</p>
+  <p slot="intro">Follow the focused setting as a pane narrows or gets shorter. Compare how the switch and slider respond to the same page keys.</p>
   <details class="native-form">
     <summary>Compare the Mac layout with SwiftUI</summary>
     <p>Both recordings use a 1× Mac with Reduce Transparency enabled. In the narrow pane SwiftUI shows 118 pt of the second fixed label. Glassloom keeps all 186 pt visible.</p>
