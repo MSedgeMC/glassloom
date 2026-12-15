@@ -1,0 +1,201 @@
+import assert from "node:assert/strict";
+import { chromium, firefox, webkit } from "playwright";
+import { readFile, writeFile } from "node:fs/promises";
+
+const url = new URL("/showcase/web/", process.env.SITE_URL || "http://localhost:4321");
+const path = file => new URL("../../" + file, import.meta.url);
+const steps = (await readFile(path("ports/preferences-availability.steps"), "utf8")).trim().split("\n");
+const mac = JSON.parse(await readFile(path("evidence/interaction/preferences-availability/mac/observations.json")));
+assert.deepEqual(steps.map(line => line.split(":")[0]), mac.map(row => row.state));
+const keys = {tab: "Tab", "shift-tab": "Shift+Tab", escape: "Escape", left: "ArrowLeft",
+  right: "ArrowRight", space: "Space"};
+const results = {};
+const gpu = process.argv.includes("--webgpu");
+const flags = ["--enable-unsafe-webgpu", "--use-angle=swiftshader", "--enable-features=Vulkan", "--use-vulkan=swiftshader"];
+
+async function replay(page) {
+  const form = page.getByRole("form", {name: "Preferences"});
+  const radio = name => form.getByRole("radio", {name});
+  const previews = form.getByRole("switch", {name: mac[0].controls[0].name});
+  const repeats = form.getByRole("spinbutton", {name: "Repeat alerts"});
+  const volume = form.getByRole("slider", {name: "Alert volume"});
+  await form.waitFor();
+  for (const el of [previews, repeats, volume, form.getByRole("radiogroup", {name: "Notification sound"})]) {
+    assert.equal(await el.count(), 1);
+  }
+  const exits = [], committed = {}, focused = {};
+  let previous;
+  for (const [index, line] of steps.entries()) {
+    const [name, , , action] = line.split(":");
+    const expected = mac[index];
+    if (action === "1") await previews.focus();
+    else if (action === "3") await form.locator('[role=radio][tabindex="0"]').focus();
+    else if (/^(press|click|release)-/.test(action)) {
+      const [kind, target] = action.split("-");
+      const button = radio(target);
+      await button.scrollIntoViewIfNeeded();
+      const {x, y, width, height} = await button.boundingBox();
+      await page.mouse.move(x + width / 2, y + height / 2);
+      if (kind !== "release") await page.mouse.down();
+      if (kind !== "press") await page.mouse.up();
+    } else if (action) {
+      await page.keyboard.press(keys[action] ?? action);
+      if (["wrap-back", "wrap-forward", "section-back", "section-forward"].includes(name)) {
+        // A web form must let Tab leave it. Check the exit, then re-enter from the opposite end.
+        assert(await form.evaluate(el => !el.contains(document.activeElement)), name);
+        exits.push(name);
+        if (action === "shift-tab") await volume.focus();
+        else if (name === "wrap-forward") await repeats.focus();
+        else await radio("Drop").focus();
+      }
+    }
+    const state = await form.evaluate(el => {
+      const buttons = [...el.querySelectorAll("[role=radio]")];
+      const fields = [el.elements.previews, el.elements.repeats, el.querySelector("[role=radiogroup]"), ...buttons, el.elements.volume];
+      return {
+        active: fields.indexOf(document.activeElement),
+        values: fields.map(field => field.matches("button") ? Number(field.getAttribute("aria-checked") === "true")
+          : field.type === "checkbox" ? Number(field.checked) : field.valueAsNumber ?? null),
+        enabled: fields.map(field => !field.disabled && field.getAttribute("aria-disabled") !== "true"),
+        pressed: buttons.filter(b => b.hasAttribute("data-pressed")).map(b => b.textContent),
+        selected: el.elements.sound.value,
+      };
+    });
+    assert.deepEqual(state.values, expected.controls.map(c => c.value ?? null), name + " values");
+    assert.deepEqual(state.enabled, expected.controls.map(c => c.enabled), name + " availability");
+    assert.deepEqual(state.pressed, ["hold", "drag"].includes(name) ? ["Ping"] : [], name + " press");
+    const focus = expected.controls[state.active]?.name ?? null;
+    assert.equal(focus, index ? expected.focused.name : null, name + " focus");
+    assert.equal(state.selected, expected.controls.find(c => c.role === "AXRadioButton" && c.value).name);
+    if (previous && previous !== state.selected) committed[name] = state.selected;
+    previous = state.selected;
+    focused[name] = focus;
+  }
+  assert.deepEqual(committed, {"choose-ping": "Ping", "choose-drop": "Drop"});
+  await previews.focus();
+  await page.keyboard.press("Space");
+  assert.equal(await previews.isChecked(), false);
+  await page.keyboard.press("Tab");
+  await page.keyboard.press("ArrowUp");
+  assert.equal(await repeats.inputValue(), "2");
+  await volume.focus();
+  await page.keyboard.press("ArrowRight");
+  assert.equal(await volume.inputValue(), "0.6");
+  assert.equal(await form.locator("[name=percent]").innerText(), "60%");
+  return {exits, committed, focused, edits: {previews: false, repeats: 2, volume: 0.6}};
+}
+
+// Destroy real test devices. Delay delivery of the replacement so the opaque
+// interval can be exercised without relying on the speed of the GPU.
+function observeDevices() {
+  const request = GPUAdapter.prototype.requestDevice;
+  const submit = GPUQueue.prototype.submit;
+  window.devices = [];
+  window.submits = 0;
+  GPUQueue.prototype.submit = function (...args) {
+    window.submits++;
+    return submit.apply(this, args);
+  };
+  GPUAdapter.prototype.requestDevice = async function (...args) {
+    const device = await request.apply(this, args);
+    window.devices.push(device);
+    if (window.devices.length === 2) await new Promise(resolve => { window.resumeGPU = resolve; });
+    return device;
+  };
+}
+
+async function checkRecovery(page, lens) {
+  const volume = page.getByRole("slider", {name: "Alert volume"});
+  const settings = () => page.locator("#preferences-web").evaluate(form => ({
+    focus: document.activeElement?.name, volume: form.elements.volume.value,
+    repeats: form.elements.repeats.value, sound: form.elements.sound.value,
+    previews: form.elements.previews.checked,
+  }));
+  const before = await settings();
+  assert.equal(before.focus, "volume");
+  await page.evaluate(() => window.devices[0].destroy());
+  await page.waitForFunction(() => !!window.resumeGPU);
+  assert(await lens.isHidden());
+  assert.deepEqual(await settings(), before);
+  await page.keyboard.press("ArrowRight");
+  assert.equal(await volume.inputValue(), "0.7");
+  const edited = {...before, volume: "0.7"};
+  const count = await page.evaluate(() => { window.resumeGPU(); return window.submits; });
+  await lens.waitFor();
+  assert.deepEqual(await settings(), edited);
+  const idle = await page.evaluate(async () => {
+    const start = window.submits;
+    for (let i = 0; i < 6; i++) await new Promise(requestAnimationFrame);
+    return {start, extra: window.submits - start};
+  });
+  assert(idle.start > count, "Replacement device must render");
+  assert.equal(idle.extra, 0, "Idle frames must not resubmit the glass pass");
+  await page.evaluate(() => window.devices[1].destroy());
+  await page.getByText("Opaque · WebGPU unavailable", {exact: true}).waitFor();
+  assert(await lens.isHidden());
+  assert.deepEqual(await settings(), edited);
+  assert.equal(await page.evaluate(() => window.devices.length), 2);
+  await page.keyboard.press("ArrowLeft");
+  assert.deepEqual(await settings(), before);
+  return {deviceLosses: 2, replacements: 1, editedWhileOpaque: true, idleFrames: 6, idleSubmissions: idle.extra};
+}
+
+for (const engine of [chromium, firefox, webkit]) {
+  const accelerated = gpu && engine === chromium;
+  const browser = await engine.launch(accelerated ? {args: flags} : {});
+  try {
+    const page = await browser.newPage({viewport: {width: 1200, height: 960}});
+    page.setDefaultTimeout(8000);
+    const errors = [];
+    page.on("pageerror", e => errors.push(e.message));
+    if (accelerated) await page.addInitScript(observeDevices);
+    else await page.addInitScript(() => Object.defineProperty(navigator, "gpu", {value: undefined}));
+    await page.goto(url.href);
+    const lens = page.locator("#lens");
+    await page.waitForFunction(() => !document.querySelector("#render-status").textContent.startsWith("Checking"));
+    assert.equal(await lens.isVisible(), accelerated);
+    if (accelerated) {
+      const image = await lens.screenshot();
+      await page.locator("#strength").press("End");
+      await page.getByText("Frosted", {exact: true}).waitFor();
+      const frost = await lens.screenshot();
+      assert(!image.equals(frost));
+      await page.locator("#shift").check();
+      assert(!frost.equals(await lens.screenshot()));
+      await page.locator("#opaque").check();
+      await lens.waitFor({state: "hidden"});
+      await page.locator("#opaque").uncheck();
+      await lens.waitFor();
+      await page.emulateMedia({forcedColors: "active"});
+      await lens.waitFor({state: "hidden"});
+      assert(await page.locator("#strength").isDisabled());
+      await page.emulateMedia({forcedColors: "none"});
+      await lens.waitFor();
+    }
+    const recording = await replay(page);
+    if (accelerated) recording.recovery = await checkRecovery(page, lens);
+    for (const width of [375, 320]) {
+      await page.setViewportSize({width, height: 740});
+      await page.emulateMedia({colorScheme: "dark", reducedMotion: "reduce"});
+      assert(await page.locator(".web-trial").evaluate(el => el.scrollWidth <= el.clientWidth + 1));
+      assert(await page.getByRole("slider", {name: "Alert volume"}).evaluate(el => el === document.activeElement));
+    }
+    // A fresh activation must work after the click generated by a cancelled drag.
+    const ping = page.getByRole("radio", {name: "Ping"});
+    await ping.evaluate(el => el.click());
+    assert.equal(await ping.getAttribute("aria-checked"), "true");
+    await page.keyboard.press("ArrowLeft");
+    await page.keyboard.press("Tab");
+    await page.keyboard.press("Shift+Tab");
+    assert(await ping.evaluate(el => el === document.activeElement));
+    assert.deepEqual(errors, []);
+    results[engine.name()] = {version: browser.version(), surface: accelerated ? "WebGPU" : "opaque", ...recording};
+    console.log(engine.name(), steps.length, "Settings states, edits, narrow reflow passed");
+  } finally {
+    await browser.close();
+  }
+}
+if (process.argv.includes("--write")) {
+  assert(gpu, "Record with --webgpu to include both render paths");
+  await writeFile(path("evidence/web/preferences.json"), JSON.stringify(results, null, 2) + "\n");
+}

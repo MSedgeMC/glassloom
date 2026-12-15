@@ -16,6 +16,7 @@
     "check:worker": "wrangler deploy --dry-run",
     "test:film-delivery": "node scripts/test-film-delivery.mjs",
     "test:docs": "node scripts/test-docs.mjs",
+    "test:web": "node scripts/test-web.mjs",
     "test:showcase": "node scripts/test-showcase.mjs"
   },
   "dependencies": {
