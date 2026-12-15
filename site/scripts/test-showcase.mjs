@@ -790,6 +790,28 @@ async function checkEditorReference(page, id, frame) {
   await reference.locator("summary").click();
 }
 
+async function checkDispatch(page) {
+  await checkWindowActions(page, "#dispatch", [
+    ["pinopen", "pinned"], ["trailing", "cancel"], ["armed", "reverse"], ["pullout", "outside"],
+    ["more", "later"], ["full", "archived"], ["show", "middle"], ["middle", "scroll"],
+    ["top", "small"], ["lift", "snap"], ["lower", "interrupt"], ["previous", "readfocus"],
+    ["reader", "back"], ["pointer", "backdrop"], ["rtlopen", "rtllater"], ["clear", "frost"],
+    ["small", "frosted"], ["closed", "reset"],
+  ]);
+  const report = await (await page.request.get("/source/dispatch-linux.txt")).json();
+  for (const display of ["wayland", "x11"]) {
+    for (const scale of [1, 2]) {
+      const run = report[display + "/" + scale];
+      assert.equal(run.focus.archived, "A field guide to tide pools");
+      assert.equal(run.focus.back, "Read full");
+      assert.equal(run.focus.dismiss, run.focus.archived);
+      assert.equal(run.sheetHeightPt.snap, 350);
+      assert.equal(run.sheetHeightPt.release, 456);
+      assert(run.changedAreaPt2.sheetGlass > 70000 && run.changedAreaPt2.rowGlass > 80000);
+    }
+  }
+}
+
 async function checkAtlas(page) {
   await checkWindowActions(page, "#atlas", [
     ["route", "weather"], ["tides", "wrap"], ["hide", "restore"], ["return", "order"],
@@ -1617,6 +1639,7 @@ async function checkCaptures(page) {
       assert.equal(report.viewport_height - report.states.projects.windows.highlight_bottom, 10);
     }
     if (appearance === "light") {
+      await checkDispatch(page);
       await checkAtlas(page);
       await checkQuill(page);
       await checkAlmanac(page);
