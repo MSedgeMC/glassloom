@@ -164,13 +164,16 @@ impl Render for Preferences {
             form = form.mirrored();
         }
         let width = px(if self.compact { 274. } else { 500. }).min(w.viewport_size().width);
-        let content = if self.scroll {
-            let height = px(if self.short { 108. } else { 192. });
-            form.scrollable("settings", &self.reader, size(width, height))
-                .into_any_element()
+        // Resize a single mounted pane. Replacing its subtree would give
+        // a focused control a new accessibility identity on every toggle.
+        let height = if !self.scroll {
+            px(472.)
+        } else if self.short {
+            px(108.)
         } else {
-            form.into_any_element()
+            px(192.)
         };
+        let content = form.scrollable("settings", &self.reader, size(width, height));
         let (font, line) = if self.large { (17., 21.) } else { (13., 16.) };
         div()
             .relative()

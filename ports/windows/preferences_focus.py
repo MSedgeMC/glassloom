@@ -19,4 +19,4 @@ with desktop(Path(sys.argv[1]), Path(sys.argv[2]), inspect_controls=True) as (ca
         elif action:
             *mods, name = action.split("-")
             key(window, keys[name] if name in keys else ord(name.upper()), shift="shift" in mods)
-        window = capture(step, title, int(count))
+        window = capture(step, title, int(count), witness_pixels=[((4, 20), (242, 244, 245))])
