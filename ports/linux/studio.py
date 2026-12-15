@@ -18,6 +18,8 @@ app.set_cache_mask(Atspi.Cache.NONE)
 study = "folio" if os.getenv("GLASS_FOLIO") == "1" else "studio"
 if os.getenv("GLASS_DAYBREAK") == "1":
     study = "daybreak"
+if os.getenv("GLASS_GROUPED_FORM") == "1":
+    study = "preferences"
 if os.getenv("GLASS_MATERIAL") == "1":
     study = "material"
 if os.getenv("GLASS_LIGHTBOX") == "1":
@@ -75,7 +77,7 @@ def tree():
     for node in descendants(app):
         node.clear_cache()
         role = node.get_role_name()
-        if not (study == "atlas" and role in ("page tab", "page tab list")) and role not in ("push button", "button", "toggle button", "check box", "radio button", "text", "entry", "slider", "dialog", "alert", "menu item") and not node.get_state_set().contains(Atspi.StateType.FOCUSED):
+        if not (study == "preferences" and role == "spin button") and not (study == "atlas" and role in ("page tab", "page tab list")) and role not in ("push button", "button", "toggle button", "check box", "radio button", "text", "entry", "slider", "dialog", "alert", "menu item") and not node.get_state_set().contains(Atspi.StateType.FOCUSED):
             continue
         state = node.get_state_set()
         row = dict(name=node.get_name(), role=role, focused=state.contains(Atspi.StateType.FOCUSED),
@@ -89,7 +91,7 @@ def tree():
             if Atspi.Text.get_n_selections(t):
                 span = Atspi.Text.get_selection(t, 0)
                 row["selection"] = [span.start_offset, span.end_offset]
-        if role == "slider" and (v := node.get_value_iface()):
+        if (role == "slider" or (study == "preferences" and role == "spin button")) and (v := node.get_value_iface()):
             row["value"] = v.get_current_value()
         controls.append(row)
     return controls

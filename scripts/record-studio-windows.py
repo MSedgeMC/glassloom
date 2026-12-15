@@ -11,6 +11,8 @@ from desktop import desktop
 special = {"space": 0x20, "backspace": 0x08, "home": 0x24, "end": 0x23, "enter": 0x0D, "escape": 0x1B,
            "up": 0x26, "down": 0x28, "left": 0x25, "right": 0x27, "space": 0x20, "pageup": 0x21, "pagedown": 0x22, "tab": 0x09}
 study = "folio" if "--folio" in sys.argv[3:] else "studio"
+if "--preferences" in sys.argv[3:]:
+    study = "preferences"
 if "--material" in sys.argv[3:]:
     study = "material"
 if "--dispatch" in sys.argv[3:]:
@@ -67,7 +69,7 @@ with desktop(Path(sys.argv[1]), out) as (capture, key, click, pointer, _):
         elif study == "material":
             backdrop = (243, 235, 224) if step.endswith("-shift") else (24, 54, 80)
             witness = [((4, 20), backdrop)]
-        elif study in ("atlas", "lightbox"):
+        elif study in ("atlas", "lightbox", "preferences"):
             witness = [((4, 20), (242, 244, 245))]
         elif study in ("quill", "almanac"):
             witness = [((4, 476), (242, 244, 245))]

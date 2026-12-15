@@ -16,6 +16,8 @@ mod lightbox;
 mod material;
 #[path = "../crates/glassloom/examples/postcard/scene.rs"]
 mod postcard;
+#[path = "../crates/glassloom/examples/preferences/scene.rs"]
+mod preferences;
 #[path = "../crates/glassloom/examples/quill/scene.rs"]
 mod quill;
 #[path = "../crates/glassloom/examples/studio/scene.rs"]
@@ -51,6 +53,7 @@ pub enum Study {
     Almanac,
     Atlas,
     Dispatch,
+    Preferences,
     Material,
     Lightbox,
     Postcard,
@@ -68,6 +71,9 @@ pub fn run(dir: PathBuf, study: Study) {
         } else if matches!(study, Study::Postcard) {
             postcard::install(cx, configure, Some(dir.join("actions.tsv")));
             include_str!("../ports/postcard.steps")
+        } else if matches!(study, Study::Preferences) {
+            preferences::install(cx, configure);
+            include_str!("../ports/preferences.steps")
         } else if matches!(study, Study::Material) {
             material::install(cx, configure);
             include_str!("../ports/material.steps")

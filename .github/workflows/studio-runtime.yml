@@ -16,6 +16,12 @@ on:
       - 'crates/glassloom/src/extra/**'
       - 'crates/glassloom/src/toolbar/defaults.rs'
       - 'crates/glassloom/src/commands.rs'
+      - 'crates/glassloom/src/form.rs'
+      - 'crates/glassloom/src/form/**'
+      - 'crates/glassloom/examples/preferences.rs'
+      - 'crates/glassloom/examples/preferences/**'
+      - 'ports/preferences.steps'
+      - 'reference/interaction/GroupedFormReference.swift'
       - 'ports/lightbox.steps'
       - 'crates/glassloom/examples/lightbox*'
       - 'crates/glassloom/examples/lightbox/**'
@@ -117,6 +123,20 @@ jobs:
           ./scripts/prepare
           cargo build --locked -p glassloom-probe
           cargo test --locked -p glassloom --test api_dev
+      - name: Replay grouped settings and capture SwiftUI layouts
+        run: |
+          set -eo pipefail
+          mkdir -p target/preferences/swiftui
+          { sw_vers; xcodebuild -version; uname -m; git rev-parse HEAD; } >target/preferences/host.txt
+          target/debug/glassloom-probe --capture-grouped-form "$PWD/target/preferences" | tee target/preferences/window.log
+          xcrun swiftc reference/interaction/{ControlRecording,GroupedFormReference}.swift \
+            -target "$(uname -m)-apple-macos26.0" -o target/native-preferences
+          target/native-preferences "$PWD/target/preferences/swiftui"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        if: always()
+        with:
+          name: mac-preferences-${{ github.run_attempt }}
+          path: target/preferences/
       - name: Replay Lightbox device commands and status controls
         run: |
           set -eo pipefail
@@ -280,6 +300,7 @@ jobs:
             /ports/folio.steps
             /ports/daybreak.steps
             /ports/almanac.steps
+            /ports/preferences.steps
             /ports/lightbox.steps
             /ports/postcard.steps
             /ports/material.steps
@@ -300,7 +321,7 @@ jobs:
         shell: bash
         run: |
           ./scripts/prepare
-          cargo build --locked -p glassloom --features windows-glass --example studio --example folio --example daybreak --example almanac --example quill --example atlas --example dispatch --example lightbox --example postcard --example material
+          cargo build --locked -p glassloom --features windows-glass --example studio --example folio --example daybreak --example almanac --example quill --example atlas --example dispatch --example lightbox --example postcard --example material --example preferences
           cargo test --locked -p glassloom --features windows-glass --test api_dev
       - name: Play shared pointer and keyboard steps
         shell: pwsh
@@ -309,6 +330,17 @@ jobs:
           New-Item -ItemType Directory -Force target/studio | Out-Null
           Get-CimInstance Win32_OperatingSystem | Select-Object Caption, BuildNumber | ConvertTo-Json | Set-Content target/studio/host.json
           python scripts/record-studio-windows.py target/debug/examples/studio.exe target/studio
+      - name: Replay grouped settings and control focus
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Force target/preferences | Out-Null
+          Copy-Item target/studio/host.json target/preferences/
+          python scripts/record-studio-windows.py target/debug/examples/preferences.exe target/preferences --preferences
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        if: always()
+        with:
+          name: windows-preferences-${{ github.run_attempt }}
+          path: target/preferences/
       - name: Replay Lightbox device commands and status controls
         shell: pwsh
         run: |

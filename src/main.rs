@@ -315,6 +315,7 @@ fn main() {
             "--capture-quill"
                 | "--capture-lightbox"
                 | "--capture-postcard"
+                | "--capture-grouped-form"
                 | "--capture-material"
                 | "--capture-dispatch"
                 | "--capture-atlas"
@@ -328,6 +329,7 @@ fn main() {
             "--capture-folio" => studio_study::Study::Folio,
             "--capture-lightbox" => studio_study::Study::Lightbox,
             "--capture-postcard" => studio_study::Study::Postcard,
+            "--capture-grouped-form" => studio_study::Study::Preferences,
             "--capture-material" => studio_study::Study::Material,
             "--capture-dispatch" => studio_study::Study::Dispatch,
             "--capture-atlas" => studio_study::Study::Atlas,
