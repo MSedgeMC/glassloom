@@ -823,3 +823,44 @@ fn presentation_validates_the_initial_detent_and_defers_closed_content() {
         element(panel.overlay("details", |_| -> Div { panic!("closed content built") }));
     }
 }
+
+mod sharing {
+    use super::element;
+    use glassloom::{GlassShareItem, GlassSharePreview};
+
+    #[test]
+    fn web_preview_matches_the_canonical_destination_and_cannot_expose_credentials() {
+        for address in [
+            "file:///etc/hosts",
+            "data:text/plain,test",
+            "javascript:void(0)",
+            "/relative",
+            "https://me@example.org",
+            "https://name:secret@example.org",
+            "https://example.\norg",
+        ] {
+            assert!(GlassShareItem::url(address).is_none(), "{address}");
+        }
+        let item = GlassShareItem::url("HTTPS://EXAMPLE.ORG:443/a b?x=1&y=2#view").unwrap();
+        assert!(item.is_url());
+        assert_eq!(item.title(), "example.org");
+        let named = item.clone().preview(GlassSharePreview::new("Trail map"));
+        element(GlassShareItem::review(&named));
+        assert_eq!(named.title(), "Trail map");
+        assert_eq!(named.value(), item.value());
+        assert_eq!(item.value(), "https://example.org/a%20b?x=1&y=2#view");
+    }
+
+    #[test]
+    fn metadata_cannot_replace_the_payload_or_add_draft_headers() {
+        assert!(GlassShareItem::text(" \t\n").is_none());
+        assert!(GlassShareItem::text("one\0two").is_none());
+        let content = "  text\n + café & tea  ";
+        let item = GlassShareItem::text(content)
+            .unwrap()
+            .preview(GlassSharePreview::new("Title\r\nBcc: other@example.org"));
+        assert_eq!(item.title(), "Text");
+        assert_eq!(item.value(), content);
+        assert!(!item.is_url());
+    }
+}
