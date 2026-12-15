@@ -589,6 +589,35 @@ The [two-tab example](../crates/glassloom/examples/navigation/scene.rs) keeps th
 
 Give the view a bounded parent. Set `GlassNavigationSplitView::new(sidebar, detail).sidebar_width(px(176.))` to reserve a column. Pass `.detail_only(true)` to remove it and let the detail fill the view. The host controls collapse. See the [SwiftUI comparison](research.md#navigation-and-restoration) for what was measured.
 
+## Add a status item
+
+Keep one `GlassMenuBarExtra` on the view. Mount its trigger in the toolbar and add its overlay last in the full-size root. Both the desktop entry and the trigger open at this anchor in the owning window.
+
+```rust
+use glassloom::{
+    GlassCommandGroup, GlassCommandMenu, GlassMenuBarExtra,
+    gpui::{App, px, size},
+};
+
+fn capture(cx: &mut App) -> GlassMenuBarExtra {
+    let menu = GlassCommandMenu::new("Capture")
+        .group(GlassCommandGroup::import_from_devices());
+    GlassMenuBarExtra::new("Capture", menu, size(px(288.), px(162.)), cx)
+        .strength(0.68)
+        .content_backing(0.72)
+}
+```
+
+Call `extra.install(w, cx)` once, await the task and store the returned `GlassStatusItem` on the view. Dropping it removes the registration. Keep `extra.trigger("status")` available if the desktop lacks a status area. To dismiss the surface when the application loses focus, call `extra.dismiss(w, cx)` from a window activation observer.
+
+Register handlers for `glassloom::commands::{TakePhoto, ScanDocument, AddSketch}` on the active view only when the source supports them. The menu checks availability before moving focus. A scanner can offer just Scan Document. With no handlers all three commands are disabled. Your application manages device discovery, permissions, cancellation and the imported data. The example uses local sample images.
+
+Switch to `extra.set_style(GlassMenuBarStyle::Panel, w, cx)` for a custom view. Build it in `extra.overlay("capture-layer", || self.panel(cx))` and track `extra.panel_focus()` on its first enabled control. Adjust `.strength()` for the trigger and presentation together. Use `.content_backing()` to improve panel contrast over artwork.
+
+Use `GlassToolbar::default_item` to add a Sidebar, Inspector or Customize action from `GlassDefaultToolbarItem`. Move it with `.place_default(Sidebar, GlassToolbarPlacement::Trailing)`, hide it with `.remove_default(Sidebar)` or provide your own element with `.replace_default(Sidebar, button)`. Keep the layout and action handlers on the host. These roles belong to the Glassloom toolbar.
+
+Try the [Lightbox example](../crates/glassloom/examples/lightbox/scene.rs) or [compare desktop controls](research.md#desktop-controls-in-lightbox).
+
 ## Share a postcard
 
 Keep a `GlassShareLink` on the view for each opener. Create it once with `GlassShareLink::new(cx)`. Supply the current item to its button during render. Place the overlay last in the same bounded root so it can cover the content and restore focus on dismissal.

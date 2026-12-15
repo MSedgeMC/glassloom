@@ -2,15 +2,15 @@
 
 <!-- Generated from swiftui-components.json by scripts/progress.py --write. -->
 
-**0 of 134 verified on all three platforms. 131 partial and 3 planned.**
+**0 of 134 verified on all three platforms. 134 partial and 0 planned.**
 
-402 of 402 component–platform pairs still need verification (100.0% pending). 393 have evidence (97.8%), including 0 verified. 9 have no recorded comparison.
+402 of 402 component–platform pairs still need verification (100.0% pending). 402 have evidence (100.0%), including 0 verified. 0 have no recorded comparison.
 
 | Platform | Verified | Partial | Planned | Still to verify |
 | --- | ---: | ---: | ---: | ---: |
-| macOS | 0 | 131 | 3 | 134 |
-| Linux | 0 | 131 | 3 | 134 |
-| Windows | 0 | 131 | 3 | 134 |
+| macOS | 0 | 134 | 0 | 134 |
+| Linux | 0 | 134 | 0 | 134 |
+| Windows | 0 | 134 | 0 | 134 |
 
 Each target needs a separate check on each desktop OS. Partial results stay open. These counts measure verification coverage. The time needed varies by control and platform.
 
@@ -29,8 +29,8 @@ Must have covers the desktop workflows required for 1.0. Good to have can ship a
 | Priority | Components | Verified on all three | Pairs with evidence | Pairs still open |
 | --- | ---: | ---: | ---: | ---: |
 | Must have | 45 | 0 | 135/135 | 135 |
-| Good to have | 53 | 0 | 156/159 | 159 |
-| Post-1.0 | 36 | 0 | 102/108 | 108 |
+| Good to have | 53 | 0 | 159/159 | 159 |
+| Post-1.0 | 36 | 0 | 108/108 | 108 |
 
 ## Glass and grouping
 
@@ -97,7 +97,7 @@ Must have covers the desktop workflows required for 1.0. Good to have can ship a
 | [`ToolbarCommands`](https://developer.apple.com/documentation/swiftui/menus-and-commands) | Post-1.0 | `GlassCommandGroup::toolbar` | [Partial](../evidence/interaction/notebook/mac/results.json) | [Partial](../evidence/interaction/notebook/linux/results.json) | [Partial](../evidence/interaction/notebook/windows/results.json) | Compare native customization, reordering and saved layouts across launches. |
 | [`TextEditingCommands`](https://developer.apple.com/documentation/swiftui/menus-and-commands) | Good to have | `GlassCommandMenu::edit` | [Partial](../evidence/interaction/notebook/mac/results.json) | [Partial](../evidence/interaction/notebook/linux/results.json) | [Partial](../evidence/interaction/notebook/windows/results.json) | Check system clipboard formats, input methods, assistive editing and multiple windows. |
 | [`TextFormattingCommands`](https://developer.apple.com/documentation/swiftui/menus-and-commands) | Post-1.0 | `GlassTextFormattingCommand` | [Partial](../evidence/interaction/quill/mac/results.json) | [Partial](../evidence/interaction/quill/linux/results.json) | [Partial](../evidence/interaction/quill/windows/results.json) | Check mixed selections and alignment against native menu commands, font changes and system rich text interchange. |
-| [`ImportFromDevicesCommands`](https://developer.apple.com/documentation/swiftui/menus-and-commands) | Post-1.0 | — | Planned | Planned | Planned | Map available device import actions and unavailable states to host capabilities. |
+| [`ImportFromDevicesCommands`](https://developer.apple.com/documentation/swiftui/menus-and-commands) | Post-1.0 | `GlassCommandGroup::import_from_devices` | [Partial](../evidence/interaction/lightbox/mac/results.json) | [Partial](../evidence/interaction/lightbox/linux/results.json) | [Partial](../evidence/interaction/lightbox/windows/results.json) | Compare connected and unavailable devices, permission changes, successful imports and cancellation. |
 
 ## Navigation and search
 
@@ -125,7 +125,7 @@ Must have covers the desktop workflows required for 1.0. Good to have can ship a
 | [`toolbar`](https://developer.apple.com/documentation/swiftui/toolbars) | Must have | `GlassToolbar` | [Partial](../evidence/interaction/library/results.json) | [Partial](../evidence/interaction/library/linux/light/results.json) | [Partial](../evidence/interaction/library/windows/light/results.json) | Measured resizing, mixed-script titles, accessible names and search editing through reflow. Compare live composition, release latency, background visibility and customization. |
 | [`ToolbarTitleMenu`](https://developer.apple.com/documentation/swiftui/toolbars) | Post-1.0 | `GlassMenu::toolbar_title` | [Partial](../evidence/interaction/almanac/mac/results.json) | [Partial](../evidence/interaction/almanac/linux/results.json) | [Partial](../evidence/interaction/almanac/windows/results.json) | Check typeahead, cancellation and title changes. Compare alignment, keyboard access and dismissal in a native title bar. |
 | [`ToolbarOverflowMenu`](https://developer.apple.com/documentation/swiftui/toolbars) | Good to have | `GlassAdaptiveToolbar, GlassMenu` | [Partial](../evidence/interaction/adaptive-toolbar/mac/results.json) | [Partial](../evidence/interaction/adaptive-toolbar/linux/results.json) | [Partial](../evidence/interaction/adaptive-toolbar/windows/results.json) | Checked translated submenus and Tab travel between search and More. Compare custom menu content, VoiceOver and Narrator. |
-| [`DefaultToolbarItem`](https://developer.apple.com/documentation/swiftui/toolbars) | Post-1.0 | — | Planned | Planned | Planned | Check placement, removal and replacement of system-provided items. |
+| [`DefaultToolbarItem`](https://developer.apple.com/documentation/swiftui/toolbars) | Post-1.0 | `GlassDefaultToolbarItem, GlassToolbarPlacement` | [Partial](../evidence/interaction/lightbox/mac/results.json) | [Partial](../evidence/interaction/lightbox/linux/results.json) | [Partial](../evidence/interaction/lightbox/windows/results.json) | Compare placement, removal, replacement and restoration with native toolbar defaults. |
 | [`safeAreaBar`](https://developer.apple.com/documentation/swiftui/layout-adjustments) | Good to have | `GlassSafeAreaBar` | [Partial](../evidence/interaction/scroll-bars/mac/results.json) | [Partial](../evidence/interaction/scroll-bars/linux/results.json) | [Partial](../evidence/interaction/scroll-bars/windows/results.json) | Measured vertical insets and anchors on all three desktops. Compare horizontal safe areas, changing bar heights and nested scrolling. |
 | [`scrollEdgeEffectStyle`](https://developer.apple.com/documentation/swiftui/scroll-views) | Good to have | `GlassScrollEdgeStyle` | [Partial](../evidence/interaction/scroll-bars/mac/results.json) | [Partial](../evidence/interaction/scroll-bars/linux/results.json) | [Partial](../evidence/interaction/scroll-bars/windows/results.json) | Compared reduced transparency on Mac. Measure the regular soft and hard profiles, movement and direction changes against SwiftUI. |
 
@@ -222,7 +222,7 @@ Must have covers the desktop workflows required for 1.0. Good to have can ship a
 | [`Window`](https://developer.apple.com/documentation/swiftui/windows) | Good to have | `GlassWindow` | [Partial](../evidence/interaction/studio/mac/results.json) | [Partial](../evidence/interaction/studio/linux/results.json) | [Partial](../evidence/interaction/studio/windows/results.json) | One instance survives repeated activation. Check sizing, title-bar closing, restoration and focus after minimization. |
 | [`UtilityWindow`](https://developer.apple.com/documentation/swiftui/windows) | Post-1.0 | `GlassWindow::utility` | [Partial](../evidence/interaction/studio/mac/results.json) | [Partial](../evidence/interaction/studio/linux/results.json) | [Partial](../evidence/interaction/studio/windows/results.json) | The tools window retains its shared value on reopen. Check floating order, deactivation and lifetime across applications. |
 | [`WindowVisibilityToggle`](https://developer.apple.com/documentation/swiftui/windows) | Post-1.0 | `GlassWindow::visibility_toggle` | [Partial](../evidence/interaction/studio/mac/results.json) | [Partial](../evidence/interaction/studio/linux/results.json) | [Partial](../evidence/interaction/studio/windows/results.json) | Show and Hide follow scene lifetime. Check minimized windows, native close and menu state. |
-| [`MenuBarExtra`](https://developer.apple.com/documentation/swiftui/windows) | Good to have | — | Planned | Planned | Planned | Compare menu and panel styles, activation, focus and dismissal. |
+| [`MenuBarExtra`](https://developer.apple.com/documentation/swiftui/windows) | Good to have | `GlassMenuBarExtra, GlassMenuBarStyle, GlassStatusItem` | [Partial](../evidence/interaction/lightbox/mac/results.json) | [Partial](../evidence/interaction/lightbox/linux/results.json) | [Partial](../evidence/interaction/lightbox/windows/results.json) | Compare native status clicks, menu and panel placement, focus and dismissal across applications. |
 | [`Settings`](https://developer.apple.com/documentation/swiftui/windows) | Must have | `GlassSettingsWindow` | [Partial](../evidence/interaction/library-settings/results.json) | [Partial](../evidence/interaction/library-speech/delivery/summary.json) | [Partial](../evidence/interaction/library-settings-access/windows/light/results.json) | Repeat Profile, close and return announcements with physical input. Compare pane navigation, reverse and conditional focus traversal, spoken updates and relaunch. |
 | [`SettingsLink`](https://developer.apple.com/documentation/swiftui/windows) | Good to have | `GlassSettingsWindow, GlassButton` | [Partial](../evidence/interaction/library-settings/results.json) | [Partial](../evidence/interaction/library-speech/keymap/summary.json) | [Partial](../evidence/interaction/library-settings-access/windows/light/results.json) | Compare keyboard activation from different requesters and spoken focus after closing Settings. Orca announced Profile through the Linux button. |
 | [`AlertScene`](https://developer.apple.com/documentation/swiftui/modal-presentations) | Post-1.0 | `GlassAlertScene` | [Partial](../evidence/interaction/studio/mac/results.json) | [Partial](../evidence/interaction/studio/linux/results.json) | [Partial](../evidence/interaction/studio/windows/results.json) | Cancel, confirm and destructive Return are recorded. Compare native alert behavior, explicit destructive activation and announcements. |

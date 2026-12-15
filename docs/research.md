@@ -2872,6 +2872,14 @@ A thicker material initially let repeating stripes reappear. At 2× the requeste
 
 The Glassloom chart selects appearance locally and the Mac stays solid throughout the run. A live SwiftUI reference with Reduce Transparency off is still needed to calibrate the translucent presets and foreground vibrancy.
 
+### Desktop controls in Lightbox
+
+The [Lightbox study](../evidence/interaction/lightbox/README.md) follows a scanner, a tablet, an offline interval and a camera through 39 steps. The host supplies sample images and registers handlers for the actions each source supports. With the scanner active, Down skips Take Photo and selects Scan Document. With no device connected it leaves focus on Capture. The Linux accessibility recordings confirm that all three items remain visible and disabled.
+
+Moving Sidebar to the right preserved its action. Removing it left the scan visible. Replacing it with Clear and clicking the replacement removed the scan on all six runs. The panel uses the same glass popover as other views with its content backing set to 0.72. On Linux both calls from a private status watcher opened the panel. Tab cycled between the two buttons, and dismissal returned focus to Capture.
+
+The Mac and Windows runs registered native status items and activated the controller from the window. Physical clicks in the status area, a detached panel, live device transfer and comparisons with native toolbar behavior still need testing. The Mac ran with Reduce Transparency and Reduce Motion enabled.
+
 ### Sharing in Postcard
 
 The [Postcard study](../evidence/interaction/postcard/README.md) uses two payloads across four preview styles. A landscape fills a 68 pt square when both image and icon are available. Removing the image leaves a 40 pt icon. With no custom preview, the row uses a text or URL marker and shows the actual value. The same text and URL each survived six clipboard round trips, including the bullet, ampersand, query parameters and fragment.
