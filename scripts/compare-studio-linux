@@ -2,6 +2,7 @@
 set -euo pipefail
 cd "$(dirname "$0")/.."
 example=studio
+verifier=
 displays="x11 wayland urgent"
 if [[ ${1:-} == --folio ]]; then
     shift
@@ -11,6 +12,7 @@ if [[ ${1:-} == --folio ]]; then
 elif [[ ${1:-} == --preferences ]]; then
     shift
     example=preferences
+    verifier=grouped-form
     displays="x11 wayland"
     export GLASS_GROUPED_FORM=1
 elif [[ ${1:-} == --material ]]; then
@@ -88,4 +90,4 @@ if [[ $example == folio ]]; then
         >"$dest/session.log" 2>&1 || { tail -15 "$dest/session.log"; exit 1; }
     "${PYTHON:-python3}" scripts/verify-folio-portal.py "$dest" --comparison "$dir/x11/1"
 fi
-"${PYTHON:-python3}" "scripts/verify-$example.py" --linux "$dir"
+"${PYTHON:-python3}" "scripts/verify-${verifier:-$example}.py" --linux "$dir"
