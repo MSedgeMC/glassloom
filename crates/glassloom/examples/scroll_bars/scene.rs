@@ -1,7 +1,7 @@
 use glassloom::{
     GlassButton, GlassColor, GlassGeometryReader, GlassInspector, GlassLayoutDirection,
-    GlassSafeAreaBar, GlassScrollAnchor, GlassScrollEdgeStyle, GlassScrollReader, GlassScrollView,
-    GlassSlider, GlassSwitch,
+    GlassMaterialThickness, GlassSafeAreaBar, GlassScrollAnchor, GlassScrollEdgeStyle,
+    GlassScrollReader, GlassScrollView, GlassSlider, GlassSwitch,
     gpui::{
         Context, FocusHandle, FontWeight, KeyDownEvent, Render, Window, div, prelude::*, px, rgb,
         size,
@@ -84,12 +84,16 @@ impl Samples {
         .strength(self.strength as f32)
         .opaque(self.opaque);
         let owner = cx.weak_entity();
-        let next = GlassButton::new("edge", format!("{:?} edge", self.style), move |_, cx| {
+        let label = match self.style {
+            GlassScrollEdgeStyle::Material(_) => "Material edge".to_string(),
+            _ => format!("{:?} edge", self.style),
+        };
+        let next = GlassButton::new("edge", label, move |_, cx| {
             let _ = owner.update(cx, |s, cx| {
                 use GlassScrollEdgeStyle::*;
                 s.style = match s.style {
                     Soft => Hard,
-                    Hard => Hidden,
+                    Hard | Material(_) => Hidden,
                     Hidden => Soft,
                 };
                 cx.notify();
@@ -272,6 +276,9 @@ impl Render for Samples {
                     "t" => s.scroll.scroll_to(0, GlassScrollAnchor::Start),
                     "s" => s.style = GlassScrollEdgeStyle::Soft,
                     "h" => s.style = GlassScrollEdgeStyle::Hard,
+                    "b" => {
+                        s.style = GlassScrollEdgeStyle::Material(GlassMaterialThickness::Regular)
+                    }
                     "v" => s.style = GlassScrollEdgeStyle::Hidden,
                     "o" => s.opaque = !s.opaque,
                     "r" => s.rtl = !s.rtl,

@@ -1,7 +1,7 @@
 //! Modal content over a bounded host. The sheet and cover share one focus
 //! scope, return path and glass surface. Only sheets negotiate height.
 use crate::{
-    GlassGeometryReader, GlassSurface,
+    GlassGeometryReader, GlassMaterialSurface, GlassMaterialThickness, GlassSurface,
     focus::{ReturnFocus, focus, snapshot},
     pair_motion::reduced_motion,
 };
@@ -139,6 +139,7 @@ pub struct GlassPresentation {
     full_screen: bool,
     interactive: bool,
     strength: f32,
+    material: Option<GlassMaterialThickness>,
     backing: f32,
     radius: Pixels,
     opaque: bool,
@@ -169,6 +170,7 @@ impl GlassPresentation {
             full_screen: false,
             interactive: true,
             strength: 0.5,
+            material: None,
             backing: 0.85,
             radius: px(20.),
             opaque: false,
@@ -186,7 +188,15 @@ impl GlassPresentation {
         }
     }
 
+    /// Use a flat material instead of the default backed Liquid Glass surface.
+    pub fn material(mut self, thickness: GlassMaterialThickness) -> Self {
+        self.material = Some(thickness);
+        self
+    }
+
+    /// Select Liquid Glass and tune its strength.
     pub fn strength(mut self, value: f32) -> Self {
+        self.material = None;
         self.strength = value;
         self
     }
@@ -371,10 +381,16 @@ impl RenderOnce for Panel {
         active.height.set(height);
         let grip = if full { px(0.) } else { px(GRIP).min(height) };
         let radius = if full { px(0.) } else { panel.radius };
-        let (surface, ink) = GlassSurface::at_strength(panel.strength, radius)
-            .content_backing(panel.backing)
-            .opaque(panel.opaque)
-            .with_adaptive_foreground(w);
+        let (surface, ink) = if let Some(thickness) = panel.material {
+            let surface = GlassMaterialSurface::new(thickness, radius).opaque(panel.opaque);
+            (surface.into_any_element(), surface.foreground(w).primary)
+        } else {
+            let (surface, ink) = GlassSurface::at_strength(panel.strength, radius)
+                .content_backing(panel.backing)
+                .opaque(panel.opaque)
+                .with_adaptive_foreground(w);
+            (surface.into_any_element(), ink)
+        };
         let body = build(GlassPresentationLayout {
             height,
             content: size(extent.width, height - grip),

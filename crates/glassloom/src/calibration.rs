@@ -81,6 +81,10 @@ parameters! {
     MenuSaturationScale: "menu.saturation.scale", 1., 0., 2.;
     MenuShadowOpacity: "menu.shadow.opacity", 41. / 255., 0., 1.;
     InactiveRefractionScale: "inactive.refraction.scale", 1., 0., 2.;
+    MaterialBlurScale: "material.blur.scale", 1., 0., 2.;
+    MaterialTintScale: "material.tint.scale", 1., 0., 2.;
+    MaterialBrightness: "material.brightness", 0., -64., 64.;
+    MaterialSaturation: "material.saturation", 1.3, 0., 2.;
 }
 
 use GlassParameter::*;
@@ -160,7 +164,7 @@ impl GlassProfiles {
         }
     }
 
-    fn dark(appearance: WindowAppearance) -> bool {
+    pub(crate) fn dark(appearance: WindowAppearance) -> bool {
         matches!(
             appearance,
             WindowAppearance::Dark | WindowAppearance::VibrantDark

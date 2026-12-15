@@ -1,7 +1,9 @@
 //! Pinned content lives outside the scrolled subtree. Its insets travel with
 //! the rows, and its backdrop reads the final scroll position at paint time.
 use super::dimension;
-use crate::{GlassCalibration, GlassColor, GlassSurface};
+use crate::{
+    GlassCalibration, GlassColor, GlassMaterialSurface, GlassMaterialThickness, GlassSurface,
+};
 use gpui::{
     Along, AnyElement, Axis, Bounds, Pixels, ScrollHandle, canvas, div, fill, linear_color_stop,
     linear_gradient, prelude::*, px,
@@ -15,6 +17,8 @@ pub enum GlassScrollEdgeStyle {
     Soft,
     /// A bounded, non-refracting glass surface.
     Hard,
+    /// A standard material at the chosen thickness, with a solid fallback.
+    Material(GlassMaterialThickness),
     /// Leave the backdrop untouched. The bar and its inset stay in place.
     Hidden,
 }
@@ -75,13 +79,19 @@ impl GlassSafeAreaBar {
                 } else {
                     handle.max_offset().along(axis) - offset
                 };
+                if depth <= px(0.) || style == GlassScrollEdgeStyle::Hidden {
+                    return;
+                }
+                if let GlassScrollEdgeStyle::Material(thickness) = style {
+                    GlassMaterialSurface::new(thickness, px(0.))
+                        .opaque(opaque)
+                        .paint(bounds, window, cx);
+                    return;
+                }
                 // Under Reduce Transparency SwiftUI removes the edge effect
                 // and keeps the controls solid. An explicit opaque background
                 // remains an app choice, independent of the system preference.
-                if depth <= px(0.)
-                    || style == GlassScrollEdgeStyle::Hidden
-                    || (!opaque && crate::reduced_transparency(window))
-                {
+                if !opaque && crate::reduced_transparency(window) {
                     return;
                 }
                 if style == GlassScrollEdgeStyle::Hard || opaque {

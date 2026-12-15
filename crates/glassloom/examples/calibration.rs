@@ -384,6 +384,9 @@ impl Workbench {
                 FrostScale
                 | RefractionScale
                 | InactiveRefractionScale
+                | MaterialBlurScale
+                | MaterialTintScale
+                | MaterialSaturation
                 | GroupRefractionScale
                 | GroupFrostScale
                 | GroupSaturationScale
@@ -410,6 +413,7 @@ impl Workbench {
                     format!("{value:.3}")
                 }
                 Brightness
+                | MaterialBrightness
                 | ButtonLightPress
                 | ButtonDarkPress
                 | ButtonInactive

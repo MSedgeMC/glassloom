@@ -90,7 +90,9 @@ pub use table::{
     GlassDisclosureTableRow, GlassTable, GlassTableColumn, GlassTableData, GlassTableMove,
     GlassTableMoveDirection, GlassTableRow, GlassTableState,
 };
+mod material;
 mod menu;
+pub use material::{GlassMaterialForeground, GlassMaterialSurface, GlassMaterialThickness};
 mod navigation;
 pub use menu::{GlassMenu, GlassMenuItems, GlassMenuSurface};
 pub use navigation::{
