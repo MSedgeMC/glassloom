@@ -288,6 +288,28 @@ fn collapsed_inspector_defers_panel_and_clamps_preferred_width() {
 }
 
 #[test]
+fn a_toolbar_role_retains_its_placement_until_removed() {
+    use glassloom::{
+        GlassDefaultToolbarItem::{Inspector, Sidebar},
+        GlassToolbar,
+        GlassToolbarPlacement::{Leading, Trailing},
+        gpui::div,
+    };
+    let bar = GlassToolbar::new("tools", div())
+        .default_item(Sidebar)
+        .default_item(Inspector)
+        .place_default(Sidebar, Trailing)
+        .replace_default(Sidebar, div())
+        .default_item(Sidebar);
+    assert_eq!(bar.default_placement(Sidebar), Some(Trailing));
+    let bar = bar.remove_default(Sidebar);
+    assert_eq!(bar.default_placement(Sidebar), None);
+    assert_eq!(bar.default_placement(Inspector), Some(Trailing));
+    let restored = bar.default_item(Sidebar);
+    assert_eq!(restored.default_placement(Sidebar), Some(Leading));
+}
+
+#[test]
 fn command_groups_preserve_anchors_and_drop_replaced_shortcuts() {
     use glassloom::{
         GlassCommand, GlassCommandGroup, GlassCommandMenu, GlassCommandPlacement::*, GlassCommands,
@@ -302,7 +324,9 @@ fn command_groups_preserve_anchors_and_drop_replaced_shortcuts() {
             "cmd-t",
             "ctrl-t",
         )))
-        .place("print", After, entry("after"))
+        .place("print", After, GlassCommandGroup::import_from_devices())
+        .unwrap()
+        .place("import-from-devices", After, entry("after"))
         .unwrap()
         .place("print", Replace, entry("save"))
         .unwrap()
@@ -320,7 +344,15 @@ fn command_groups_preserve_anchors_and_drop_replaced_shortcuts() {
             .commands()
             .map(GlassCommand::title)
             .collect::<Vec<_>>(),
-        ["before", "save", "after", "Tools"]
+        [
+            "before",
+            "save",
+            "Take Photo",
+            "Scan Document",
+            "Add Sketch",
+            "after",
+            "Tools"
+        ]
     );
 }
 

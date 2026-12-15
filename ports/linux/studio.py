@@ -111,11 +111,34 @@ def key(action):
         command(*args)
 
 
+def activate_status(step):
+    from gi.repository import Gio
+    bus = Gio.bus_get_sync(Gio.BusType.SESSION)
+    name = (out / "status-name").read_text()
+
+    def call(dest, path, interface, method, args):
+        return bus.call_sync(dest, path, interface, method, args, None, Gio.DBusCallFlags.NONE, 3000, None).unpack()
+
+    owner, = call("org.freedesktop.DBus", "/org/freedesktop/DBus", "org.freedesktop.DBus",
+                  "GetConnectionUnixProcessID", GLib.Variant("(s)", (name,)))
+    assert owner == pid
+    interface = "org.kde.StatusNotifierItem"
+    properties, = call(name, "/StatusNotifierItem", "org.freedesktop.DBus.Properties", "GetAll",
+                       GLib.Variant("(s)", (interface,)))
+    assert properties["Status"] == "Active" and properties["Title"] == "Capture"
+    method = "ContextMenu" if step == "reopen" else "Activate"
+    call(name, "/StatusNotifierItem", interface, method, GLib.Variant("(ii)", (12, 10)))
+    with (out / "status.tsv").open("a") as log:
+        print(step, properties["Title"], properties["Status"], method, sep="\t", file=log)
+
+
 history = []
 geometry = None
 with fixture_pointer(backend, scale, lambda: geometry) as pointer:
     for step, expected, count, action in steps:
-        if action.startswith("wait,"):
+        if study == "lightbox" and action == "a":
+            activate_status(step)
+        elif action.startswith("wait,"):
             time.sleep(int(action.split(",")[1]) / 1000)
         elif action in ("wheel-up", "wheel-down"):
             pointer("move", 480, 241)
@@ -159,6 +182,15 @@ with fixture_pointer(backend, scale, lambda: geometry) as pointer:
         frame = out / (step + ".png")
         for retry in range(10):
             visible_snapshot(backend, geometry, frame)
+            if study == "lightbox" and step == "panel":
+                # A new popover may still be compiling on the software GPU.
+                with Image.open(frame) as image:
+                    if image.getpixel((575 * scale, 109 * scale))[0] > 80:
+                        break
+                if not retry:
+                    frame.rename(out / "panel-opening.png")
+                time.sleep(.15)
+                continue
             if study == "atlas" and step == "route":
                 # The first chart can still be compiling while the tab is focused.
                 with Image.open(frame) as image:
