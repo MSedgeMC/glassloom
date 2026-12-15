@@ -19,8 +19,9 @@ struct Interaction {
 impl Interaction {
     fn cursor(self, selected: usize, enabled: &[bool]) -> Option<usize> {
         self.keyboard
-            .or(Some(selected))
-            .filter(|&i| enabled.get(i) == Some(&true))
+            .into_iter()
+            .chain([selected])
+            .find(|&i| enabled.get(i) == Some(&true))
             .or_else(|| enabled.iter().position(|&available| available))
     }
 
@@ -116,6 +117,7 @@ impl GlassSegmentedPicker {
         }
     }
 
+    /// Disable all options, keeping the selected face visible.
     pub fn disabled(mut self, value: bool) -> Self {
         self.disabled = value;
         self
@@ -569,5 +571,51 @@ impl RenderOnce for GlassSegmentedPicker {
                     cx.stop_propagation();
                 })
         })
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::{Interaction, adjacent};
+
+    #[test]
+    fn traversal_is_a_single_reversible_ring_of_only_available_choices() {
+        for count in 0..=5 {
+            for mask in 0..(1 << count) {
+                let enabled: Vec<_> = (0..count).map(|i| mask & (1 << i) != 0).collect();
+                let ring: Vec<_> = (0..count).filter(|&i| enabled[i]).collect();
+                let idle = Interaction::default();
+                // With no selection, tab to the first usable option or skip the group.
+                assert_eq!(idle.cursor(usize::MAX, &enabled), ring.first().copied());
+                for (position, &current) in ring.iter().enumerate() {
+                    let next = ring[(position + 1) % ring.len()];
+                    assert_eq!(idle.cursor(current, &enabled), Some(current));
+                    assert_eq!(adjacent(&enabled, current, true), next);
+                    assert_eq!(adjacent(&enabled, next, false), current);
+                }
+            }
+        }
+    }
+
+    #[test]
+    fn removed_drag_endpoints_and_unavailable_previews_do_not_revive() {
+        let drag = Interaction {
+            origin: Some(0),
+            pressed: Some(2),
+            keyboard: None,
+        };
+        let all = [true; 3];
+        assert_eq!(drag.reconcile(&[true, false, true]).pressed, Some(2));
+        for options in [&[false, true, true][..], &[true, true], &[]] {
+            let restored = drag.reconcile(options).reconcile(&all);
+            assert_eq!(restored.origin, None);
+            assert_eq!(restored.pressed, None);
+        }
+        let preview = Interaction {
+            keyboard: Some(1),
+            ..Default::default()
+        };
+        let restored = preview.reconcile(&[true, false, true]).reconcile(&all);
+        assert_eq!(restored.cursor(2, &all), Some(2));
     }
 }

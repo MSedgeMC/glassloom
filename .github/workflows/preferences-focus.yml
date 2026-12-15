@@ -16,8 +16,6 @@ on:
       - 'scripts/preferences_access.py'
       - 'scripts/verify-preferences-availability.py'
       - 'ports/preferences-availability.steps'
-      - 'crates/glassloom/src/focus.rs'
-      - 'crates/glassloom/src/picker_access.*'
       - 'scripts/studio_capture.py'
       - 'ports/preferences-focus.steps'
       - 'ports/windows/preferences_focus.py'
