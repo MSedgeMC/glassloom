@@ -2864,6 +2864,14 @@ A [37-step study](../evidence/interaction/studio/README.md) follows two editors,
 
 On Wayland, requesting activation after closing the source window lost the input serial. Sending the request while that surface is live restored automatic return to the desk under Sway's focus policy at 1× and 2×. Under the default policy, the compositor marked four destinations urgent per run and the harness granted focus. X11 needed no assistance. Mac and Windows each ran at 1×. The Mac host reduced transparency. File-backed saves, cross-app stacking, physical title-bar dismissal, spoken feedback and comparisons against native document scenes remain open.
 
+### Swipe actions and sheets in Dispatch
+
+The [Dispatch study](../evidence/interaction/dispatch/README.md) follows the same four messages through 63 states. Dragging across 484 pt arms Archive. Moving back until only 16 pt of red remains cancels the action. A vertical drag and a release outside the row also leave all four senders in place. A full swipe released inside removes the first message. [Linux accessibility observations](../evidence/interaction/dispatch/linux/results.json) place focus on the next message, A field guide to tide pools.
+
+The detail sheet opens at 176 pt. At 350 pt the list consumes the wheel until it returns to the top. The next upward scroll shrinks the sheet. On all six desktop runs the sheet follows a drag to 376 pt and settles at 350 pt. Escape during a drag from the 456 pt stop restores the original height. Closing the reader returns focus to Read full in the sheet, then closing the sheet returns focus to the surviving row.
+
+An early capture showed dark action labels on dark fills and visible sender names behind the sheet text. The action labels now use white ink. The shared glass surface can draw a neutral backing before sampling the backdrop. Dispatch uses the sheet default of 85% and leaves rows unbacked. Switching Frost on changes more than 72,000 square points of the sheet on every run. The [Mac](../evidence/interaction/dispatch/mac/results.json) had Reduce Transparency and Reduce Motion enabled. [Windows](../evidence/interaction/dispatch/windows/results.json) ran at 96 DPI. These desktop results leave native touch, dismissal thresholds, animation timing and spoken feedback open.
+
 ### Adaptive tabs in Atlas
 
 The [Atlas study](../evidence/interaction/atlas/README.md) keeps a journal open while a route, weather forecast and tide chart share the same tab bar. The host reduces the bar from 106 pt to 44 pt. That gives the 316 pt wide chart a 344 pt tall slot in place of a 282 pt slot. With overlay enabled the detail moves from a side edge to the bottom. With overlay off it sits in a separate row. A wider slot restores the columns.

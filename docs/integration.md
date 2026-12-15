@@ -537,6 +537,59 @@ The [two-tab example](../crates/glassloom/examples/navigation/scene.rs) keeps th
 
 Give the view a bounded parent. Set `GlassNavigationSplitView::new(sidebar, detail).sidebar_width(px(176.))` to reserve a column. Pass `.detail_only(true)` to remove it and let the detail fill the view. The host controls collapse. See the [SwiftUI comparison](research.md#navigation-and-restoration) for what was measured.
 
+## Swipe rows and present details
+
+Give each item a stable ID and a retained focus handle. Put passive content in a bounded row. Keep the model and the presentation in the host, so a change in row order or glass strength preserves the open sheet.
+
+```rust
+use glassloom::{
+    GlassPresentation, GlassPresentationDetent::Height, GlassSwipeAction, GlassSwipeActions,
+    gpui::{App, FocusHandle, Window, div, prelude::*, px, rgb},
+};
+
+fn details() -> GlassPresentation {
+    GlassPresentation::sheet("Trip details", [176., 350., 456.].map(|h| Height(px(h))))
+}
+
+fn message(
+    id: usize,
+    title: &'static str,
+    focus: &FocusHandle,
+    sheet: &GlassPresentation,
+    strength: f32,
+    archive: impl Fn(&mut Window, &mut App) + 'static,
+) -> GlassSwipeActions {
+    let opener = focus.clone();
+    let details = sheet.clone();
+    GlassSwipeActions::new(("message", id), title, div().child(title))
+        .track_focus(focus)
+        .strength(strength)
+        .on_activate(move |w, cx| details.present(&opener, w, cx))
+        .trailing(GlassSwipeAction::new("Archive", archive).tint(rgb(0xb13d40)))
+}
+```
+
+Left and Right reveal the physical edges. Set `layout_direction` to swap the leading and trailing actions. Tab visits visible buttons. Return activates the closed row or the first revealed action. Escape closes the actions. Choose dark tints for the white labels. To opt into firing the first action on release, add `.allows_full_swipe(true)` to that action. If it removes the row, move focus to a surviving row or a fallback control in the callback.
+
+Render the overlay last in a bounded, relative container. Use the same strength for the row and the sheet. The sheet reserves space for its grip and supplies a foreground color for the resolved glass. Adjust `content_backing` between 0 and 1 to control how much of the background shows through. A sheet defaults to 0.85. A plain `GlassSurface` defaults to 0.
+
+```rust
+let details = sheet.clone().strength(strength).overlay("details", |layout| {
+    div()
+        .w(layout.content.width)
+        .h(layout.content.height)
+        .text_color(layout.foreground)
+        .child("Trip details")
+});
+div().relative().size_full().child(inbox).child(details)
+```
+
+Use `Height` for points, `Fraction` for a share of the host, or `Medium` and `Large` for half and full height. The sheet resolves stops again on resize. Put scrollable content inside the supplied content area. At the scroll boundary the sheet can take the next wheel event. Use `select` to change the stop from code and `on_change` to observe committed changes.
+
+A `GlassPresentation::full_screen_cover("Trip reader")` fills its host and leaves the desktop window mode alone. Render it after the sheet. Pass the opening button’s focus handle to `present` and call `dismiss` on the cover to restore that button. With `.interactive_dismissal(false)`, supply an explicit way to close the presentation.
+
+See the [Dispatch example](../crates/glassloom/examples/dispatch/scene.rs) for a working inbox with a scrollable itinerary and nested reader. [Compare recorded actions](research.md#swipe-actions-and-sheets-in-dispatch).
+
 ## Group tabs and arrange panes
 
 On `dev`, use a section or bottom accessory to give a tab view a shared glass bar. Keep the selected key and any long-lived entities in the host. In the [Atlas example](../crates/glassloom/examples/atlas/scene.rs), Notes keeps its selection and undo history even while Route fills the content area.

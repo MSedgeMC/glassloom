@@ -2,15 +2,15 @@
 
 <!-- Generated from swiftui-components.json by scripts/progress.py --write. -->
 
-**0 of 134 verified on all three platforms. 125 partial and 9 planned.**
+**0 of 134 verified on all three platforms. 128 partial and 6 planned.**
 
-402 of 402 component–platform pairs still need verification (100.0% pending). 375 have evidence (93.3%), including 0 verified. 27 have no recorded comparison.
+402 of 402 component–platform pairs still need verification (100.0% pending). 384 have evidence (95.5%), including 0 verified. 18 have no recorded comparison.
 
 | Platform | Verified | Partial | Planned | Still to verify |
 | --- | ---: | ---: | ---: | ---: |
-| macOS | 0 | 125 | 9 | 134 |
-| Linux | 0 | 125 | 9 | 134 |
-| Windows | 0 | 125 | 9 | 134 |
+| macOS | 0 | 128 | 6 | 134 |
+| Linux | 0 | 128 | 6 | 134 |
+| Windows | 0 | 128 | 6 | 134 |
 
 Each target needs a separate check on each desktop OS. Partial results stay open. These counts measure verification coverage. The time needed varies by control and platform.
 
@@ -30,7 +30,7 @@ Must have covers the desktop workflows required for 1.0. Good to have can ship a
 | --- | ---: | ---: | ---: | ---: |
 | Must have | 45 | 0 | 135/135 | 135 |
 | Good to have | 53 | 0 | 147/159 | 159 |
-| Post-1.0 | 36 | 0 | 93/108 | 108 |
+| Post-1.0 | 36 | 0 | 102/108 | 108 |
 
 ## Glass and grouping
 
@@ -137,8 +137,8 @@ Must have covers the desktop workflows required for 1.0. Good to have can ship a
 | [`popover`](https://developer.apple.com/documentation/swiftui/modal-presentations) | Good to have | `GlassPopover` | [Partial](../evidence/interaction/palette/mac/results.json) | [Partial](../evidence/interaction/palette/linux/results.json) | [Partial](../evidence/interaction/palette/windows/results.json) | Compared four anchor edges and movement. Tested outside dismissal and Linux focus return. Compare arrow optics, transitions and window edges. |
 | [`alert`](https://developer.apple.com/documentation/swiftui/modal-presentations) | Must have | `GlassSheet` | [Partial](../evidence/interaction/library-actions/results.json) | [Partial](../evidence/interaction/library-actions/linux/light/results.json) | [Partial](../evidence/interaction/library-actions/windows/light/results.json) | Compare text entry, long and localized content, multiple actions, announcements and system accessibility settings. |
 | [`confirmationDialog`](https://developer.apple.com/documentation/swiftui/modal-presentations) | Must have | `GlassSheet` | [Partial](../evidence/interaction/library-actions/results.json) | [Partial](../evidence/interaction/library-actions/linux/light/results.json) | [Partial](../evidence/interaction/library-actions/windows/light/results.json) | Check multiple destructive choices, other anchors, varying window sizes, assistive navigation and interrupted presentation. |
-| [`fullScreenCover`](https://developer.apple.com/documentation/swiftui/modal-presentations) | Post-1.0 | — | Planned | Planned | Planned | Compare full-window presentation, interruption and focus restoration using an iOS reference. |
-| [`presentationDetents`](https://developer.apple.com/documentation/swiftui/modal-presentations) | Post-1.0 | — | Planned | Planned | Planned | Compare selectable heights, dragging through stops, scroll handoff and settling. |
+| [`fullScreenCover`](https://developer.apple.com/documentation/swiftui/modal-presentations) | Post-1.0 | `GlassPresentation::full_screen_cover` | [Partial](../evidence/interaction/dispatch/mac/results.json) | [Partial](../evidence/interaction/dispatch/linux/results.json) | [Partial](../evidence/interaction/dispatch/windows/results.json) | Compare host coverage, interruption and focus restoration with an iOS reference. |
+| [`presentationDetents`](https://developer.apple.com/documentation/swiftui/modal-presentations) | Post-1.0 | `GlassPresentationDetent, GlassPresentation::sheet` | [Partial](../evidence/interaction/dispatch/mac/results.json) | [Partial](../evidence/interaction/dispatch/linux/results.json) | [Partial](../evidence/interaction/dispatch/windows/results.json) | Compare selectable heights, interrupted drags, scroll handoff and settling with native sheets. |
 | [`fileImporter`](https://developer.apple.com/documentation/swiftui/documents) | Good to have | `GlassFileImporter` | [Partial](../evidence/interaction/folio/mac/results.json) | [Partial](../evidence/interaction/folio/linux/results.json) | [Partial](../evidence/interaction/folio/windows/results.json) | Validate regular files and reject a mixed selection as a unit. Check native type filtering, permissions and cancellation on each desktop. |
 | [`fileExporter`](https://developer.apple.com/documentation/swiftui/documents) | Good to have | `GlassFileExporter` | [Partial](../evidence/interaction/folio/mac/results.json) | [Partial](../evidence/interaction/folio/linux/results.json) | [Partial](../evidence/interaction/folio/windows/results.json) | Publish complete bytes without replacing an existing file. Check native format selection, overwrite confirmation and provider errors. |
 | [`fileMover`](https://developer.apple.com/documentation/swiftui/documents) | Post-1.0 | `GlassFileMover` | [Partial](../evidence/interaction/folio/mac/results.json) | [Partial](../evidence/interaction/folio/linux/results.json) | [Partial](../evidence/interaction/folio/windows/results.json) | Move a regular file to a folder on the same filesystem. Check cross-volume behavior, conflicts and provider permissions. |
@@ -155,7 +155,7 @@ Must have covers the desktop workflows required for 1.0. Good to have can ship a
 | [`Group`](https://developer.apple.com/documentation/swiftui/view-groupings) | Must have | `GlassGroup` | [Partial](../evidence/interaction/forms/results.json) | [Partial](../evidence/interaction/forms/linux/light/results.json) | [Partial](../evidence/interaction/forms/windows/light/results.json) | Check conditional children, modifier order, identity and accessibility grouping. |
 | [`badge`](https://developer.apple.com/documentation/swiftui/lists) | Good to have | `GlassListRow` | [Partial](../evidence/interaction/sidebar/results.json) | [Partial](../evidence/interaction/sidebar/linux/light/results.json) | [Partial](../evidence/interaction/sidebar/windows/light/results.json) | Check text badges, tab placement, dynamic count updates and announcements. |
 | [`refreshable`](https://developer.apple.com/documentation/swiftui/lists) | Good to have | `GlassRefreshable` | [Partial](../evidence/interaction/daybreak/mac/results.json) | [Partial](../evidence/interaction/daybreak/linux/results.json) | [Partial](../evidence/interaction/daybreak/windows/results.json) | Pull to arm, retreat to cancel and release to refresh. Check scroll handoff, trackpads and assistive alternatives. |
-| [`swipeActions`](https://developer.apple.com/documentation/swiftui/lists) | Post-1.0 | — | Planned | Planned | Planned | Match edge actions, full swipe, cancellation and alternate keyboard actions. |
+| [`swipeActions`](https://developer.apple.com/documentation/swiftui/lists) | Post-1.0 | `GlassSwipeActions, GlassSwipeAction` | [Partial](../evidence/interaction/dispatch/mac/results.json) | [Partial](../evidence/interaction/dispatch/linux/results.json) | [Partial](../evidence/interaction/dispatch/windows/results.json) | Compare both edges, reversal, full swipe, keyboard alternatives and focus after removal. |
 | [`Table`](https://developer.apple.com/documentation/swiftui/tables) | Good to have | `GlassTable` | [Partial](../evidence/interaction/table/mac/light/gpui/results.json) | [Partial](../evidence/interaction/table/x11/1/results.json) | [Partial](../evidence/interaction/table/windows/light/results.json) | Check redraw after drops, screen reader speech across the viewport, column reordering and native drag timing. |
 | [`TableColumn`](https://developer.apple.com/documentation/swiftui/tables) | Good to have | `GlassTableColumn` | [Partial](../evidence/interaction/table/mac/light/gpui/results.json) | [Partial](../evidence/interaction/table/x11/1/results.json) | [Partial](../evidence/interaction/table/windows/light/results.json) | Compare header, sorting, widths, resizing, alignment and visibility. |
 | [`TableRow`](https://developer.apple.com/documentation/swiftui/tables) | Good to have | `GlassTableRow` | [Partial](../evidence/interaction/table/mac/light/gpui/results.json) | [Partial](../evidence/interaction/table/x11/1/results.json) | [Partial](../evidence/interaction/table/windows/light/results.json) | Compare native menu tracking, drag speed, multi-row moves and spoken focus after dismissal. |
