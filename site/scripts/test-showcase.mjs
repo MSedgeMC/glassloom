@@ -816,6 +816,30 @@ async function checkMaterial(page) {
   await comparison.locator("summary").click();
 }
 
+async function checkLightbox(page) {
+  await checkWindowActions(page, "#lightbox", [
+    ["start", "scanner"], ["scan-focus", "scanned"], ["sources", "details"],
+    ["details", "moved"], ["moved", "moved-click"], ["hidden", "replaced"],
+    ["replaced", "cleared"], ["cleared", "restored"], ["panel-mode", "panel"],
+    ["done-focus", "wrapped"], ["wrapped", "tablet"], ["reverse", "done"],
+    ["camera-focus", "sketch-focus"], ["sketch-focus", "sketch"], ["unavailable", "skip"],
+    ["offline-mode", "offline-panel"], ["offline-panel", "outside"], ["reopen", "panel-escape"],
+    ["photo-focus", "photo"],
+  ]);
+  const report = await (await page.request.get("/source/lightbox-linux.txt")).json();
+  for (const display of ["wayland", "x11"]) {
+    for (const scale of [1, 2]) {
+      const run = report[display + "/" + scale];
+      assert.equal(run.status, "registered");
+      assert.equal(run.focus["scan-focus"], "menu item · Scan Document");
+      assert.equal(run.focus.skip, "menu · Capture");
+      assert.equal(run.focus["panel-escape"], "button · Capture");
+      assert.equal(run.imports.photo, "Delta survey");
+      assert(run.changedAreaPt2.sketch > 49000);
+    }
+  }
+}
+
 async function checkPostcard(page) {
   await checkWindowActions(page, "#postcard", [
     ["start", "panel-image"], ["panel-image", "panel-icon"], ["panel-icon", "panel-text"],
@@ -1688,6 +1712,7 @@ async function checkCaptures(page) {
     }
     if (appearance === "light") {
       await checkMaterial(page);
+      await checkLightbox(page);
       await checkPostcard(page);
       await checkDispatch(page);
       await checkAtlas(page);

@@ -33,7 +33,8 @@ export const groups = [
   ["Navigation and layout", [
     ["open-a-searchable-library-window", "Library windows"], ["act-on-a-library-row", "Row actions"],
     ["share-a-settings-window", "Settings windows"], ["search-a-collection", "Search"],
-    ["navigate-between-views", "Navigation and tabs"], ["share-a-postcard", "Sharing and previews"],
+    ["navigate-between-views", "Navigation and tabs"], ["add-a-status-item", "Status items and capture"],
+    ["share-a-postcard", "Sharing and previews"],
     ["swipe-rows-and-present-details", "Swipe actions and sheets"], ["group-tabs-and-arrange-panes", "Tab bars and panes"], ["build-a-settings-form", "Forms"],
     ["build-a-table", "Tables"],
     ["build-a-sidebar", "Sidebars"], ["lay-out-a-glass-panel", "Stacks and layers"],
