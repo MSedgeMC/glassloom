@@ -10,6 +10,7 @@ ARCHIVE = ROOT / "evidence/interaction/preferences"
 STEPS = step_list("preferences")
 until = partial(changes_at, STEPS)
 MARKERS = ("markers", "narrow", "reverse", "reverse-wide", "forward")
+SCROLL_MARKERS = tuple(step for step in STEPS if step.startswith("marker-") and step != "marker-full")
 PREVIEWS = "Show notification previews on the lock screen"
 
 
@@ -17,7 +18,7 @@ def boxes(mask, scale):
     # Discard isolated subpixel text fringes before measuring solid tiles.
     lines = np.flatnonzero(mask.sum(axis=1) >= 12*scale)
     bands = np.split(lines, np.flatnonzero(np.diff(lines) != 1) + 1)
-    assert len(bands) == 3, "missing or extra form row"
+    assert lines.size, "missing form markers"
     bounds = []
     for band in bands:
         x = np.flatnonzero(mask[band].sum(axis=0) > len(band)/2)
@@ -35,6 +36,7 @@ def check_layout(frames, scale):
     layouts = {step: markers(frames[step], scale) for step in MARKERS}
     assert layouts["markers"] == layouts["forward"], "failed to restore the wide layout"
     for step, layout in layouts.items():
+        assert len(layout["labels"]) == len(layout["values"]) == 3, step
         narrow = step in ("narrow", "reverse")
         mirrored = step in ("reverse", "reverse-wide")
         left = 213 if narrow else 100
@@ -58,16 +60,38 @@ def check_layout(frames, scale):
     return layouts
 
 
+def check_scroll(frames, scale, wide):
+    # The second row stays wholly visible through the trip. Use its top
+    # to recover the offset, then predict every other visible rectangle.
+    offsets = {}
+    for step in SCROLL_MARKERS:
+        observed = markers(frames[step], scale)
+        anchor = next(box for box in observed["labels"] if box[2] - box[0] == 186)
+        dy = wide["labels"][1][1] - anchor[1]
+        offsets[step] = dy
+        for key, rects in wide.items():
+            clipped = [[x0, max(64, y0-dy), x1, min(256, y1-dy)]
+                       for x0, y0, x1, y1 in rects if y1-dy > 64 and y0-dy < 256]
+            assert observed[key] == clipped, (step, key, observed[key], clipped)
+    start, down, more, end, up, back, reset = offsets.values()
+    assert start == reset == 0 and end == 87, offsets
+    assert start < down <= more <= end and end > up >= back >= reset, offsets
+    assert markers(frames["marker-full"], scale) == wide
+    return offsets
+
+
 def check_access(row):
     step = row["state"]
     assert not row["assisted"]
     controls = row["controls"]
     expected = until(step, ("wide", "Preferences"), ("switch", PREVIEWS), ("stepper", "Repeat alerts"),
                      ("tone", "Notification sound"), ("volume", "Alert volume"), ("markers", "Preferences"),
-                     ("focus-switch", PREVIEWS), ("forward-tab", "Repeat alerts"), ("back-tab", PREVIEWS))
+                     ("focus-switch", PREVIEWS), ("forward-tab", "Repeat alerts"), ("back-tab", PREVIEWS),
+                     ("bottom", "Alert volume"), ("top", PREVIEWS), ("traverse", "Repeat alerts"),
+                     ("picker", "Notification sound"), ("last", "Alert volume"), ("glass-top", PREVIEWS))
     focused = [n["name"] for n in controls if n["focused"]]
     assert focused == [expected], (step, focused, expected)
-    if step in MARKERS:
+    if step in MARKERS or step.startswith("marker-"):
         assert [n["role"] for n in controls] == ["frame"], (step, controls)
         return expected
     visible = [n for n in controls if n["role"] not in ("frame", "panel")]
@@ -75,11 +99,12 @@ def check_access(row):
     assert [n["role"] for n in visible] == ["toggle button", "spin button", *["radio button"]*3, "slider"]
     assert all(n["enabled"] for n in visible)
     switch = until(step, ("wide", True), ("hidden", False), ("shown", True), ("mirrored-off", False),
-                   ("pointer", True), ("pointer-back", False))
+                   ("pointer", True), ("pointer-back", False), ("toggled", True),
+                   ("glass-click", False), ("glass-restore", True))
     assert visible[0]["checked"] == switch, step
     assert visible[1]["value"] == (2 if step in ("twice", "small") else 1), step
     assert [n["name"] for n in visible[2:5] if n["checked"]] == [until(step, ("wide", "Bell"), ("drop", "Drop"))]
-    expected_volume = 0.6 if step in ("louder", "material") else 0.5
+    expected_volume = until(step, ("wide", 0.5), ("louder", 0.6), ("softer", 0.5), ("page-edit", 1.0))
     assert abs(visible[-1]["value"] - expected_volume) < 1e-6, step
     return expected
 
@@ -104,6 +129,12 @@ def check_edits(frames, scale, host):
         ("material", "softer", (282, 370, 380, 458), 80),
         ("restored", "pointer", (472, 102, 551, 159), 500),
         ("pointer", "pointer-back", (472, 102, 551, 159), 500),
+        ("pane", "wheel", (70, 64, 570, 256), 900),
+        ("pane", "page-down", (70, 64, 570, 256), 1800),
+        ("bottom", "page-edit", (330, 210, 540, 255), 600),
+        ("top", "toggled", (200, 66, 283, 138), 500),
+        ("glass-top", "glass-click", (200, 66, 283, 138), 500),
+        ("glass-click", "glass-restore", (200, 66, 283, 138), 500),
     ]:
         changed = area(a, b, region)
         assert changed > minimum, (a, b, changed)
@@ -119,6 +150,28 @@ def check_edits(frames, scale, host):
     if host != "mac":
         assert areas["forward-tab"] > 500, host
     assert area("focus-switch", "back-tab", focus_region) < 8
+    for before, after in [("pane", "unwheel"), ("pane", "page-up"), ("reflected", "last"),
+                          ("glass-top", "glass-restore")]:
+        assert area(before, after, (0, 0, 640, 536)) < 50, (before, after)
+    # Page Down on the switch must reach the slider, without pulling the
+    # switch back into view. Page Up on the slider must only edit its value.
+    assert area("bottom", "page-edit", (0, 0, 640, 215)) < 10
+    assert area("page-down", "pane", (0, 256, 640, 536)) == 0
+    assert area("short", "enlarged", (0, 0, 640, 64)) == 0
+    for step in ("glass", "glass-top"):
+        assert area("reflected", step, (0, 0, 640, 64)) == 0, step
+        assert area("reflected", step, (0, 172, 640, 536)) == 0, step
+    # Count the accent track, away from the picker and the focus ring.
+    # The bottom of the focused slider stays 5 pt inside the pane.
+    def track(step, y):
+        strip = frames[step][(y-6)*scale:(y+6)*scale].astype(np.int16)
+        return ((strip[:, :, 2]-strip[:, :, 0] > 120) & (strip[:, :, 2] > 155)).sum()/scale**2
+
+    assert track("page-down", 189) > 450, "page movement snapped back to the switch"
+    assert track("bottom", 238) > 450
+    assert track("page-edit", 238) > track("bottom", 238) + 600
+    for step in ("reflow", "enlarged", "short", "reflected", "last", "glass"):
+        assert track(step, 238 if step in ("reflow", "enlarged") else 154) > 600, step
     # The legend must stay below the large text layout.
     assert area("wide", "large", (0, 492, 640, 536)) == 0
     return areas
@@ -142,7 +195,8 @@ def replay(folder, host, scale):
         frames[step] = frame
     result = dict(frames=len(rows), scale=scale, focus=focus, layout=check_layout(frames, scale),
                   changedAreaPt2=check_edits(frames, scale, host))
-    print(f"{host} {scale}× · {len(rows)} frames, control edits and grouped layout passed")
+    result["scrollOffsetsPt"] = check_scroll(frames, scale, result["layout"]["markers"])
+    print(f"{host} {scale}× · {len(rows)} frames, scrolling, control edits and grouped layout passed")
     return result
 
 
@@ -163,6 +217,9 @@ def compare_native(folder, layout):
         assert label[2]-label[0] == 118
         for key in ("labels", "values"):
             assert [v+d for v, d in zip(reference[key][2], [0, 24, 0, 24])] == actual[key][2]
+    for step in ("marker-pane", "marker-end"):
+        native[step] = markers(rgb(folder/(step+".png")), 1)
+        assert native[step] == markers(rgb(folder.parent/(step+".png"))[32:], 1), (step, native[step])
     return native
 
 

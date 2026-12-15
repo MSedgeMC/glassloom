@@ -92,6 +92,8 @@ private final class StudyWindow: NSWindow {
         Task { @MainActor in
             do {
                 let out = URL(fileURLWithPath: CommandLine.arguments[1])
+                // Wait for the borderless hosting window to appear in ScreenCaptureKit.
+                try await Task.sleep(for: .milliseconds(500))
                 let recorder = try await ControlRecording(windowID: window.windowNumber, scale: window.backingScaleFactor)
                 for name in ["wide", "compact", "markers", "narrow", "reverse", "reverse-wide", "forward", "marker-pane", "marker-end"] {
                     view.rootView = Preferences(state: name)

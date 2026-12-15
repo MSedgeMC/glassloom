@@ -202,6 +202,18 @@ with fixture_pointer(backend, scale, lambda: geometry) as pointer:
                     frame.rename(out / "route-opening.png")
                 time.sleep(.2)
                 continue
+            if study == "preferences" and step == "material":
+                # The first material can still be compiling on software Vulkan.
+                # Wait for the section above the slider to change, and leave
+                # the initial frame available for diagnosing a timeout.
+                box = tuple(scale * n for n in (205, 113, 433, 371))
+                with Image.open(frame) as image, Image.open(out / "louder.png") as before:
+                    if ImageChops.difference(image.crop(box).convert("RGB"), before.crop(box).convert("RGB")).getbbox():
+                        break
+                if not retry:
+                    frame.rename(out / "material-opening.png")
+                time.sleep(.2)
+                continue
             if study == "almanac" and step in ("help", "keyboard"):
                 # The dialog can be focused before its first paint. Wait for
                 # the calendar under its body to change, preserving a stale frame.
