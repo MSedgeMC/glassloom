@@ -14,6 +14,13 @@ const captures = import.meta.glob<string>("../../../evidence/interaction/prefere
   { eager: true, query: "?url", import: "default" });
 const native = import.meta.glob<string>("../../../evidence/interaction/preferences/mac/swiftui/*.png",
   { eager: true, query: "?url", import: "default" });
+const sounds = import.meta.glob<string>("../../../evidence/interaction/preferences-availability/linux/x11/1/*.png",
+  { eager: true, query: "?url", import: "default" });
+const interruptions = [
+  ["Arrow key", "preview", "cancel", "Right arrow", "Escape", "The ring moves to Drop and back. Bell keeps its blue fill and remains selected."],
+  ["Held press", "hold", "cancel-hold", "Hold down Ping", "Escape while holding", "Ping darkens under the pointer. Escape clears the shading. Releasing the button leaves Bell selected."],
+  ["Disabled choice", "choose-drop", "unavailable-selection", "Select Drop", "Disable Drop", "Drop keeps its selection with a dimmer fill. Bell takes keyboard focus."],
+] as const;
 const pairs = [
   ["Width", "hidden", "compact", "500 pt wide", "274 pt wide", "The preview switch keeps its focus as the label wraps. The sound picker moves below its label."],
   ["Text size", "shown", "large", "13 pt text", "17 pt text", "The switch stays beside the label. The rest of the section moves down to make room."],
@@ -74,6 +81,37 @@ const reference = [["wide", "Settings"], ["markers", "Wide markers"], ["narrow",
       <a href="/source/preferences-focus-linux.txt">Linux focus</a>
     </div>
   </details>
+  <details class="form-choices">
+    <summary>Compare focus and selection during an interrupted edit</summary>
+    <p>These sound rows come from the same X11 recording at 1×. Follow the blue outline for keyboard focus and the solid fill for the saved choice.</p>
+    <fieldset class="picker">
+      <legend>Interaction</legend>
+      <div class="air-segments">
+        {interruptions.map(([title, key], i) => <label class="air-segment">
+          <input type="radio" name="preferences-interruption" value={key} checked={i === 0} /><span>{title}</span>
+        </label>)}
+      </div>
+    </fieldset>
+    {interruptions.map(([, first, last, left, right, detail]) => <div data-interruption={first}>
+      <div class="reference-row">
+        {[first, last].map((step, i) => {
+          const src = sounds["../../../evidence/interaction/preferences-availability/linux/x11/1/" + step + ".png"];
+          if (!src) throw new Error("Missing sound row capture " + step);
+          return <div>
+            <strong>{i ? right : left}</strong>
+            <div class="sound-row">
+              <img width="640" height="536" loading="lazy" src={src} data-step={step} alt="" />
+            </div>
+          </div>;
+        })}
+      </div>
+      <p>{detail}</p>
+    </div>)}
+    <div class="study-links">
+      <a href="/source/component-picker-linux.txt">Linux picker results</a>
+      <a href="/source/component-picker-windows.txt">Windows picker results</a>
+    </div>
+  </details>
   <Fragment slot="links">
     <a href="/docs/build-a-settings-form/">Build a settings form</a>
     <a href="/source/preferences.rs.txt">Preferences example</a>
@@ -81,8 +119,11 @@ const reference = [["wide", "Settings"], ["markers", "Wide markers"], ["narrow",
 </WindowStudy>
 <style>
   summary { cursor: pointer; font-weight: 550; }
-  .form-access { margin-block: var(--air-space-16); }
-  .form-access p { margin-block: var(--air-space-12); }
+  .form-access, .form-choices { margin-block: var(--air-space-16); }
+  .form-access p, .form-choices p { margin-block: var(--air-space-12); }
+  .form-choices:not(:has([value="preview"]:checked)) [data-interruption="preview"],
+  .form-choices:not(:has([value="hold"]:checked)) [data-interruption="hold"],
+  .form-choices:not(:has([value="choose-drop"]:checked)) [data-interruption="choose-drop"] { display: none; }
   .form-access ol { margin: 0; padding: 0; list-style: none; }
   .form-access li { padding-block: var(--air-space-12); border-block: 1px solid var(--air-line); }
   .form-access li + li { border-block-start: 0; }
@@ -91,6 +132,13 @@ const reference = [["wide", "Settings"], ["markers", "Wide markers"], ["narrow",
   .form-access dd { margin: 0; overflow-wrap: anywhere; font-variant-numeric: tabular-nums; }
   .reference-row { display: grid; gap: 16px; grid-template-columns: repeat(auto-fit, minmax(min(100%, 16rem), 1fr)); margin-block: 20px; }
   .reference-row img { display: block; width: 100%; height: auto; }
+  /* Keep the complete sound row at (90, 279) in each 640 × 536 capture. */
+  .sound-row { aspect-ratio: 460 / 44; overflow: hidden; margin-block-start: var(--air-space-8); }
+  .sound-row img {
+    inline-size: calc(100% * 640 / 460);
+    max-inline-size: none;
+    transform: translate(calc(-100% * 90 / 640), calc(-100% * 279 / 536));
+  }
   /* Hide the 32 pt GPUI title bar so both content areas have the same origin. */
   .content { aspect-ratio: 640 / 536; overflow: hidden; }
   .content img { transform: translateY(calc(-100% * 32 / 568)); }

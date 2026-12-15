@@ -888,6 +888,23 @@ async function checkGroupedForm(page) {
   assert(records.linux["x11/1"].announcedSelection);
   assert(!records.linux["wayland/1"].announcedSelection);
   await access.locator("summary").click();
+
+  const choices = page.locator("#preferences .form-choices");
+  await choices.locator("summary").click();
+  const [linuxPicker, windowsPicker] = await Promise.all((await choices.locator("a").all()).map(async link =>
+    (await page.request.get(await link.getAttribute("href"))).json()));
+  for (const recording of Object.values(linuxPicker)) {
+    assert.deepEqual(recording.focus, windowsPicker.focus);
+    assert.deepEqual(recording.commits, { "choose-ping": "Ping", "choose-drop": "Drop" });
+  }
+  for (const [first, last] of [["preview", "cancel"], ["hold", "cancel-hold"], ["choose-drop", "unavailable-selection"]]) {
+    await choices.locator(`input[value="${first}"]`).check();
+    const rows = choices.locator("img:visible");
+    assert.deepEqual(await rows.evaluateAll(nodes => nodes.map(n => n.dataset.step)), [first, last]);
+    for (const img of await rows.all()) await decodeCapture(img, img.locator(".."));
+    assert.deepEqual(await sourceCrops(rows, ".sound-row"), [[90, 279, 460], [90, 279, 460]]);
+  }
+  await choices.locator("summary").click();
 }
 
 async function checkLightbox(page) {
