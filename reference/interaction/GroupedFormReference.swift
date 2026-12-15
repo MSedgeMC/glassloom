@@ -4,6 +4,7 @@ import SwiftUI
 private struct Preferences: View {
     let state: String
     var narrow: Bool { state == "narrow" || state == "reverse" || state == "compact" }
+    var pane: Bool { state.hasPrefix("marker-") }
     var reversed: Bool { state.hasPrefix("reverse") }
 
     private func row(_ width: CGFloat, _ height: CGFloat, _ control: CGFloat) -> some View {
@@ -55,7 +56,8 @@ private struct Preferences: View {
         }
         .formStyle(.grouped)
         .environment(\.layoutDirection, reversed ? .rightToLeft : .leftToRight)
-        .frame(width: narrow ? 274 : 500, height: 472)
+        .frame(width: narrow ? 274 : 500, height: pane ? 192 : 472)
+        .frame(height: 472, alignment: .top)
         .frame(width: 640, height: 536, alignment: .bottom)
     }
 }
@@ -65,6 +67,17 @@ private final class StudyWindow: NSWindow {
 }
 
 @main private enum GroupedFormReference {
+    // Exercise the scroll view created by Form, including its own insets.
+    @MainActor private static func scrollView(in view: NSView) -> NSScrollView? {
+        if let scroll = view as? NSScrollView, scroll.documentView != nil {
+            return scroll
+        }
+        for child in view.subviews {
+            if let scroll = scrollView(in: child) { return scroll }
+        }
+        return nil
+    }
+
     @MainActor static func main() {
         let app = NSApplication.shared
         app.setActivationPolicy(.regular)
@@ -80,9 +93,20 @@ private final class StudyWindow: NSWindow {
             do {
                 let out = URL(fileURLWithPath: CommandLine.arguments[1])
                 let recorder = try await ControlRecording(windowID: window.windowNumber, scale: window.backingScaleFactor)
-                for name in ["wide", "compact", "markers", "narrow", "reverse", "reverse-wide", "forward"] {
+                for name in ["wide", "compact", "markers", "narrow", "reverse", "reverse-wide", "forward", "marker-pane", "marker-end"] {
                     view.rootView = Preferences(state: name)
                     try await Task.sleep(for: .milliseconds(700))
+                    if name == "marker-end" {
+                        guard let scroll = scrollView(in: view), let document = scroll.documentView else {
+                            throw ReplayError(message: "Missing grouped Form scroll view")
+                        }
+                        let clip = scroll.contentView
+                        var bounds = clip.bounds
+                        bounds.origin.y = document.isFlipped ? document.frame.maxY : document.frame.minY
+                        clip.scroll(to: clip.constrainBoundsRect(bounds).origin)
+                        scroll.reflectScrolledClipView(clip)
+                        try await Task.sleep(for: .milliseconds(700))
+                    }
                     guard window.isKeyWindow && NSApp.isActive else { throw ReplayError(message: "Inactive preferences") }
                     try await recorder.capture(to: out.appendingPathComponent(name + ".png"))
                 }

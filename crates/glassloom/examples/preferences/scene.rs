@@ -1,7 +1,7 @@
 use glassloom::{
     GlassButton, GlassForm, GlassFormSection, GlassLabeledContent, GlassMaterialSurface,
-    GlassMaterialThickness, GlassSegmentedPicker, GlassSlider, GlassStepper, GlassSwitch,
-    GlassWindow,
+    GlassMaterialThickness, GlassScrollReader, GlassSegmentedPicker, GlassSlider, GlassStepper,
+    GlassSwitch, GlassWindow,
     gpui::{
         App, Bounds, Context, FocusHandle, FontWeight, KeyDownEvent, Render, Window, WindowBounds,
         WindowOptions, div, prelude::*, px, rgb, size,
@@ -11,6 +11,9 @@ use glassloom::{
 struct Preferences {
     root: FocusHandle,
     controls: [FocusHandle; 4],
+    reader: GlassScrollReader,
+    scroll: bool,
+    short: bool,
     compact: bool,
     mirrored: bool,
     large: bool,
@@ -28,6 +31,8 @@ impl Preferences {
             return;
         }
         match event.keystroke.key.as_str() {
+            "s" => self.scroll = !self.scroll,
+            "h" if self.scroll => self.short = !self.short,
             "n" => self.compact = !self.compact,
             "r" => self.mirrored = !self.mirrored,
             "l" => self.large = !self.large,
@@ -158,6 +163,14 @@ impl Render for Preferences {
         if self.mirrored {
             form = form.mirrored();
         }
+        let width = px(if self.compact { 274. } else { 500. }).min(w.viewport_size().width);
+        let content = if self.scroll {
+            let height = px(if self.short { 108. } else { 192. });
+            form.scrollable("settings", &self.reader, size(width, height))
+                .into_any_element()
+        } else {
+            form.into_any_element()
+        };
         let (font, line) = if self.large { (17., 21.) } else { (13., 16.) };
         div()
             .relative()
@@ -174,7 +187,7 @@ impl Render for Preferences {
                 div()
                     .flex()
                     .flex_col()
-                    .w(px(if self.compact { 274. } else { 500. }))
+                    .w(width)
                     .max_w_full()
                     .pt(px(20.))
                     .gap(px(16.))
@@ -192,8 +205,15 @@ impl Render for Preferences {
                             .w_full()
                             .text_size(px(font))
                             .line_height(px(line))
-                            .child(form),
-                    ),
+                            .child(content),
+                    )
+                    .when(self.scroll, |d| d.child(
+                        div().w_full().flex().flex_col().gap(px(4.))
+                            .text_size(px(12.)).line_height(px(16.))
+                            .when(self.mirrored, |d| d.text_right())
+                            .child("1–4   Focus a setting")
+                            .child("H   Change pane height"),
+                    )),
             )
             .child(
                 div()
@@ -203,7 +223,7 @@ impl Render for Preferences {
                     .text_size(px(11.))
                     .text_color(rgb(if dark { 0xc2c5ca } else { 0x485460 }))
                     .child(
-                        "N   Width         R   Mirror         L   Text size         M   Material",
+                        "S   Scroll      N   Width      R   Mirror      L   Text size      M   Material",
                     ),
             )
     }
@@ -229,6 +249,9 @@ pub fn install(cx: &mut App, configure: fn(&Window)) {
                 Preferences {
                     root: focus,
                     controls: std::array::from_fn(|_| cx.focus_handle().tab_stop(true)),
+                    reader: GlassScrollReader::new(),
+                    scroll: false,
+                    short: false,
                     compact: false,
                     mirrored: false,
                     large: false,
