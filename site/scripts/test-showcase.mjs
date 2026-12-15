@@ -3,7 +3,7 @@ import { readFile } from "node:fs/promises";
 import { chromium, firefox, webkit } from "playwright";
 
 const origin = process.env.SITE_URL || "http://127.0.0.1:4321";
-const pages = ["/", "/showcase/", "/showcase/preview/", "/showcase/studies/", "/guide/", "/components/", "/roadmap/", "/source/", "/privacy/"];
+const pages = ["/", "/showcase/", "/showcase/preview/", "/showcase/web/", "/showcase/studies/", "/guide/", "/components/", "/roadmap/", "/source/", "/privacy/"];
 
 async function checkPreviewFilm(page) {
   await page.goto(new URL("/showcase/preview/", origin).href);
@@ -67,7 +67,7 @@ async function checkShell(page, route, width, textSize) {
     assert.doesNotMatch(await page.locator("main").innerText(),
       /cargo add --path|scripts\/(install|prepare)|vendor\/glassloom|glassloom\s*=\s*\{[^}]*path\s*=|git clone/);
     assert.equal(await page.locator('a[href="/source/api-0.1.rs.txt"]').count(), 1);
-    assert.equal(await page.locator('section[aria-labelledby="platform-support"] tbody tr').count(), 3);
+    assert.equal(await page.locator('section[aria-labelledby="platform-support"] tbody tr').count(), 4);
     assert.equal(await page.locator("#measure-frame-times").count(), 1);
     assert.equal(await page.getByRole("link", { name: "Listen to the comparisons" }).getAttribute("href"),
       "/showcase/studies/#library-speech");
@@ -78,6 +78,9 @@ async function checkShell(page, route, width, textSize) {
     assert.equal(await page.locator('a[href="/guide/#api-compatibility"]').count(), 1);
     assert(await page.locator('a[href="/guide/#platform-support"]').count() > 0);
     assert(await page.locator('a[href="/showcase/studies/#frame-times"]').count() > 0);
+    const web = page.locator('section[aria-labelledby="web"]');
+    assert.equal(await web.locator('a[href="/showcase/web/"]').count(), 1);
+    assert.equal(await web.locator('a[href="/source/web-guide.txt"]').count(), 1);
     const milestones = page.locator('section[aria-labelledby="release-milestones"] li strong');
     const labels = await milestones.allTextContents();
     assert(labels.length > 0 && labels.every(label => ["Done", "Pending"].includes(label)));
@@ -119,6 +122,13 @@ async function checkShell(page, route, width, textSize) {
     assert.equal(await page.locator('main a[href="/showcase/"]').count(), 1);
   } else if (route.startsWith("/showcase/")) {
     assert.equal(await page.locator('.desktop-nav a[href="/showcase/"][aria-current]').count(), 1);
+    if (route === "/showcase/web/") {
+      const form = page.getByRole("form", {name: "Preferences"});
+      await form.waitFor();
+      assert(await form.evaluate(el => el.scrollWidth <= el.clientWidth + 1), "Settings must reflow");
+      assert.equal(await form.getByRole("radio").count(), 3);
+      return;
+    }
     if (route === "/showcase/preview/") {
       assert.equal(await page.locator("main video[controls]").count(), 1);
       assert.equal(await page.locator("main summary").innerText(), "Film transcript");
@@ -128,10 +138,9 @@ async function checkShell(page, route, width, textSize) {
       assert.equal(await page.locator("main details, main summary").count(), 0);
       assert.equal(await page.locator(".highlight video:visible").count(), 4);
     } else {
-      // Only the supplemental AppKit row tables should be collapsible.
-      assert(await page.locator("main details").evaluateAll(sections =>
+      // Each outline disclosure needs both the AppKit state and its accessible row table.
+      assert(await page.locator("main details[data-outline]").evaluateAll(sections =>
         sections.length > 0 && sections.every(section =>
-          section.matches("details[data-outline]") &&
           section.querySelector(":scope > summary")?.textContent.startsWith("AppKit focus") &&
           section.querySelector('[role="region"][aria-label="Accessible rows"] table tbody tr'))));
       assert(await page.locator(".measurement-study").count() >= 38);
@@ -217,7 +226,7 @@ async function checkComponents(page) {
   // A working link can still serve a report for the wrong platform.
   const reports = new Map();
   for (const [index, item] of items.entries()) {
-    const platforms = ["macOS", "Linux", "Windows"].filter(name => item[name]);
+    const platforms = ["macOS", "Linux", "Windows", "Web"].filter(name => item[name]);
     const { links } = rendered[index];
     assert.deepEqual(links.map(([label]) => label), platforms.map(p => p + " · " + item[p].status), item.name);
     for (const [i, [label, url]] of links.entries()) {
@@ -274,7 +283,8 @@ async function checkComponents(page) {
   const platform = page.locator("#component-platform");
   const results = await page.locator("#platform-coverage tbody tr").evaluateAll(trs =>
     trs.map(tr => [...tr.querySelectorAll("td")].map(cell => Number(cell.textContent))));
-  assert.equal(results.length, 3);
+  assert.deepEqual(await page.locator("#platform-coverage tbody th").allTextContents(),
+    ["macOS", "Linux", "Windows", "Web"]);
   let open = 0, missing = 0, pairs = 0;
   for (const [i, [passed, started, planned, pending]] of results.entries()) {
     await platform.selectOption(String(i));
@@ -311,9 +321,9 @@ async function checkComponents(page) {
     assert.equal(verified, states.filter(ss => ss.every(s => s === "Verified")).length);
     assert.equal(fraction, states.flat().filter(s => s !== "Planned").length + "/" + states.flat().length);
     assert.equal(Number(pending), states.flat().filter(s => s !== "Verified").length);
-    await platform.selectOption("2");
+    await platform.selectOption({label: "Web"});
     await status.selectOption("open");
-    assert.equal(await rows.count(), states.filter(ss => ss[2] !== "Verified").length);
+    assert.equal(await rows.count(), states.filter(ss => ss[3] !== "Verified").length);
     await page.locator("#component-reset").click();
   }
   await priority.selectOption({label: "Must have"});

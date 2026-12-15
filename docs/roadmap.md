@@ -1,16 +1,16 @@
 ## Where the project stands
 
 <!-- progress:start -->
-**[SwiftUI component parity](components.md)** · 0 of 134 verified on all three platforms. 134 partial and 0 planned.
+**[SwiftUI component parity](components.md)** · 0 of 134 verified on all 4 platforms. 134 partial and 0 planned.
 
-402 of 402 component–platform pairs still need verification (100.0% pending). 402 have evidence (100.0%), including 402 partial and 0 verified comparisons.
+536 of 536 component–platform pairs still need verification (100.0% pending). 408 have evidence (76.1%), including 408 partial and 0 verified comparisons. 128 have no recorded comparison.
 
-**1.0 must-haves** · 0 of 45 components verified on all three platforms. 135/135 pairs have evidence (100.0%). 135 pairs still need verification.
+**1.0 must-haves** · 0 of 45 components verified on all 4 platforms. 140/180 pairs have evidence (77.8%). 180 pairs still need verification.
 
-[6 of 30 release checks remain open](#release-milestones). These checks cover different amounts of work and overlap with component testing.
+[9 of 33 release checks remain open](#release-milestones). These checks cover different amounts of work and overlap with component testing.
 <!-- progress:end -->
 
-Applications can use the experimental surface on macOS Metal and on the separately pinned Linux wgpu port. The opt-in Windows D3D11 pass has run on Windows Server 2022 and passed 18 software-rendered comparisons with SwiftUI. It supports an adjustable Clear–Regular–Frosted scale and an explicit opaque treatment. The target is consistent optics, interaction and accessibility on macOS, Linux and Windows. Native SwiftUI on a recorded macOS build is the comparison for each milestone.
+Applications can use the experimental surface on macOS Metal and on the separately pinned Linux wgpu port. The opt-in Windows D3D11 pass has run on Windows Server 2022 and passed 18 software-rendered comparisons with SwiftUI. It supports an adjustable Clear–Regular–Frosted scale and an explicit opaque treatment. The target is consistent optics, interaction and accessibility on macOS, Linux, Windows and [Web](#web). Native SwiftUI on a recorded macOS build is the comparison for each milestone.
 
 | Phase | Work | Evidence required to advance |
 | --- | --- | --- |
@@ -19,6 +19,7 @@ Applications can use the experimental surface on macOS Metal and on the separate
 | 2 · Renderer portability — in progress | The first ordered Linux wgpu surface runs in Wayland and X11 windows. Metal and Linux now pass the live surface replacement checks. Next, exercise hardware Vulkan and device loss, measure larger shared groups, and verify Windows D3D11 on hardware. | Correct clip and paint order across overlap, scroll and resize. Recovery after resource loss. Verify a live app on Linux Wayland and X11 and on Windows D3D11. Compare fixtures at 1×, 1.5× and 2× where supported. |
 | 3 · Controls and system behavior — in progress | Compare buttons, pickers, switches, menus, sheets and grouped surfaces with native controls. See the [control measurements](#control-measurements) for the results and open differences. | Match equivalent SwiftUI controls at rest, press, release, drag, cancellation and group merge. Verify keyboard, focus restoration, accessibility tree, system motion and transparency preferences on each OS. |
 | 4 · Public release — in progress | Keep the 0.1 consumer API compatible and verify a versioned distribution against the published installation instructions. | One, eight and 24 controls at 1080p and 4K. Measure p95 end-to-end frame time, idle redraws and missed refreshes. Target 16.7 ms at 60 Hz and 8.3 ms at 120 Hz on supported hardware. |
+| 5 · Web preview — experimental | Share the WGSL surface with browser apps. Replay controls using native HTML semantics and an opaque fallback. | Hardware and fallback checks across browser engines, accessible navigation and a reproducible consumer build. |
 
 ## After 0.1
 
@@ -46,9 +47,9 @@ At each release, update the [documentation](https://glassloom.cloakyard.com/docs
 
 ## Component priorities for 1.0
 
-Build first for people navigating a window, acting on a selection and editing settings. **Must have** covers the components those everyday desktop tasks depend on. **Good to have** covers additional workflows such as editing documents, choosing dates, importing files and using data tables. These can ship as their checks pass. **Post-1.0** covers specialized scenes, platform-specific conveniences and advanced animation. The [component inventory](components.md#release-priorities) assigns each desktop target one tier and keeps its native comparisons visible.
+Build first for people navigating a window, acting on a selection and editing settings. **Must have** covers the components those everyday desktop tasks depend on. **Good to have** covers additional workflows such as editing documents, choosing dates, importing files and using data tables. These can ship as their checks pass. **Post-1.0** covers specialized scenes, platform-specific conveniences and advanced animation. The [component inventory](components.md#release-priorities) assigns each target one tier and keeps its native comparisons visible.
 
-Work through the must-haves in this order. Replay each workflow against SwiftUI on all three desktop platforms.
+Work through the must-haves in this order. Replay each workflow against SwiftUI on the three desktops. On Web, compare the same actions and record browser-specific differences.
 
 1. **Open and navigate a window.** The [searchable library comparison](research.md#searchable-library-windows) gives `WindowGroup`, `Text`, `toolbar`, `ToolbarItem` and `ToolbarItemGroup` recorded Mac, Linux and Windows comparisons. Selection survived resize and closing a second window. Linux [disabled controls](research.md#linux-accessibility-cache-and-disabled-controls) now expose the expected availability flags and actions. Follow up on Mac focus reporting, native Wayland key echo, wider text and toolbar overflow. Existing grouped-glass measurements provide the optical baseline.
 2. **Act on a selection.** The [row-action comparison](research.md#actions-on-a-library-row) covers `contextMenu`, `alert` and `confirmationDialog` across the three desktop platforms. Secondary clicks target the clicked row, Return accepts the review alert and leaves the destructive choice pending, and cancellation preserves selection. At 2× on one-CPU Wayland, the review count could remain stale in the first capture after dismissal. Measure loaded redraw latency alongside assistive announcements, long labels and motion.
@@ -59,6 +60,20 @@ All 45 must-have components now have a first comparison on macOS, Windows and Li
 Windows now covers navigation and row actions at 96 DPI. The [Windows assistive replay](research.md#windows-assistive-controls) follows field edits, row selection, dialog actions and restored list focus. The [field study](research.md#windows-text-ranges) compares Windows text selection, undo and password protection with SwiftUI. The [Settings comparison](research.md#assistive-editing-in-settings) exercises assistive edits in two already-open libraries. Windows now has [column form measurements](research.md#settings-forms) and [sidebar sections at three viewport heights](research.md#keyboard-scrolling-between-sections). The [link replay](research.md#links-and-labels) covers routing and client-directed focus, and the [stack study](research.md#stack-spacing-and-layer-order) covers row and column spacing, dividers and overlapping clicks. The [Windows navigation replay](research.md#windows-navigation-and-keyboard-focus) now covers stack paths, split detail and tab selection by pointer and assistive input. The [Windows search and wheel replay](research.md#windows-search-and-nested-scrolling) covers result filtering, Escape, assistive text selection and wheel handoff on both page axes. Windows now has [standalone menu and sheet comparisons](research.md#windows-menu-and-sheet-focus) covering keyboard dismissal, command tracking and restored focus. The [Windows drawing comparisons](research.md#windows-bitmap-color-and-shape-comparisons) cover bitmap placement, colors, four must-have shapes, contour hits and clipping. The [Windows progress comparison](research.md#windows-progress-and-capacity) covers values, waiting and timers. The [grouped toolbar replay](research.md#windows-grouped-toolbar-input) covers bridge geometry and overlapping hit targets in both orientations.
 
 Next, check field, list and Settings announcements with Narrator. The [toolbar press comparison](research.md#toolbar-press-and-recoil) covers a 32 pt pair on all three desktops. The [shared toolbar capsule](research.md#shared-toolbar-capsule) adds before-and-after measurements of the join and a separate check of the moving rim. On Mac all 17 tested centerline clicks selected the same neighbor as SwiftUI or left selection alone. Trackpad and touch input, reduced motion, interrupted releases and presentation timing on physical Windows and Linux GPUs remain open. The [Preferences focus replay](research.md#keyboard-and-assistive-focus-in-preferences) covers keyboard traversal and client-directed edits on all three desktops. Check VoiceOver and Narrator, immediate radio selection feedback on physical Wayland and the moving thumb and recoil against SwiftUI. Keep pane navigation and durable preference storage as separate Settings checks.
+
+## Web
+
+[Try the Settings prototype](../site/src/pages/showcase/web.astro) · [Browser measurements and reproduction](../ports/web/README.md)
+
+Web adds one comparison for each of the 134 targets. The inventory grows from 402 to 536 pairs. Chromium, Firefox and WebKit supply evidence for the same Web column. The existing desktop release and its install checks keep their original scope.
+
+The prototype shares the portable WGSL shader with Linux. The application supplies a canvas or bitmap behind the lens. HTML controls remain above it and work with an opaque surface when WebGPU is unavailable. The browser code currently lives in JavaScript modules. The published Rust crate supports the three desktop targets.
+
+1. **Render an app-owned surface.** Compare live scrolling, overlap, fractional device scales and resize with the SwiftUI fixtures. Record GPU loss and recovery on hardware. Measure idle draws and input latency on both the glass and opaque paths.
+2. **Navigate and edit.** Follow Settings with a searchable library, selection, a confirmation dialog and focus restoration. Keep Tab, history and page zoom available to the browser. Check touch, text composition, forced colors, reduced transparency and screen readers on real devices.
+3. **Ship a browser integration.** Evaluate a Rust/Wasm binding against the same controls and shader. Document the chosen API, asset delivery, browser requirements and fallback policy. Verify a minimal app in a clean consumer project.
+
+Run `python3 scripts/progress.py --remaining Web --tier must` to list the first Web comparisons still open.
 
 ## The parity test
 
@@ -79,6 +94,7 @@ Use the [behavior coverage table](research.md#liquid-glass-behavior-coverage) to
 | macOS | M2 Max, Metal, GPUI 0.2.2. Clear, Regular and composed Frosted references, in key windows, inactive windows and background apps. Verified 21 strength stops in each state in Aqua and Dark Aqua at 2×. The Metal material follows Increase Contrast across 21 strengths in key and inactive windows. Idle windows followed Increase Contrast and Reduce Transparency in both directions. Calibrated Regular at five tint positions in both appearances. [Circular-ended capsules](research.md#regular-capsule-calibration) now have paired rim and interior measurements at 40 and 76 pt heights. | The [opaque label comparison](research.md#opaque-surfaces-and-labels) covers a standalone capsule on two backdrops. Verify the paired treatment on controls and repeat the contrast and rim checks on another GPU and OS build. Measure larger groups, overlapping controls and animation timing. |
 | Linux | Wayland and X11 GPUI windows rendered the same 18 states in light and dark at 1× and 2× on Mesa llvmpipe Vulkan, including an idle-window theme round trip. The [startup replay](research.md#linux-window-appearance-at-startup) covers first draw, a delayed reply and an unavailable portal. A second client took and returned keyboard focus for all three presets. Paint order, clipping, overlapping lenses, backdrop motion, fine strength adjustment and resize were checked. Controlled surface loss and replacement passed at both scales. The [desktop contrast study](research.md#linux-desktop-contrast) covers focus changes, inactive refraction, circular and continuous ends, three joined layouts and live preference changes during switch and slider drags. | Compare joined surfaces against native high-contrast captures. Measure on hardware Vulkan, including fractional desktop scaling, suspend/resume or device loss, scroll and grouped-surface cost. |
 | Windows | The opt-in D3D11 pass compiled and ran on native Windows. WARP passed clipping, opacity and stacked draws. The [18 readbacks against SwiftUI](research.md#native-windows-readback) cover standard contrast, high contrast and inactive windows. The 100% desktop run compared live glass with the default opaque treatment through resize and replayed all four Settings edits across two windows. The library replay covered 13 navigation and 16 row-action states. | Verify optics, clipping, resize and display scaling on a physical GPU. |
+| Web | [24 WebGPU capsule comparisons](../evidence/web/glass/results.json) on Chromium with SwiftShader. [42 Settings states](../evidence/web/preferences.json) on Chromium, Firefox and WebKit. Chromium retained focus and volume edits through a forced device replacement and a second loss. Six idle frames submitted no GPU work. | Repeat the shader checks on hardware and compare focus announcements, touch, zoom and device recovery. |
 
 ## Release milestones
 
@@ -129,6 +145,12 @@ Each item counts once. Partial work stays pending until the stated check passes.
 - **Done** Publish a [support matrix](integration.md#platform-support) with reproducible visual, accessibility and performance checks.
 - **Done** Publish Glassloom to crates.io and verify [`cargo add glassloom`](integration.md#install-from-cratesio) in a clean app on each supported platform.
 
+### 5 · Web preview
+
+- **Pending** Verify surface order, scaling, recovery and frame timing on physical WebGPU adapters with a working opaque fallback.
+- **Pending** Replay library navigation, confirmation and Settings across Chromium, Firefox and WebKit with keyboard, touch and assistive technology.
+- **Pending** Verify a clean browser consumer build with versioned shader assets and documented browser support.
+
 ## crates.io release
 
 Glassloom 0.1.0 and its twelve renderer dependencies are available from crates.io. Apps declare one dependency and use the GPUI renderer re-exported by Glassloom. The [release record](../release/0.1.0/verification.md) identifies the reviewed archives and records which adapters exercised the slider. [Published crate](https://crates.io/crates/glassloom/0.1.0)
@@ -147,7 +169,7 @@ The [Linux backdrop comparison](research.md#linux-backdrop-copies) matched 192 o
 
 The [0.1 developer preview film](../site/public/media/glassloom-0.1-preview.mp4) follows a cover pick in [Fieldwork](../crates/glassloom/examples/fieldwork.rs), a working Rust photo viewer. The macOS recording shows the surf magnifying behind the glass toolbar and the selected cover, then pairs the Rust surface call with a close-up of the moving slider. The [film sources](../artwork/film/README.md) include the capture, timing and original score. [Captions and transcript](../site/src/pages/showcase/preview.astro)
 
-Once the [full SwiftUI component inventory](components.md) shows parity on macOS, Windows and Linux, produce the full-parity showcase film. This follows the post-1.0 component work. Show one Rust app running on all three platforms. Follow a drag as the switch stretches, bring toolbar buttons together, then open a sheet and follow keyboard focus. Pair selected moments with native SwiftUI at the same speed and scale.
+Once the [full SwiftUI component inventory](components.md) shows parity on all four platforms, produce the full-parity showcase film. This follows the post-1.0 component work. Show the same workflow on each platform and identify the renderer in use. Follow a drag as the switch stretches, bring toolbar buttons together, then open a sheet and follow keyboard focus. Pair selected moments with native SwiftUI at the same speed and scale.
 
 Use real release-build footage, label any slow motion and include captions and a transcript. Feature the film on the landing page and link to the underlying comparisons. This is a launch deliverable after parity, separate from the engineering milestones.
 
