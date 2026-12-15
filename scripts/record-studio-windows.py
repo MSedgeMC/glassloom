@@ -8,9 +8,11 @@ ports = Path(__file__).resolve().parents[1] / "ports"
 sys.path.insert(0, str(ports / "windows"))
 from desktop import desktop
 
-special = {"backspace": 0x08, "home": 0x24, "end": 0x23, "enter": 0x0D, "escape": 0x1B,
+special = {"space": 0x20, "backspace": 0x08, "home": 0x24, "end": 0x23, "enter": 0x0D, "escape": 0x1B,
            "up": 0x26, "down": 0x28, "left": 0x25, "right": 0x27, "space": 0x20, "pageup": 0x21, "pagedown": 0x22, "tab": 0x09}
 study = "folio" if "--folio" in sys.argv[3:] else "studio"
+if "--dispatch" in sys.argv[3:]:
+    study = "dispatch"
 if "--daybreak" in sys.argv[3:]:
     study = "daybreak"
 if "--almanac" in sys.argv[3:]:
@@ -22,7 +24,11 @@ if "--atlas" in sys.argv[3:] or "--quill" in sys.argv[3:]:
 if study == "folio":
     os.environ["GLASS_FOLIO_DIR"] = str(out / "sample")
 with desktop(Path(sys.argv[1]), out) as (capture, key, click, pointer, _):
-    for line in (ports / f"{study}.steps").read_text().splitlines():
+    lines = (ports / f"{study}.steps").read_text().splitlines()
+    if study == "dispatch":
+        names = [line.split(":")[0] for line in lines]
+        sheet_steps = set(names[names.index("show"):names.index("dismiss")])
+    for line in lines:
         step, title, count, action = line.split(":")
         if action.startswith("wait,"):
             time.sleep(int(action.split(",")[1]) / 1000)
@@ -39,7 +45,16 @@ with desktop(Path(sys.argv[1]), out) as (capture, key, click, pointer, _):
                 ctrl="ctrl" in mods, shift="shift" in mods)
         # The translucent scrim varies across the shadow. Sample its outer
         # corners instead of assuming a single flat fill covers the dialog.
-        if study == "atlas":
+        if study == "dispatch":
+            # The same corner is visible through the dimmer while a sheet is open.
+            # The cover replaces it with an illustrated title page.
+            if step in ("reader", "backfocus", "backcycle", "reopen"):
+                witness = [((588, 122), (255, 221, 148))]
+            elif step in ("pointer", "frosted") or step in sheet_steps:
+                witness = [((4, 20), (155, 160, 168))]
+            else:
+                witness = [((4, 20), (242, 244, 245))]
+        elif study == "atlas":
             witness = [((4, 20), (242, 244, 245))]
         elif study in ("quill", "almanac"):
             witness = [((4, 476), (242, 244, 245))]

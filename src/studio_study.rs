@@ -6,6 +6,8 @@ mod almanac;
 mod atlas;
 #[path = "../crates/glassloom/examples/daybreak/scene.rs"]
 mod daybreak;
+#[path = "../crates/glassloom/examples/dispatch/scene.rs"]
+mod dispatch;
 #[path = "../crates/glassloom/examples/folio/scene.rs"]
 mod folio;
 #[path = "../crates/glassloom/examples/quill/scene.rs"]
@@ -42,6 +44,7 @@ pub enum Study {
     Daybreak,
     Almanac,
     Atlas,
+    Dispatch,
     Quill,
 }
 
@@ -50,7 +53,10 @@ pub fn run(dir: PathBuf, study: Study) {
     Application::new().run(move |cx: &mut App| {
         let configure = |w: &gpui::Window| crate::mac::set_capture_appearance(w, false);
         let record_edits = matches!(study, Study::Quill | Study::Atlas);
-        let steps = if matches!(study, Study::Atlas) {
+        let steps = if matches!(study, Study::Dispatch) {
+            dispatch::install(cx, configure);
+            include_str!("../ports/dispatch.steps")
+        } else if matches!(study, Study::Atlas) {
             atlas::install(cx, configure);
             include_str!("../ports/atlas.steps")
         } else if matches!(study, Study::Quill) {
