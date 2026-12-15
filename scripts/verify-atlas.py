@@ -4,7 +4,8 @@ from functools import partial
 
 import numpy as np
 
-from studio_editor import NOTE, ROOT, changes_at, compare_swiftui, read_rows, rgb, run, step_list, title_bounds
+from studio_capture import ROOT, changes_at, read_rows, rgb, run, step_list
+from studio_editor import NOTE, compare_swiftui, title_bounds
 
 ARCHIVE = ROOT / "evidence/interaction/atlas"
 STEPS = step_list("atlas")

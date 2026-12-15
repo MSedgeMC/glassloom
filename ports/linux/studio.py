@@ -125,7 +125,11 @@ with fixture_pointer(backend, scale, lambda: geometry) as pointer:
             pointer("release")
         elif action:
             key(action)
-        time.sleep(.85 if not action or step in ("review", "destructive", "prompt", "cancel", "confirm", "escape") else .38)
+        # A 2× software compositor can present a fractional, in-flight position
+        # after a release, even when the app has committed its final detent.
+        settling = study == "dispatch" and step in ("middle", "small", "snap", "raise", "shrink")
+        modal = step in ("review", "destructive", "prompt", "cancel", "confirm", "escape")
+        time.sleep(.85 if not action or settling or modal else .38)
         assisted = None
         for attempt in range(50):
             active, found = windows()

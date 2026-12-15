@@ -408,3 +408,4 @@ PY
 "$python" scripts/verify-almanac.py
 "$python" scripts/verify-quill.py
 "$python" scripts/verify-atlas.py
+"$python" scripts/verify-dispatch.py
