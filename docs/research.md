@@ -2864,6 +2864,14 @@ A [37-step study](../evidence/interaction/studio/README.md) follows two editors,
 
 On Wayland, requesting activation after closing the source window lost the input serial. Sending the request while that surface is live restored automatic return to the desk under Sway's focus policy at 1× and 2×. Under the default policy, the compositor marked four destinations urgent per run and the harness granted focus. X11 needed no assistance. Mac and Windows each ran at 1×. The Mac host reduced transparency. File-backed saves, cross-app stacking, physical title-bar dismissal, spoken feedback and comparisons against native document scenes remain open.
 
+### Standard material thicknesses
+
+The [material chart](../evidence/interaction/material/README.md) compares Ultra thin through Ultra thick over a shared backdrop. The [SwiftUI reference](../evidence/interaction/material/swiftui/light-normal.png) ran with Reduce Transparency enabled. Each row has a background, a primary foreground and a secondary foreground. Across two appearances all 30 solid swatches matched exactly on [Mac](../evidence/interaction/material/mac/results.json), [Windows](../evidence/interaction/material/windows/results.json) and [Linux](../evidence/interaction/material/linux/results.json). The samples avoid antialiased text and curved edges.
+
+A thicker material initially let repeating stripes reappear. At 2× the requested sample spacing exceeded the last available mip level. Half-step samples with separable binomial weights now reduce light stripe contrast from 59 through 23, 12 and 5 to 0 on both Linux displays. The corresponding Windows values at 96 DPI are 59, 23, 9, 1 and 0. Swapping the background color still changes every translucent row. Resetting the profile restores every pixel.
+
+The Glassloom chart selects appearance locally and the Mac stays solid throughout the run. A live SwiftUI reference with Reduce Transparency off is still needed to calibrate the translucent presets and foreground vibrancy.
+
 ### Swipe actions and sheets in Dispatch
 
 The [Dispatch study](../evidence/interaction/dispatch/README.md) follows the same four messages through 63 states. Dragging across 484 pt arms Archive. Moving back until only 16 pt of red remains cancels the action. A vertical drag and a release outside the row also leave all four senders in place. A full swipe released inside removes the first message. [Linux accessibility observations](../evidence/interaction/dispatch/linux/results.json) place focus on the next message, A field guide to tide pools.

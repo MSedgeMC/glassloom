@@ -240,6 +240,58 @@ On translucent glass the helper returns the window’s usual black or white text
 
 Radius and bounds are in logical pixels. The crate clamps the radius to half the short side. `GlassSurface` reads the current window appearance as it paints. Dark and vibrant-dark windows use the Dark Aqua calibration. In the Metal and Linux wgpu previews, GPUI also redraws glass when window focus changes. An inactive window softens the backdrop, suppresses the bright rim and keeps the app’s selected strength. Returning focus restores the active treatment. `opaque(true)` selects a solid fill for the same appearance. On macOS the patched window follows Reduce Transparency automatically, even while idle. Other platforms need the host to supply the preference through `.opaque(true)`. A renderer without the backdrop operation defaults to an appearance-based solid fill. This primitive supplies the material only. Give interactive hosts their normal keyboard, focus, action and accessibility behavior. A complete application lives in `crates/glassloom/examples/surface.rs`.
 
+## Choose a standard material
+
+On `dev`, use a standard material for a flat, blurred background. The five choices in `GlassMaterialThickness` run from `UltraThin` through `Thin`, `Regular`, `Thick` and `UltraThick`. Thicker materials hide more detail behind the content. Use `GlassSurface` when you want the refracting edges and highlights of Liquid Glass.
+
+```rust
+use glassloom::{
+    GlassMaterialSurface, GlassMaterialThickness,
+    gpui::{Window, div, prelude::*, px},
+};
+
+fn summary(window: &Window) -> impl IntoElement {
+    let surface = GlassMaterialSurface::new(GlassMaterialThickness::Thick, px(16.));
+    let ink = surface.foreground(window);
+    div().relative().w(px(300.)).h(px(96.))
+        .child(surface)
+        .child(div().p_4()
+            .child(div().text_color(ink.primary).child("Island guide"))
+            .child(div().text_color(ink.secondary).child("Eight stops")))
+}
+```
+
+Resolve the foreground after configuring the surface on each render. The default follows the window. Use `.appearance(WindowAppearance::Dark)` for a local dark background. The same override selects the matching profile and text colors. Use `.opaque(true)` to request a solid treatment. macOS Reduce Transparency and Windows builds without `windows-glass` also select the solid palette.
+
+For a sheet, call `.material(GlassMaterialThickness::Regular)` on the presentation. The content callback receives the appropriate primary foreground. Calling `.strength(...)` switches back to Liquid Glass. For a pinned bar, pass `GlassScrollEdgeStyle::Material(GlassMaterialThickness::Thin)` to `edge_style`. The surface appears when content scrolls behind the bar.
+
+### Tune a material profile
+
+Use the same `GlassProfiles` you install for controls. The following settings adjust only flat materials and leave the solid palette intact.
+
+| GlassParameter | Saved key | Default | Range |
+| --- | --- | --- | --- |
+| MaterialBlurScale | `material.blur.scale` | 1 | 0 to 2 |
+| MaterialTintScale | `material.tint.scale` | 1 | 0 to 2 |
+| MaterialBrightness | `material.brightness` | 0 | −64 to 64 in 8-bit channel levels |
+| MaterialSaturation | `material.saturation` | 1.3 | 0 to 2 |
+
+```rust
+use glassloom::{GlassParameter, GlassProfiles, gpui::App};
+
+fn soften_dark_backgrounds(cx: &mut App) -> Result<(), String> {
+    let mut profiles = *GlassProfiles::current(cx);
+    profiles.dark.set(GlassParameter::MaterialBlurScale, 1.2)?;
+    profiles.dark.set(GlassParameter::MaterialSaturation, 1.05)?;
+    profiles.apply(cx);
+    Ok(())
+}
+```
+
+Run the [material chart](../crates/glassloom/examples/material/scene.rs) with `cargo run --locked --manifest-path ports/linux/Cargo.toml --example material` on Linux, or `cargo run --locked -p glassloom --example material` on Mac. On Windows add `--features windows-glass` for live backgrounds. Press B for the bare chart, S to swap colors, D for appearance and O for solid fills. Press C to remove color, T to halve tint opacity, P to change brightness or U to remove blur. R restores the profiles. Check text over your actual backdrop, especially after lowering tint opacity.
+
+[Compare recorded materials](research.md#standard-material-thicknesses) for the solid SwiftUI reference and the provisional live blur measurements.
+
 ## Edit single-line fields
 
 Run the [fields example](../crates/glassloom/examples/fields.rs) with `cargo run --locked -p glassloom --example fields` on Mac or `cargo run --locked --manifest-path ports/linux/Cargo.toml --example fields` on Linux. Click Name, type `lake`, press Shift–Left twice and copy. Press Right and paste. You should see `lakeke`. Tab to Password and enter test text. Return submits once and selects it. Shift–Tab selects the name.

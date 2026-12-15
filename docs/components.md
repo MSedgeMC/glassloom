@@ -2,15 +2,15 @@
 
 <!-- Generated from swiftui-components.json by scripts/progress.py --write. -->
 
-**0 of 134 verified on all three platforms. 128 partial and 6 planned.**
+**0 of 134 verified on all three platforms. 129 partial and 5 planned.**
 
-402 of 402 component–platform pairs still need verification (100.0% pending). 384 have evidence (95.5%), including 0 verified. 18 have no recorded comparison.
+402 of 402 component–platform pairs still need verification (100.0% pending). 387 have evidence (96.3%), including 0 verified. 15 have no recorded comparison.
 
 | Platform | Verified | Partial | Planned | Still to verify |
 | --- | ---: | ---: | ---: | ---: |
-| macOS | 0 | 128 | 6 | 134 |
-| Linux | 0 | 128 | 6 | 134 |
-| Windows | 0 | 128 | 6 | 134 |
+| macOS | 0 | 129 | 5 | 134 |
+| Linux | 0 | 129 | 5 | 134 |
+| Windows | 0 | 129 | 5 | 134 |
 
 Each target needs a separate check on each desktop OS. Partial results stay open. These counts measure verification coverage. The time needed varies by control and platform.
 
@@ -29,7 +29,7 @@ Must have covers the desktop workflows required for 1.0. Good to have can ship a
 | Priority | Components | Verified on all three | Pairs with evidence | Pairs still open |
 | --- | ---: | ---: | ---: | ---: |
 | Must have | 45 | 0 | 135/135 | 135 |
-| Good to have | 53 | 0 | 147/159 | 159 |
+| Good to have | 53 | 0 | 150/159 | 159 |
 | Post-1.0 | 36 | 0 | 102/108 | 108 |
 
 ## Glass and grouping
@@ -38,7 +38,7 @@ Must have covers the desktop workflows required for 1.0. Good to have can ship a
 | --- | --- | --- | --- | --- | --- | --- |
 | [`glassEffect`](https://developer.apple.com/documentation/swiftui/applying-liquid-glass-to-custom-views) | Must have | `GlassSurface` | [Partial](../evidence/macos/contrast/metal/results.json) | [Partial](../evidence/linux/windows/results.json) | [Partial](../evidence/windows/warp/summary.json) | Compare clear, regular, tinted and interactive glass across shapes, appearances and accessibility settings. |
 | [`GlassEffectContainer`](https://developer.apple.com/documentation/swiftui/applying-liquid-glass-to-custom-views) | Must have | `GlassSurface` | [Partial](../evidence/interaction/toolbar-group/pair/results.json) | [Partial](../evidence/interaction/toolbar-group/linux/light/results.json) | [Partial](../evidence/interaction/groups/windows/light/results.json) | GlassToolbarGroup covers circular actions. Compare arbitrary members, identity, union, morphing and interrupted separation. |
-| [`Material`](https://developer.apple.com/documentation/swiftui/drawing-and-graphics) | Good to have | — | Planned | Planned | Planned | Compare the five translucent thicknesses, vibrancy and opaque fallbacks separately from Liquid Glass. |
+| [`Material`](https://developer.apple.com/documentation/swiftui/drawing-and-graphics) | Good to have | `GlassMaterialThickness, GlassMaterialSurface, GlassMaterialForeground` | [Partial](../evidence/interaction/material/mac/results.json) | [Partial](../evidence/interaction/material/linux/results.json) | [Partial](../evidence/interaction/material/windows/results.json) | Compare live vibrancy and blur across five thicknesses with Reduce Transparency off. Check increased contrast. |
 | [`ControlGroup`](https://developer.apple.com/documentation/swiftui/view-groupings) | Good to have | `GlassControlGroup` | [Partial](../evidence/interaction/adaptive-toolbar/mac/results.json) | [Partial](../evidence/interaction/adaptive-toolbar/linux/results.json) | [Partial](../evidence/interaction/adaptive-toolbar/windows/results.json) | Icon groups keep their reading order through reflow and direction changes. Compare compact styles outside toolbars, palettes and announcements. |
 | [`GroupBox`](https://developer.apple.com/documentation/swiftui/view-groupings) | Good to have | `GlassGroupBox` | [Partial](../evidence/interaction/forms/results.json) | [Partial](../evidence/interaction/forms/linux/light/results.json) | [Partial](../evidence/interaction/forms/windows/light/results.json) | Compare unlabeled boxes, alternate materials, focus order and accessibility groups. |
 | [`Form`](https://developer.apple.com/documentation/swiftui/view-groupings) | Must have | `GlassForm` | [Partial](../evidence/interaction/forms/results.json) | [Partial](../evidence/interaction/forms/linux/light/results.json) | [Partial](../evidence/interaction/forms/windows/light/results.json) | Check grouped and sectioned styles, wrapping, scrolling and assistive navigation. |
