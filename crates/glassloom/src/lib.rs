@@ -69,7 +69,9 @@ pub use field::{
 pub use files::{GlassFileExporter, GlassFileImporter, GlassFileMover, GlassFileResult};
 mod focus;
 mod form;
-pub use form::{GlassForm, GlassGroup, GlassGroupBox, GlassLabeledContent};
+pub use form::{
+    GlassForm, GlassFormSection, GlassGroup, GlassGroupBox, GlassGroupedForm, GlassLabeledContent,
+};
 mod bitmap;
 pub use bitmap::{GlassAsyncImage, GlassImage, GlassImageData, GlassImagePhase};
 mod refresh;

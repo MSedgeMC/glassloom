@@ -80,6 +80,11 @@ pub struct GlassStepper {
 }
 
 impl GlassStepper {
+    /// Use this control's accessible name as the visible form label too.
+    pub fn labeled(self) -> crate::GlassLabeledContent {
+        crate::GlassLabeledContent::new(self.label.clone(), self).centered()
+    }
+
     /// A continuous range defaults to unit steps. A stepped range keeps its grid.
     pub fn new(
         id: impl Into<ElementId>,

@@ -1,0 +1,173 @@
+//! Grouped forms let GPUI decide line breaks at the actual container width.
+//! No extra layout pass or duplicate interactive elements are needed.
+use super::{GlassForm, GlassLabeledContent};
+use crate::GlassMaterialSurface;
+use gpui::{AnyElement, App, Div, Window, WindowAppearance, div, prelude::*, px, rgba};
+
+impl GlassForm {
+    /// A list of rounded settings sections with adaptive label and value rows.
+    pub fn grouped() -> GlassGroupedForm {
+        GlassGroupedForm::default()
+    }
+}
+
+/// A titled group of settings. Add stacked rows for full-width controls.
+pub struct GlassFormSection {
+    title: AnyElement,
+    footer: Option<AnyElement>,
+    rows: Vec<Row>,
+}
+
+enum Row {
+    Adaptive(GlassLabeledContent),
+    Stacked(GlassLabeledContent),
+}
+
+impl GlassFormSection {
+    pub fn new(title: impl IntoElement) -> Self {
+        Self {
+            title: title.into_any_element(),
+            footer: None,
+            rows: Vec::new(),
+        }
+    }
+
+    /// Add a note below the group, outside the material and the control hit areas.
+    pub fn footer(mut self, note: impl IntoElement) -> Self {
+        self.footer = Some(note.into_any_element());
+        self
+    }
+
+    /// Place the value at the trailing edge. If both items cannot fit,
+    /// the value moves to its own line and the label can wrap.
+    pub fn row(mut self, row: GlassLabeledContent) -> Self {
+        self.rows.push(Row::Adaptive(row));
+        self
+    }
+
+    pub fn rows(mut self, rows: impl IntoIterator<Item = GlassLabeledContent>) -> Self {
+        self.rows.extend(rows.into_iter().map(Row::Adaptive));
+        self
+    }
+
+    /// Put the value below its label and offer it the entire content width.
+    pub fn stacked(mut self, row: GlassLabeledContent) -> Self {
+        self.rows.push(Row::Stacked(row));
+        self
+    }
+}
+
+impl Row {
+    fn view(self, rtl: bool) -> Div {
+        let frame = div().flex().w_full().min_w_0().py(px(10.)).gap(px(8.));
+        let label = |element| {
+            div()
+                .min_w_0()
+                .max_w_full()
+                .when(rtl, |d| d.text_right())
+                .child(element)
+        };
+        match self {
+            Self::Adaptive(row) => frame
+                .items_center()
+                .flex_wrap()
+                .when(rtl, |d| d.flex_row_reverse())
+                .child(label(row.label))
+                .child(
+                    div()
+                        .flex()
+                        .flex_auto()
+                        .min_w_0()
+                        .max_w_full()
+                        .when(!rtl, |d| d.justify_end().text_right())
+                        .child(row.value),
+                ),
+            Self::Stacked(row) => frame
+                .flex_col()
+                .child(label(row.label).w_full())
+                .child(row.value),
+        }
+    }
+}
+
+/// A grouped settings form. The host owns scrolling and the control state.
+/// Grouping and direction never reorder the children in the focus chain.
+#[derive(Default, IntoElement)]
+pub struct GlassGroupedForm {
+    sections: Vec<GlassFormSection>,
+    rtl: bool,
+    material: Option<GlassMaterialSurface>,
+}
+
+impl GlassGroupedForm {
+    pub fn section(mut self, section: GlassFormSection) -> Self {
+        self.sections.push(section);
+        self
+    }
+
+    /// Apply a standard material to each section body. Headers and footers
+    /// continue to use the surrounding window's ink.
+    pub fn material(mut self, surface: GlassMaterialSurface) -> Self {
+        self.material = Some(surface);
+        self
+    }
+
+    /// Place labels on the right and values on the left.
+    pub fn mirrored(mut self) -> Self {
+        self.rtl = !self.rtl;
+        self
+    }
+}
+
+impl RenderOnce for GlassGroupedForm {
+    fn render(self, window: &mut Window, _: &mut App) -> impl IntoElement {
+        let dark = matches!(
+            window.appearance(),
+            WindowAppearance::Dark | WindowAppearance::VibrantDark
+        );
+        let mut form = div().flex().flex_col().w_full().gap(px(18.));
+        let caption = |text| {
+            div()
+                .w_full()
+                .px(px(4.))
+                .text_size(px(12.))
+                .line_height(px(16.))
+                .when(self.rtl, |d| d.text_right())
+                .child(text)
+        };
+        for section in self.sections {
+            if section.rows.is_empty() {
+                continue;
+            }
+            let mut body = div().relative().flex().flex_col().w_full().px(px(12.));
+            let separator = if let Some(surface) = self.material {
+                let ink = surface.foreground(window).primary;
+                body = body.text_color(ink).child(surface);
+                gpui::Rgba { a: 0.12, ..ink }
+            } else {
+                body = body
+                    .rounded(px(11.))
+                    .bg(rgba(if dark { 0xffffff0c } else { 0x00000008 }));
+                rgba(if dark { 0xffffff20 } else { 0x00000018 })
+            };
+            for (index, row) in section.rows.into_iter().enumerate() {
+                if index != 0 {
+                    body = body.child(div().h(px(1.)).w_full().bg(separator));
+                }
+                body = body.child(row.view(self.rtl));
+            }
+            let mut group = div()
+                .flex()
+                .flex_col()
+                .w_full()
+                .gap(px(6.))
+                .child(caption(section.title).font_weight(gpui::FontWeight::SEMIBOLD))
+                .child(body);
+            if let Some(note) = section.footer {
+                group = group.child(caption(note).opacity(0.75));
+            }
+            form = form.child(group);
+        }
+        form
+    }
+}

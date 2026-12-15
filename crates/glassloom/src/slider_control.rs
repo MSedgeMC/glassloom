@@ -97,6 +97,11 @@ pub struct GlassSlider {
 }
 
 impl GlassSlider {
+    /// Use this control's accessible name as the visible form label too.
+    pub fn labeled(self) -> crate::GlassLabeledContent {
+        crate::GlassLabeledContent::new(self.label.clone(), self).centered()
+    }
+
     pub fn new(
         id: impl Into<ElementId>,
         label: impl Into<SharedString>,
