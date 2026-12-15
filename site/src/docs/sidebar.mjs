@@ -10,6 +10,7 @@ export const groups = [
   ]],
   ["Materials and drawing", [
     ["put-glass-behind-content", "Glass surfaces"],
+    ["choose-a-standard-material", "Standard materials"],
     ["give-users-an-appearance-setting", "Clear, Regular and Frosted"],
     ["place-color-behind-glass", "Colors and gradients"],
     ["draw-a-bitmap-behind-glass", "Bitmap images"],

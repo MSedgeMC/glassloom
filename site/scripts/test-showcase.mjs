@@ -790,6 +790,32 @@ async function checkEditorReference(page, id, frame) {
   await reference.locator("summary").click();
 }
 
+async function checkMaterial(page) {
+  await checkWindowActions(page, "#material", [
+    ["light-normal", "dark-normal"], ["light-bare", "light-visible"], ["light-shift", "light-restored"],
+    ["light-sharp", "light-blur-reset"], ["light-gray", "light-reset"], ["light-tint", "light-tint-reset"],
+    ["light-tone", "light-tone-reset"], ["light-opaque", "light-opaque-shift"], ["dark-sharp", "dark-blur-reset"],
+    ["dark-tint", "dark-tint-reset"], ["dark-tone", "dark-tone-reset"], ["dark-other", "dark-gray-back"],
+    ["dark-opaque", "dark-opaque-shift"], ["dark-opaque-restored", "dark-live"],
+  ]);
+  const comparison = page.locator("#material .solid-comparison");
+  await comparison.locator("summary").click();
+  const images = comparison.locator("img:visible");
+  assert.equal(await images.count(), 4);
+  for (const image of await images.all()) {
+    await decodeCapture(image);
+    assert(await image.evaluate(el => el.naturalWidth === Number(el.getAttribute("width"))
+      && el.naturalHeight === Number(el.getAttribute("height"))));
+  }
+  const report = await (await page.request.get("/source/material-mac.txt")).json();
+  for (const [index, theme] of ["light", "dark"].entries()) {
+    assert.equal(report[theme].swiftuiMaxChannelError, 0);
+    assert.deepEqual(await comparison.locator("dl").nth(index).locator("dd").allTextContents(),
+      report[theme].solidRGB.map(rgb => rgb.join(" / ")));
+  }
+  await comparison.locator("summary").click();
+}
+
 async function checkDispatch(page) {
   await checkWindowActions(page, "#dispatch", [
     ["pinopen", "pinned"], ["trailing", "cancel"], ["armed", "reverse"], ["pullout", "outside"],
@@ -1639,6 +1665,7 @@ async function checkCaptures(page) {
       assert.equal(report.viewport_height - report.states.projects.windows.highlight_bottom, 10);
     }
     if (appearance === "light") {
+      await checkMaterial(page);
       await checkDispatch(page);
       await checkAtlas(page);
       await checkQuill(page);
