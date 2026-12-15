@@ -102,7 +102,7 @@ jobs:
       - name: Play shared pointer and keyboard steps
         shell: pwsh
         run: |
-          python -m pip install Pillow numpy comtypes==1.4.14
+          python -m pip install Pillow numpy comtypes==1.5.0
           New-Item -ItemType Directory -Force target/palette | Out-Null
           Get-CimInstance Win32_OperatingSystem | Select-Object Caption, BuildNumber | ConvertTo-Json | Set-Content target/palette/host.json
           python scripts/record-palette-windows.py target/debug/examples/palette.exe target/palette

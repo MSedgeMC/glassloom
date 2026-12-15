@@ -198,7 +198,7 @@ Use `--check-recorded` in place of `--capture target/windows-study` to regrade t
 Use a Windows test desktop in Light mode at 100% display scaling. Start in the prepared checkout with Git Bash. The [replay](../ports/windows/components.py) moves the real pointer, sends keys and temporarily changes app appearance. Leave the foreground windows unobstructed until it restores the original appearance.
 
 ```sh
-python -m pip install Pillow numpy comtypes==1.4.14
+python -m pip install Pillow numpy comtypes==1.5.0
 cargo build --locked -p glassloom --features windows-glass --example collections --example adaptive --example paths --example splits --example stepper --example slider
 python ports/windows/components.py target/debug/examples target/components
 python scripts/verify-windows-components.py --capture target/components
