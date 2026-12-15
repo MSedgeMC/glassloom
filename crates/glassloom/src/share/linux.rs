@@ -14,21 +14,26 @@ fn draft(item: &GlassShareItem) -> String {
 }
 
 pub(super) fn share(item: &GlassShareItem, cx: &mut App) -> Task<GlassShareResult> {
-    let uri = draft(item);
-    cx.background_executor().spawn(async move {
-        let Ok(uri) = ashpd::Uri::parse(&uri) else {
-            return GlassShareResult::Failed;
-        };
-        let result = OpenFileRequest::default()
-            .ask(true)
-            .send_uri(&uri)
-            .await
-            .and_then(|r| r.response());
-        match result {
-            Ok(()) => GlassShareResult::HandedOff,
-            Err(ashpd::Error::Response(ResponseError::Cancelled)) => GlassShareResult::Cancelled,
-            Err(ashpd::Error::Response(_)) => GlassShareResult::Failed,
-            Err(_) => GlassShareResult::Unavailable,
-        }
-    })
+    cx.background_executor()
+        .spawn(submit(draft(item), OpenFileRequest::default()))
 }
+
+async fn submit(draft: String, request: OpenFileRequest) -> GlassShareResult {
+    let Ok(uri) = ashpd::Uri::parse(&draft) else {
+        return GlassShareResult::Failed;
+    };
+    let result = request
+        .ask(true)
+        .send_uri(&uri)
+        .await
+        .and_then(|r| r.response());
+    match result {
+        Ok(()) => GlassShareResult::HandedOff,
+        Err(ashpd::Error::Response(ResponseError::Cancelled)) => GlassShareResult::Cancelled,
+        Err(ashpd::Error::Response(_)) => GlassShareResult::Failed,
+        Err(_) => GlassShareResult::Unavailable,
+    }
+}
+
+#[cfg(test)]
+mod tests;
