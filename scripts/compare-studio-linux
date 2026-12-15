@@ -13,6 +13,11 @@ elif [[ ${1:-} == --material ]]; then
     example=material
     displays="x11 wayland"
     export GLASS_MATERIAL=1
+elif [[ ${1:-} == --postcard ]]; then
+    shift
+    example=postcard
+    displays="x11 wayland"
+    export GLASS_POSTCARD=1
 elif [[ ${1:-} == --dispatch ]]; then
     shift
     example=dispatch

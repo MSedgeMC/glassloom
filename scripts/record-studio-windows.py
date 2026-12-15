@@ -20,6 +20,9 @@ if "--daybreak" in sys.argv[3:]:
 if "--almanac" in sys.argv[3:]:
     study = "almanac"
 out = Path(sys.argv[2]).resolve()
+if "--postcard" in sys.argv[3:]:
+    study = "postcard"
+    os.environ["GLASS_POSTCARD_REPORT"] = str(out / "actions.tsv")
 if "--atlas" in sys.argv[3:] or "--quill" in sys.argv[3:]:
     study = "atlas" if "--atlas" in sys.argv[3:] else "quill"
     os.environ["GLASS_QUILL_REPORT"] = str(out / "latest.tsv")
@@ -56,6 +59,8 @@ with desktop(Path(sys.argv[1]), out) as (capture, key, click, pointer, _):
                 witness = [((4, 20), (155, 160, 168))]
             else:
                 witness = [((4, 20), (242, 244, 245))]
+        elif study == "postcard":
+            witness = [((4, 20), (155, 160, 168) if step.startswith("panel-") else (242, 244, 245))]
         elif study == "material":
             backdrop = (243, 235, 224) if step.endswith("-shift") else (24, 54, 80)
             witness = [((4, 20), backdrop)]

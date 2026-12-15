@@ -12,6 +12,11 @@ on:
       - 'ports/studio.steps'
       - 'ports/folio.steps'
       - 'ports/daybreak.steps'
+      - 'ports/postcard.steps'
+      - 'crates/glassloom/examples/postcard*'
+      - 'crates/glassloom/examples/postcard/**'
+      - 'crates/glassloom/src/share.rs'
+      - 'crates/glassloom/src/share/**'
       - 'ports/material.steps'
       - 'crates/glassloom/examples/material*'
       - 'crates/glassloom/examples/material/**'
@@ -103,6 +108,17 @@ jobs:
           ./scripts/prepare
           cargo build --locked -p glassloom-probe
           cargo test --locked -p glassloom --test api_dev
+      - name: Replay Postcard sharing without sending
+        run: |
+          set -eo pipefail
+          mkdir -p target/postcard
+          { sw_vers; xcodebuild -version; uname -m; git rev-parse HEAD; } >target/postcard/host.txt
+          target/debug/glassloom-probe --capture-postcard "$PWD/target/postcard" | tee target/postcard/window.log
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        if: always()
+        with:
+          name: mac-postcard-${{ github.run_attempt }}
+          path: target/postcard/
       - name: Replay standard material thicknesses
         run: |
           set -eo pipefail
@@ -242,6 +258,7 @@ jobs:
             /ports/folio.steps
             /ports/daybreak.steps
             /ports/almanac.steps
+            /ports/postcard.steps
             /ports/material.steps
             /ports/dispatch.steps
             /ports/atlas.steps
@@ -260,7 +277,7 @@ jobs:
         shell: bash
         run: |
           ./scripts/prepare
-          cargo build --locked -p glassloom --features windows-glass --example studio --example folio --example daybreak --example almanac --example quill --example atlas --example dispatch --example material
+          cargo build --locked -p glassloom --features windows-glass --example studio --example folio --example daybreak --example almanac --example quill --example atlas --example dispatch --example postcard --example material
           cargo test --locked -p glassloom --features windows-glass --test api_dev
       - name: Play shared pointer and keyboard steps
         shell: pwsh
@@ -269,6 +286,17 @@ jobs:
           New-Item -ItemType Directory -Force target/studio | Out-Null
           Get-CimInstance Win32_OperatingSystem | Select-Object Caption, BuildNumber | ConvertTo-Json | Set-Content target/studio/host.json
           python scripts/record-studio-windows.py target/debug/examples/studio.exe target/studio
+      - name: Replay Postcard sharing without sending
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Force target/postcard | Out-Null
+          Copy-Item target/studio/host.json target/postcard/
+          python scripts/record-studio-windows.py target/debug/examples/postcard.exe target/postcard --postcard
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        if: always()
+        with:
+          name: windows-postcard-${{ github.run_attempt }}
+          path: target/postcard/
       - name: Replay standard materials with desktop keys
         shell: pwsh
         run: |

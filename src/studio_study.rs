@@ -12,6 +12,8 @@ mod dispatch;
 mod folio;
 #[path = "../crates/glassloom/examples/material/scene.rs"]
 mod material;
+#[path = "../crates/glassloom/examples/postcard/scene.rs"]
+mod postcard;
 #[path = "../crates/glassloom/examples/quill/scene.rs"]
 mod quill;
 #[path = "../crates/glassloom/examples/studio/scene.rs"]
@@ -48,6 +50,7 @@ pub enum Study {
     Atlas,
     Dispatch,
     Material,
+    Postcard,
     Quill,
 }
 
@@ -56,7 +59,10 @@ pub fn run(dir: PathBuf, study: Study) {
     Application::new().run(move |cx: &mut App| {
         let configure = |w: &gpui::Window| crate::mac::set_capture_appearance(w, false);
         let record_edits = matches!(study, Study::Quill | Study::Atlas);
-        let steps = if matches!(study, Study::Material) {
+        let steps = if matches!(study, Study::Postcard) {
+            postcard::install(cx, configure, Some(dir.join("actions.tsv")));
+            include_str!("../ports/postcard.steps")
+        } else if matches!(study, Study::Material) {
             material::install(cx, configure);
             include_str!("../ports/material.steps")
         } else if matches!(study, Study::Dispatch) {
