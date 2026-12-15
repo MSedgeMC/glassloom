@@ -35,7 +35,9 @@ cbuffer GlassParameters : register(b2) { Material material; float2 snapshot_orig
 """ + source[end:]
     # Avoid array return values and dynamic indexing on the legacy compiler.
     start = source.index("typedef float2 ret_Constructarray")
-    end = source.index("float4 fragment(", start)
+    # Replace only the generated vertex function. Naga may put helpers
+    # used by the fragment (e.g. float-to-uint conversion) between stages.
+    end = source.index("\n}\n", source.index("float4 vertex(", start)) + 3
     source = source[:start] + """float4 vertex(uint id : SV_VertexID) : SV_Position {
     return float4(id == 1 ? 3.0 : -1.0, id == 2 ? 3.0 : -1.0, 0.0, 1.0);
 }

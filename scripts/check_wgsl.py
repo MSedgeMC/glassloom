@@ -53,7 +53,7 @@ if args.hlsl:
         with tempfile.TemporaryDirectory() as directory:
             path = Path(directory)/"glass.spv"
             subprocess.run(["glslang", "--quiet", "-D", "-V", "-S", stage, "-e", entry,
-                            root/"ports/windows/renderer/glass.hlsl", "-o", path], check=True, stdout=subprocess.DEVNULL)
+                            root/"ports/windows/renderer/glass.hlsl", "-o", path], check=True)
             return device.create_shader_module(code=path.read_bytes())
 
     vertex = compile_stage("vert", "vertex")
