@@ -442,7 +442,9 @@ impl Probe {
             }
             if fallback && i % 3 == 0 {
                 panel.members = 3;
-                panel.group_edge = gpui::GlassGroupEdge::new(1., 1.).with_shadow(1.);
+                panel.group_edge = gpui::GlassGroupEdge::new(1., 1.)
+                    .with_shadow(1.)
+                    .with_diffusion(1.);
                 if i == 6 {
                     // Shadow support alone determines this snapshot's reach.
                     panel.bend = 0.;

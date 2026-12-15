@@ -80,6 +80,7 @@ fn calibration_profiles_are_validated_and_portable() {
     for parameter in [
         GlassParameter::GroupEdgeFalloff,
         GlassParameter::GroupEdgeFilter,
+        GlassParameter::GroupEdgeDiffusion,
         GlassParameter::GroupShadow,
     ] {
         assert_eq!(loaded.value(parameter), 0.);

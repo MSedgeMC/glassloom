@@ -11,6 +11,7 @@ import tempfile
 import numpy as np
 from PIL import Image
 
+import toolbar_diffusion
 from button_optics import LAST, verify
 from glass_replay import button_scene, button_tile, lens_parameters
 from stripe_metrics import check_displacement
@@ -236,6 +237,7 @@ def main():
         verify_toolbar(args.output, check_recorded=False, with_shadow=True)
         verify(args.output, check_recorded=False)
         compare_regions(metal, args.output)
+        toolbar_diffusion.record(metal, args.output/"diffusion")
         sweeps = {theme: travel(metal, theme, args.output) for theme in ("light", "dark")}
         (args.output/"travel.json").write_text(json.dumps(sweeps, indent=2) + "\n")
 

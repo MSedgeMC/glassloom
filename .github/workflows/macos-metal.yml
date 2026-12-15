@@ -22,6 +22,7 @@ on:
       - 'scripts/scroll_metrics.py'
       - 'scripts/toolbar_metrics.py'
       - 'scripts/toolbar_motion.py'
+      - 'scripts/toolbar_diffusion.py'
       - 'scripts/toolbar_layers.py'
       - 'scripts/layer_metrics.py'
       - 'scripts/layer_travel.py'

@@ -848,6 +848,7 @@ mod tests {
         let mut profile = original;
         profile.set(GroupEdgeFalloff, 0.5).unwrap();
         profile.set(GroupEdgeFilter, 1.).unwrap();
+        profile.set(GroupEdgeDiffusion, 0.25).unwrap();
         for env in [
             ACTIVE,
             DARK,
@@ -877,16 +878,16 @@ mod tests {
                     [0.; 2]
                 };
                 assert_eq!(edited.group_edge.normalized(), expected);
+                let packed = if expected[1] > 0. { 64 } else { 0 };
+                assert_eq!(edited.group_edge.diffusion, packed);
             }
         }
         for key in [GroupRefractionScale, RefractionScale, SurfaceRefraction] {
             let mut flat = profile;
             flat.set(key, 0.).unwrap();
             assert_eq!(
-                flat.resolve(0.5, Lens::Group, ACTIVE)
-                    .group_edge
-                    .normalized(),
-                [0.; 2]
+                flat.resolve(0.5, Lens::Group, ACTIVE).group_edge,
+                gpui::GlassGroupEdge::default()
             );
         }
     }

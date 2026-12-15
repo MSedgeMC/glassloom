@@ -289,7 +289,7 @@ fn check_target(
     );
     // Sample the independent group edge channels in the production
     // uniform. The center of the left circle must remain unchanged.
-    let pair = |falloff, filtering, shadow| -> Result<Vec<u8>> {
+    let pair = |falloff, filtering, shadow, diffusion| -> Result<Vec<u8>> {
         let mut params = [0.; 28];
         params[..9].copy_from_slice(&[
             w as f32 / 2.,
@@ -304,18 +304,23 @@ fn check_target(
         ]);
         params[13..16].copy_from_slice(&[26., 32., 2.]);
         params[21..25].copy_from_slice(&neutral);
+        params[20] = diffusion;
         params[25..28].copy_from_slice(&[falloff, filtering, shadow]);
         canvas.reset(&input);
         canvas.draw(canvas.viewport[0], &params, 1.);
         canvas.read()
     };
-    let base = pair(0., 0., 0.)?;
+    let base = pair(0., 0., 0., 0.)?;
     let center = (h / 2 * w + w / 2 - 26) as usize * 4;
-    for edited in [pair(1., 0., 0.)?, pair(0., 1., 0.)?] {
+    for edited in [
+        pair(1., 0., 0., 0.)?,
+        pair(0., 1., 0., 0.)?,
+        pair(0., 0., 0., 1.)?,
+    ] {
         assert_ne!(base, edited, "group edge uniform had no effect");
         assert_eq!(base[center..center + 4], edited[center..center + 4]);
     }
-    let shadow = pair(0., 0., 1.)?;
+    let shadow = pair(0., 0., 1., 0.)?;
     // The shadow reaches below the circle without darkening its face or top.
     let below = center + w as usize * 4 * 25;
     let above = center - w as usize * 4 * 25;

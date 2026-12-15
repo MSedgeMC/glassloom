@@ -26,6 +26,8 @@ parser.add_argument("--inactive", type=Path, help="matching raw focus capture fo
 parser.add_argument("--hlsl", action="store_true",
                     help="compile Windows HLSL through glslang and run it on the host WebGPU adapter")
 parser.add_argument("--export-steps", type=Path, help="save three tonal-step crops and their SwiftUI references")
+parser.add_argument("--group-diffusion", type=Path, metavar="REPORT",
+                    help="compare diffuse and default group edges on moving content and write JSON")
 parser.add_argument("--group-refraction-scale", type=float,
                     help="only compare a group scale with 1 on the recorded SwiftUI texture studies")
 parser.add_argument("--group-edge", nargs=2, type=float, metavar=("FALLOFF", "FILTER"),
@@ -164,6 +166,16 @@ def check_content():
         toolbar_motion.compare_shadow(frames, shaded, scene, theme)
 
 
+if args.group_diffusion:
+    import toolbar_diffusion
+    if increased_contrast or args.group_refraction_scale is not None or args.inactive or args.export_steps:
+        parser.error("Measure diffusion alone with a standard active reference")
+    theme = "dark" if dark else "light"
+    report = toolbar_diffusion.capture_theme(render, theme)
+    report.update(language=language, theme=theme, adapter=adapter.info["device"], backend=adapter.info["backend_type"])
+    args.group_diffusion.write_text(json.dumps(report, indent=2) + "\n")
+    raise SystemExit(0)
+
 if args.group_refraction_scale is not None:
     if increased_contrast:
         parser.error("Use standard contrast for the group recordings")
@@ -240,8 +252,9 @@ def check_group_edge():
             settings = dict(scale=scale, contrast=False)
             settings.update(options)
             baseline = render(source, 40*scale, strength, **settings)
-            for edge in [(1., 0.), (0., 1.), (1., 1.)]:
-                edited = render(source, 40*scale, strength, group_edge=edge, **settings)
+            for edge in [dict(group_edge=(1., 0.)), dict(group_edge=(0., 1.)),
+                         dict(group_diffusion=1.), dict(group_diffusion=.5, group_edge=(1., 1.))]:
+                edited = render(source, 40*scale, strength, **edge, **settings)
                 different = np.any(edited != baseline, axis=2)
                 assert bool(different.any()) == changes, (scale, strength, options, edge)
                 if changes and options["group"][0] == 2:
