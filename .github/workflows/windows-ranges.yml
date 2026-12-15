@@ -5,6 +5,7 @@ on:
   push:
     branches: [dev]
     paths:
+      - 'ports/windows/requirements.txt'
       - '.github/workflows/windows-ranges.yml'
       - 'ports/linked_ranges.py'
       - 'ports/windows/components.py'
@@ -62,7 +63,7 @@ jobs:
       - name: Replay interrupted edits and simulated DPI changes
         shell: pwsh
         run: |
-          python -m pip install Pillow numpy comtypes==1.5.0
+          python -m pip install -r ports/windows/requirements.txt
           New-Item -ItemType Directory -Force target/ranges | Out-Null
           $os = Get-CimInstance Win32_OperatingSystem
           @{

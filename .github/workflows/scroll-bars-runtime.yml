@@ -4,6 +4,7 @@ on:
   push:
     branches: [dev]
     paths:
+      - 'ports/windows/requirements.txt'
       - '.github/workflows/scroll-bars-runtime.yml'
       - 'src/bars_study.rs'
       - 'reference/interaction/ScrollBars.swift'
@@ -126,7 +127,7 @@ jobs:
       - name: Play shared pointer and keyboard steps
         shell: pwsh
         run: |
-          python -m pip install Pillow numpy comtypes==1.5.0
+          python -m pip install -r ports/windows/requirements.txt
           New-Item -ItemType Directory -Force target/bars | Out-Null
           Get-CimInstance Win32_OperatingSystem | Select-Object Caption, BuildNumber | ConvertTo-Json | Set-Content target/bars/host.json
           python scripts/record-scroll-bars-windows.py target/debug/examples/scroll_bars.exe target/bars

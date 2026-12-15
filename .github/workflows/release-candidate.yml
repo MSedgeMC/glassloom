@@ -10,6 +10,7 @@ on:
   push:
     branches: [dev]
     paths:
+      - 'ports/windows/requirements.txt'
       - '.github/workflows/release-candidate.yml'
       - 'release/0.1.0/Cargo.lock'
       - 'release/0.1.0/SHA256SUMS'
@@ -122,7 +123,7 @@ jobs:
         run: sha256sum --check "$GITHUB_WORKSPACE/release/0.1.0/SHA256SUMS"
       - shell: bash
         run: rustup toolchain install "$RUSTUP_TOOLCHAIN" --profile minimal
-      - run: python -m pip install Pillow numpy comtypes==1.5.0
+      - run: python -m pip install -r ports/windows/requirements.txt
       - if: ${{ !inputs.public_install }}
         run: python scripts/check-registry windows --archives target/candidate/archives
       - if: inputs.public_install
