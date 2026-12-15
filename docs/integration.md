@@ -3102,19 +3102,22 @@ dark.group.rim.width.scale=1.25
 
 Setting the group highlight to zero leaves the broad glow and the refracted face. Switching refraction off removes the outward color sample. The directional crest still responds to the highlight control. Increase Contrast keeps the system finish.
 
-For finer control, keep the group scale at 1 and try the [edge profile](https://github.com/cloakyard/glassloom/blob/dev/evidence/linux/calibration/group-edge/tuned.calibration). Pass a copy of the file as the workbench path and press **L**. **B** compares with the original rendering at the same position. The three group settings below range from 0 to 1 and default to 0. Older profiles inherit those defaults.
+For finer control, keep the group scale at 1 and try the [edge profile](https://github.com/cloakyard/glassloom/blob/dev/evidence/linux/calibration/group-edge/tuned.calibration). Pass a copy of the file as the workbench path and press **L**. **B** compares with the original rendering at the same position. The four group settings below range from 0 to 1 and default to 0. Older profiles inherit those defaults.
 
 | Parameter | Profile key | Effect at 1 |
 | --- | --- | --- |
 | `GroupEdgeFalloff` | `group.edge.falloff` | Changes how displacement decays near the edge. Mixed circles share part of the largest radius at the outermost edge. |
 | `GroupEdgeFilter` | `group.edge.filter` | Softens fine detail where the ray changes fastest. The filter fades out 2 pt inside the glass. |
+| `GroupEdgeDiffusion` | `group.edge.diffusion` | Softens the refracted detail and spreads the outward reflection up to 2 pt inside the rim. |
 | `GroupShadow` | `group.shadow` | Casts a soft shadow below the group. It fades to zero within 10 pt of the contour, even on a vertical toolbar. |
 
-The inspector adjusts each setting in steps of 1/255. The effects peak at Regular and fade toward Clear and Frosted. Inactive windows, opaque surfaces and increased contrast suppress them. Falloff and filtering require refraction. The [edge measurements](https://github.com/cloakyard/glassloom/blob/dev/evidence/linux/calibration/README.md#group-edge-control) cover pairs and mixed trios.
+The inspector adjusts each setting in steps of 1/255. The effects peak at Regular and fade toward Clear and Frosted. Inactive windows, opaque surfaces and increased contrast suppress them. Falloff, filtering and diffusion require refraction. The [edge measurements](https://github.com/cloakyard/glassloom/blob/dev/evidence/linux/calibration/README.md#group-edge-control) cover pairs and mixed trios.
+
+To compare moving highlights, load the [diffusion profile](https://github.com/cloakyard/glassloom/blob/dev/evidence/linux/calibration/diffusion/diffusion.calibration) with **L** and press **A** for Layers. Use **B** to compare the upper arcs with the original. In your app, `profile.set(GlassParameter::GroupEdgeDiffusion, 1.)?` applies to grouped glass using that profile. To limit it to dark mode, use `dark.group.edge.diffusion=1` in a paired profile. [Motion and overlap measurements](research.md#diffusion-at-the-group-edge) explain why it stays off by default.
 
 To isolate the shadow, load the [shadow profile](https://github.com/cloakyard/glassloom/blob/dev/evidence/linux/calibration/shadow/shadow.calibration) and press **A** for Layers. Compare the area below the right pair with **B**. In your app, use `profile.set(GlassParameter::GroupShadow, 1.)?`. The shadow works with `.refraction(false)` and respects the parent clip. Allow 10 pt of clearance around the group to see the entire effect. The [photo comparison](https://github.com/cloakyard/glassloom/blob/dev/evidence/linux/calibration/README.md#group-shadow) also shows how a later group picks up this shadow.
 
-If you construct a patched `gpui::GlassLens` directly, use `group_edge: Default::default()` for the original behavior. For custom values, use `gpui::GlassGroupEdge::new(falloff, filtering).with_shadow(amount)`. Existing two-argument constructor calls keep the shadow off. Direct `GlassGroupEdge` literals need the new byte field `shadow: 0` to retain their previous appearance.
+If you construct a patched `gpui::GlassLens` directly, use `group_edge: Default::default()` for the original behavior. For custom values, use `gpui::GlassGroupEdge::new(falloff, filtering).with_diffusion(spread).with_shadow(amount)`. The two-argument constructor keeps both diffusion and shadow off. Direct `GlassGroupEdge` literals need `diffusion: 0` and `shadow: 0` to retain their previous appearance.
 
 Press **T** for **Sweep**. Read left to right across the rows. Each sample moves the background by 2 pt. The last sample returns to the starting stripe pattern. Use **B** to compare defaults and **S** to save your edits. For measurement, keep the window active at 2× with standard contrast and transparency. Move the pointer off the glass and save the full client area as a PNG at its original resolution, without color conversion.
 

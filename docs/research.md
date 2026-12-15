@@ -1901,6 +1901,23 @@ On the return trip we read each group back separately and painted its symbols on
 
 The [portable replay](../scripts/check_wgsl.py) checks the 792 stacked views per shader against Metal, including the return-tested symbols and shadow settings. On [Mesa software Vulkan](../evidence/linux/calibration/group-color/travel.txt) the largest mean pixel errors in any one view were 2.151 at the crossing and 2.584 inside the overlap for both WGSL and translated HLSL. The separate [Linux GPUI run](../evidence/linux/calibration/group-color/regions/summary.json) matched all 372 comparisons of rendering paths. Physical hardware and a matched display recording of the moving stack remain open.
 
+### Diffusion at the group edge
+
+The [shared profile](integration.md#measure-group-refraction) can soften fine detail on the inward ray and spread the reflected color up to 2 pt inside the silhouette. The shader compares the broad reflected and refracted colors. It suppresses the spread where opposing hues meet and keeps a narrower highlight over neutral text. The setting requires refraction and leaves standalone buttons alone.
+
+We compared `group.edge.diffusion=0` and `1` in the [2× Metal replay](https://github.com/cloakyard/glassloom/actions/runs/49471606712) on an Apple Paravirtual device. The default matched the previous Metal readbacks pixel for pixel. The [results](../evidence/macos/metal-motion/diffusion/results.json) use mean absolute sRGB error out of 255 against SwiftUI. The change columns compare the RGB differences between consecutive presented steps. We exclude gaps in the reference recording. These scenes informed the tuning.
+
+| Moving backdrop | Adjacent pairs | Outer rim | Rim change | Upper highlight | Highlight change |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Light text | 126 | 8.256 → 8.181 | 2.963 → 2.894 | 4.668 → 4.666 | 3.294 → 3.183 |
+| Light photo | 124 | 9.349 → 8.759 | 3.143 → 2.958 | 11.103 → 9.892 | 3.475 → 3.166 |
+| Dark text | 122 | 6.715 → 5.718 | 3.837 → 3.664 | 9.022 → 7.241 | 5.585 → 5.232 |
+| Dark photo | 128 | 8.245 → 8.062 | 3.122 → 3.000 | 10.584 → 9.972 | 4.316 → 4.072 |
+
+The measured face and exterior shadow stayed identical. The [portable replays](../evidence/linux/calibration/README.md#group-edge-diffusion) agreed on the direction of both rim measurements. Light text highlights barely changed. On the separate horizontal and vertical stripe patterns the mean displacement error fell in both appearances, while the worst individual error grew from 2.373 to 2.408 pt.
+
+For the three stacked photos above, mean error in the difference between paint orders rose from 9.245 to 9.403 in light mode and fell from 6.771 to 6.559 in dark mode. Average overlap error moved from 6.687 to 6.711 and 6.516 to 6.496 respectively. Diffusion stays opt-in. A new moving stack on a physical Mac would test whether this tradeoff persists on unseen content and a real display.
+
 ### Brick redraw order on the display
 
 The [original dark Brick recording](../evidence/interaction/button/scroll/exposure/reordered/) contains 96 ordered wheel events, handler receipts and view updates. The window stream captured 93 distinct steps. At 1,130.453, 1,139.263 and 1,149.005 ms it showed steps 59, 58 and 59. Each entire 224 × 80 crop matched the same position on the outward leg byte for byte. That run recorded only the window, so the presentation order on Metal remains unknown for that incident.

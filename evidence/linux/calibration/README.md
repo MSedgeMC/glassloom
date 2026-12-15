@@ -412,6 +412,27 @@ The [first](shadow/regions/first/summary.json) and [repeat](shadow/regions/repea
 
 WGSL and generated HLSL passed the offscreen orientation, intensity, scope and clipping checks at 1×, 1.5× and 2× on llvmpipe. The [Windows run](https://github.com/cloakyard/glassloom/actions/runs/48962034973) passed the D3D11 WARP readback, including the shadow uniform and the probes above, inside and below a group. Physical GPU and fresh Metal measurements remain open.
 
+## Group edge diffusion
+
+The [profile](diffusion/diffusion.calibration) changes only `group.edge.diffusion`. On a 2× desktop, open the calibration example with a copy of that file. Press **A** for Layers, **L** to load and **S** to save. Leave the coffee photo at 0 pt. Capture the window, press **B** for defaults, capture again, then press **B** to restore and take the third capture. Repeat in dark mode.
+
+The [workbench archive](diffusion/workbench) retains one complete RGB window per appearance and lossless XOR differences for the other five windows. The four live tiles matched across X11 and Wayland at every step. Loading the profile changed 1,578, 1,505, 3,349 and 3,482 pixels in light mode and 1,601, 1,504, 4,060 and 3,955 in dark mode. Switching back reproduced every edited tile exactly. Both saved profiles retained the setting.
+
+The [WGSL](diffusion/wgsl-dark.json) and [translated HLSL](diffusion/hlsl-dark.json) offscreen reports matched on llvmpipe Vulkan in both appearances. The rim and its frame-to-frame change were closer to SwiftUI in all four motion studies. The [Metal comparison](../../../docs/research.md#diffusion-at-the-group-edge) includes the paint-order tradeoff. The [renderer run](diffusion/regions/summary.json) checks equivalent outputs across capture paths. Software timings do not establish a hardware frame budget.
+
+### Reproduce the diffusion measurements
+
+```sh
+python3 scripts/verify-group-diffusion.py
+python3 scripts/verify-regions.py evidence/linux/calibration/diffusion/regions --direct --ordinary --finish --sampling --check-recorded
+python3 scripts/check_wgsl.py evidence/macos --group-diffusion target/wgsl-light.json
+python3 scripts/check_wgsl.py evidence/macos/dark --group-diffusion target/wgsl-dark.json
+python3 scripts/check_wgsl.py evidence/macos --hlsl --group-diffusion target/hlsl-light.json
+python3 scripts/check_wgsl.py evidence/macos/dark --hlsl --group-diffusion target/hlsl-dark.json
+```
+
+To replace the workbench recording, pass `--workbench target/captures` to the first command. Put `profile.txt` and the six full-window PNGs in each of `x11/` and `wayland/` under that directory. Name each PNG by appearance and state, for example `dark-on.png`, `dark-off.png` and `dark-restored.png`. To replace the Metal recording, use `--archive` with the output of `scripts/replay-metal`.
+
 ## Slider capture timing
 
 We repeated the [two-CPU test](#separate-slider-timing-check) in light mode at 2× on llvmpipe after adding the group shadow. The standalone slider uses the default profile. The first run compressed each frame during capture. The next run kept uncompressed RGB in memory until after release, then saved the PNGs. Both used 64 drags, two launch orders and the direct and intermediate renderers. The screenshot programs read the same window or rectangle in each run. All eight settled images in the second run matched a separate PNG capture in RGB.
