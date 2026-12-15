@@ -2,15 +2,15 @@
 
 <!-- Generated from swiftui-components.json by scripts/progress.py --write. -->
 
-**0 of 134 verified on all three platforms. 129 partial and 5 planned.**
+**0 of 134 verified on all three platforms. 131 partial and 3 planned.**
 
-402 of 402 component–platform pairs still need verification (100.0% pending). 387 have evidence (96.3%), including 0 verified. 15 have no recorded comparison.
+402 of 402 component–platform pairs still need verification (100.0% pending). 393 have evidence (97.8%), including 0 verified. 9 have no recorded comparison.
 
 | Platform | Verified | Partial | Planned | Still to verify |
 | --- | ---: | ---: | ---: | ---: |
-| macOS | 0 | 129 | 5 | 134 |
-| Linux | 0 | 129 | 5 | 134 |
-| Windows | 0 | 129 | 5 | 134 |
+| macOS | 0 | 131 | 3 | 134 |
+| Linux | 0 | 131 | 3 | 134 |
+| Windows | 0 | 131 | 3 | 134 |
 
 Each target needs a separate check on each desktop OS. Partial results stay open. These counts measure verification coverage. The time needed varies by control and platform.
 
@@ -29,7 +29,7 @@ Must have covers the desktop workflows required for 1.0. Good to have can ship a
 | Priority | Components | Verified on all three | Pairs with evidence | Pairs still open |
 | --- | ---: | ---: | ---: | ---: |
 | Must have | 45 | 0 | 135/135 | 135 |
-| Good to have | 53 | 0 | 150/159 | 159 |
+| Good to have | 53 | 0 | 156/159 | 159 |
 | Post-1.0 | 36 | 0 | 102/108 | 108 |
 
 ## Glass and grouping
@@ -51,8 +51,8 @@ Must have covers the desktop workflows required for 1.0. Good to have can ship a
 | --- | --- | --- | --- | --- | --- | --- |
 | [`Button`](https://developer.apple.com/documentation/swiftui/controls-and-indicators) | Must have | `GlassButton` | [Partial](../evidence/interaction/button/results.json) | [Partial](../evidence/interaction/button/linux-atspi.json) | [Partial](../evidence/interaction/library-toolbar-drag/calibrated/windows/light/results.json) | Extend bordered and plain styles to other sizes. Check destructive actions in dialogs, custom accents, moving rims, early Wayland frames and Windows focus. |
 | [`Link`](https://developer.apple.com/documentation/swiftui/controls-and-indicators) | Must have | `GlassLink` | [Partial](../evidence/interaction/links/results.json) | [Partial](../evidence/interaction/links/linux/light/results.json) | [Partial](../evidence/interaction/links/windows/light/results.json) | Match URL activation, keyboard navigation, hover and disabled behavior. |
-| [`SharePreview`](https://developer.apple.com/documentation/swiftui/controls-and-indicators) | Good to have | — | Planned | Planned | Planned | Match preview title, image, icon and fallback for shared items. |
-| [`ShareLink`](https://developer.apple.com/documentation/swiftui/controls-and-indicators) | Good to have | — | Planned | Planned | Planned | Provide a share preview, native destination choice and cancellation. |
+| [`SharePreview`](https://developer.apple.com/documentation/swiftui/controls-and-indicators) | Good to have | `GlassSharePreview, GlassShareItem::review` | [Partial](../evidence/interaction/postcard/mac/results.json) | [Partial](../evidence/interaction/postcard/linux/results.json) | [Partial](../evidence/interaction/postcard/windows/results.json) | Compare custom title, image, icon and both fallback types with native previews. |
+| [`ShareLink`](https://developer.apple.com/documentation/swiftui/controls-and-indicators) | Good to have | `GlassShareLink, GlassShareItem, GlassShareResult` | [Partial](../evidence/interaction/postcard/mac/results.json) | [Partial](../evidence/interaction/postcard/linux/results.json) | [Partial](../evidence/interaction/postcard/windows/results.json) | Verify installed destinations, cancellation, focus return and failure recovery on each desktop. |
 | [`HelpLink`](https://developer.apple.com/documentation/swiftui/controls-and-indicators) | Post-1.0 | `GlassHelpLink` | [Partial](../evidence/interaction/almanac/mac/results.json) | [Partial](../evidence/interaction/almanac/linux/results.json) | [Partial](../evidence/interaction/almanac/windows/results.json) | Open contextual help by pointer and keyboard and check focus after dismissal. Compare native help routing, labels and focus rings. |
 | [`PasteButton`](https://developer.apple.com/documentation/swiftui/controls-and-indicators) | Post-1.0 | `GlassFieldClipboard::paste_button` | [Partial](../evidence/interaction/folio/mac/results.json) | [Partial](../evidence/interaction/folio/linux/results.json) | [Partial](../evidence/interaction/folio/windows/results.json) | Enable paste from an app-local text clipboard. Check system clipboard types, permission denial and multiple items. |
 | [`RenameButton`](https://developer.apple.com/documentation/swiftui/controls-and-indicators) | Post-1.0 | `GlassRenameButton` | [Partial](../evidence/interaction/folio/mac/results.json) | [Partial](../evidence/interaction/folio/linux/results.json) | [Partial](../evidence/interaction/folio/windows/results.json) | Select the stem and return focus on Return or Escape. Check invalid names, conflicts and assistive activation. |

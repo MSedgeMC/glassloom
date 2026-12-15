@@ -589,6 +589,40 @@ The [two-tab example](../crates/glassloom/examples/navigation/scene.rs) keeps th
 
 Give the view a bounded parent. Set `GlassNavigationSplitView::new(sidebar, detail).sidebar_width(px(176.))` to reserve a column. Pass `.detail_only(true)` to remove it and let the detail fill the view. The host controls collapse. See the [SwiftUI comparison](research.md#navigation-and-restoration) for what was measured.
 
+## Share a postcard
+
+Keep a `GlassShareLink` on the view for each opener. Create it once with `GlassShareLink::new(cx)`. Supply the current item to its button during render. Place the overlay last in the same bounded root so it can cover the content and restore focus on dismissal.
+
+```rust
+use glassloom::{
+    GlassImage, GlassShareItem, GlassShareLink, GlassSharePreview,
+    gpui::{div, prelude::*},
+};
+
+fn postcard(link: &GlassShareLink, image: GlassImage, icon: GlassImage) -> impl IntoElement + use<> {
+    let preview = GlassSharePreview::new("Evening on the bay")
+        .image(image)
+        .icon(icon);
+    let item = GlassShareItem::url("https://example.org/trails?bay=west")
+        .unwrap()
+        .preview(preview);
+
+    div().relative().size_full()
+        .child(link.button("post", "Share", item).prominent(true))
+        .child(link.overlay("review"))
+}
+```
+
+Use `GlassShareItem::text` for a nonblank selection or `GlassShareItem::url` for an HTTP or HTTPS link without credentials. Both return `None` for invalid input. Review and copy use the same canonical URL. Text keeps its original whitespace on the clipboard. The compact row condenses whitespace and truncates long values. Show the full content in the host when users need to inspect it before sharing.
+
+The preview prefers a cropped image, then a fitted icon, then a type marker. Neither bitmap travels with the item. Use `item.review()` for an inline copy of the row. The sheet follows the shared glass profile and supports `.strength()`, `.material()` and `.opaque()`.
+
+Opening the sheet captures the item, destination and completion handler together. An active review or pending handoff blocks another presentation on the same link. Use `.on_finish()` to handle `Cancelled`, `Copied`, `HandedOff`, `Unavailable` or `Failed`. Escape, Cancel and a click outside the sheet dismiss the review. Use `.destination(label, callback)` to supply an app chooser returning a GPUI task.
+
+On macOS the system picker reports the chosen service or cancellation. Windows reports when the share flyout requests the data. Linux asks the OpenURI portal to choose a handler for a recipient-free email draft. Installed handlers and portal support vary. A handoff can still be cancelled in the receiving app. Never use it as a delivery receipt.
+
+Try the [Postcard example](../crates/glassloom/examples/postcard/scene.rs) or [compare the recorded reviews](research.md#sharing-in-postcard).
+
 ## Swipe rows and present details
 
 Give each item a stable ID and a retained focus handle. Put passive content in a bounded row. Keep the model and the presentation in the host, so a change in row order or glass strength preserves the open sheet.

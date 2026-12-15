@@ -1,9 +1,9 @@
 ## Where the project stands
 
 <!-- progress:start -->
-**[SwiftUI component parity](components.md)** · 0 of 134 verified on all three platforms. 129 partial and 5 planned.
+**[SwiftUI component parity](components.md)** · 0 of 134 verified on all three platforms. 131 partial and 3 planned.
 
-402 of 402 component–platform pairs still need verification (100.0% pending). 387 have evidence (96.3%), including 0 verified. 15 have no recorded comparison.
+402 of 402 component–platform pairs still need verification (100.0% pending). 393 have evidence (97.8%), including 0 verified. 9 have no recorded comparison.
 
 **1.0 must-haves** · 0 of 45 components verified on all three platforms. 135/135 pairs have evidence (100.0%). 135 pairs still need verification.
 
@@ -32,6 +32,7 @@ The Linux and Windows preview checks use software graphics. Physical GPU validat
 | First 0.1.x parity pass | Finish the must-have window → navigation → settings workflow. Mac, Linux X11 and Wayland, and Windows at 96 DPI matched the SwiftUI filter and keyboard routing after two window closes. Orca announced the Places list and Pine on X11 and Wayland. Orca announced the selected profile, the library after closing Settings and the restored query. [Compare native Wayland key delivery](research.md#orca-key-delivery-and-focus-after-settings) on a physical desktop with compositor support for accessibility. Record VoiceOver and Narrator. | Paired SwiftUI and Glassloom observations on each desktop, including the control that regains focus. Update the affected rows in the [component inventory](components.md). |
 | Next 0.1.x pass | The [linked controls](research.md#linked-range-controls) now cover interrupted edits and reverse drags at four software scales on X11 and Windows. Recheck slider and switch drag, interruption and final redraws on hardware. Repeat the [2× Wayland presentation trace](research.md#wayland-slider-presentation) on a physical display and test Windows display scaling and physical input. | Adapter, scale, input method, drag and release frames, and comparison with the native reference. Run the [performance measurements](#performance-before-release) separately. |
 | Standard backgrounds | The [material chart](research.md#standard-material-thicknesses) matches all 30 solid swatches and checks blur, tint and profile isolation on changing backdrops. | Compare both appearances against translucent SwiftUI with Reduce Transparency off. Measure text vibrancy, edge spread and increased contrast. |
+| Sharing and previews | [Postcard](research.md#sharing-in-postcard) checks preview fallbacks, copying, dismissal and recovery on six desktop configurations. | Compare with native previews and test installed destinations, cancellation and spoken feedback. |
 | Swipe actions and presentations | [Dispatch](research.md#swipe-actions-and-sheets-in-dispatch) exercises mirrored actions, scroll handoff at three sheet heights and a nested cover. | Compare touch input, dismissal, motion and focus with an iOS reference. Check speech and physical trackpads. |
 | Adaptive navigation | [Atlas](research.md#adaptive-tabs-in-atlas) exercises grouped tabs, an expanded or inline accessory, and split and overlay panes while a note stays selected. | Compare native tab customization and minimization, bidirectional layout, live resizing and spoken focus. |
 | Multiline editing | [Quill](research.md#editing-in-quill) exercises wrapping, mixed formatting, search, replacement and shared field glass. | Compare live composition, bidirectional selections, assistive range geometry and system rich text transfer. |

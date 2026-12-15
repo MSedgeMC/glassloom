@@ -2872,6 +2872,12 @@ A thicker material initially let repeating stripes reappear. At 2× the requeste
 
 The Glassloom chart selects appearance locally and the Mac stays solid throughout the run. A live SwiftUI reference with Reduce Transparency off is still needed to calibrate the translucent presets and foreground vibrancy.
 
+### Sharing in Postcard
+
+The [Postcard study](../evidence/interaction/postcard/README.md) uses two payloads across four preview styles. A landscape fills a 68 pt square when both image and icon are available. Removing the image leaves a 40 pt icon. With no custom preview, the row uses a text or URL marker and shows the actual value. The same text and URL each survived six clipboard round trips, including the bullet, ampersand, query parameters and fragment.
+
+The 29 steps on each host include keyboard traversal in both directions, Escape, a click outside the sheet and a failed choice followed by a retry. On Linux, AT-SPI reported the Share button again after every completion. The recordings use a test destination for deterministic outcomes. A separate private D-Bus test checks the Linux portal request. We still need native picker recordings, installed service tests and a SwiftUI preview comparison.
+
 ### Swipe actions and sheets in Dispatch
 
 The [Dispatch study](../evidence/interaction/dispatch/README.md) follows the same four messages through 63 states. Dragging across 484 pt arms Archive. Moving back until only 16 pt of red remains cancels the action. A vertical drag and a release outside the row also leave all four senders in place. A full swipe released inside removes the first message. [Linux accessibility observations](../evidence/interaction/dispatch/linux/results.json) place focus on the next message, A field guide to tide pools.
