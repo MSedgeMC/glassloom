@@ -275,10 +275,13 @@ fn collapsed_inspector_defers_panel_and_clamps_preferred_width() {
     let wide = GlassInspector::new().column_width(px(130.), px(300.), px(240.));
     assert_eq!(wide.preferred_width(), px(240.));
     let reader = GlassScrollReader::new();
-    let page = GlassScrollView::vertical("swatches", &reader, px(250.))
-        .start_bar(GlassSafeAreaBar::new(px(40.), div()).edge_style(GlassScrollEdgeStyle::Hard))
-        .end_bar(GlassSafeAreaBar::new(px(32.), div()).strength(0.25))
-        .content(px(320.), div());
+    let page =
+        GlassScrollView::vertical("swatches", &reader, px(250.))
+            .start_bar(GlassSafeAreaBar::new(px(40.), div()).edge_style(GlassScrollEdgeStyle::Hard))
+            .end_bar(GlassSafeAreaBar::new(px(32.), div()).edge_style(
+                GlassScrollEdgeStyle::Material(glassloom::GlassMaterialThickness::Thin),
+            ))
+            .content(px(320.), div());
     element(wide.view("inspect", page, || -> Div {
         panic!("collapsed inspector built its controls")
     }));
@@ -810,7 +813,13 @@ fn presentation_validates_the_initial_detent_and_defers_closed_content() {
     assert_eq!(Large.resolve(px(f32::INFINITY)), None);
     let cover = GlassPresentation::full_screen_cover("Reader");
     assert_eq!(cover.selected(), Large);
-    for panel in [sheet, cover] {
+    let backdrop =
+        glassloom::GlassMaterialSurface::new(glassloom::GlassMaterialThickness::Regular, px(12.));
+    element(backdrop.opaque(true));
+    for panel in [
+        sheet.material(glassloom::GlassMaterialThickness::Thick),
+        cover,
+    ] {
         element(panel.overlay("details", |_| -> Div { panic!("closed content built") }));
     }
 }

@@ -169,3 +169,52 @@ impl IntoElement for GlassMaterialSurface {
         .size_full()
     }
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::{Environment, Lens};
+
+    #[test]
+    fn material_and_liquid_glass_profiles_are_independent_in_both_directions() {
+        let base = GlassCalibration::default();
+        let mut glass = base;
+        glass.set(FrostScale, 0.).unwrap();
+        glass.set(Saturation, 0.).unwrap();
+        glass.set(Brightness, 52.).unwrap();
+        let mut materials = base;
+        materials.set(MaterialBlurScale, 2.).unwrap();
+        materials.set(MaterialTintScale, 2.).unwrap();
+        materials.set(MaterialBrightness, -64.).unwrap();
+        materials.set(MaterialSaturation, 0.).unwrap();
+        for dark in [true, false] {
+            let env = Environment {
+                active: true,
+                dark,
+                refracts: true,
+                short_side: 80.,
+            };
+            let liquid = |p: &GlassCalibration| p.resolve(0.5, Lens::Surface, env);
+            assert_eq!(liquid(&base), liquid(&materials));
+            assert_ne!(liquid(&base), liquid(&glass));
+            for t in GlassMaterialThickness::ALL {
+                let inputs = |profile| {
+                    let lens = t.lens(dark, px(12.), profile);
+                    (
+                        lens.frost,
+                        lens.strength,
+                        lens.brightness,
+                        lens.finish.saturation,
+                    )
+                };
+                let defaults = inputs(&base);
+                assert_eq!(inputs(&glass), defaults);
+                let (blur, alpha, tone, saturation) = inputs(&materials);
+                assert_eq!(blur, defaults.0 * 2.);
+                assert_eq!(alpha, 1.);
+                assert!(tone >= 0. && tone < defaults.2);
+                assert_eq!(saturation, 0.);
+            }
+        }
+    }
+}
