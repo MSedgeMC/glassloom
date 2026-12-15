@@ -15,8 +15,8 @@ struct Material {
     spacing: f32,
     members: f32,
     diameters: vec3f,
-    vertical: f32,
-    button: f32,
+    layout_flags: f32, // bit 0 vertical, bit 1 standalone button
+    group_diffusion: f32,
     rim_width: f32,
     highlight: f32,
     halo: f32,
@@ -162,7 +162,8 @@ override ordinary_surface: bool = false;
 @fragment fn fragment(@builtin(position) position: vec4f) -> @location(0) vec4f {
     let uv_scale = vec2f(textureDimensions(backdrop));
     let original = textureSampleLevel(backdrop, filtering, position.xy / uv_scale, 0.0);
-    let vertical = material.vertical > 0.5;
+    let flags = u32(material.layout_flags);
+    let vertical = (flags & 1u) != 0u;
     let screen = position.xy - material.center;
     let local = select(screen, screen.yx, vertical);
     let half_size = select(material.half_size, material.half_size.yx, vertical);
@@ -224,7 +225,7 @@ override ordinary_surface: bool = false;
     // @end-general
     let group = !ordinary_surface && material.members > 1.0 && material.inactive < 0.5 && material.increased_contrast < 0.5;
     let group_weight = select(0.0, saturate(1.0 - abs(2.0 * material.strength - 1.0)), group);
-    let button = !ordinary_surface && material.button > 0.5 && material.inactive < 0.5 && material.increased_contrast < 0.5;
+    let button = !ordinary_surface && (flags & 2u) != 0u && material.inactive < 0.5 && material.increased_contrast < 0.5;
     // Continuous Regular glass keeps the backdrop hue in the narrow crest.
     var rim_weight = select(group_weight, 1.0, button);
     if continuous && material.inactive < 0.5 && material.increased_contrast < 0.5 {
@@ -418,11 +419,13 @@ override ordinary_surface: bool = false;
         let group_face = group_weight * smoothstep(2.0, 3.0, -distance / material.scale);
         let point_lod = log2(max(material.scale, 1.0));
         detail_lod = mix(detail_lod, max(detail_lod, point_lod), group_face);
-        if group_weight > 0.0 && material.group_filter > 0.0 && material.bend > 0.0 {
-            // Broaden the existing detail sample only where the edge ray varies rapidly.
-            let edge = 1.0 - smoothstep(0.3, 2.0, -distance / material.scale);
-            let amount = group_weight * edge * material.group_filter;
-            detail_lod = mix(detail_lod, 1.25 + log2(max(material.scale, 1.0)), amount);
+        if group_weight > 0.0 && material.bend > 0.0 && (material.group_filter > 0.0 || material.group_diffusion > 0.0) {
+            // Broaden the footprint where the refracted ray moves fastest.
+            // A flat lens needs no extra filtering. Preserve the explicit filter endpoint.
+            let edge = group_weight * (1.0 - smoothstep(0.3, 2.0, -distance / material.scale));
+            let ray = saturate(material.bend / max(radius, material.scale));
+            detail_lod = mix(detail_lod, max(detail_lod, point_lod + 0.6), edge * ray * material.group_diffusion);
+            detail_lod = mix(detail_lod, 1.25 + point_lod, edge * material.group_filter);
         }
         if button && material.dark < 0.5 { detail_lod = log2(max(material.scale, 1.0)); }
         // @end-general
@@ -596,9 +599,9 @@ override ordinary_surface: bool = false;
             let muted = uniform_hue * (1.0 - smoothstep(0.06, 0.26, range));
             let tint = select(4.0, -6.0, material.dark > 0.5) * muted * covariance;
             regular = saturate(regular + group_face * clamp(tint, vec3f(-0.08), vec3f(0.08)));
-            // Reflect the surrounding field into the first point of the rim.
-            // Subtract the inward sample so a uniform backdrop stays unchanged.
-            if group_weight > 0.0 && rim.inset < 1.1 && material.bend > 0.0 && rim.highlight > 0.0 {
+            // Diffusion extends the existing outward ray across the shoulder.
+            let extent = select(1.1, 2.0, material.group_diffusion > 0.0);
+            if group_weight > 0.0 && rim.inset < extent && material.bend > 0.0 && rim.highlight > 0.0 {
                 let outward = min(material.bend, 0.70 * radius);
                 let broad = log2(max(1.0, 8.0 * material.scale));
                 let reflected = textureSampleLevel(backdrop, filtering, (position.xy + normal * outward) / uv_scale, broad).rgb;
@@ -612,7 +615,19 @@ override ordinary_surface: bool = false;
                 let response = mix(diffuse, gain * level + 0.34 * (delta - level), agreement);
                 let amount = saturate(material.bend / max(radius, material.scale));
                 let weight = (1.0 - smoothstep(0.2, 1.1, rim.inset)) * rim.highlight * amount;
-                regular = saturate(regular + weight * response);
+                var reflection = weight * response;
+                if material.group_diffusion > 0.0 {
+                    // Both broad samples see the same color on a flat field.
+                    // Fade across opposing hues and reserve a narrower crest for ink.
+                    let bounce = reflected - color;
+                    let light = dot(bounce, luma);
+                    let fill = select(0.14 * light + 0.17 * (bounce - light), 0.10 * bounce, material.dark > 0.5);
+                    let shoulder = (1.0 - smoothstep(0.0, 2.0, rim.inset)) * agreement * (1.0 - neutral);
+                    let ink = neutral * smoothstep(0.0, 0.02, abs(w - d) + abs(level));
+                    let crest = ink * select(-0.004, 0.036, material.dark > 0.5) * (1.0 - smoothstep(0.3, 0.9, rim.inset));
+                    reflection += material.group_diffusion * rim.highlight * amount * (shoulder * fill + crest);
+                }
+                regular = saturate(regular + reflection);
             }
         }
         // @end-general

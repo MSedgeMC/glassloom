@@ -10,7 +10,7 @@ ART = Path(__file__).resolve().parents[1] / "reference/groups"
 
 def lens_parameters(w, cy, strength, *, dark, cx=None,
                     scale=None, inactive=False, brightness=0., group=None, vertical=False, diameters=None,
-                    group_refraction_scale=1., group_edge=(0., 0.), group_shadow=0.,
+                    group_refraction_scale=1., group_edge=(0., 0.), group_shadow=0., group_diffusion=0.,
                     switch=False, button=False, button_size=(100, 36), continuous=None,
                     finish=(1., 1., 1., 1.), contrast=False):
     scale = w / 700 if scale is None else scale
@@ -39,11 +39,12 @@ def lens_parameters(w, cy, strength, *, dark, cx=None,
         bend = 0. if group or switch or button else min(45 / (1 + strength), 1.25 * min(half_x, half_y))
     else:
         bend = -5.25 if switch else 45 * (group_refraction_scale if members > 1 else 1.)
-    # GlassGroupEdge stores the three profile blends as normalized bytes.
-    edge = [int(np.float32(v)*np.float32(255.) + np.float32(.5))/255. for v in (*group_edge, group_shadow)]
+    # Match the layout bits and the four normalized GlassGroupEdge fields.
+    edge = [int(np.float32(v)*np.float32(255.) + np.float32(.5))/255. for v in (*group_edge, group_shadow, group_diffusion)]
+    layout = int(vertical) | (int(button) << 1)
     return struct.pack("28f", cx if cx is not None else w/2, cy, half_x*scale, half_y*scale, radius*scale, scale,
                        bend*scale, frost*scale, strength, float(dark), float(inactive), float(contrast),
-                       brightness, offset*scale, spacing*scale, members, *sizes, float(vertical), float(button), *finish, *edge)
+                       brightness, offset*scale, spacing*scale, members, *sizes, layout, edge[3], *finish, *edge[:3])
 
 
 def button_scene(name):

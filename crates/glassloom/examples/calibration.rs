@@ -367,6 +367,7 @@ impl Workbench {
                 key,
                 GlassParameter::GroupEdgeFalloff
                     | GlassParameter::GroupEdgeFilter
+                    | GlassParameter::GroupEdgeDiffusion
                     | GlassParameter::GroupShadow
                     | GlassParameter::MenuOpaqueClosed
                     | GlassParameter::MenuOpaqueOpen
@@ -405,8 +406,8 @@ impl Workbench {
                 | MenuSaturationScale => {
                     format!("{value:.3}×")
                 }
-                GroupEdgeFalloff | GroupEdgeFilter | GroupShadow | MenuOpaqueClosed
-                | MenuOpaqueOpen | MenuShadowOpacity => {
+                GroupEdgeFalloff | GroupEdgeFilter | GroupEdgeDiffusion | GroupShadow
+                | MenuOpaqueClosed | MenuOpaqueOpen | MenuShadowOpacity => {
                     format!("{:.0} / 255", value * 255.)
                 }
                 ButtonLightStrength | ButtonDarkStrength | MenuOpaqueTint | MenuOpaqueRim => {

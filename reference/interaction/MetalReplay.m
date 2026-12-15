@@ -65,16 +65,15 @@ static Quad lens(const float *p, int w, int h) {
     q.glass_frost = p[7];
     q.glass_strength = p[8];
     q.glass_dark = p[9];
-    q.glass_inactive = p[10];
     q.glass_increased_contrast = p[11];
     q.glass_brightness = p[12];
     q.glass_center_offset = p[13];
     q.glass_spacing = p[14];
     q.glass_members = p[15];
     memcpy(q.glass_diameters, p + 16, sizeof(q.glass_diameters));
-    q.glass_flags = (p[19] ? 1 : 0) | (p[20] ? 2 : 0);
+    q.glass_flags = (uint8_t)p[19] | (p[10] ? 4 : 0);
     q.glass_finish = (GlassFinish){p[21], p[22], p[23], p[24]};
-    q.glass_group_edge = (GlassGroupEdge){roundf(255*p[25]), roundf(255*p[26]), roundf(255*p[27])};
+    q.glass_group_edge = (GlassGroupEdge){roundf(255*p[25]), roundf(255*p[26]), roundf(255*p[27]), roundf(255*p[20])};
     return q;
 }
 

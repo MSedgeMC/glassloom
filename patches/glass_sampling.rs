@@ -24,7 +24,7 @@ impl From<&[f32; 28]> for Lens {
             frost: p[7],
             strength: p[8],
             radius: p[4],
-            flags: u8::from(p[19] != 0.) | (u8::from(p[20] != 0.) << 1),
+            flags: p[19] as u8,
             single: p[15] == 1. && p[13] == 0. && p[16] == 0.,
             active: p[10] == 0. && p[11] == 0.,
             shadow: p[27] != 0.,

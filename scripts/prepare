@@ -42,7 +42,8 @@ apply_patches() {
         "$PWD/patches/gpui-0.2.2-windows-path-coverage.patch" \
         "$PWD/patches/gpui-0.2.2-windows-bidi.patch" \
         "$PWD/patches/gpui-0.2.2-standard-material.patch" \
-        "$PWD/patches/gpui-0.2.2-resize-source.patch"
+        "$PWD/patches/gpui-0.2.2-resize-source.patch" \
+        "$PWD/patches/gpui-0.2.2-glass-group-diffusion.patch"
     cmp -s patches/glass.rs "$tree/src/glass.rs" || cp patches/glass.rs "$tree/src/glass.rs"
     for platform in mac windows; do
         for file in glass_region.rs glass_sampling.rs; do

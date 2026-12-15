@@ -452,7 +452,7 @@ fn warp_tracks_moving_button_backdrops() -> Result<()> {
                 if theme == "dark" { 1. } else { 0. },
             ]);
             params[15] = 1.; // one member
-            params[20] = 1.; // standalone button
+            params[19] = 2.; // standalone button
             params[21..25].fill(1.);
             let mut sheet = image::RgbImage::new(224 * 10, 80 * (last / 10 + 1));
             for offset in 0..=last {
@@ -621,7 +621,7 @@ fn warp_matches_ordered_full_snapshots() -> Result<()> {
             clipped.viewport.Width *= 0.65;
             clipped.opacity = 0.5;
             let mut button = circle(373.5, 285., scale);
-            button.params[20] = 1.;
+            button.params[19] = 2.;
             let mut group = circle(390., 244., scale);
             group.params[2] = 78.;
             group.params[13..16].copy_from_slice(&[42., 48., 2.]);

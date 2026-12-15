@@ -79,8 +79,7 @@ impl Default for GlassFinish {
     }
 }
 
-/// Independent blend amounts for a group's refraction, filtering and outer shadow.
-/// Three normalized bytes keep the Metal quad's 64-byte glass prefix intact.
+/// Independent group effects. Each byte covers the unit interval.
 /// Zero preserves the original sample. One selects the calibrated treatment.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 #[repr(C)]
@@ -91,6 +90,8 @@ pub struct GlassGroupEdge {
     pub filtering: u8,
     /// Amount of the soft shadow below a group, independent of refraction.
     pub shadow: u8,
+    /// Spread of the reflected color and the refracted edge footprint.
+    pub diffusion: u8,
 }
 
 impl GlassGroupEdge {
@@ -100,8 +101,15 @@ impl GlassGroupEdge {
         Self {
             falloff: pack(falloff),
             filtering: pack(filtering),
-            shadow: 0,
+            ..Self::default()
         }
+    }
+
+    /// Diffuse only the edge of a refracting group. This does not change
+    /// the width of its silhouette or the blur of the interior.
+    pub fn with_diffusion(mut self, amount: f32) -> Self {
+        self.diffusion = (amount.clamp(0., 1.) * 255.).round() as u8;
+        self
     }
 
     /// Set the shadow blend without changing the refraction settings.

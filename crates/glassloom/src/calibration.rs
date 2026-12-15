@@ -45,6 +45,7 @@ parameters! {
     GroupRimWidthScale: "group.rim.width.scale", 1., 0.25, 2.;
     GroupEdgeFalloff: "group.edge.falloff", 0., 0., 1.;
     GroupEdgeFilter: "group.edge.filter", 0., 0., 1.;
+    GroupEdgeDiffusion: "group.edge.diffusion", 0., 0., 1.;
     GroupShadow: "group.shadow", 0., 0., 1.;
     Brightness: "brightness", 0., -64., 64.;
     RimWidthScale: "rim.width.scale", 1., 0.25, 2.;
@@ -537,7 +538,8 @@ impl GlassCalibration {
                 group_edge = gpui::GlassGroupEdge::new(
                     self.value(GroupEdgeFalloff),
                     self.value(GroupEdgeFilter),
-                );
+                )
+                .with_diffusion(self.value(GroupEdgeDiffusion));
             }
             // The shadow lies outside the lens and needs no displacement.
             if strength > 0. && strength < 1. {

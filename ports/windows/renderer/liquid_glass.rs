@@ -116,7 +116,7 @@ impl DirectXRenderer {
 
 fn glass_draw(resources: &DirectXResources, q: &Quad) -> Option<Draw> {
     let paint = if (q.glass_members > 1 || q.glass_flags & 2 != 0 || q.glass_spacing < 0.)
-        && q.glass_inactive == 0
+        && q.glass_flags & 4 == 0
         && q.glass_increased_contrast == 0
     {
         let pad = q
@@ -162,7 +162,7 @@ fn glass_draw(resources: &DirectXResources, q: &Quad) -> Option<Draw> {
         q.glass_frost,
         q.glass_strength,
         q.glass_dark as f32,
-        q.glass_inactive as f32,
+        f32::from((q.glass_flags >> 2) & 1),
         q.glass_increased_contrast as f32,
         q.glass_brightness,
         q.glass_center_offset,
@@ -171,8 +171,8 @@ fn glass_draw(resources: &DirectXResources, q: &Quad) -> Option<Draw> {
         a,
         b,
         c,
-        f32::from(q.glass_flags & 1),
-        f32::from((q.glass_flags >> 1) & 1),
+        f32::from(q.glass_flags & 3),
+        f32::from(q.glass_group_edge.diffusion) / 255.,
         q.glass_finish.rim_width,
         q.glass_finish.highlight,
         q.glass_finish.halo,
