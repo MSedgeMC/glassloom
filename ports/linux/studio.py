@@ -20,6 +20,8 @@ if os.getenv("GLASS_DAYBREAK") == "1":
     study = "daybreak"
 if os.getenv("GLASS_MATERIAL") == "1":
     study = "material"
+if os.getenv("GLASS_LIGHTBOX") == "1":
+    study = "lightbox"
 if os.getenv("GLASS_POSTCARD") == "1":
     study = "postcard"
 if os.getenv("GLASS_DISPATCH") == "1":

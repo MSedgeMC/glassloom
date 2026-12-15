@@ -20,6 +20,9 @@ if "--daybreak" in sys.argv[3:]:
 if "--almanac" in sys.argv[3:]:
     study = "almanac"
 out = Path(sys.argv[2]).resolve()
+if "--lightbox" in sys.argv[3:]:
+    study = "lightbox"
+    os.environ["GLASS_LIGHTBOX_REPORT"] = str(out / "actions.tsv")
 if "--postcard" in sys.argv[3:]:
     study = "postcard"
     os.environ["GLASS_POSTCARD_REPORT"] = str(out / "actions.tsv")
@@ -64,7 +67,7 @@ with desktop(Path(sys.argv[1]), out) as (capture, key, click, pointer, _):
         elif study == "material":
             backdrop = (243, 235, 224) if step.endswith("-shift") else (24, 54, 80)
             witness = [((4, 20), backdrop)]
-        elif study == "atlas":
+        elif study in ("atlas", "lightbox"):
             witness = [((4, 20), (242, 244, 245))]
         elif study in ("quill", "almanac"):
             witness = [((4, 476), (242, 244, 245))]

@@ -10,6 +10,8 @@ mod daybreak;
 mod dispatch;
 #[path = "../crates/glassloom/examples/folio/scene.rs"]
 mod folio;
+#[path = "../crates/glassloom/examples/lightbox/scene.rs"]
+mod lightbox;
 #[path = "../crates/glassloom/examples/material/scene.rs"]
 mod material;
 #[path = "../crates/glassloom/examples/postcard/scene.rs"]
@@ -50,6 +52,7 @@ pub enum Study {
     Atlas,
     Dispatch,
     Material,
+    Lightbox,
     Postcard,
     Quill,
 }
@@ -59,7 +62,10 @@ pub fn run(dir: PathBuf, study: Study) {
     Application::new().run(move |cx: &mut App| {
         let configure = |w: &gpui::Window| crate::mac::set_capture_appearance(w, false);
         let record_edits = matches!(study, Study::Quill | Study::Atlas);
-        let steps = if matches!(study, Study::Postcard) {
+        let steps = if matches!(study, Study::Lightbox) {
+            lightbox::install(cx, configure, Some(dir.join("actions.tsv")));
+            include_str!("../ports/lightbox.steps")
+        } else if matches!(study, Study::Postcard) {
             postcard::install(cx, configure, Some(dir.join("actions.tsv")));
             include_str!("../ports/postcard.steps")
         } else if matches!(study, Study::Material) {

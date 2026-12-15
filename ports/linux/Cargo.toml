@@ -234,3 +234,7 @@ path = "../../crates/glassloom/examples/dispatch.rs"
 [[example]]
 name = "postcard"
 path = "../../crates/glassloom/examples/postcard.rs"
+
+[[example]]
+name = "lightbox"
+path = "../../crates/glassloom/examples/lightbox.rs"
