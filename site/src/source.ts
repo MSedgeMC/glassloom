@@ -140,6 +140,7 @@ export const sources = [
   { path: "evidence/interaction/toolbar-group/linux/light/results.json", file: "component-glasseffectcontainer-linux", label: "GlassEffectContainer comparison on Linux" },
   { path: "evidence/interaction/button/linux-atspi.json", file: "component-button-linux", label: "Button comparison on Linux" },
   { path: "evidence/interaction/switch/linux/light/results.json", file: "component-toggle-linux", label: "Toggle comparison on Linux" },
+  { path: "evidence/interaction/preferences-availability/mac/results.json", file: "component-picker-mac", label: "Interrupted picker edits on Mac with Keyboard Navigation" },
   { path: "evidence/interaction/preferences-availability/linux/results.json", file: "component-picker-linux", label: "Picker comparison on Linux" },
   { path: "evidence/interaction/preferences-availability/windows/results.json", file: "component-picker-windows", label: "Picker comparison on Windows" },
   { path: "evidence/interaction/menu/linux/light/results.json", file: "component-menu-linux", label: "Menu comparison on Linux" },

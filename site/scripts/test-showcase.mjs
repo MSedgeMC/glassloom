@@ -888,14 +888,19 @@ async function checkGroupedForm(page) {
   assert(records.linux["x11/1"].announcedSelection);
   assert(!records.linux["wayland/1"].announcedSelection);
   await access.locator("summary").click();
+  await checkPickerInterruptions(page);
+}
 
+async function checkPickerInterruptions(page) {
   const choices = page.locator("#preferences .form-choices");
   await choices.locator("summary").click();
-  const [linuxPicker, windowsPicker] = await Promise.all((await choices.locator("a").all()).map(async link =>
+  const [mac, linux, windows] = await Promise.all((await choices.locator("a").all()).map(async link =>
     (await page.request.get(await link.getAttribute("href"))).json()));
-  for (const recording of Object.values(linuxPicker)) {
-    assert.deepEqual(recording.focus, windowsPicker.focus);
-    assert.deepEqual(recording.commits, { "choose-ping": "Ping", "choose-drop": "Drop" });
+  assert.equal(mac.moves, 30);
+  assert.deepEqual(mac.commits, { "choose-ping": "Ping", "choose-drop": "Drop" });
+  for (const recording of [windows, ...Object.values(linux)]) {
+    assert.deepEqual(recording.focus, mac.focus);
+    assert.deepEqual(recording.commits, mac.commits);
   }
   for (const [first, last] of [["preview", "cancel"], ["hold", "cancel-hold"], ["choose-drop", "unavailable-selection"]]) {
     await choices.locator(`input[value="${first}"]`).check();

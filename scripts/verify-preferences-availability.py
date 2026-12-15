@@ -138,4 +138,4 @@ def verify(folder, host):
 
 
 if __name__ == "__main__":
-    run(ARCHIVE, verify, hosts=("linux", "windows"))
+    run(ARCHIVE, verify)
