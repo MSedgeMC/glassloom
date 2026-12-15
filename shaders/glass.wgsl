@@ -96,6 +96,16 @@ fn glass_saturation(color: vec3f) -> vec3f {
     return mix(vec3f(gray), color, material.saturation);
 }
 
+// A separable 1:3:3:1 filter. Half-step taps avoid revisiting the same
+// stripe when the requested footprint exceeds the coarsest scene mip.
+fn material_row(uv: vec2f, dx: vec2f, lod: f32) -> vec3f {
+    let outside = textureSampleLevel(backdrop, filtering, uv - 3.0 * dx, lod).rgb
+                + textureSampleLevel(backdrop, filtering, uv + 3.0 * dx, lod).rgb;
+    let inside = textureSampleLevel(backdrop, filtering, uv - dx, lod).rgb
+               + textureSampleLevel(backdrop, filtering, uv + dx, lod).rgb;
+    return (outside + 3.0 * inside) * 0.125;
+}
+
 // Shared by the full material and Linux's specialized lifted-thumb shader.
 // Only scale reflected light. Keep coverage, sampling and refraction fixed.
 struct GlassRim {
@@ -258,6 +268,19 @@ override ordinary_surface: bool = false;
         under = mix(original, vec4f(0, 0, 0, 1), shadow);
     }
     if distance > 0.5 { return under; }
+    // Standard material has zero refracting members and no rim or shadow.
+    if material.members == 0.0 {
+        let uv = position.xy / uv_scale;
+        let step_uv = 0.25 * material.frost / uv_scale;
+        let dx = vec2f(step_uv.x, 0.0);
+        let dy = vec2f(0.0, step_uv.y);
+        let level = log2(max(material.frost, 1.0));
+        let outer = material_row(uv - 3.0 * dy, dx, level) + material_row(uv + 3.0 * dy, dx, level);
+        let inner = material_row(uv - dy, dx, level) + material_row(uv + dy, dx, level);
+        let blurred = (outer + 3.0 * inner) * 0.125;
+        let face = mix(glass_saturation(blurred), vec3f(material.brightness), material.strength);
+        return mix(original, vec4f(saturate(face), 1.0), coverage);
+    }
     let depth = saturate(-distance / max(0.55 * radius, material.scale));
     var reach = 1 - sqrt(depth * (2 - depth));
     // @general-only
@@ -331,12 +354,6 @@ override ordinary_surface: bool = false;
             }
             // @end-general
         }
-    }
-    // Zero lenses select a standard material. Reuse the ordered, filtered
-    // scene sample, without applying the glass rim or focal displacement.
-    if material.members == 0.0 {
-        let face = mix(glass_saturation(color), vec3f(material.brightness), material.strength);
-        return mix(original, vec4f(saturate(face), 1.0), coverage);
     }
     // @general-only
     if !ordinary_surface && material.inactive > 0.5 {

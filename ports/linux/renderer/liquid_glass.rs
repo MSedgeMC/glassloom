@@ -496,7 +496,7 @@ fn lens_pipeline(
 fn standalone(lens: &GlassBackdrop) -> bool {
     !lens.button
         && !lens.inactive
-        && lens.members == 1
+        && lens.members <= 1
         && lens.center_offset == 0.
         && lens.diameters == [0.; 3]
 }
