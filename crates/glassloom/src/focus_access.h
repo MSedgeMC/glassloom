@@ -4,4 +4,6 @@
 // Call after updating the label, value, visibility and clipped frame.
 @interface GPGFocusPeer : NSView
 - (void)updateKeyboardFocus:(BOOL)focused;
+- (void)updateKeyboardFocus:(BOOL)focused target:(NSView *)target;
+- (NSView *)glassloomFocusedElement;
 @end

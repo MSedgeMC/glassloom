@@ -8,6 +8,8 @@ on:
       - 'reference/interaction/PreferencesAX.swift'
       - 'reference/interaction/KeyboardNavigation.swift'
       - 'scripts/keyboard-navigation.sh'
+      - 'patches/gpui-0.2.2-mac-accessibility-focus.patch'
+      - 'crates/glassloom/src/value_range.rs'
       - 'scripts/verify-preferences-focus.py'
       - 'ports/preferences-focus.steps'
       - 'ports/windows/preferences_focus.py'

@@ -193,6 +193,9 @@ typedef bool (*OutlineFetch)(void *, void *, NSUInteger, NSUInteger, bool);
     return [self remember:selected];
 }
 - (BOOL)isAccessibilityFocused { return self.active && !self.cursor; }
+- (id)glassloomFocusedElement {
+    return self.active && !self.hidden ? ((id)self.cursor ?: self) : nil;
+}
 - (void)setAccessibilityFocused:(BOOL)focused {
     if (focused && !self.hidden && !self.active && self.action) self.action(self.context, Focus, 0, 0, 0, 0);
 }

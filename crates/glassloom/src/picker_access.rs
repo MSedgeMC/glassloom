@@ -49,7 +49,7 @@ unsafe extern "C" {
         selected: usize,
         enabled: bool,
     );
-    fn gpg_picker_commit(peer: *mut c_void, focused: bool);
+    fn gpg_picker_commit(peer: *mut c_void, focused: bool, cursor: usize);
     fn gpg_picker_choice_label(peer: *mut c_void, index: usize, name: *const u8, len: usize);
     fn gpg_picker_drop(peer: *mut c_void);
 }
@@ -105,6 +105,7 @@ impl Peer {
         label: &str,
         labels: &[SharedString],
         selected: usize,
+        cursor: usize,
         enabled: bool,
         focused: bool,
         bounds: Bounds<Pixels>,
@@ -126,7 +127,7 @@ impl Peer {
             for (i, name) in labels.iter().enumerate() {
                 gpg_picker_choice_label(self.view.as_ptr(), i, name.as_ptr(), name.len());
             }
-            gpg_picker_commit(self.view.as_ptr(), focused);
+            gpg_picker_commit(self.view.as_ptr(), focused, cursor);
         }
     }
 }

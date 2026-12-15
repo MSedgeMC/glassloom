@@ -1,18 +1,27 @@
 #import "focus_access.h"
 
 @implementation GPGFocusPeer {
-    BOOL _keyboardFocused;
+    __weak NSView *_target;
 }
 - (NSView *)hitTest:(NSPoint)point { return nil; }
-- (BOOL)isAccessibilityFocused { return _keyboardFocused; }
+- (BOOL)isAccessibilityFocused { return self.glassloomFocusedElement == self; }
+- (NSView *)glassloomFocusedElement {
+    NSView *target = _target;
+    return self.hidden || target.hidden ? nil : target;
+}
 - (void)updateKeyboardFocus:(BOOL)focused {
-    // A scroll reveal can require a second paint. Wait until the target is
-    // visible, and avoid announcing each subsequent layout or value change.
-    BOOL next = focused && !self.hidden;
-    if (_keyboardFocused == next) return;
-    _keyboardFocused = next;
-    if (next)
-        NSAccessibilityPostNotification(self, NSAccessibilityFocusedUIElementChangedNotification);
+    [self updateKeyboardFocus:focused target:self];
+}
+- (void)updateKeyboardFocus:(BOOL)focused target:(NSView *)target {
+    if (!focused) {
+        _target = nil;
+        return;
+    }
+    // A reveal can require a second paint. Keep the last announcement
+    // through transient clipping, but never report a hidden peer to AppKit.
+    if (self.hidden || !target || target.hidden || _target == target) return;
+    _target = target;
+    NSAccessibilityPostNotification(target, NSAccessibilityFocusedUIElementChangedNotification);
 }
 @end
 

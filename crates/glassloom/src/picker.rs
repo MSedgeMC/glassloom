@@ -154,6 +154,7 @@ impl RenderOnce for GlassSegmentedPicker {
         let focus = state.read(cx).focus.clone();
         let interaction = state.read(cx).interaction;
         let selected = self.selected;
+        let cursor_index = interaction.keyboard_index(selected, count);
         let dark = matches!(
             window.appearance(),
             WindowAppearance::Dark | WindowAppearance::VibrantDark
@@ -284,6 +285,7 @@ impl RenderOnce for GlassSegmentedPicker {
                                 &label,
                                 &labels,
                                 selected,
+                                cursor_index,
                                 !disabled,
                                 focus.is_focused(w),
                                 bounds,
@@ -365,8 +367,7 @@ impl RenderOnce for GlassSegmentedPicker {
                 let handle = focus.clone();
                 let cursor = state.clone();
                 let action = self.select.clone();
-                let focused_item =
-                    !disabled && interaction.keyboard_index(selected, count) == index;
+                let focused_item = !disabled && cursor_index == index;
                 item = item.child(control(
                     None,
                     Some(group_id),
@@ -396,6 +397,10 @@ impl RenderOnce for GlassSegmentedPicker {
                     .role(gpui::Role::RadioButton)
                     .aria_label(label.clone())
                     .aria_toggled(checked.into())
+                    .when(
+                        !disabled && focus.is_focused(window) && cursor_index == index,
+                        |el| el.aria_active_descendant(),
+                    )
                     .aria_disabled(disabled)
                     .when(!disabled, |el| {
                         let action = self.select.clone();
@@ -440,7 +445,7 @@ impl RenderOnce for GlassSegmentedPicker {
             group = group.child(item.child(label));
         }
         if !disabled && focus.is_focused(window) && window.is_window_active() {
-            let index = interaction.keyboard_index(selected, count);
+            let index = cursor_index;
             #[cfg(all(target_os = "macos", not(gpui_accesskit)))]
             let ring = crate::picker_access::system_color(dark, true);
             #[cfg(any(not(target_os = "macos"), gpui_accesskit))]

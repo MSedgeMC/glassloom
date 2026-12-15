@@ -28,6 +28,7 @@ typedef void (*PickerAction)(void *, NSUInteger);
 - (NSString *)accessibilityRole { return NSAccessibilityRadioButtonRole; }
 - (id)accessibilityValue { return @(self.group.selected == self.index); }
 - (BOOL)isAccessibilityEnabled { return self.group.enabled; }
+- (BOOL)isAccessibilityFocused { return self.group.glassloomFocusedElement == self; }
 - (BOOL)accessibilityPerformPress {
     GPGPickerGroup *group = self.group;
     if (!self.isAccessibilityElement || !group.enabled || !group.action) return NO;
@@ -99,9 +100,10 @@ void gpg_picker_choice_label(void *ptr, size_t index, const uint8_t *name, size_
     setLabel(group.subviews[index], name, len);
 }
 // Publish only after all of the choice labels are current.
-void gpg_picker_commit(void *ptr, bool focused) {
+void gpg_picker_commit(void *ptr, bool focused, size_t cursor) {
     GPGPickerGroup *group = (__bridge GPGPickerGroup *)ptr;
-    [group updateKeyboardFocus:group.enabled && focused];
+    NSView *target = cursor < group.subviews.count ? group.subviews[cursor] : nil;
+    [group updateKeyboardFocus:group.enabled && focused target:target];
     if (!group.selectionChanged || group.hidden || group.selected >= group.subviews.count) return;
     NSAccessibilityPostNotification(group, NSAccessibilitySelectedChildrenChangedNotification);
     NSView *choice = group.subviews[group.selected];
