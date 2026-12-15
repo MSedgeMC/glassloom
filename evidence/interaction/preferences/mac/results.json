@@ -1,5 +1,5 @@
 {
-  "frames": 33,
+  "frames": 61,
   "scale": 1,
   "focus": {},
   "layout": {
@@ -216,7 +216,7 @@
   },
   "changedAreaPt2": {
     "hidden": 1020.0,
-    "shown": 1016.0,
+    "shown": 1020.0,
     "mirrored-off": 1020.0,
     "twice": 657.0,
     "once": 657.0,
@@ -225,7 +225,22 @@
     "softer": 506.0,
     "pointer": 1020.0,
     "pointer-back": 1020.0,
+    "wheel": 10583.0,
+    "page-down": 10507.0,
+    "page-edit": 1358.0,
+    "toggled": 1020.0,
+    "glass-click": 1020.0,
+    "glass-restore": 1020.0,
     "forward-tab": 0.0
+  },
+  "scrollOffsetsPt": {
+    "marker-pane": 0.0,
+    "marker-wheel": 60.0,
+    "marker-next": 87.0,
+    "marker-end": 87.0,
+    "marker-up": 27.0,
+    "marker-back": 0.0,
+    "marker-reset": 0.0
   },
   "swiftui": {
     "markers": {
@@ -435,6 +450,66 @@
           289.0,
           540.0,
           313.0
+        ]
+      ]
+    },
+    "marker-pane": {
+      "labels": [
+        [
+          100.0,
+          120.0,
+          172.0,
+          132.0
+        ],
+        [
+          100.0,
+          165.0,
+          286.0,
+          181.0
+        ]
+      ],
+      "values": [
+        [
+          486.0,
+          120.0,
+          540.0,
+          144.0
+        ],
+        [
+          444.0,
+          165.0,
+          540.0,
+          189.0
+        ]
+      ]
+    },
+    "marker-end": {
+      "labels": [
+        [
+          100.0,
+          78.0,
+          286.0,
+          94.0
+        ],
+        [
+          100.0,
+          202.0,
+          192.0,
+          216.0
+        ]
+      ],
+      "values": [
+        [
+          444.0,
+          78.0,
+          540.0,
+          102.0
+        ],
+        [
+          420.0,
+          202.0,
+          540.0,
+          226.0
         ]
       ]
     }

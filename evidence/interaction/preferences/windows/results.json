@@ -1,5 +1,5 @@
 {
-  "frames": 33,
+  "frames": 61,
   "scale": 1,
   "focus": {},
   "layout": {
@@ -225,6 +225,21 @@
     "softer": 218.0,
     "pointer": 1024.0,
     "pointer-back": 1024.0,
+    "wheel": 10267.0,
+    "page-down": 11567.0,
+    "page-edit": 1358.0,
+    "toggled": 1024.0,
+    "glass-click": 1020.0,
+    "glass-restore": 1020.0,
     "forward-tab": 772.0
+  },
+  "scrollOffsetsPt": {
+    "marker-pane": 0.0,
+    "marker-wheel": 48.0,
+    "marker-next": 87.0,
+    "marker-end": 87.0,
+    "marker-up": 39.0,
+    "marker-back": 0.0,
+    "marker-reset": 0.0
   }
 }
