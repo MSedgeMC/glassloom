@@ -46,6 +46,9 @@ on:
       - 'scripts/studio_capture.py'
       - 'scripts/studio_editor.py'
       - 'scripts/verify-dispatch.py'
+      - 'scripts/verify-material.py'
+      - 'evidence/interaction/material/swiftui/**'
+      - 'patches/gpui-0.2.2-standard-material.patch'
       - 'scripts/verify-atlas.py'
       - 'scripts/verify-quill.py'
       - 'scripts/verify-almanac.py'
@@ -86,6 +89,7 @@ jobs:
             reference
             scripts
             shaders
+            evidence/interaction/material/swiftui
       - uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         id: cargo-cache
         with:
@@ -211,6 +215,7 @@ jobs:
           "$RUNNER_TEMP/check/bin/python" scripts/verify-studio.py --desktop target/studio
           "$RUNNER_TEMP/check/bin/python" scripts/verify-folio.py --desktop target/folio
           "$RUNNER_TEMP/check/bin/python" scripts/verify-daybreak.py --desktop target/daybreak
+          "$RUNNER_TEMP/check/bin/python" scripts/verify-material.py --desktop target/material
           "$RUNNER_TEMP/check/bin/python" scripts/verify-dispatch.py --desktop target/dispatch
           "$RUNNER_TEMP/check/bin/python" scripts/verify-atlas.py --desktop target/atlas
           "$RUNNER_TEMP/check/bin/python" scripts/verify-quill.py --desktop target/quill
@@ -242,6 +247,7 @@ jobs:
             /ports/atlas.steps
             /ports/quill.steps
             /scripts/
+            /evidence/interaction/material/swiftui/
             /src/
       - uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9
         with:
@@ -351,6 +357,7 @@ jobs:
           python scripts/verify-studio.py --desktop target/studio
           python scripts/verify-folio.py --desktop target/folio
           python scripts/verify-daybreak.py --desktop target/daybreak
+          python scripts/verify-material.py --desktop target/material
           python scripts/verify-dispatch.py --desktop target/dispatch
           python scripts/verify-atlas.py --desktop target/atlas
           python scripts/verify-quill.py --desktop target/quill

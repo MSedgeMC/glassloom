@@ -409,3 +409,4 @@ PY
 "$python" scripts/verify-quill.py
 "$python" scripts/verify-atlas.py
 "$python" scripts/verify-dispatch.py
+"$python" scripts/verify-material.py
