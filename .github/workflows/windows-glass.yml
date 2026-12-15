@@ -161,7 +161,7 @@ jobs:
             /ports/windows/renderer/glass.hlsl
       - name: Check that D3D11 uses the current portable shader
         run: |
-          cargo install naga-cli --locked --version 25.0.0 --debug
+          cargo install naga-cli --locked --version 31.0.1 --debug
           python3 scripts/windows-shader.py --check
 
   native:

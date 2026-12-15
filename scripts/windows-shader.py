@@ -1,4 +1,4 @@
-"""Generate the D3D11 shader from the portable WGSL using naga-cli 25.0.0."""
+"""Generate the D3D11 shader from the portable WGSL using naga-cli 31.0.1."""
 import argparse
 from pathlib import Path
 import subprocess
@@ -9,8 +9,8 @@ OUTPUT = ROOT / "ports/windows/renderer/glass.hlsl"
 
 
 def generate():
-    if subprocess.check_output(["naga", "--version"], text=True).strip() != "25.0.0":
-        raise SystemExit("Install naga-cli 25.0.0 to regenerate the Windows shader")
+    if subprocess.check_output(["naga", "--version"], text=True).strip() != "31.0.1":
+        raise SystemExit("Install naga-cli 31.0.1 to regenerate the Windows shader")
     with tempfile.TemporaryDirectory() as directory:
         path = Path(directory)/"glass.hlsl"
         # Expand the fixed 3×3 kernel before Naga adds nested 64-bit loop guards.
@@ -47,7 +47,10 @@ cbuffer GlassParameters : register(b2) { Material material; float2 snapshot_orig
                             "uint w, h;\n    backdrop.GetDimensions(w, h);\n    float2 uv_scale = float2(w, h);")
     # The viewport is in window pixels. The D3D11 pass packs the center
     # relative to the copied texture and supplies its origin after Material.
-    position = "float4 position = fragmentinput_fragment.position_1;"
+    # Naga 31 reconstructs W for fragment coordinates. Retain the generated
+    # expression and translate only XY into the copied backdrop's coordinates.
+    position = ("float4 position = float4(fragmentinput_fragment.position_1.xyz, "
+                "1.0 / fragmentinput_fragment.position_1.w);")
     if source.count(position) != 1:
         raise ValueError("Missing fragment position in generated HLSL")
     source = source.replace(position, position + "\n    position.xy -= snapshot_origin;")
