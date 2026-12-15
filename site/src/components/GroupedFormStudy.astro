@@ -1,0 +1,51 @@
+---
+import WindowStudy from "./WindowStudy.astro";
+const captures = import.meta.glob<string>("../../../evidence/interaction/preferences/{mac,windows,linux/{wayland,x11}/1}/*.png",
+  { eager: true, query: "?url", import: "default" });
+const native = import.meta.glob<string>("../../../evidence/interaction/preferences/mac/swiftui/*.png",
+  { eager: true, query: "?url", import: "default" });
+const pairs = [
+  ["Width", "hidden", "compact", "500 pt wide", "274 pt wide", "The preview switch keeps its focus as the label wraps. The sound picker moves below its label."],
+  ["Text size", "shown", "large", "13 pt text", "17 pt text", "The switch stays beside the label. The rest of the section moves down to make room."],
+  ["Mirror", "large", "mirrored", "Labels on the left", "Labels on the right", "The controls change sides. The keyboard still reaches them in the original order."],
+  ["Switch", "mirrored", "mirrored-off", "Previews on", "Previews off", "Space changes the switch after both the width and reading direction change."],
+  ["Stepper", "stepper", "twice", "Repeat once", "Repeat twice", "The Up arrow changes the repeat count. The note under Notifications updates with it."],
+  ["Picker", "next", "drop", "Move to Drop", "Select Drop", "The Right arrow moves focus to the next segment. Space commits the choice."],
+  ["Volume", "volume", "louder", "50% volume", "60% volume", "The slider spans the section. Its value stays visible in the footer."],
+  ["Material", "louder", "material", "Plain sections", "Thin material", "The section background changes while the focused slider keeps its value."],
+  ["Pointer", "restored", "pointer", "Previews off", "Previews on", "After returning from the layout study, clicking the switch updates the original setting."],
+  ["Wide markers", "markers", "reverse-wide", "Leading labels", "Mirrored labels", "At 500 pt the three red labels and three blue values match the SwiftUI rectangles."],
+  ["Compact markers", "narrow", "reverse", "Wrapped values", "Mirrored values", "The second red label stays 186 pt wide. Its value occupies the next line, adding 24 pt to the section."],
+] as const;
+const dimensions = () => [640, 536];
+const reference = [["wide", "Settings"], ["markers", "Wide markers"], ["narrow", "Compact markers"]] as const;
+---
+<WindowStudy id="preferences" title="Grouped settings" initial="hidden" {pairs} {captures} {dimensions}>
+  <p slot="intro">Follow the switch and sound picker as a settings pane narrows. The switch reserves space beside its label. The picker can take a line of its own.</p>
+  <details class="native-form">
+    <summary>Compare the Mac layout with SwiftUI</summary>
+    <p>Both recordings use a 1× Mac with Reduce Transparency enabled. In the narrow pane SwiftUI shows 118 pt of the second fixed label. Glassloom keeps all 186 pt visible.</p>
+    {reference.map(([step, title]) => <div class="reference-row">
+      <div><strong>SwiftUI · {title}</strong>
+        <img width="640" height="536" loading="lazy" src={native["../../../evidence/interaction/preferences/mac/swiftui/"+step+".png"]} alt={"SwiftUI · "+title} />
+      </div>
+      <div><strong>Glassloom · {title}</strong>
+        <div class="content">
+          <img width="640" height="568" loading="lazy" src={captures["../../../evidence/interaction/preferences/mac/"+step+".png"]} alt={"Glassloom · "+title} />
+        </div>
+      </div>
+    </div>)}
+  </details>
+  <Fragment slot="links">
+    <a href="/docs/build-a-settings-form/">Build a settings form</a>
+    <a href="/source/preferences.rs.txt">Preferences example</a>
+  </Fragment>
+</WindowStudy>
+<style>
+  summary { cursor: pointer; font-weight: 550; }
+  .reference-row { display: grid; gap: 16px; grid-template-columns: repeat(auto-fit, minmax(min(100%, 16rem), 1fr)); margin-block: 20px; }
+  .reference-row img { display: block; width: 100%; height: auto; }
+  /* Hide the 32 pt GPUI title bar so both content areas have the same origin. */
+  .content { aspect-ratio: 640 / 536; overflow: hidden; }
+  .content img { transform: translateY(calc(-100% * 32 / 568)); }
+</style>

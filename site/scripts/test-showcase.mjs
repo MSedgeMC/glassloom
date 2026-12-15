@@ -838,6 +838,31 @@ async function checkMaterial(page) {
   await comparison.locator("summary").click();
 }
 
+async function checkGroupedForm(page) {
+  await checkWindowActions(page, "#preferences", [
+    ["hidden", "compact"], ["shown", "large"], ["large", "mirrored"], ["mirrored", "mirrored-off"],
+    ["stepper", "twice"], ["next", "drop"], ["volume", "louder"], ["louder", "material"],
+    ["restored", "pointer"], ["markers", "reverse-wide"], ["narrow", "reverse"],
+  ]);
+  const study = page.locator("#preferences .native-form");
+  await study.locator("summary").click();
+  const images = study.locator("img:visible");
+  assert.equal(await images.count(), 6);
+  for (const image of await images.all()) {
+    await decodeCapture(image);
+    assert(await image.evaluate(el => el.naturalWidth === 640 && el.naturalHeight === Number(el.getAttribute("height"))));
+  }
+  const mac = await (await page.request.get("/source/preferences-mac.txt")).json();
+  assert.deepEqual(mac.layout.markers, mac.swiftui.markers);
+  const linux = await (await page.request.get("/source/preferences-linux.txt")).json();
+  for (const run of Object.values(linux)) {
+    assert.deepEqual(run.layout, mac.layout);
+    assert.equal(run.focus["forward-tab"], "Repeat alerts");
+    assert.equal(run.focus["back-tab"], run.focus.switch);
+  }
+  await study.locator("summary").click();
+}
+
 async function checkLightbox(page) {
   await checkWindowActions(page, "#lightbox", [
     ["start", "scanner"], ["scan-focus", "scanned"], ["sources", "details"],
@@ -1734,6 +1759,7 @@ async function checkCaptures(page) {
     }
     if (appearance === "light") {
       await checkMaterial(page);
+      await checkGroupedForm(page);
       await checkLightbox(page);
       await checkPostcard(page);
       await checkDispatch(page);

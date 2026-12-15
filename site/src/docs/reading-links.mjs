@@ -127,6 +127,8 @@ export function readingLinks(html) {
     .replaceAll('href="../crates/glassloom/examples/navigation.rs"', 'href="/source/navigation.rs.txt"')
     .replaceAll('href="../crates/glassloom/examples/navigation/scene.rs"', 'href="/source/navigation-scene.rs.txt"')
     .replaceAll('href="research.md#navigation-and-restoration"', 'href="/showcase/studies/#navigation-path"')
+    .replaceAll('href="../crates/glassloom/examples/preferences/scene.rs"', 'href="/source/preferences.rs.txt"')
+    .replaceAll('href="research.md#grouped-settings"', 'href="/showcase/studies/#preferences"')
     .replaceAll('href="../crates/glassloom/examples/forms.rs"', 'href="/source/forms.rs.txt"')
     .replaceAll('href="../crates/glassloom/examples/forms/scene.rs"', 'href="/source/form-scene.rs.txt"')
     .replaceAll('href="research.md#settings-forms"', 'href="/showcase/studies/#settings-form"')
