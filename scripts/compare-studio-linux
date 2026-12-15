@@ -9,6 +9,12 @@ if [[ ${1:-} == --folio ]]; then
     example=folio
     displays="x11 wayland"
     export GLASS_FOLIO=1
+elif [[ ${1:-} == --preferences-focus ]]; then
+    shift
+    example=preferences
+    verifier=preferences-focus
+    displays="x11 wayland"
+    export GLASS_GROUPED_FORM=1 GLASS_PREFERENCES_FOCUS=1
 elif [[ ${1:-} == --preferences ]]; then
     shift
     example=preferences

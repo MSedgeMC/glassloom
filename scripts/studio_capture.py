@@ -4,9 +4,6 @@ import io
 import json
 from pathlib import Path
 
-import numpy as np
-from PIL import Image, ImageCms
-
 ROOT = Path(__file__).resolve().parents[1]
 
 
@@ -20,6 +17,10 @@ def load(path):
 
 
 def rgb(path):
+    # Accessibility-only recordings run without the image toolchain.
+    import numpy as np
+    from PIL import Image, ImageCms
+
     with Image.open(path) as image:
         out = image.convert("RGB")
         if "icc_profile" in image.info:
@@ -60,7 +61,8 @@ def run(archive, verify):
     if opt.linux:
         verify(opt.linux, "linux")
     elif opt.desktop:
-        verify(opt.desktop, "mac" if (opt.desktop/"conditions.json").exists() else "windows")
+        mac = any((opt.desktop/f).exists() for f in ("conditions.json", "keyboard-navigation.txt"))
+        verify(opt.desktop, "mac" if mac else "windows")
     else:
         for name in ("linux", "windows", "mac"):
             folder = archive / name

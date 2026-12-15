@@ -11,6 +11,7 @@ on:
       - 'patches/gpui-0.2.2-mac-accessibility-focus.patch'
       - 'crates/glassloom/src/value_range.rs'
       - 'scripts/verify-preferences-focus.py'
+      - 'scripts/studio_capture.py'
       - 'ports/preferences-focus.steps'
       - 'ports/windows/preferences_focus.py'
       - 'crates/glassloom/examples/preferences*'
@@ -90,6 +91,12 @@ jobs:
         run: |
           python -m pip install Pillow
           python ports/windows/preferences_focus.py target/debug/examples/preferences.exe target/preferences-focus
+      - name: Check keyboard and assistive edits against the external client
+        shell: bash
+        run: |
+          python=python3
+          if [[ "$RUNNER_OS" == "Windows" ]]; then python=python; fi
+          "$python" scripts/verify-preferences-focus.py --desktop target/preferences-focus
       - if: always()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
         with:

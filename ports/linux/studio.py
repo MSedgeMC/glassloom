@@ -1,5 +1,7 @@
 """Exercise desktop examples on a private X11 or Wayland display."""
 import json
+from contextlib import nullcontext
+from datetime import datetime
 import os
 from pathlib import Path
 import subprocess
@@ -34,7 +36,9 @@ if os.getenv("GLASS_QUILL") == "1":
     study = "quill"
 if os.getenv("GLASS_ALMANAC") == "1":
     study = "almanac"
-steps = [line.split(":") for line in (Path(__file__).parents[1] / (study + ".steps")).read_text().splitlines()]
+preferences_focus = study == "preferences" and os.getenv("GLASS_PREFERENCES_FOCUS") == "1"
+trace = "preferences-focus" if preferences_focus else study
+steps = [line.split(":") for line in (Path(__file__).parents[1] / (trace + ".steps")).read_text().splitlines()]
 titles = {line[1] for line in steps}
 
 
@@ -134,11 +138,39 @@ def activate_status(step):
         print(step, properties["Title"], properties["Status"], method, sep="\t", file=log)
 
 
+if preferences_focus:
+    from preferences_orca import announcements
+    events = []
+
+    def changed(event, *_):
+        if event.type == "object:state-changed:focused" and not event.detail1:
+            return  # a removed blur target may no longer be queryable
+        source = event.source
+        if source and source.get_process_id() == pid:
+            events.append(dict(name=source.get_name(), role=source.get_role_name(),
+                               event=event.type, detail=event.detail1))
+
+    listener = Atspi.EventListener.new(changed)
+    for signal in ("object:state-changed:focused", "object:property-change:accessible-value",
+                   "object:state-changed:checked", "object:state-changed:pressed"):
+        assert listener.register(signal), signal
+
+
 history = []
 geometry = None
-with fixture_pointer(backend, scale, lambda: geometry) as pointer:
+reader = announcements(backend, out) if preferences_focus else nullcontext()
+with fixture_pointer(backend, scale, lambda: geometry) as pointer, reader as starts:
     for step, expected, count, action in steps:
-        if study == "lightbox" and action == "a":
+        if starts is not None:
+            starts[step] = datetime.now()
+        if preferences_focus and action.startswith("ax-"):
+            role = "toggle button" if action == "ax-switch" else "slider"
+            target, = [n for n in descendants(app) if n.get_role_name() == role]
+            if action == "ax-set":
+                assert target.get_value_iface().set_current_value(0.8), step
+            else:
+                assert target.get_component_iface().grab_focus(), step
+        elif study == "lightbox" and action == "a":
             activate_status(step)
         elif action.startswith("wait,"):
             time.sleep(int(action.split(",")[1]) / 1000)
@@ -160,7 +192,7 @@ with fixture_pointer(backend, scale, lambda: geometry) as pointer:
         # after a release, even when the app has committed its final detent.
         settling = study == "dispatch" and step in ("middle", "small", "snap", "raise", "shrink")
         modal = step in ("review", "destructive", "prompt", "cancel", "confirm", "escape")
-        time.sleep(.85 if not action or settling or modal else .38)
+        time.sleep(.85 if not action or settling or modal or starts is not None else .38)
         assisted = None
         for attempt in range(50):
             active, found = windows()
@@ -258,6 +290,9 @@ with fixture_pointer(backend, scale, lambda: geometry) as pointer:
             raise RuntimeError("Unsettled foreground at " + step)
         assert windows()[0] == active, step
         history.append(dict(state=step, window=active, title=title, windows=len(found), assisted=assisted, controls=tree()))
+        if preferences_focus:
+            history[-1]["events"] = events.copy()
+            events.clear()
         (out / "observations.json").write_text(json.dumps(history, indent=2) + "\n")
         if study in ("atlas", "quill"):
             with (out / "edits.tsv").open("a") as trace:

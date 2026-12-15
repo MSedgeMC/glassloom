@@ -415,3 +415,4 @@ PY
 "$python" scripts/verify-group-diffusion.py
 "$python" scripts/verify-regions.py evidence/linux/calibration/diffusion/regions --direct --ordinary --finish --sampling --check-recorded
 "$python" scripts/verify-grouped-form.py
+"$python" scripts/verify-preferences-focus.py
