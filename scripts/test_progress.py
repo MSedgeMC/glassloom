@@ -20,11 +20,15 @@ class WorkloadTest(unittest.TestCase):
         self.assertIn("5 of 6", components.pair_summary(groups))
         self.assertIn("83.3% pending", components.pair_summary(groups))
         self.assertIn("2 have evidence (33.3%)", components.pair_summary(groups))
+        self.assertIn("4 have no recorded comparison", components.pair_summary(groups))
 
     def test_partial_evidence_never_closes_a_pair(self):
         item = {os: {"status": "Partial"} for os in components.PLATFORMS}
         groups = [{"items": [item]}]
-        self.assertIn("3 of 3", components.pair_summary(groups))
+        summary = components.pair_summary(groups)
+        self.assertIn("3 of 3", summary)
+        self.assertIn("3 partial and 0 verified", summary)
+        self.assertNotIn("no recorded comparison", summary)
         for os in components.PLATFORMS:
             self.assertEqual(components.status(item), "Partial")
             item[os]["status"] = "Verified"

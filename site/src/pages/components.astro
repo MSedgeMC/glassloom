@@ -49,7 +49,12 @@ const headings = [{slug: "coverage", text: "Coverage"}, {slug: "release-prioriti
     <h2 id="coverage" tabindex="-1">Coverage</h2>
     <p><strong>{partial} partial · {targets.length-partial-verified} planned · {verified} verified</strong></p>
     <p>We track {targets.length} desktop targets separately from the <a href="/roadmap/">release roadmap</a>. Full parity requires visual, motion, input, focus and accessibility checks on macOS, Linux and Windows.</p>
-    <p id="pair-summary"><strong>{open} of {pairs} component–platform pairs still need verification.</strong> {pairs - missing} have evidence ({((pairs - missing) * 100 / pairs).toFixed(1)}%). The other {missing} have no recorded comparison.</p>
+    <p id="pair-summary">
+      <strong>{open} of {pairs} component–platform pairs still need verification.</strong>
+      {pairs - missing} have evidence ({((pairs - missing) * 100 / pairs).toFixed(1)}%),
+      including {open - missing} partial and {pairs - open} verified comparisons.
+      {missing > 0 && `${missing} have no recorded comparison.`}
+    </p>
     <div class="table-scroll" role="region" aria-label="Verification by platform" tabindex="0">
       <table id="platform-coverage">
         <thead><tr><th scope="col">Platform</th><th scope="col">Verified</th><th scope="col">Partial</th><th scope="col">Planned</th><th scope="col">Still to verify</th></tr></thead>

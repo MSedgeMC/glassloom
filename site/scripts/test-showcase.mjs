@@ -235,10 +235,16 @@ async function checkComponents(page) {
   }
   assert.equal(await count.innerText(), `${total} entries`);
   assert.equal(await page.locator("#component-clear").isVisible(), false);
-  for (const name of ["Gauge", "ProgressView", "ViewThatFits", "GeometryReader", "Color", "Canvas", "Path"]) {
+  for (const name of ["Gauge", "ProgressView", "ViewThatFits", "GeometryReader", "Canvas", "Path",
+    "MenuBarExtra", "DefaultToolbarItem"]) {
     await query.fill("Glass" + name);
     assert.equal(await rows.locator("dt a").innerText(), name);
   }
+  await query.fill("GlassCommandGroup::import_from_devices");
+  assert.equal(await rows.locator("dt a").innerText(), "ImportFromDevicesCommands");
+  // Searching by prefix should keep both the picker and the drawing primitive.
+  await query.fill("GlassColor");
+  assert.deepEqual(await rows.locator("dt a").allTextContents(), ["ColorPicker", "Color"]);
   for (const style of ["GlassCheckbox", "GlassSwitch", "GlassButton::toggle"]) {
     await query.fill(style);
     assert.equal(await rows.locator("dt a").innerText(), "Toggle");
@@ -284,6 +290,8 @@ async function checkComponents(page) {
   }
   const summary = await page.locator("#pair-summary").innerText();
   assert(summary.includes(`${open} of ${pairs} component–platform pairs`));
+  assert(summary.includes(`${open - missing} partial and ${pairs - open} verified`));
+  assert.equal(summary.includes("no recorded comparison"), missing > 0);
   assert(summary.includes(`${pairs - missing} have evidence (${((pairs - missing) * 100 / pairs).toFixed(1)}%)`));
   await page.locator("#component-reset").click();
   assert.equal(await platform.inputValue(), "");

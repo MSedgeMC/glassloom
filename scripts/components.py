@@ -106,9 +106,10 @@ def pair_summary(groups):
     total = sum(pairs.values())
     pending = total - pairs["Verified"]
     started = total - pairs["Planned"]
+    gap = f" {pairs['Planned']} have no recorded comparison." if pairs["Planned"] else ""
     return (f"{pending} of {total} component–platform pairs still need verification "
             f"({pending/total:.1%} pending). {started} have evidence ({started/total:.1%}), "
-            f"including {pairs['Verified']} verified. {pairs['Planned']} have no recorded comparison.")
+            f"including {pairs['Partial']} partial and {pairs['Verified']} verified comparisons.{gap}")
 
 
 def priority_counts(groups, priority):
