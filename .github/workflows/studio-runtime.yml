@@ -17,6 +17,8 @@ on:
       - 'crates/glassloom/src/toolbar/defaults.rs'
       - 'crates/glassloom/src/commands.rs'
       - 'crates/glassloom/src/form.rs'
+      - 'crates/glassloom/tests/api_dev.rs'
+      - 'crates/glassloom/src/value_range.rs'
       - 'crates/glassloom/src/form/**'
       - 'crates/glassloom/examples/preferences.rs'
       - 'crates/glassloom/examples/preferences/**'
