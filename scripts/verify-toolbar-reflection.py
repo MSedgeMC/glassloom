@@ -7,22 +7,14 @@ from tempfile import TemporaryDirectory
 import numpy as np
 from PIL import Image
 
-from toolbar_motion import FACE, TRAVEL, reference, verify_toolbar
+from toolbar_motion import comparison_strip, verify_toolbar
 from toolbar_archive import BASE, REFLECTION as CURRENT, THEMES, read, restore, verify_layers, publish
 
 
 def comparison(theme, scene, folder):
-    steps, native = reference(scene, theme)
-    positions = TRAVEL[steps]
-    # SwiftUI occasionally missed a forward step. Take its first visible
-    # presentation in either direction. Never synthesize missing pixels.
-    assert set(positions) == set(range(65))
-    matched = native[[np.flatnonzero(positions == n)[0] for n in range(65)]]
     old, new = [read(root/theme/(scene+".webp")).reshape(65, 128, 320, 3)
                 for root in (BASE, folder)]
-    np.testing.assert_array_equal(old[:, FACE], new[:, FACE])
-    columns = [image[:, 8:120, 40:280] for image in (old, matched, new)]
-    return np.concatenate(columns, axis=2).astype(np.uint8).reshape(-1, 720, 3)
+    return comparison_strip(theme, scene, old, new)
 
 
 def main():

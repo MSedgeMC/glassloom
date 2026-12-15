@@ -11,8 +11,7 @@ from toolbar_motion import FACE, MASKS, measure, replay
 
 
 def compare(before, after, scene, theme):
-    # Verify the entire return sequence before scoring. The effect must stay
-    # on the contour even with text or the second toolbar behind it.
+    # Keep the isolated face and the exterior shadow outside the edit.
     for mask in (FACE, MASKS["shadow"]):
         np.testing.assert_array_equal(before[:, mask], after[:, mask])
     rows = [measure(frames, scene, theme) for frames in (before, after)]

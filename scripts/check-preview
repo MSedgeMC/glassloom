@@ -412,3 +412,5 @@ PY
 "$python" scripts/verify-lightbox.py
 "$python" scripts/verify-postcard.py
 "$python" scripts/verify-material.py
+"$python" scripts/verify-group-diffusion.py
+"$python" scripts/verify-regions.py evidence/linux/calibration/diffusion/regions --direct --ordinary --finish --sampling --check-recorded

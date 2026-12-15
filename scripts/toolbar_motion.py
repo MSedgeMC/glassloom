@@ -35,6 +35,18 @@ def reference(scene, theme):
     return steps, np.array(rgb, dtype=np.int16).reshape(frames.shape)
 
 
+def comparison_strip(theme, scene, old, new):
+    steps, native = reference(scene, theme)
+    positions = TRAVEL[steps]
+    # SwiftUI occasionally missed a forward step. Take its first visible
+    # presentation in either direction. Never synthesize missing pixels.
+    assert set(positions) == set(range(65))
+    matched = native[[np.flatnonzero(positions == n)[0] for n in range(65)]]
+    np.testing.assert_array_equal(old[:, FACE], new[:, FACE])
+    columns = [image[:, 8:120, 40:280] for image in (old, matched, new)]
+    return np.concatenate(columns, axis=2).astype(np.uint8).reshape(-1, 720, 3)
+
+
 def replay(render, scene, theme, **profile):
     frames = np.stack(list(toolbar_tiles(render, scene, theme, TRAVEL, **profile)))
     np.testing.assert_array_equal(frames[:64], frames[:64:-1])
