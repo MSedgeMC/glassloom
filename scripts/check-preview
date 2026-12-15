@@ -417,3 +417,4 @@ PY
 "$python" scripts/verify-grouped-form.py
 "$python" scripts/verify-preferences-focus.py
 "$python" scripts/verify-preferences-availability.py
+"$python" scripts/verify-web-glass.py
