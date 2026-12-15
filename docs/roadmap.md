@@ -251,7 +251,7 @@ The [navigation replay](research.md#navigation-and-restoration) covers a typed t
 
 ### Settings forms
 
-The [column form study](research.md#settings-forms) covers shared labels, nested group boxes, per-child padding, mirrored layout and switch input on Mac and software Linux. Windows now covers column alignment, mirrored rows, group modifiers and switch input at 96 DPI. Check long labels, grouped form styles, accessible label associations and additional scales. The Linux label column still moves the switch 5 pt to the right.
+The [column form study](research.md#settings-forms) covers shared labels, nested group boxes, per-child padding, mirrored layout and switch input on Mac and software Linux. Windows now covers column alignment, mirrored rows, group modifiers and switch input at 96 DPI. The [grouped settings study](research.md#grouped-settings) checks reflow, larger labels, mirrored sections and live control changes on six configurations. Wide marker positions match SwiftUI. Compact rows preserve the full label and take 24 pt more height. Check scrolling and spoken label associations, and confirm Mac traversal with keyboard navigation enabled. The Linux label column still moves the switch 5 pt to the right.
 
 ### Stack layouts
 

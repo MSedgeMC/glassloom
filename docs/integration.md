@@ -786,9 +786,7 @@ fn notifications(
     let rows = GlassForm::columns()
         .row(GlassLabeledContent::text("Delivery", "Immediately"))
         .row(GlassLabeledContent::text("Preview", "When unlocked"))
-        .row(GlassLabeledContent::new("Play sounds",
-            GlassSwitch::new("sounds", "Play sounds", sounds, changed)
-        ).centered());
+        .row(GlassSwitch::new("sounds", "Play sounds", sounds, changed).labeled());
 
     div().w(px(360.)).text_size(px(13.)).line_height(px(16.))
         .child(GlassGroupBox::new("Notifications")
@@ -801,6 +799,41 @@ Use `.centered()` for tall controls. Other custom rows line up at the bottom. Ca
 A `GlassGroupBox` adds a heading and subtle fill that deepens when nested. To share modifiers without adding a layout container, pass `GlassGroup::new().child(a).child(b).each(|item| div().px(px(4.)).child(item))` to the parent’s `.children(...)`. The parent still controls spacing between those siblings.
 
 Run the [Notifications example](../crates/glassloom/examples/forms.rs) with `cargo run --locked -p glassloom --example forms` on Mac or `cargo run --locked --manifest-path ports/linux/Cargo.toml --example forms` on Linux. On Windows run `cargo run --locked -p glassloom --features windows-glass --example forms`. Click Play sounds, or Tab to the switch and press Space. Press C to inspect the [layout probes](../crates/glassloom/examples/forms/scene.rs) and [SwiftUI measurements](research.md#settings-forms).
+
+### Group controls into sections
+
+Use `GlassForm::grouped()` for a settings pane that can change width. Each section has a heading, a rounded body with dividers and an optional note. The controls stay mounted as the layout changes. Calling `.labeled()` on a switch, stepper, segmented picker or slider uses the same string for its visible label and accessible name.
+
+```rust
+use glassloom::{
+    GlassForm, GlassFormSection, GlassLabeledContent, GlassMaterialSurface,
+    GlassMaterialThickness, GlassSlider, GlassSwitch,
+};
+use glassloom::gpui::{prelude::*, px};
+
+fn preferences(previews: GlassSwitch, volume: GlassSlider) -> impl IntoElement {
+    GlassForm::grouped()
+        .material(GlassMaterialSurface::new(GlassMaterialThickness::Thin, px(11.)))
+        .section(GlassFormSection::new("Notifications")
+            .inline(previews.labeled())
+            .row(GlassLabeledContent::text("Delivery", "Immediately"))
+            .footer("Hidden previews still show the sender."))
+        .section(GlassFormSection::new("Sound")
+            .stacked(volume.labeled()))
+}
+```
+
+Choose the row according to how the control should fit.
+
+| Method | When the section gets narrow |
+| --- | --- |
+| `.inline(row)` | Reserve the control's width and wrap the label beside it. Works well for switches and steppers. |
+| `.row(row)` or `.rows(rows)` | Move the value below its label when they no longer fit side by side. Use for a picker or a read-only value. |
+| `.stacked(row)` | Always place the value below the label and give it the full content width. Use for a slider or text field. |
+
+Allow 20 pt on each side of the form and another 10 pt inside each section. A fixed-size control still needs to fit within that content width. The host owns scrolling, control values and stable IDs. Call `.mirrored()` on the form to reverse the row positions while preserving the focus order. Omit `.material(...)` for a plain tinted section. The standard material uses the shared appearance profile and honors Reduce Transparency.
+
+Run the [Preferences example](../crates/glassloom/examples/preferences/scene.rs) with `cargo run --locked -p glassloom --example preferences` on Mac. Add `--features windows-glass` on Windows. On Linux use `cargo run --locked --manifest-path ports/linux/Cargo.toml --example preferences`. Press **N** to change width, **R** to mirror, **L** for larger labels, **M** to change the material and **G** for layout markers. Keys **1** through **4** focus the four controls. [Compare grouped settings](research.md#grouped-settings) across desktops.
 
 ## Lay out a glass panel
 

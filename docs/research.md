@@ -1367,6 +1367,22 @@ In two earlier runs, the first Off frame after a click was 1 pt left and 1.5 pt 
 
 Run `./scripts/compare-forms` on Mac and `./scripts/compare-linux --forms` with `GLASS_APPEARANCE=light` and `GLASS_APPEARANCE=dark`. Regrade the saved results with `./scripts/check-preview`.
 
+### Grouped settings
+
+The [Preferences example](../crates/glassloom/examples/preferences/scene.rs) uses two sections, a switch, a stepper, a segmented picker and a stepped slider. The [SwiftUI reference](../reference/interaction/GroupedFormReference.swift) uses the grouped form style. We measured the six colored rectangles in the content area, excluding the Mac title bar. Both Mac windows were active at 1× in light mode with Reduce Transparency enabled.
+
+The first Glassloom layout placed content 18 pt too close to the outer edges. The revised form uses a 20 pt outer inset and a 10 pt inner inset. At 500 pt all six marker rectangles matched SwiftUI in both directions on Mac, Windows at 96 DPI and software X11 and Wayland at 1× and 2×. The markers test layout independently of font metrics and control styles.
+
+| At 274 pt | SwiftUI | Glassloom |
+| --- | ---: | ---: |
+| Visible width of second fixed label | 118 pt | 186 pt |
+| Top of its value | 165 pt | 189 pt |
+| Top of the next section's value | 311 pt | 335 pt |
+
+Glassloom preserves the full fixed label and places the value below it with an 8 pt gap. The next section starts 24 pt lower. For an inline switch the text wraps beside the control. The Glassloom switch is 54 × 24 pt and the grouped SwiftUI switch is 36 × 16 pt. They can wrap the same text at different words.
+
+The [33-step recording](../evidence/interaction/preferences/README.md) checks keyboard edits, pointer changes, material restoration and mirrored layout. The Linux accessibility tree retained control names, values and focus during reflow. Tab moved the focus ring from switch to stepper on Windows and Linux. Shift-Tab brought it back. On the hosted Mac those three frames were identical. Confirm the keyboard navigation setting and check spoken feedback on a physical Mac. The SwiftUI comparisons cover layout only.
+
 ### Stack spacing and layer order
 
 The [SwiftUI reference](../reference/interaction/StackReference.swift) and [Rust scene](../crates/glassloom/examples/stacks/scene.rs) display the same 520 × 352 pt layout. We recorded a wide row, a narrow mirrored row and the restored wide layout in each appearance. The second row changes from bottom to top alignment and the column from trailing to leading. The [grader](../scripts/verify-stacks.py) measures 14 colored tile bounds and visible areas, three one-point dividers and two flexible spaces in every frame. It excludes the window controls and the Mac window’s extra bottom border.
