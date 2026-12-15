@@ -80,6 +80,8 @@ pub struct GlassPresentationLayout {
     pub content: Size<Pixels>,
     pub selected: GlassPresentationDetent,
     pub full_screen: bool,
+    /// Foreground paired with the resolved glass, including solid fallbacks.
+    pub foreground: gpui::Rgba,
 }
 
 #[derive(Clone, Copy)]
@@ -137,6 +139,7 @@ pub struct GlassPresentation {
     full_screen: bool,
     interactive: bool,
     strength: f32,
+    backing: f32,
     radius: Pixels,
     opaque: bool,
     reduce: bool,
@@ -166,6 +169,7 @@ impl GlassPresentation {
             full_screen: false,
             interactive: true,
             strength: 0.5,
+            backing: 0.85,
             radius: px(20.),
             opaque: false,
             reduce: false,
@@ -186,6 +190,12 @@ impl GlassPresentation {
         self.strength = value;
         self
     }
+    /// Defaults to 0.85 to keep text readable over the presenting content.
+    pub fn content_backing(mut self, opacity: f32) -> Self {
+        self.backing = opacity;
+        self
+    }
+
     pub fn opaque(mut self, value: bool) -> Self {
         self.opaque = value;
         self
@@ -362,6 +372,7 @@ impl RenderOnce for Panel {
         let grip = if full { px(0.) } else { px(GRIP).min(height) };
         let radius = if full { px(0.) } else { panel.radius };
         let (surface, ink) = GlassSurface::at_strength(panel.strength, radius)
+            .content_backing(panel.backing)
             .opaque(panel.opaque)
             .with_adaptive_foreground(w);
         let body = build(GlassPresentationLayout {
@@ -369,6 +380,7 @@ impl RenderOnce for Panel {
             content: size(extent.width, height - grip),
             selected,
             full_screen: full,
+            foreground: ink,
         });
         let mut face = div()
             .id("panel")

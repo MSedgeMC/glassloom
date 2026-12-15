@@ -206,6 +206,7 @@ impl GlassMaterial {
 /// A decorative background. Input and accessibility belong to its host control.
 #[derive(Clone, Copy, Debug)]
 pub struct GlassSurface {
+    backing: f32,
     strength: f32,
     radius: Pixels,
     opaque: bool,
@@ -243,6 +244,7 @@ impl GlassSurface {
             value.clamp(0., 1.)
         };
         Self {
+            backing: 0.,
             strength,
             radius,
             opaque: false,
@@ -256,6 +258,19 @@ impl GlassSurface {
             gap: Pixels::ZERO,
             spacing: Pixels::ZERO,
         }
+    }
+
+    /// Attenuate busy content behind a single surface before sampling it.
+    /// The backing follows the window appearance and leaves the lens and rim
+    /// intact. Zero (default) preserves the backdrop. Solid fallbacks and
+    /// multi-member groups ignore this setting.
+    pub fn content_backing(mut self, opacity: f32) -> Self {
+        self.backing = if opacity.is_nan() {
+            0.
+        } else {
+            opacity.clamp(0., 1.)
+        };
+        self
     }
 
     /// Select a solid background matching the window appearance, for example for reduced transparency.
@@ -496,6 +511,16 @@ impl GlassSurface {
             refracts: self.refracts,
             short_side: f32::from(bounds.size.width.min(bounds.size.height)),
         };
+        if self.backing > 0.
+            && self.members == 1
+            && !reduced
+            && !self.opaque
+            && matches!(lens, Lens::Surface)
+        {
+            let mut base = rgb(if dark { 0x19191c } else { 0xf8f8fa });
+            base.a = self.backing;
+            window.paint_quad(gpui::fill(bounds, base).corner_radii(geometry.radius));
+        }
         let optics = calibration.resolve(self.strength, lens, env);
         if self.opaque
             || reduced

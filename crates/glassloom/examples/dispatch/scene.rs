@@ -350,6 +350,7 @@ impl Render for Dispatch {
                                     GlassButton::new("read", "Read full", move |w, cx| {
                                         show.present(&open, w, cx)
                                     })
+                                    .content(div().text_color(layout.foreground).child("Read full"))
                                     .track_focus(&read)
                                     .on_shared_surface(size(px(104.), px(30.))),
                                 )
@@ -357,6 +358,7 @@ impl Render for Dispatch {
                                     GlassButton::new("close", "Close", move |w, cx| {
                                         close.dismiss(w, cx)
                                     })
+                                    .content(div().text_color(layout.foreground).child("Close"))
                                     .on_shared_surface(size(px(80.), px(30.))),
                                 ),
                         ),

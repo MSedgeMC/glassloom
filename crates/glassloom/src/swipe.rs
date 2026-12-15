@@ -393,6 +393,8 @@ impl RenderOnce for GlassSwipeActions {
                     } else {
                         edges.width - offset.abs()
                     }))
+                    .when(side == Side::Left, |d| d.rounded_l(self.radius))
+                    .when(side == Side::Right, |d| d.rounded_r(self.radius))
                     .bg(actions[slot][0].tint);
                 let width = if armed {
                     offset.abs()
@@ -424,6 +426,8 @@ impl RenderOnce for GlassSwipeActions {
                         .flex()
                         .items_center()
                         .justify_center()
+                        .when(i == 0 && side == Side::Left, |d| d.rounded_l(self.radius))
+                        .when(i == 0 && side == Side::Right, |d| d.rounded_r(self.radius))
                         .bg(action.tint)
                         .text_color(rgb(0xffffff))
                         .text_size(px(13.));
@@ -431,7 +435,7 @@ impl RenderOnce for GlassSwipeActions {
                         cell = cell.child(action.label);
                     } else {
                         cell = cell.child(
-                            GlassButton::new(("edge", i), action.label, move |w, cx| {
+                            GlassButton::new(("edge", i), action.label.clone(), move |w, cx| {
                                 if target.read(cx).swipe.open != Some(side) {
                                     return;
                                 }
@@ -439,6 +443,7 @@ impl RenderOnce for GlassSwipeActions {
                                 target.update(cx, |s, cx| s.close(cx));
                                 (action.run)(w, cx);
                             })
+                            .content(div().text_color(rgb(0xffffff)).child(action.label))
                             .on_shared_surface(gpui::size(px(width), size.height)),
                         );
                     }
