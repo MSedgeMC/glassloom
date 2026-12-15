@@ -12,6 +12,7 @@ pub struct GlassValueRange {
     pub(crate) min: f64,
     pub(crate) max: f64,
     step: Option<f64>,
+    decimal_factor: f64,
 }
 
 impl From<RangeInclusive<f64>> for GlassValueRange {
@@ -33,6 +34,7 @@ impl GlassValueRange {
             min,
             max,
             step: None,
+            decimal_factor: 1.,
         }
     }
 
@@ -44,8 +46,27 @@ impl GlassValueRange {
             step.is_finite() && step > 0. && (self.span() / step).is_finite(),
             "step must be finite and positive with a finite step count"
         );
-        self.step = Some(step.min(self.span()));
+        let step = step.min(self.span());
+        self.step = Some(step);
+        self.decimal_factor = self.grid_factor(step);
         self
+    }
+
+    // Use integral units for decimal grids, e.g. six tenths rather than
+    // 6 * 0.1. Only use a scale if both inputs round-trip exactly and the
+    // intermediate integers (including the total displacement) fit in f64.
+    // Arbitrary fractional steps and very large ranges keep their precision.
+    fn grid_factor(self, step: f64) -> f64 {
+        let bound = self.min.abs().max(self.max.abs()).max(self.span());
+        let mut factor = 1.;
+        while factor <= 1e15 && bound * factor < (1u64 << 53) as f64 {
+            let exact = |v: f64| (v * factor).round() / factor == v;
+            if exact(self.min) && exact(step) {
+                return factor;
+            }
+            factor *= 10.;
+        }
+        1.
     }
 
     /// The original inclusive endpoints, independent of the step size.
@@ -80,6 +101,10 @@ impl GlassValueRange {
             self.min
         } else if index >= intervals {
             self.max
+        } else if self.decimal_factor > 1. {
+            let factor = self.decimal_factor;
+            let units = (self.min * factor).round() + index * (step * factor).round();
+            (units / factor).clamp(self.min, self.max)
         } else {
             (self.min + index * step).clamp(self.min, self.max)
         }

@@ -592,7 +592,23 @@ mod tests {
         assert_eq!(tenths.snap(3. * 0.3), 0.9);
         assert_eq!(tenths.key(0.9, "left"), Some(0.6));
         let decimal = discrete(0.1, 0.4, 0.1);
-        assert!((decimal.key(0.4, "left").unwrap() - 0.3).abs() < 1e-12);
+        assert_eq!(decimal.key(0.4, "left"), Some(0.3));
+    }
+
+    #[test]
+    fn decimal_stops_agree_with_host_values_without_rounding_arbitrary_ranges() {
+        let tenths = discrete(0., 1., 0.1);
+        // A different bit pattern also triggers an unnecessary assistive edit.
+        assert_eq!(tenths.key(0.5, "right"), Some(0.6));
+        assert_eq!(tenths.snap(0.55), 0.6);
+        assert_eq!(Input::Set(0.6).resolve(tenths, 0.6, &mut None), None);
+        let offset = discrete(-0.35, 0.58, 0.1);
+        assert_eq!(offset.key(-0.05, "up"), Some(0.05));
+        assert_eq!(offset.key(0.58, "down"), Some(0.55));
+        let thirds = tenths.step(1. / 3.);
+        assert_eq!(thirds.snap(0.7), 2. / 3.);
+        let tiny = discrete(0., 1e-18, 1e-20);
+        assert_eq!(tiny.snap(2e-20), 2e-20);
     }
 
     #[test]
