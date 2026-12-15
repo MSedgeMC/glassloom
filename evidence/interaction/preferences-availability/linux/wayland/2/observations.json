@@ -1637,16 +1637,16 @@
     ],
     "events": [
       {
-        "name": "Ping",
-        "role": "radio button",
-        "event": "object:state-changed:checked",
-        "detail": 1
-      },
-      {
         "name": "Bell",
         "role": "radio button",
         "event": "object:state-changed:checked",
         "detail": 0
+      },
+      {
+        "name": "Ping",
+        "role": "radio button",
+        "event": "object:state-changed:checked",
+        "detail": 1
       },
       {
         "name": "Ping",
@@ -2013,16 +2013,16 @@
     ],
     "events": [
       {
-        "name": "Drop",
-        "role": "radio button",
-        "event": "object:state-changed:checked",
-        "detail": 1
-      },
-      {
         "name": "Ping",
         "role": "radio button",
         "event": "object:state-changed:checked",
         "detail": 0
+      },
+      {
+        "name": "Drop",
+        "role": "radio button",
+        "event": "object:state-changed:checked",
+        "detail": 1
       }
     ]
   },

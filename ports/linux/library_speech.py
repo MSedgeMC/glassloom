@@ -73,6 +73,20 @@ def running(command, output, env=None):
             process.wait()
 
 
+def stop_reader(reader, press):
+    """Finish the debug log after the last recorded input, with the app still open."""
+    reader.terminate()
+    # Orca handles SIGTERM in Python. Wake its blocking Atspi.event_main()
+    # after closing the last measurement window, without invoking a command.
+    if press is not None:
+        press("Tab")
+    try:
+        reader.wait(timeout=8)
+    except subprocess.TimeoutExpired:
+        reader.kill()
+        reader.wait()
+
+
 @contextmanager
 def fixed_keyboard():
     """Give the reader and the application one unchanged layout for the whole session."""
@@ -394,16 +408,7 @@ def replay(backend, out, binary):
         if client in ("toolbar", "search") and reader.poll() is None:
             # Stop listening before the menu's accessibility objects disappear.
             # Tearing both processes down together can crash Orca in deregistration.
-            reader.terminate()
-            # Orca handles SIGTERM in Python. Wake its blocking Atspi.event_main()
-            # after closing the last audio window, without invoking a command.
-            if not interrupted:
-                press("Tab")
-            try:
-                reader.wait(timeout=8)
-            except subprocess.TimeoutExpired:
-                reader.kill()
-                reader.wait()
+            stop_reader(reader, None if interrupted else press)
 
     lines = debug.read_text(errors="replace").splitlines()
     versions = subprocess.check_output(["dpkg-query", "-W", "orca", "speech-dispatcher",

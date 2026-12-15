@@ -1,6 +1,7 @@
 {
   "reader": "Orca version 48.1, AT-SPI2 version: 2.56.2, Session: wayland",
   "display": "isolated-xvfb",
+  "shutdown_complete": true,
   "states": {
     "open": [],
     "start": [
@@ -122,7 +123,11 @@
     "section-back": [
       "Alert volume horizontal slider 0.5 50 percent."
     ],
-    "section-forward": [],
+    "section-forward": [
+      "Notification sound panel",
+      "Notification sound.",
+      "Drop selected radio button."
+    ],
     "section-unlock": []
   }
 }

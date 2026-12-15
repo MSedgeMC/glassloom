@@ -8,11 +8,11 @@ import subprocess
 import time
 
 from atspi_fixture import eventually
-from library_speech import running, speech_in_window
+from library_speech import running, speech_in_window, stop_reader
 
 
 @contextmanager
-def announcements(backend, out):
+def announcements(backend, out, press):
     """Optional. The app stays on its original display, even on Wayland."""
     executable = os.environ.get("GLASS_PREFERENCES_ORCA")
     if not executable:
@@ -42,9 +42,13 @@ def announcements(backend, out):
         time.sleep(.4)
         end = datetime.now()
         assert reader.poll() is None, "Orca exited during the replay"
+        stop_reader(reader, press)
     lines = debug.read_text(errors="replace").splitlines()
+    if reader.returncode not in (0, 15) or not any("ORCA: Shutdown complete" in line for line in lines):
+        raise RuntimeError(f"Incomplete Orca log (exit {reader.returncode}). Repeat the replay.")
     ends = [*list(starts.values())[1:], end]
     states = {name: speech_in_window(lines, start, stop)
               for (name, start), stop in zip(starts.items(), ends, strict=True)}
-    report = dict(reader=version, display="isolated-xvfb" if backend == "wayland" else "x11", states=states)
+    report = dict(reader=version, display="isolated-xvfb" if backend == "wayland" else "x11",
+                  shutdown_complete=True, states=states)
     (out / "utterances.json").write_text(json.dumps(report, indent=2) + "\n")

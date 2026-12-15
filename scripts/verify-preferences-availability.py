@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """Grade disabled settings, interrupted picker previews and focus handoffs."""
 from functools import partial
+from itertools import pairwise
 import os
 
 from preferences_access import (CHOICES, GROUP, SLIDER, STEPPER, SWITCH, check_events, check_focus,
@@ -53,9 +54,18 @@ def replay(folder, host):
     return dict(focus=focus, moves=moves, commits={step: new for step, (_, new) in commits.items()})
 
 
-def speech(folder):
-    states = load(folder/"utterances.json")["states"]
+def speech(folder, focus):
+    recording = load(folder/"utterances.json")
+    assert recording.get("shutdown_complete"), f"Incomplete Orca log in {folder}"
+    states = recording["states"]
     assert list(states) == STEPS
+    # Key echo alone doesn't tell the user which control received focus.
+    for previous, step in pairwise(STEPS):
+        if focus[step] != focus[previous]:
+            target = focus[step]
+            matches = [phrase for phrase in states[step] if phrase.startswith(target + " ")]
+            assert len(matches) == 1, (folder, step, target, states[step])
+            assert "Preferences frame" not in states[step], (step, states[step])
     for step, phrase in {
         "lock-previews": "Repeat alerts spin button 1.",
         "cancel": "Bell selected radio button.",
@@ -65,7 +75,6 @@ def speech(folder):
         "section-lock": "Drop selected radio button.",
     }.items():
         assert states[step].count(phrase) == 1, (step, states[step])
-        assert "Preferences frame" not in states[step], (step, states[step])
     return "selected" in states["choose-drop"]
 
 
@@ -124,7 +133,7 @@ def verify(folder, host):
                 result["windowAnnouncementsBefore"] = sum(
                     row["speech"].count("Preferences frame") for row in before.values())
             if folder == ARCHIVE/"linux" or os.getenv("GLASS_PREFERENCES_ORCA") or (path/"utterances.json").exists():
-                result["announcedSelection"] = speech(path)
+                result["announcedSelection"] = speech(path, result["focus"])
     return data
 
 

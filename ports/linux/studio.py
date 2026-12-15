@@ -163,7 +163,7 @@ if preferences_focus:
 
 history = []
 geometry = None
-reader = announcements(backend, out) if preferences_focus else nullcontext()
+reader = announcements(backend, out, key) if preferences_focus else nullcontext()
 with fixture_pointer(backend, scale, lambda: geometry) as pointer, reader as starts:
     for step, expected, count, action in steps:
         if starts is not None:

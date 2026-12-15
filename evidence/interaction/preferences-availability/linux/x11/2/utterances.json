@@ -1,6 +1,7 @@
 {
   "reader": "Orca version 48.1, AT-SPI2 version: 2.56.2, Session: x11",
   "display": "x11",
+  "shutdown_complete": true,
   "states": {
     "open": [],
     "start": [
@@ -154,8 +155,13 @@
       "Alert volume horizontal slider 0.5 50 percent."
     ],
     "section-forward": [
-      "tab"
+      "tab",
+      "Notification sound panel",
+      "Notification sound.",
+      "Drop selected radio button."
     ],
-    "section-unlock": []
+    "section-unlock": [
+      "b"
+    ]
   }
 }
