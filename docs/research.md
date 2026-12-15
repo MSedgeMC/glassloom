@@ -3635,6 +3635,17 @@ Reproduce with `./scripts/compare-library --settings` on Mac and `GLASS_APPEARAN
 
 ### Keyboard focus when returning to a library window
 
+On a prepared Linux desktop, run the two Library studies directly from the checkout. Each run starts isolated X11 and Wayland sessions at 1× and 2×. The first checks four preference edits and window reuse. The second checks the filtered places and the AT-SPI focus role before and after each close. Set `ATSPI_PYTHON` to a Python interpreter with PyGObject, AT-SPI and Pillow if these are separate from your grading environment.
+
+```sh
+for theme in light dark; do
+    GLASS_APPEARANCE="$theme" scripts/compare-studio-linux --library-settings
+    GLASS_APPEARANCE="$theme" scripts/compare-studio-linux --library-settings-return
+done
+```
+
+To reuse a build, pass the directory containing `library` and `fixture_pointer` after the option. The live check uses the accessibility tree. The archived checks also verify the text read from each screenshot and its hash.
+
 On macOS 27.2.1 with Keyboard Navigation off, the first window showed Pine for `p` and the second showed Lake, Lagoon and Larch for `la`. Opening Settings from the second window and pressing ⌘W returned to its three results. Typing `z` did nothing until the next Find command. After filtering the second window to Lake, another ⌘W returned to Pine in the first window. A bare `z` left Pine visible. [SwiftUI and Glassloom observations](../evidence/interaction/library-settings-return/results.json)
 
 The earlier Glassloom example ignored ⌘W outside Settings. Adding the library close shortcut alone exposed a second difference. The first window still accepted typing into its previous search, reducing Pine to zero results. Opening a sibling now moves focus off an active search field and preserves a focused list. In the separate list replay, SwiftUI restored its Sidebar outline to Pine. Linux restored the tree item. Mac GPUI kept the selection but reported window focus through Accessibility. Both apps matched at eight checkpoints in each appearance. The verifier checks window identities, counts and accessibility focus on return, then reads the result names from the captured pixels. SwiftUI reported a text field during editing. Mac GPUI reported its window even while editing. VoiceOver announcements and other keyboard settings remain open. [Replay](../scripts/compare-library) · [Verifier](../scripts/verify-library-settings-return.py)

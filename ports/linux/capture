@@ -101,7 +101,7 @@ if [[ $backend == x11 ]]; then
         exit 1
     }
     export DISPLAY=:$number
-    if [[ ${GLASS_TOOLBAR_EDGE:-0} == 1 || ${GLASS_STUDIO:-0} == 1 ]] && ! command -v openbox >/dev/null; then
+    if [[ ${GLASS_TOOLBAR_EDGE:-0} == 1 || ${GLASS_STUDIO:-0} == 1 || ${GLASS_LIBRARY:-0} == 1 ]] && ! command -v openbox >/dev/null; then
         xfwm4 --compositor=off >"$out/wm.log" 2>&1 &
     else
         openbox >"$out/wm.log" 2>&1 &
@@ -121,7 +121,7 @@ elif [[ $backend == wayland ]]; then
     unset DISPLAY
     if [[ ${GLASS_LIBRARY_TOOLBAR_MOTION:-0} == 1 || -n ${GLASS_PREFERENCES:-} ]]; then
         export XCURSOR_PATH="$XDG_RUNTIME_DIR/icons" XCURSOR_THEME=GlassloomCapture
-        python3 /study/ports/linux/toolbar_motion.py "$XCURSOR_PATH"
+        "${ATSPI_PYTHON:-python3}" "$(dirname "$0")/toolbar_motion.py" "$XCURSOR_PATH"
     fi
     export WLR_BACKENDS=headless WLR_RENDERER=pixman WLR_LIBINPUT_NO_DEVICES=1 XDG_SESSION_TYPE=wayland
     xwayland_mode=disable
@@ -288,7 +288,7 @@ if [[ -n ${GLASS_FIXTURE_IME:-} ]]; then
     exit
 fi
 if [[ ${GLASS_LIBRARY_SETTINGS:-0} == orca ]]; then
-    python3 /study/ports/linux/library_speech.py "$backend" "$out" "$binary"
+    "${ATSPI_PYTHON:-python3}" "$(dirname "$0")/library_speech.py" "$backend" "$out" "$binary"
     exit
 fi
 if [[ ${GLASS_CLEAR_CHART:-0} == 1 ]]; then options+=(--clear-chart); fi
@@ -505,7 +505,7 @@ if [[ -n ${GLASS_PREPARATION:-} ]]; then
     exit 0
 fi
 if [[ ${GLASS_LIBRARY:-0} == 1 ]]; then
-    python3 /study/ports/linux/library.py "$app_pid" "$backend" "$scale" "$out"
+    "${ATSPI_PYTHON:-python3}" "$(dirname "$0")/library.py" "$app_pid" "$backend" "$scale" "$out"
     vulkaninfo --summary >"$out/vulkan.txt" 2>/dev/null
     exit 0
 fi

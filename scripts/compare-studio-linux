@@ -4,11 +4,21 @@ cd "$(dirname "$0")/.."
 example=studio
 verifier=
 displays="x11 wayland urgent"
+appearance=light
 if [[ ${1:-} == --folio ]]; then
     shift
     example=folio
     displays="x11 wayland"
     export GLASS_FOLIO=1
+elif [[ ${1:-} == --library-settings || ${1:-} == --library-settings-return ]]; then
+    example=library
+    verifier=${1#--}
+    shift
+    displays="x11 wayland"
+    appearance=${GLASS_APPEARANCE:-light}
+    [[ $appearance == light || $appearance == dark ]] || { echo "Expected light or dark" >&2; exit 2; }
+    export GLASS_LIBRARY=1 GLASS_LIBRARY_SETTINGS=1
+    if [[ $verifier == library-settings-return ]]; then export GLASS_LIBRARY_SETTINGS=return; fi
 elif [[ ${1:-} == --preferences-focus ]]; then
     shift
     example=preferences
@@ -66,7 +76,8 @@ if [[ $# == 0 ]]; then
     cargo build --locked --manifest-path ports/linux/Cargo.toml --example "$example" --example fixture_pointer
 fi
 examples=${1:-${CARGO_TARGET_DIR:-ports/linux/target}/debug/examples}
-export GLASS_STUDIO=1 GLASS_FIXTURE_POINTER
+if [[ $example == library ]]; then unset GLASS_STUDIO; else export GLASS_STUDIO=1; fi
+export GLASS_FIXTURE_POINTER
 GLASS_FIXTURE_POINTER=$(realpath "$examples/fixture_pointer")
 unset DISPLAY WAYLAND_DISPLAY SWAYSOCK
 dir=$(mktemp -d "$PWD/target/$example.XXXXXX")
@@ -82,12 +93,17 @@ for display in $displays; do
     fi
     for scale in 1 2; do
         dest="$dir/$display/$scale"
+        if [[ $example == library ]]; then dest="$dir/$display-$scale"; fi
         mkdir -p "$dest" "$homes/$display-$scale"
-        HOME="$homes/$display-$scale" GLASS_SCALE="$scale" GLASS_APPEARANCE=light \
+        HOME="$homes/$display-$scale" GLASS_SCALE="$scale" GLASS_APPEARANCE="$appearance" \
             dbus-run-session -- ports/linux/capture "$backend" "$dest" "$examples/$example" \
             >"$dest/session.log" 2>&1 || { tail -15 "$dest/session.log"; exit 1; }
     done
 done
+if [[ $example == library ]]; then
+    "${PYTHON:-python3}" "scripts/verify-$verifier.py" "$dir" --linux "$appearance"
+    exit 0
+fi
 if [[ $example == folio ]]; then
     dest="$dir/portal"
     mkdir -p "$dest" "$homes/portal"
