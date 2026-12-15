@@ -10,7 +10,7 @@ on:
       - 'ports/windows/desktop.py'
       - 'ports/windows/appearance.py'
       - 'ports/windows/window_pixels.py'
-      - 'ports/windows/renderer/accessibility.rs'
+      - 'ports/windows/renderer/**'
       - 'scripts/verify-collections.py'
       - 'scripts/verify-adaptive.py'
       - 'scripts/verify-splits.py'

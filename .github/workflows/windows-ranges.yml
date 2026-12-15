@@ -12,7 +12,7 @@ on:
       - 'ports/windows/desktop.py'
       - 'ports/windows/appearance.py'
       - 'ports/windows/window_pixels.py'
-      - 'ports/windows/renderer/accessibility.rs'
+      - 'ports/windows/renderer/**'
       - 'scripts/verify-ranges.py'
       - 'scripts/prepare'
       - 'patches/gpui-0.2.2-windows-*.patch'
